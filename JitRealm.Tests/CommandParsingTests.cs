@@ -46,8 +46,7 @@ public sealed class CommandParsingTests
         Assert.Equal(1, world.AmountIn(player, Bread));
     }
 
-    [Fact(Skip = "Known bug: \"give 5 gold coins to bob\" gives the whole pile. " +
-                 "FindItem strips the quantity and GiveCommand never reads it.")]
+    [Fact]
     public async Task Give_HonoursQuantity()
     {
         using var world = await TestWorld.CreateAsync();
@@ -92,8 +91,7 @@ public sealed class CommandParsingTests
         Assert.Equal(1, world.AmountIn(TestWorld.Hub, "Items/iron_sword.cs"));
     }
 
-    [Theory(Skip = "Known bug: weapons implement IStackable, so drop/give destruct the instance " +
-                   "and clone a new one. Instance state is lost.")]
+    [Theory]
     [InlineData("drop iron sword")]
     [InlineData("give iron sword to bob")]
     public async Task DropAndGive_KeepWeaponInstance(string input)
@@ -109,6 +107,55 @@ public sealed class CommandParsingTests
             await world.RunAsync(new GiveCommand(), player, input);
 
         Assert.NotNull(world.State.Containers.GetContainer(sword));
+        Assert.Equal(99, world.State.Objects!.GetStateStore(sword)!.Get<int>("max_damage"));
+    }
+
+    [Fact]
+    public async Task Get_KeepsWeaponInstance()
+    {
+        using var world = await TestWorld.CreateAsync();
+        var player = await world.SpawnLivingAsync();
+        var sword = await world.SpawnAsync("Items/iron_sword.cs", TestWorld.Hub, ("max_damage", 99));
+
+        await world.RunAsync(new GetCommand(), player, "get iron sword");
+
+        Assert.Equal(player, world.State.Containers.GetContainer(sword));
+    }
+
+    [Fact]
+    public async Task Get_MergesCoinsWithCarriedPile()
+    {
+        using var world = await TestWorld.CreateAsync();
+        var player = await world.SpawnLivingAsync();
+        await world.SpawnCoinsAsync(player, CoinMaterial.Silver, 2);
+        await world.SpawnCoinsAsync(TestWorld.Hub, CoinMaterial.Silver, 3);
+
+        await world.RunAsync(new GetCommand(), player, "get silver");
+
+        Assert.Contains("You pick up 3 silver coins.", world.Output);
+        Assert.Equal(5, CoinHelper.GetCoinAmount(world.State, player, CoinMaterial.Silver));
+        Assert.Single(world.State.Containers.GetContents(player));
+    }
+
+    [Theory]
+    [InlineData("drop 0 gold", "You can't drop zero items.")]
+    [InlineData("drop -5 gold", "You can't drop zero items.")]
+    [InlineData("give 0 gold to bob", "You can't give zero items.")]
+    [InlineData("give -5 gold to bob", "You can't give zero items.")]
+    public async Task DropAndGive_RejectNonPositiveQuantity(string input, string expected)
+    {
+        using var world = await TestWorld.CreateAsync();
+        var player = await world.SpawnLivingAsync();
+        await world.SpawnLivingAsync();
+        await world.SpawnCoinsAsync(player, CoinMaterial.Gold, 20);
+
+        if (input.StartsWith("drop"))
+            await world.RunAsync(new DropCommand(), player, input);
+        else
+            await world.RunAsync(new GiveCommand(), player, input);
+
+        Assert.Contains(expected, world.Output);
+        Assert.Equal(20, CoinHelper.GetCoinAmount(world.State, player, CoinMaterial.Gold));
     }
 
     // === exchange ===

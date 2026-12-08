@@ -45,8 +45,7 @@ public sealed class GoalEvaluatorTests
         Assert.Equal(StepEvaluationResult.NotApplicable, result.Result);
     }
 
-    [Fact(Skip = "Known bug: ReachRoomEvaluator uses TrimStart(\"the \".ToCharArray()), " +
-                 "so \"visit tent\" searches for \"nt\" and matches \"Entrance Hall\".")]
+    [Fact]
     public async Task ReachRoom_DoesNotStripLettersFromTargetName()
     {
         using var world = await TestWorld.CreateAsync();
@@ -56,6 +55,17 @@ public sealed class GoalEvaluatorTests
         var result = new ReachRoomEvaluator().Evaluate(npc, Goal("travel"), "visit tent", world.State);
 
         Assert.Equal(StepEvaluationResult.InProgress, result.Result);
+    }
+
+    [Fact]
+    public async Task ReachRoom_IgnoresLeadingThe()
+    {
+        using var world = await TestWorld.CreateAsync();
+        var npc = await world.SpawnLivingAsync();
+
+        var result = new ReachRoomEvaluator().Evaluate(npc, Goal("travel"), "go to the test hub", world.State);
+
+        Assert.Equal(StepEvaluationResult.Complete, result.Result);
     }
 
     [Theory]

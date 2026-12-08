@@ -48,11 +48,9 @@ public class DropCommand : CommandBase
         var itemDisplayName = item.ShortDescription;
 
         // Handle stackable items - merge with existing piles in room
-        if (item is IStackable stackable)
+        if (item is IStackable stackable && StackHelper.CanStack(stackable))
         {
             var currentAmount = stackable.Amount;
-            var stackKey = stackable.StackKey;
-            var blueprintId = StackHelper.GetBlueprintId(itemId);
 
             // Determine how many to drop
             var amountToDrop = requestedQuantity.HasValue
@@ -65,33 +63,12 @@ public class DropCommand : CommandBase
                 return;
             }
 
-            if (amountToDrop >= currentAmount)
-            {
-                // Drop the entire stack
-                context.State.Containers.Remove(itemId);
-                await context.State.Objects!.DestructAsync(itemId, context.State);
-            }
-            else
-            {
-                // Partial drop - reduce the stack in inventory
-                var stateStore = context.State.Objects.GetStateStore(itemId);
-                stateStore?.Set("amount", currentAmount - amountToDrop);
-            }
+            // Format display name before the transfer changes the stack
+            itemDisplayName = item is ICoin coin
+                ? CoinHelper.FormatCoins(amountToDrop, coin.Material)
+                : amountToDrop == 1 ? item.Name : $"{amountToDrop} {item.Name}";
 
-            // Add to room (will merge with existing pile)
-            // For coins, preserve the material in the new stack
-            Dictionary<string, object>? initialState = null;
-            if (item is ICoin coin)
-            {
-                initialState = new Dictionary<string, object> { ["material"] = coin.Material.ToString() };
-            }
-            await StackHelper.AddStackToContainerAsync(context.State, roomId, stackKey, blueprintId, amountToDrop, initialState);
-
-            // Format display name (coins have special formatting)
-            if (item is ICoin coinForDisplay)
-                itemDisplayName = CoinHelper.FormatCoins(amountToDrop, coinForDisplay.Material);
-            else
-                itemDisplayName = amountToDrop == 1 ? item.Name : $"{amountToDrop} {item.Name}";
+            await StackHelper.TransferStackAsync(context.State, context.PlayerId, roomId, stackable, itemId, amountToDrop);
         }
         else
         {
@@ -109,22 +86,5 @@ public class DropCommand : CommandBase
             ActorName = playerName,
             Target = itemDisplayName
         }, roomId);
-    }
-
-    /// <summary>
-    /// Parse a quantity prefix from args if present.
-    /// E.g., ["5", "gold", "coins"] -> (5, "gold coins")
-    /// E.g., ["sword"] -> (null, "sword")
-    /// </summary>
-    private static (int? Quantity, string ItemName) ParseQuantityAndName(string[] args)
-    {
-        if (args.Length >= 2 && int.TryParse(args[0], out var qty) && qty > 0)
-        {
-            // First arg is a quantity
-            return (qty, string.Join(" ", args.Skip(1)));
-        }
-
-        // No quantity prefix
-        return (null, string.Join(" ", args));
     }
 }

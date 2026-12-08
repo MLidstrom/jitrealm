@@ -9,8 +9,8 @@ public class GiveCommand : CommandBase
 {
     public override string Name => "give";
     public override IReadOnlyList<string> Aliases => Array.Empty<string>();
-    public override string Usage => "give <item> to <target>";
-    public override string Description => "Give an item to someone";
+    public override string Usage => "give [quantity] <item> to <target>";
+    public override string Description => "Give an item (or a quantity from a stack) to someone";
     public override string Category => "Inventory";
 
     public override async Task ExecuteAsync(CommandContext context, string[] args)
@@ -32,7 +32,7 @@ public class GiveCommand : CommandBase
             return;
         }
 
-        var itemName = string.Join(" ", args.Take(toIndex));
+        var (requestedQuantity, itemName) = ParseQuantityAndName(args.Take(toIndex).ToArray());
         var targetName = string.Join(" ", args.Skip(toIndex + 1));
 
         // Find item in player's inventory
@@ -70,28 +70,25 @@ public class GiveCommand : CommandBase
         var itemDisplayName = item.ShortDescription;
 
         // Handle stackable items - merge with existing piles
-        if (item is IStackable stackable)
+        if (item is IStackable stackable && StackHelper.CanStack(stackable))
         {
-            var amount = stackable.Amount;
-            var stackKey = stackable.StackKey;
-            var blueprintId = StackHelper.GetBlueprintId(itemId);
+            var amountToGive = requestedQuantity.HasValue
+                ? Math.Min(requestedQuantity.Value, stackable.Amount)
+                : stackable.Amount;
 
-            // Remove from player and destruct the item instance
-            context.State.Containers.Remove(itemId);
-            await context.State.Objects!.DestructAsync(itemId, context.State);
-
-            // Add to target's inventory (will merge with existing pile)
-            // For coins, preserve the material in the new stack
-            Dictionary<string, object>? initialState = null;
-            if (item is ICoin coin)
+            if (amountToGive <= 0)
             {
-                initialState = new Dictionary<string, object> { ["material"] = coin.Material.ToString() };
+                context.Output("You can't give zero items.");
+                return;
             }
-            await StackHelper.AddStackToContainerAsync(context.State, targetId, stackKey, blueprintId, amount, initialState);
 
-            // Format display name (coins have special formatting)
-            if (item is ICoin coinForDisplay)
-                itemDisplayName = CoinHelper.FormatCoins(amount, coinForDisplay.Material);
+            // Format display name before the transfer changes the stack
+            if (item is ICoin coin)
+                itemDisplayName = CoinHelper.FormatCoins(amountToGive, coin.Material);
+            else if (amountToGive < stackable.Amount)
+                itemDisplayName = amountToGive == 1 ? item.Name : $"{amountToGive} {item.Name}";
+
+            await StackHelper.TransferStackAsync(context.State, context.PlayerId, targetId, stackable, itemId, amountToGive);
         }
         else
         {

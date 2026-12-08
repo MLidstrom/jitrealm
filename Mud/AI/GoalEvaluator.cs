@@ -228,8 +228,9 @@ public class ReachRoomEvaluator : IGoalEvaluator
             if (idx >= 0)
             {
                 var target = stepText.Substring(idx + pattern.Length).Trim();
-                // Remove trailing punctuation or "the"
-                target = target.TrimStart("the ".ToCharArray());
+                // Remove a leading "the" and trailing punctuation
+                if (target.StartsWith("the ", StringComparison.OrdinalIgnoreCase))
+                    target = target.Substring(4);
                 return target.TrimEnd('.', ',', '!');
             }
         }

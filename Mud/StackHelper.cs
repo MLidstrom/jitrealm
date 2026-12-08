@@ -7,6 +7,12 @@ namespace JitRealm.Mud;
 public static class StackHelper
 {
     /// <summary>
+    /// True if the item can merge with others. Weapons and armor implement IStackable
+    /// but use their own ID as StackKey, so each instance stays unique.
+    /// </summary>
+    public static bool CanStack(IStackable item) => item.StackKey != item.Id;
+
+    /// <summary>
     /// Find a stackable item pile with matching StackKey in a container.
     /// </summary>
     public static string? FindStack(WorldState state, string containerId, string stackKey)

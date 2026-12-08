@@ -54,28 +54,13 @@ public class GetCommand : CommandBase
         var itemDisplayName = item.ShortDescription;
 
         // Handle stackable items - merge with existing piles
-        if (item is IStackable stackable)
+        if (item is IStackable stackable && StackHelper.CanStack(stackable))
         {
-            var amount = stackable.Amount;
-            var stackKey = stackable.StackKey;
-            var blueprintId = StackHelper.GetBlueprintId(itemId);
-
-            // Remove from room and destruct the item instance
-            context.State.Containers.Remove(itemId);
-            await context.State.Objects!.DestructAsync(itemId, context.State);
-
-            // Add to player inventory (will merge with existing pile)
-            // For coins, preserve the material in the new stack
-            Dictionary<string, object>? initialState = null;
+            // Format display name before the transfer (coins have special formatting)
             if (item is ICoin coin)
-            {
-                initialState = new Dictionary<string, object> { ["material"] = coin.Material.ToString() };
-            }
-            await StackHelper.AddStackToContainerAsync(context.State, context.PlayerId, stackKey, blueprintId, amount, initialState);
+                itemDisplayName = CoinHelper.FormatCoins(stackable.Amount, coin.Material);
 
-            // Format display name (coins have special formatting)
-            if (item is ICoin coinForDisplay)
-                itemDisplayName = CoinHelper.FormatCoins(amount, coinForDisplay.Material);
+            await StackHelper.TransferStackAsync(context.State, roomId, context.PlayerId, stackable, itemId, stackable.Amount);
         }
         else
         {
