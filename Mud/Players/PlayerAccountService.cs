@@ -1,3 +1,5 @@
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -167,7 +169,7 @@ public sealed class PlayerAccountService
             catch (Exception ex)
             {
                 // The password was correct, so a failed upgrade must not block the login
-                Console.WriteLine($"[PlayerAccountService] Could not upgrade password hash for {name}: {ex.Message}");
+                Log.For("Accounts").LogWarning(ex, "Could not upgrade password hash for {Name}", name);
             }
         }
 
@@ -190,7 +192,7 @@ public sealed class PlayerAccountService
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[PlayerAccountService] Error loading player {name}: {ex.Message}");
+            Log.For("Accounts").LogError(ex, "Error loading player {Name}", name);
             return null;
         }
     }

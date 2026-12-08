@@ -1,3 +1,5 @@
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Text.Json;
@@ -233,21 +235,29 @@ public sealed class ObjectManager
     /// </summary>
     public Task DestructAsync(string instanceId, WorldState state)
     {
+        Destruct(instanceId, state);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Destruct an instance. Synchronous, for use from the world code API.
+    /// </summary>
+    public void Destruct(string instanceId, WorldState state)
+    {
         instanceId = ObjectId.Normalize(instanceId);
 
         if (!_instances.TryGetValue(instanceId, out var handle))
-            return Task.CompletedTask;
+            return;
 
         // Cancel scheduled callouts
         state.CallOuts.CancelAllForTarget(instanceId);
 
         // Unregister heartbeat if applicable
         state.Heartbeats.Unregister(instanceId);
+        state.NpcRecentActions.Forget(instanceId);
 
         _instances.Remove(instanceId);
         handle.Blueprint.InstanceCount--;
-
-        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -292,6 +302,7 @@ public sealed class ObjectManager
 
             // Unregister heartbeat if applicable
             state.Heartbeats.Unregister(id);
+            state.NpcRecentActions.Forget(id);
             _instances.Remove(id);
         }
 
@@ -447,7 +458,7 @@ public sealed class ObjectManager
             catch (Exception ex)
             {
                 // Log but continue with other instances
-                Console.WriteLine($"Failed to restore {saved.InstanceId}: {ex.Message}");
+                Log.For("Objects").LogError(ex, "Failed to restore {InstanceId}", saved.InstanceId);
             }
         }
     }

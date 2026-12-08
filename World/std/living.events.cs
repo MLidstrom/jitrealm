@@ -1,0 +1,343 @@
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using JitRealm.Mud;
+using JitRealm.Mud.AI;
+
+/// <summary>Queueing and reacting to room events with the LLM.</summary>
+public abstract partial class LivingBase
+{
+    /// <summary>
+    /// Whether there's a pending LLM event to process.
+    /// Useful for subclasses to check before/after base.Heartbeat().
+    /// </summary>
+    protected bool HasPendingLlmEvent => _pendingLlmEvent is not null;
+
+    /// <summary>
+    /// Queue an LLM event for heartbeat processing.
+    /// Call this from OnRoomEventAsync in ILlmNpc implementations.
+    /// </summary>
+    /// <param name="event">The room event to queue.</param>
+    /// <param name="ctx">The MUD context.</param>
+    /// <returns>A task that completes when the event is queued.</returns>
+    protected async Task QueueLlmEvent(RoomEvent @event, IMudContext ctx)
+    {
+        // Don't respond if dead
+        if (!IsAlive) return;
+
+        // Don't respond if LLM is disabled
+        if (!ctx.IsLlmEnabled) return;
+
+        // Don't react to own actions
+        if (@event.ActorId == ctx.CurrentObjectId) return;
+
+        // Clear engagement when someone leaves the room
+        if (@event.Type == RoomEventType.Departure)
+        {
+            DisengageFrom(@event.ActorName);
+            // Still process the event so NPC might react (e.g., "waves goodbye")
+        }
+
+        // Check if this event is directed at us (speech, combat target, given item, etc.)
+        var isDirectedAtUs = IsEventDirectedAtNpc(@event, ctx);
+
+        // Arrivals are semi-directed (greetings)
+        var isArrival = @event.Type == RoomEventType.Arrival;
+
+        // Mark event with priority info for heartbeat processing
+        // Directed events and arrivals get priority processing with shorter cooldowns
+        var priority = isDirectedAtUs ? EventPriority.Directed
+                     : isArrival ? EventPriority.Arrival
+                     : EventPriority.Normal;
+
+        // Record observed event into working memory
+        await ctx.RecordWorkingMemoryAsync("observed", @event.Description, @event.ActorName);
+
+        // Queue for heartbeat processing (replaces any previous pending event)
+        // Heartbeat will check cooldown based on priority
+        _pendingLlmEvent = @event;
+        _pendingEventPriority = priority;
+    }
+
+    /// <summary>
+    /// Priority levels for queued LLM events.
+    /// </summary>
+    private enum EventPriority
+    {
+        Normal,     // General events - use LlmCooldownSeconds
+        Arrival,    // Player arrivals - use 1.0 second cooldown
+        Directed    // Direct speech/combat - use SpeechCooldownSeconds
+    }
+
+    /// <summary>
+    /// Priority of the pending LLM event.
+    /// </summary>
+    private EventPriority _pendingEventPriority = EventPriority.Normal;
+
+    /// <summary>
+    /// Check if a room event is directed at this NPC (speech, combat, item given, etc.)
+    /// These events warrant immediate response with shorter cooldown.
+    /// </summary>
+    private bool IsEventDirectedAtNpc(RoomEvent @event, IMudContext ctx)
+    {
+        // Speech: check for 1:1 conversation, direct address, OR active engagement
+        if (@event.Type == RoomEventType.Speech)
+        {
+            // 1:1 conversation: only NPC and speaker in room - treat as directed
+            if (IsAloneWithSpeaker(@event.ActorId, ctx))
+                return true;
+
+            // Direct address: message contains our name or alias
+            if (IsSpeechDirectlyAddressed(@event.Message))
+                return true;
+
+            // Active engagement: we're in conversation with this speaker
+            if (IsEngagedWith(@event.ActorName))
+                return true;
+
+            // Otherwise this is ambient chatter - queue for heartbeat (rare reaction)
+            return false;
+        }
+
+        // Check if we're the target of the event
+        if (!string.IsNullOrEmpty(@event.Target))
+        {
+            var myId = ctx.CurrentObjectId ?? "";
+            var myName = Name.ToLowerInvariant();
+            var target = @event.Target.ToLowerInvariant();
+
+            // Direct ID match or name match
+            if (target.Contains(myName) || myId.Equals(@event.Target, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            // Check if target matches any of our aliases (e.g., "barnaby" for shopkeeper)
+            foreach (var alias in Aliases)
+            {
+                if (target.Contains(alias.ToLowerInvariant()))
+                    return true;
+            }
+        }
+
+        // Combat and ItemGiven events with us as target are definitely directed
+        if (@event.Type == RoomEventType.Combat || @event.Type == RoomEventType.ItemGiven)
+        {
+            // Already checked Target above, but these event types are inherently directed
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Get the reaction instructions for the LLM prompt.
+    /// Override to provide character-specific instructions.
+    /// </summary>
+    /// <param name="event">The event to react to.</param>
+    /// <returns>Instructions for how the NPC should react.</returns>
+    protected virtual string GetLlmReactionInstructions(RoomEvent @event)
+    {
+        // When someone speaks TO us, we MUST respond with speech
+        if (@event.Type == RoomEventType.Speech && this is ILlmNpc npc && npc.Capabilities.HasFlag(NpcCapabilities.CanSpeak))
+        {
+            var hasItems = npc.Capabilities.HasFlag(NpcCapabilities.CanManipulateItems);
+            var speechContent = @event.Message ?? "";
+            var lower = speechContent.ToLowerInvariant();
+
+            // Detect if this is a question
+            var isQuestion = lower.Contains("?") || lower.Contains("who") || lower.Contains("what") ||
+                            lower.Contains("where") || lower.Contains("why") || lower.Contains("how") ||
+                            lower.Contains("your name") || lower.Contains("are you");
+
+            if (isQuestion)
+            {
+                var itemNote = hasItems
+                    ? " If they ask for an item, include [cmd:give <item> to player]."
+                    : "";
+                return $"QUESTION ASKED: \"{speechContent}\" — ANSWER THIS QUESTION DIRECTLY in speech (quotes). " +
+                       $"Do NOT give a generic greeting. Respond to the specific question.{itemNote}";
+            }
+
+            if (hasItems)
+            {
+                return $"They said: \"{speechContent}\". Reply with SPEECH in quotes. Respond to what they said. " +
+                       "If asking for an item, use [cmd:give <item> to player].";
+            }
+            return $"They said: \"{speechContent}\". Reply with SPEECH in quotes. Respond to what they said, not with a generic greeting.";
+        }
+
+        // When someone gives us an item, we might want to give it back or react
+        if (@event.Type == RoomEventType.ItemGiven && this is ILlmNpc itemNpc && itemNpc.Capabilities.HasFlag(NpcCapabilities.CanManipulateItems))
+        {
+            return $"Someone gave you an item ({@event.Message}). You now have it in your inventory. " +
+                   $"If you want to give it back or give them something else, you MUST use [cmd:give <item> to player]. " +
+                   $"Emotes like *hands back the item* do NOT actually transfer items! " +
+                   $"Reply with speech and optionally a command.";
+        }
+
+        // For other events, allow emotes or no reaction
+        return $"React to this event as {Name}. Respond with exactly ONE short emote wrapped in asterisks (e.g. *looks up*). You may choose not to react at all.";
+    }
+
+    /// <summary>
+    /// Process any pending LLM event during heartbeat.
+    /// Called automatically if this class implements ILlmNpc.
+    /// </summary>
+    protected virtual async void ProcessPendingLlmEvent(IMudContext ctx)
+    {
+        try
+        {
+            await ProcessPendingLlmEventAsync(ctx);
+        }
+        catch (Exception ex)
+        {
+            Log.For("Npc").LogError(ex, "Event processing failed for {NpcId}", ctx.CurrentObjectId);
+        }
+    }
+
+    private async Task ProcessPendingLlmEventAsync(IMudContext ctx)
+    {
+        // Only process if we implement ILlmNpc
+        if (this is not ILlmNpc) return;
+        if (_pendingLlmEvent is null) return;
+        if (!IsAlive) return;
+        if (!ctx.IsLlmEnabled) return;
+
+        var isDirected = _pendingEventPriority == EventPriority.Directed;
+        var isArrival = _pendingEventPriority == EventPriority.Arrival;
+
+        // ONLY respond to direct interactions (speech to us, items given, etc.)
+        // Skip all ambient/non-directed events - NPCs don't randomly react to chatter
+        if (!isDirected)
+        {
+            // Arrivals get a greeting only if we're not alone
+            if (isArrival && !IsAloneInRoom(ctx))
+            {
+                // Allow arrival greetings with cooldown
+                var timeSinceLastResponse = (DateTime.UtcNow - _lastLlmResponseTime).TotalSeconds;
+                if (SpeechCooldownSeconds > 0 && timeSinceLastResponse < SpeechCooldownSeconds)
+                {
+                    return;
+                }
+                // Fall through to process the arrival
+            }
+            else
+            {
+                // Discard all other non-directed events
+                _pendingLlmEvent = null;
+                _pendingEventPriority = EventPriority.Normal;
+                return;
+            }
+        }
+
+        // Directed events always process (short speech cooldown only)
+        if (isDirected)
+        {
+            var timeSinceLastResponse = (DateTime.UtcNow - _lastLlmResponseTime).TotalSeconds;
+            if (SpeechCooldownSeconds > 0 && timeSinceLastResponse < SpeechCooldownSeconds)
+            {
+                return;
+            }
+        }
+
+        var eventToProcess = _pendingLlmEvent;
+        _pendingLlmEvent = null;
+        _pendingEventPriority = EventPriority.Normal;
+
+        await ProcessLlmEventNow(eventToProcess, ctx);
+    }
+
+    /// <summary>
+    /// Check if this NPC is alone in the room (no other livings present).
+    /// </summary>
+    private bool IsAloneInRoom(IMudContext ctx)
+    {
+        var myId = ctx.CurrentObjectId;
+        if (myId is null) return true;
+
+        var roomId = ctx.World.GetObjectLocation(myId);
+        if (roomId is null) return true;
+
+        var contents = ctx.World.GetRoomContents(roomId);
+        foreach (var objId in contents)
+        {
+            if (objId == myId) continue; // Skip self
+
+            // Check if it's a living (player or NPC)
+            var obj = ctx.World.GetObject<ILiving>(objId);
+            if (obj is not null && obj.IsAlive)
+            {
+                return false; // Found another living
+            }
+        }
+
+        return true; // No other livings found
+    }
+
+    /// <summary>
+    /// Process an LLM event immediately (used for speech and heartbeat processing).
+    /// </summary>
+    private async Task ProcessLlmEventNow(RoomEvent eventToProcess, IMudContext ctx)
+    {
+        if (this is not ILlmNpc llmNpc) return;
+        if (_isProcessingLlm) return;
+
+        _isProcessingLlm = true;
+        try
+        {
+            // Build full environmental context (pass 'this' as ILiving)
+            var memoryQuery = $"{eventToProcess.Description}\n{eventToProcess.Message}".Trim();
+            var npcContext = await ctx.BuildNpcContextAsync(
+                this,
+                focalPlayerName: eventToProcess.ActorName,
+                memoryQueryText: memoryQuery);
+            var environmentDesc = npcContext.BuildEnvironmentDescription();
+            var actionInstructions = npcContext.BuildActionInstructions();
+            var reactionInstructions = GetLlmReactionInstructions(eventToProcess);
+
+            var userPrompt = $"{environmentDesc}\n\n{actionInstructions}\n\n[Event: {eventToProcess.Description}]\n\n{reactionInstructions}";
+
+            ctx.Trace(TraceCategory.Event, $"REACTING to: {eventToProcess.Description}");
+            var response = await ctx.LlmCompleteAsync(llmNpc.SystemPrompt, userPrompt);
+
+            if (!string.IsNullOrEmpty(response))
+            {
+                // Check if the NPC decided not to react
+                var lower = response.ToLowerInvariant();
+                if (lower.Contains("no reaction") || lower.Contains("ignores") || lower.Contains("doesn't react"))
+                {
+                    ctx.Trace(TraceCategory.Event, "IGNORED event (no reaction)");
+                    return;
+                }
+
+                ctx.Trace(TraceCategory.Llm, $"RESPONSE: {response.Replace("\n", " ").Substring(0, Math.Min(100, response.Length))}...");
+
+                // Update cooldown timestamp
+                _lastLlmResponseTime = DateTime.UtcNow;
+
+                // Engage with the speaker for follow-up conversation
+                EngageWith(eventToProcess.ActorName);
+
+                // Pause wandering after direct interaction
+                _lastInteractionTime = DateTime.UtcNow;
+
+                // Parse and execute the response, passing the event actor as interactor
+                await ctx.ExecuteLlmResponseAsync(response,
+                    canSpeak: llmNpc.Capabilities.HasFlag(NpcCapabilities.CanSpeak),
+                    canEmote: llmNpc.Capabilities.HasFlag(NpcCapabilities.CanEmote),
+                    interactorId: eventToProcess.ActorId);
+            }
+        }
+        catch (Exception ex)
+        {
+            // Best-effort: logged at Debug so a missing store or LLM does not flood the console
+            Log.For("Npc").LogDebug(ex, "LLM event reaction failed");
+        }
+        finally
+        {
+            _isProcessingLlm = false;
+        }
+    }
+}

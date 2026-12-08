@@ -1,3 +1,5 @@
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
 using JitRealm.Mud.Security;
 
 namespace JitRealm.Mud;
@@ -201,17 +203,17 @@ public class LocalCommandDispatcher
 
             if (completed != task)
             {
-                Console.WriteLine($"[LocalCommand:{command}] Timeout after {_timeout.TotalSeconds:F1}s");
+                Log.For("LocalCommand").LogWarning("{Command}: timeout after {Seconds:F1}s", command, _timeout.TotalSeconds);
             }
             else if (task.IsFaulted && task.Exception is not null)
             {
                 var inner = task.Exception.InnerException ?? task.Exception;
-                Console.WriteLine($"[LocalCommand:{command}] Error: {inner.Message}");
+                Log.For("LocalCommand").LogError(inner, "{Command} failed", command);
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[LocalCommand:{command}] Error: {ex.Message}");
+            Log.For("LocalCommand").LogError(ex, "{Command} failed", command);
         }
     }
 }

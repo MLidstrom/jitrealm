@@ -1,3 +1,5 @@
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using JitRealm.Mud.Commands;
 using JitRealm.Mud.Configuration;
@@ -170,7 +172,7 @@ public sealed class CommandLoop
             catch (Exception ex)
             {
                 // Log but don't crash the game loop
-                Console.WriteLine($"[GameLoop] Error: {ex.Message}");
+                Log.For("GameLoop").LogError(ex, "Error in game loop");
             }
         }
     }
@@ -744,9 +746,9 @@ public sealed class CommandLoop
                 () =>
                 {
                     if (!CallOutInvoker.TryInvoke(obj, callout, ctx,
-                            msg => Console.WriteLine($"[CallOut error in {callout.TargetId}]: {msg}")))
+                            msg => Log.For("CallOut").LogError("{TargetId}: {Message}", callout.TargetId, msg)))
                     {
-                        Console.WriteLine($"[CallOut error in {callout.TargetId}]: Method '{callout.MethodName}' not found");
+                        Log.For("CallOut").LogError("{TargetId}: method '{Method}' not found", callout.TargetId, callout.MethodName);
                     }
                 },
                 $"CallOut {callout.MethodName} in {callout.TargetId}");

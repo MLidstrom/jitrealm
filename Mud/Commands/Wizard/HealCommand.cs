@@ -26,7 +26,7 @@ public class HealCommand : WizardCommandBase
             var roomId = context.GetPlayerLocation();
             if (roomId is not null)
             {
-                targetId = FindLivingInRoom(context, targetRef.ToLowerInvariant(), roomId);
+                targetId = LivingFinder.InRoom(context.State, roomId, targetRef);
             }
         }
 
@@ -85,29 +85,5 @@ public class HealCommand : WizardCommandBase
         context.Output($"Healed {living.Name} for {actualHealed} HP ({oldHp} -> {newHp}/{maxHp}).");
 
         return Task.CompletedTask;
-    }
-
-    private static string? FindLivingInRoom(CommandContext context, string name, string roomId)
-    {
-        var contents = context.State.Containers.GetContents(roomId);
-        foreach (var objId in contents)
-        {
-            var obj = context.State.Objects?.Get<IMudObject>(objId);
-            if (obj is null || obj is not ILiving living)
-                continue;
-
-            // Check name
-            if (obj.Name.ToLowerInvariant().Contains(name))
-                return objId;
-
-            // Check aliases
-            foreach (var alias in living.Aliases)
-            {
-                if (alias.ToLowerInvariant().Contains(name) ||
-                    name.Contains(alias.ToLowerInvariant()))
-                    return objId;
-            }
-        }
-        return null;
     }
 }

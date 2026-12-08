@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using System.Diagnostics;
 using JitRealm.Mud.AI;
@@ -184,7 +185,7 @@ public sealed class GameServer
 
     private async void OnClientConnected(TelnetSession session)
     {
-        Console.WriteLine($"[{session.SessionId}] Connected");
+        Log.For("Server").LogInformation("[{SessionId}] Connected", session.SessionId);
 
         try
         {
@@ -225,7 +226,7 @@ public sealed class GameServer
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[{session.SessionId}] Login error: {ex.Message}");
+            Log.For("Server").LogError(ex, "[{SessionId}] Login error", session.SessionId);
             await session.CloseAsync();
         }
     }
@@ -487,7 +488,7 @@ public sealed class GameServer
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[{session.SessionId}] Failed to create player: {ex.Message}");
+            Log.For("Server").LogError(ex, "[{SessionId}] Failed to create player", session.SessionId);
             _loggedInPlayers.Remove(playerName);
             await session.CloseAsync();
             return;
@@ -634,7 +635,7 @@ public sealed class GameServer
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[RestoreInventory] Failed to restore item {itemId}: {ex.Message}");
+                Log.For("Server").LogWarning(ex, "Failed to restore item {ItemId}", itemId);
             }
         }
     }
@@ -707,7 +708,7 @@ public sealed class GameServer
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[{session.SessionId}] Error: {ex.Message}");
+                Log.For("Server").LogError(ex, "[{SessionId}] Error", session.SessionId);
             }
         }
     }
@@ -749,7 +750,7 @@ public sealed class GameServer
             case "quit":
             case "exit":
             case "q":
-                Console.WriteLine($"[{session.SessionId}] {playerName} disconnected");
+                Log.For("Server").LogInformation("[{SessionId}] {PlayerName} disconnected", session.SessionId, playerName);
 
                 // Save player data before disconnecting
                 await SavePlayerDataAsync(session, playerId);
@@ -927,9 +928,9 @@ public sealed class GameServer
                 () =>
                 {
                     if (!CallOutInvoker.TryInvoke(obj, callout, ctx,
-                            msg => Console.WriteLine($"[CallOut error in {callout.TargetId}]: {msg}")))
+                            msg => Log.For("CallOut").LogError("{TargetId}: {Message}", callout.TargetId, msg)))
                     {
-                        Console.WriteLine($"[CallOut error in {callout.TargetId}]: Method '{callout.MethodName}' not found");
+                        Log.For("CallOut").LogError("{TargetId}: method '{Method}' not found", callout.TargetId, callout.MethodName);
                     }
                 },
                 $"CallOut {callout.MethodName} in {callout.TargetId}");
@@ -1111,11 +1112,11 @@ public sealed class GameServer
 
             // Save to file
             await _accounts.SavePlayerDataAsync(playerName, accountData);
-            Console.WriteLine($"[{session.SessionId}] Saved player data for {playerName}");
+            Log.For("Server").LogInformation("[{SessionId}] Saved player data for {PlayerName}", session.SessionId, playerName);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[{session.SessionId}] Error saving player data: {ex.Message}");
+            Log.For("Server").LogError(ex, "[{SessionId}] Error saving player data", session.SessionId);
         }
     }
 

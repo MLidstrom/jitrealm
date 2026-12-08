@@ -74,7 +74,8 @@ public class MoveCommand : WizardCommandBase
             var roomId = context.GetPlayerLocation();
             if (roomId is not null)
             {
-                destId = FindLivingOrContainerInRoom(context, destRef.ToLowerInvariant(), roomId);
+                destId = LivingFinder.Find(context.State, context.State.Containers.GetContents(roomId), destRef,
+                    (_, obj) => obj is ILiving or IContainer);
             }
         }
 
@@ -140,36 +141,6 @@ public class MoveCommand : WizardCommandBase
             }
 
             // Check aliases if it's a living
-            if (obj is ILiving living)
-            {
-                foreach (var alias in living.Aliases)
-                {
-                    if (alias.ToLowerInvariant().Contains(name))
-                        return objId;
-                }
-            }
-        }
-        return null;
-    }
-
-    private static string? FindLivingOrContainerInRoom(CommandContext context, string name, string roomId)
-    {
-        var contents = context.State.Containers.GetContents(roomId);
-        foreach (var objId in contents)
-        {
-            var obj = context.State.Objects?.Get<IMudObject>(objId);
-            if (obj is null)
-                continue;
-
-            // Only match livings (NPCs, players) or containers
-            if (obj is not ILiving && obj is not IContainer)
-                continue;
-
-            // Check name
-            if (obj.Name.ToLowerInvariant().Contains(name))
-                return objId;
-
-            // Check aliases
             if (obj is ILiving living)
             {
                 foreach (var alias in living.Aliases)

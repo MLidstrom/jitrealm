@@ -1,3 +1,5 @@
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
 using JitRealm.Mud.Configuration;
 using Npgsql;
 using Pgvector;
@@ -76,7 +78,7 @@ public sealed class NpcMemorySystem : IAsyncDisposable
 
         // Log connection info (masked password)
         var maskedConnStr = MaskPassword(connectionString);
-        Console.WriteLine($"[Memory] Connecting to: {maskedConnStr}");
+        Log.For("Memory").LogInformation("Connecting to: {ConnectionString}", maskedConnStr);
 
         // Try to create database if it doesn't exist
         await EnsureDatabaseExistsAsync(connectionString, cancellationToken);
@@ -91,9 +93,9 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         var dataSource = builder.Build();
 
         // Ensure schema exists (idempotent).
-        Console.WriteLine("[Memory] Creating tables if needed...");
+        Log.For("Memory").LogInformation("Creating tables if needed");
         var pgvectorEnabled = await PostgresMemorySchema.EnsureAsync(dataSource, settings, cancellationToken);
-        Console.WriteLine($"[Memory] Schema ready (pgvector: {(pgvectorEnabled ? "enabled" : "disabled")})");
+        Log.For("Memory").LogInformation("Schema ready (pgvector: {Pgvector})", pgvectorEnabled ? "enabled" : "disabled");
 
         return new NpcMemorySystem(settings, dataSource, pgvectorEnabled, llmService);
     }
@@ -137,18 +139,18 @@ public sealed class NpcMemorySystem : IAsyncDisposable
             var exists = await checkCmd.ExecuteScalarAsync(cancellationToken);
             if (exists is null)
             {
-                Console.WriteLine($"[Memory] Database '{targetDatabase}' does not exist. Creating...");
+                Log.For("Memory").LogInformation("Database '{Database}' does not exist. Creating", targetDatabase);
                 // CREATE DATABASE cannot be parameterized, but we control the name
                 await using var createCmd = new NpgsqlCommand(
                     $"CREATE DATABASE \"{targetDatabase.Replace("\"", "\"\"")}\"",
                     conn);
                 await createCmd.ExecuteNonQueryAsync(cancellationToken);
-                Console.WriteLine($"[Memory] Database '{targetDatabase}' created.");
+                Log.For("Memory").LogInformation("Database '{Database}' created", targetDatabase);
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[Memory] Note: Could not verify/create database: {ex.Message}");
+            Log.For("Memory").LogWarning(ex, "Could not verify/create database");
             // Continue anyway - the main connection will fail with a clearer error if DB doesn't exist
         }
     }
@@ -245,7 +247,7 @@ public sealed class NpcMemorySystem : IAsyncDisposable
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Memory] Write failed: {ex.Message}");
+                Log.For("Memory").LogError(ex, "Write failed");
             }
 
             if (minDelayMs > 0)
@@ -282,7 +284,7 @@ public sealed class NpcMemorySystem : IAsyncDisposable
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Memory] Working memory write failed: {ex.Message}");
+                Log.For("Memory").LogError(ex, "Working memory write failed");
             }
         }
     }

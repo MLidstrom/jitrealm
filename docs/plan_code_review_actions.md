@@ -93,7 +93,15 @@ därefter. Varje punkt har en definition av klart (DoD).
 
 ## Fas 2 – Struktur och underhållbarhet (medel)
 
+Beskrivningarna under varje punkt gäller läget före åtgärd (radnummer och storlekar).
+
 ### 2.1 Bryt upp gudklasser
+- **Status 2026-12-08:** Klar. Båda klasserna är delade i `partial`-filer (5 för
+  `NpcCommandExecutor`, 6 för `LivingBase`); längsta filen är 493 rader och längsta
+  metoden 74. Ingen separat strategiklass per verb infördes. Utdata för systemprompt
+  och LLM-svar var identisk före och efter. Målförföljelse, vandring och mål-/planmarkup
+  kräver minnessystemet eller en körande värld och saknar tester; de är bara
+  granskade rad för rad.
 - **`Mud/AI/NpcCommandExecutor.cs` (1 963 rader):** separera
   - markup-parsning (`[cmd:]`, `[goal:]`, `[plan:]`, `[step:]`),
   - en `ICommand`-liknande `Execute<Verb>`-strategi per verb,
@@ -111,6 +119,7 @@ därefter. Varje punkt har en definition av klart (DoD).
   (verifieras med tester från Fas 4).
 
 ### 2.2 Extrahera duplicerad målsökning (DRY)
+- **Status 2026-12-08:** Klar. `Mud/LivingFinder.cs` används av alla kommandon ovan.
 - **Problem:** `FindLivingInRoom` finns i `GiveCommand.cs:131`,
   `HealCommand.cs:90`, `ZapCommand.cs:86`, `NpcCommandExecutor.cs:1463`;
   liknande sökningar i `GotoCommand`/`SummonCommand`
@@ -124,6 +133,9 @@ därefter. Varje punkt har en definition av klart (DoD).
   namn/alias/exkludering.
 
 ### 2.3 Inför strukturerad loggning (`ILogger`)
+- **Status 2026-12-08:** Klar (`Mud/Diagnostics/Log.cs`, nivåer under `Logging` i
+  `appsettings.json`). Spelarvänd konsolutskrift i `CommandLoop` och serverns
+  startbanner är kvar.
 - **Problem:** ~120 `Console.WriteLine` spridda över körtiden (bl.a.
   `CommandLoop.cs` 40, `GameServer.cs` 15, `WorldState.cs` 5); ingen
   loggningsabstraktion.
@@ -138,6 +150,8 @@ därefter. Varje punkt har en definition av klart (DoD).
   loggnivå konfigurerbar; fel loggas med kontext och undantag.
 
 ### 2.4 Åtgärda sync-over-async
+- **Status 2026-12-08:** Klar för drivern och `World/std`. Kvar: `lily.cs`, som är en
+  privat, ospårad fil och inte har ändrats.
 - **Problem:** `…Async(...).GetAwaiter().GetResult()` i
   `Mud/MudContext.cs:165`, `NpcCommandExecutor.cs:1035` och `:1052`.
 - **Åtgärd:**
@@ -153,6 +167,7 @@ därefter. Varje punkt har en definition av klart (DoD).
   timeouten; `async void`-metoderna loggar fel.
 
 ### 2.5 Begränsa statiska cachar
+- **Status 2026-12-08:** Klar (`Mud/AI/NpcRecentActions.cs` på `WorldState`, med test).
 - **Problem:** `_recentSpeech`/`_recentEmotes` (`NpcCommandExecutor.cs:25`
   och `:31`) är `static Dictionary`. Listan per NPC är begränsad och rensas,
   men NPC-id-nycklarna tas aldrig bort, så tillväxten följer antalet skapade

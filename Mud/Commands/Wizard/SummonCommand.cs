@@ -48,7 +48,8 @@ public class SummonCommand : WizardCommandBase
         // Search all instances for NPC by name/alias
         if (targetId is null)
         {
-            targetId = FindLivingByNameOrAlias(context, targetRef.ToLowerInvariant());
+            targetId = LivingFinder.Find(context.State, context.State.Objects!.ListInstanceIds(), targetRef,
+                (_, obj) => obj is ILiving);
         }
 
         if (targetId is null)
@@ -150,50 +151,5 @@ public class SummonCommand : WizardCommandBase
         }
 
         context.Output($"You summon {living.Name} to your location.");
-    }
-
-    private static string? FindLivingByNameOrAlias(CommandContext context, string name)
-    {
-        var instanceIds = context.State.Objects?.ListInstanceIds() ?? Array.Empty<string>();
-
-        // First pass: exact matches
-        foreach (var instanceId in instanceIds)
-        {
-            var obj = context.State.Objects?.Get<IMudObject>(instanceId);
-            if (obj is null || obj is not ILiving living)
-                continue;
-
-            // Exact name match
-            if (obj.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
-                return instanceId;
-
-            // Exact alias match
-            foreach (var alias in living.Aliases)
-            {
-                if (alias.Equals(name, StringComparison.OrdinalIgnoreCase))
-                    return instanceId;
-            }
-        }
-
-        // Second pass: partial matches
-        foreach (var instanceId in instanceIds)
-        {
-            var obj = context.State.Objects?.Get<IMudObject>(instanceId);
-            if (obj is null || obj is not ILiving living)
-                continue;
-
-            // Partial name match
-            if (obj.Name.ToLowerInvariant().Contains(name))
-                return instanceId;
-
-            // Partial alias match
-            foreach (var alias in living.Aliases)
-            {
-                if (alias.ToLowerInvariant().Contains(name))
-                    return instanceId;
-            }
-        }
-
-        return null;
     }
 }

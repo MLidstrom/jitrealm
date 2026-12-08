@@ -40,7 +40,7 @@ public class GotoCommand : WizardCommandBase
         {
             // First, try to find a living (NPC/player) by name or alias
             var search = string.Join(" ", args).ToLowerInvariant();
-            var foundLiving = FindLivingByNameOrAlias(context, search);
+            var foundLiving = FindLivingAnywhere(context, search);
 
             if (foundLiving is not null)
             {
@@ -109,51 +109,12 @@ public class GotoCommand : WizardCommandBase
         await new Navigation.LookCommand().ExecuteAsync(context, Array.Empty<string>());
     }
 
-    /// <summary>
-    /// Find a living (NPC/player) by name or alias.
-    /// Prioritizes exact matches over partial matches.
-    /// </summary>
-    private static (string instanceId, string name)? FindLivingByNameOrAlias(CommandContext context, string search)
+    private static (string instanceId, string name)? FindLivingAnywhere(CommandContext context, string search)
     {
-        // First pass: exact matches
-        foreach (var instanceId in context.State.Objects!.ListInstanceIds())
-        {
-            var obj = context.State.Objects.Get<IMudObject>(instanceId);
-            if (obj is not ILiving living) continue;
+        var id = LivingFinder.Find(context.State, context.State.Objects!.ListInstanceIds(), search,
+            (_, obj) => obj is ILiving);
 
-            // Exact name match
-            if (obj.Name?.Equals(search, StringComparison.OrdinalIgnoreCase) == true)
-            {
-                return (instanceId, obj.Name);
-            }
-
-            // Exact alias match
-            if (living.Aliases.Any(a => a.Equals(search, StringComparison.OrdinalIgnoreCase)))
-            {
-                return (instanceId, obj.Name ?? instanceId);
-            }
-        }
-
-        // Second pass: partial matches
-        foreach (var instanceId in context.State.Objects!.ListInstanceIds())
-        {
-            var obj = context.State.Objects.Get<IMudObject>(instanceId);
-            if (obj is not ILiving living) continue;
-
-            // Match by name containing search
-            if (obj.Name?.ToLowerInvariant().Contains(search) == true)
-            {
-                return (instanceId, obj.Name);
-            }
-
-            // Match by alias containing search
-            if (living.Aliases.Any(a => a.ToLowerInvariant().Contains(search)))
-            {
-                return (instanceId, obj.Name ?? instanceId);
-            }
-        }
-
-        return null;
+        return id is null ? null : (id, context.State.Objects.Get<IMudObject>(id)!.Name);
     }
 
     /// <summary>

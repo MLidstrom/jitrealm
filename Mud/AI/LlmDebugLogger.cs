@@ -1,3 +1,5 @@
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
 using JitRealm.Mud.Configuration;
 
 namespace JitRealm.Mud.AI;
@@ -34,7 +36,7 @@ public sealed class LlmDebugLogger : IDisposable
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[LLM Debug] Failed to open log file: {ex.Message}");
+            Diagnostics.Log.For("LlmDebug").LogError(ex, "Failed to open log file");
             _writer = null;
         }
     }

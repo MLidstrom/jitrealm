@@ -33,6 +33,8 @@ var configuration = new ConfigurationBuilder()
 
 var settings = new DriverSettings();
 configuration.Bind(settings);
+using var loggerFactory = JitRealm.Mud.Diagnostics.Log.CreateFactory(configuration);
+JitRealm.Mud.Diagnostics.Log.Use(loggerFactory);
 JitRealm.Mud.Security.SafeInvoker.Policy = JitRealm.Mud.Security.SecurityPolicy.From(settings.Security);
 
 // Parse command-line arguments (override settings)

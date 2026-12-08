@@ -1,3 +1,5 @@
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
 using JitRealm.Mud.AI;
 using JitRealm.Mud.Security;
 using Pgvector;
@@ -162,7 +164,7 @@ public sealed class MudContext : IMudContext
 
                 // Remove incoming coin from container and destruct
                 _internalWorld.Containers.Remove(objectId);
-                _internalWorld.Objects.DestructAsync(objectId, _internalWorld).GetAwaiter().GetResult();
+                _internalWorld.Objects.Destruct(objectId, _internalWorld);
 
                 return true;  // Merged successfully
             }
@@ -579,7 +581,7 @@ public sealed class MudContext : IMudContext
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Memory] WARNING: Failed to retrieve memory/goal/KB for {npcId}: {ex.Message}");
+                Log.For("Memory").LogWarning(ex, "Failed to retrieve memory/goal/KB for {NpcId}", npcId);
             }
         }
 
@@ -645,7 +647,7 @@ public sealed class MudContext : IMudContext
         var lastActionResults = NpcCommandExecutor.GetAndClearCommandResults(npcStateStore);
 
         // Get recent speech from in-memory buffer (for immediate repetition prevention)
-        var recentSpeech = NpcCommandExecutor.GetRecentSpeech(npcId, maxCount: 5);
+        var recentSpeech = _internalWorld.NpcRecentActions.GetRecentSpeech(npcId, maxCount: 5);
 
         return new NpcContext
         {

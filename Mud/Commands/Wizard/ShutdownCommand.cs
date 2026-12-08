@@ -1,3 +1,6 @@
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
+
 namespace JitRealm.Mud.Commands.Wizard;
 
 /// <summary>
@@ -159,7 +162,7 @@ public class ShutdownCommand : WizardCommandBase
             // Set shutdown flag - the main server loop should check this
             // and exit gracefully. For now, we'll use Environment.Exit
             // which is not ideal but works.
-            Console.WriteLine("Server shutdown requested by wizard command.");
+            Log.For("Shutdown").LogInformation("Server shutdown requested by wizard command");
 
             // Give a moment for cleanup
             await Task.Delay(500);
@@ -169,7 +172,7 @@ public class ShutdownCommand : WizardCommandBase
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error during shutdown: {ex.Message}");
+            Log.For("Shutdown").LogError(ex, "Error during shutdown");
             Environment.Exit(1);
         }
     }

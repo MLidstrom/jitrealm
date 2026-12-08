@@ -1,3 +1,5 @@
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -124,7 +126,7 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
             if (!response.IsSuccessStatusCode)
             {
                 var error = await response.Content.ReadAsStringAsync(cancellationToken);
-                Console.WriteLine($"[LLM] Ollama error: {response.StatusCode} - {error}");
+                Log.For("Llm").LogError("Ollama error: {StatusCode} - {Error}", response.StatusCode, error);
                 return null;
             }
 
@@ -138,17 +140,17 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
         }
         catch (TaskCanceledException)
         {
-            Console.WriteLine("[LLM] Request timed out");
+            Log.For("Llm").LogWarning("Request timed out");
             return null;
         }
         catch (HttpRequestException ex)
         {
-            Console.WriteLine($"[LLM] Connection error: {ex.Message}");
+            Log.For("Llm").LogError(ex, "Connection error");
             return null;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[LLM] Error: {ex.Message}");
+            Log.For("Llm").LogError(ex, "Request failed");
             return null;
         }
     }
@@ -194,7 +196,7 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
             if (!response.IsSuccessStatusCode)
             {
                 var error = await response.Content.ReadAsStringAsync(cancellationToken);
-                Console.WriteLine($"[LLM] Ollama embed error: {response.StatusCode} - {error}");
+                Log.For("Llm").LogError("Ollama embed error: {StatusCode} - {Error}", response.StatusCode, error);
                 return null;
             }
 
@@ -213,17 +215,17 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
         }
         catch (TaskCanceledException)
         {
-            Console.WriteLine("[LLM] Embed request timed out");
+            Log.For("Llm").LogWarning("Embed request timed out");
             return null;
         }
         catch (HttpRequestException ex)
         {
-            Console.WriteLine($"[LLM] Embed connection error: {ex.Message}");
+            Log.For("Llm").LogError(ex, "Embed connection error");
             return null;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[LLM] Embed error: {ex.Message}");
+            Log.For("Llm").LogError(ex, "Embed request failed");
             return null;
         }
     }

@@ -52,7 +52,7 @@ public class GiveCommand : CommandBase
         }
 
         // Find target in room
-        var targetId = FindLivingInRoom(context, targetName.ToLowerInvariant(), roomId);
+        var targetId = LivingFinder.InRoom(context.State, roomId, targetName, excludeId: context.PlayerId);
         if (targetId is null)
         {
             context.Output($"You don't see '{targetName}' here.");
@@ -120,42 +120,5 @@ public class GiveCommand : CommandBase
             Target = target.Name,
             Message = itemDisplayName
         }, roomId);
-    }
-
-    private static string? FindLivingInRoom(CommandContext context, string name, string roomId)
-    {
-        var contents = context.State.Containers.GetContents(roomId);
-        foreach (var objId in contents)
-        {
-            if (objId == context.PlayerId) continue;
-
-            var obj = context.State.Objects?.Get<IMudObject>(objId);
-            if (obj is null) continue;
-
-            // Check if it's a living entity
-            if (obj is not ILiving living) continue;
-
-            // Check name match
-            if (obj.Name.ToLowerInvariant().Contains(name))
-                return objId;
-
-            // Check aliases (e.g., "barnaby" for shopkeeper)
-            foreach (var alias in living.Aliases)
-            {
-                if (alias.ToLowerInvariant().Contains(name) ||
-                    name.Contains(alias.ToLowerInvariant()))
-                    return objId;
-            }
-
-            // Check for player names in session format
-            if (objId.StartsWith("session:"))
-            {
-                var playerPart = objId.Split(':').LastOrDefault()?.ToLowerInvariant();
-                if (playerPart is not null && playerPart.Contains(name))
-                    return objId;
-            }
-        }
-
-        return null;
     }
 }

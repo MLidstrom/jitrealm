@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -81,6 +82,11 @@ public sealed class WorldState
     /// Event log for NPC awareness. Stores recent events per room.
     /// </summary>
     public RoomEventLog EventLog { get; } = new();
+
+    /// <summary>
+    /// What NPCs have recently said and done (repetition filter).
+    /// </summary>
+    public NpcRecentActions NpcRecentActions { get; } = new();
 
     /// <summary>
     /// Registry for daemon singleton instances.
@@ -177,16 +183,16 @@ public sealed class WorldState
                     daemon.Initialize(ctx);
 
                     loaded++;
-                    Console.WriteLine($"Loaded daemon: {daemon.DaemonId}");
+                    Log.For("World").LogInformation("Loaded daemon: {DaemonId}", daemon.DaemonId);
                 }
                 else
                 {
-                    Console.WriteLine($"Warning: {relativePath} does not implement IDaemon");
+                    Log.For("World").LogWarning("{Path} does not implement IDaemon", relativePath);
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Failed to load daemon from {filePath}: {ex.Message}");
+                Log.For("World").LogError(ex, "Failed to load daemon from {Path}", filePath);
             }
         }
 
@@ -214,7 +220,7 @@ public sealed class WorldState
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error shutting down daemon {daemon.DaemonId}: {ex.Message}");
+                    Log.For("World").LogError(ex, "Error shutting down daemon {DaemonId}", daemon.DaemonId);
                 }
             }
         }
@@ -258,7 +264,7 @@ public sealed class WorldState
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Failed to spawn {blueprintId} in {roomId}: {ex.Message}");
+                    Log.For("World").LogError(ex, "Failed to spawn {BlueprintId} in {RoomId}", blueprintId, roomId);
                 }
             }
         }

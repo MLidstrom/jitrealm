@@ -1,3 +1,5 @@
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
 using JitRealm.Mud.Configuration;
 using Npgsql;
 
@@ -20,8 +22,8 @@ internal static class PostgresMemorySchema
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Memory] WARNING: Failed to create/verify pgvector extension: {ex.Message}");
-                Console.WriteLine("[Memory] Continuing without vector support (set Memory.UsePgvector=false to silence).");
+                Log.For("Memory").LogWarning(ex, "Failed to create/verify pgvector extension");
+                Log.For("Memory").LogWarning("Continuing without vector support (set Memory.UsePgvector=false to silence)");
                 usePgvector = false;
             }
         }

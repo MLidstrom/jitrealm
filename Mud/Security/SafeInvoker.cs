@@ -1,3 +1,6 @@
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
+
 namespace JitRealm.Mud.Security;
 
 /// <summary>
@@ -32,25 +35,25 @@ public static class SafeInvoker
                 if (task.IsFaulted && task.Exception is not null)
                 {
                     var inner = task.Exception.InnerException ?? task.Exception;
-                    Console.WriteLine($"[{context}] Error: {inner.Message}");
+                    Log.For("WorldCode").LogError(inner, "{Context} failed", context);
                     return false;
                 }
                 return true;
             }
 
             // Timeout occurred
-            Console.WriteLine($"[{context}] Timeout after {timeout.TotalSeconds:F1}s - execution may continue in background");
+            Log.For("WorldCode").LogWarning("{Context}: timeout after {Seconds:F1}s - execution may continue in background", context, timeout.TotalSeconds);
             return false;
         }
         catch (AggregateException ae)
         {
             var inner = ae.InnerException ?? ae;
-            Console.WriteLine($"[{context}] Error: {inner.Message}");
+            Log.For("WorldCode").LogError(inner, "{Context} failed", context);
             return false;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[{context}] Error: {ex.Message}");
+            Log.For("WorldCode").LogError(ex, "{Context} failed", context);
             return false;
         }
     }

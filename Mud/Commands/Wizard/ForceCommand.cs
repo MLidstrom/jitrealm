@@ -66,8 +66,6 @@ public class ForceCommand : WizardCommandBase
     /// </summary>
     private static (string instanceId, string name)? FindNpc(CommandContext context, string search)
     {
-        var searchLower = search.ToLowerInvariant();
-
         // First: check if it's an exact instance ID
         if (search.Contains('#') || search.Contains('/'))
         {
@@ -78,83 +76,15 @@ public class ForceCommand : WizardCommandBase
             }
         }
 
-        // Second: search current room (exact matches first)
+        static bool IsNpc(string id, IMudObject obj) => obj is ILiving and not IPlayer;
+
+        // Second: the current room, then the whole world
         var currentRoom = context.GetPlayerLocation();
-        if (currentRoom is not null)
-        {
-            var roomContents = context.State.Containers.GetContents(currentRoom);
-            foreach (var objId in roomContents)
-            {
-                var obj = context.State.Objects!.Get<IMudObject>(objId);
-                if (obj is not ILiving living || obj is IPlayer) continue;
+        var found = currentRoom is null
+            ? null
+            : LivingFinder.Find(context.State, context.State.Containers.GetContents(currentRoom), search, IsNpc);
+        found ??= LivingFinder.Find(context.State, context.State.Objects!.ListInstanceIds(), search, IsNpc);
 
-                // Exact name match
-                if (obj.Name?.Equals(searchLower, StringComparison.OrdinalIgnoreCase) == true)
-                {
-                    return (objId, obj.Name);
-                }
-
-                // Exact alias match
-                if (living.Aliases.Any(a => a.Equals(searchLower, StringComparison.OrdinalIgnoreCase)))
-                {
-                    return (objId, obj.Name ?? objId);
-                }
-            }
-
-            // Partial matches in current room
-            foreach (var objId in roomContents)
-            {
-                var obj = context.State.Objects!.Get<IMudObject>(objId);
-                if (obj is not ILiving living || obj is IPlayer) continue;
-
-                if (obj.Name?.ToLowerInvariant().Contains(searchLower) == true)
-                {
-                    return (objId, obj.Name);
-                }
-
-                if (living.Aliases.Any(a => a.ToLowerInvariant().Contains(searchLower)))
-                {
-                    return (objId, obj.Name ?? objId);
-                }
-            }
-        }
-
-        // Third: search globally (exact matches first)
-        foreach (var instanceId in context.State.Objects!.ListInstanceIds())
-        {
-            var obj = context.State.Objects.Get<IMudObject>(instanceId);
-            if (obj is not ILiving living || obj is IPlayer) continue;
-
-            // Exact name match
-            if (obj.Name?.Equals(searchLower, StringComparison.OrdinalIgnoreCase) == true)
-            {
-                return (instanceId, obj.Name);
-            }
-
-            // Exact alias match
-            if (living.Aliases.Any(a => a.Equals(searchLower, StringComparison.OrdinalIgnoreCase)))
-            {
-                return (instanceId, obj.Name ?? instanceId);
-            }
-        }
-
-        // Fourth: global partial matches
-        foreach (var instanceId in context.State.Objects!.ListInstanceIds())
-        {
-            var obj = context.State.Objects.Get<IMudObject>(instanceId);
-            if (obj is not ILiving living || obj is IPlayer) continue;
-
-            if (obj.Name?.ToLowerInvariant().Contains(searchLower) == true)
-            {
-                return (instanceId, obj.Name);
-            }
-
-            if (living.Aliases.Any(a => a.ToLowerInvariant().Contains(searchLower)))
-            {
-                return (instanceId, obj.Name ?? instanceId);
-            }
-        }
-
-        return null;
+        return found is null ? null : (found, context.State.Objects!.Get<IMudObject>(found)!.Name);
     }
 }

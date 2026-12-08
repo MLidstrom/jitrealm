@@ -1,3 +1,5 @@
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
 using JitRealm.Mud.AI;
 using JitRealm.Mud.Network;
 
@@ -212,7 +214,7 @@ public class CommandContext
                     }
                     catch (Exception ex)
                     {
-                        Console.WriteLine($"[Memory] Promotion failed: {ex.Message}");
+                        Log.For("Memory").LogWarning(ex, "Promotion failed");
                     }
                 }
 

@@ -67,6 +67,15 @@ internal sealed class TestWorld : IDisposable
             }
             """);
 
+        Write("npcs/bobby.cs", """
+            using JitRealm.Mud;
+
+            public sealed class Bobby : LivingBase
+            {
+                public override string Name => "bobby";
+            }
+            """);
+
         State = new WorldState();
         State.Objects = new ObjectManager(_root, new SystemClock());
     }
