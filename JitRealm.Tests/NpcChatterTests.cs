@@ -51,6 +51,23 @@ public sealed class NpcChatterTests : IAsyncLifetime
             }
             """);
 
+        _world.Write("npcs/roamer.cs", """
+            using JitRealm.Mud;
+            using JitRealm.Mud.AI;
+
+            public sealed class Roamer : LivingBase, ILlmNpc
+            {
+                public override string Name => "roamer";
+                public override int WanderChance => 1;
+                protected override double GoalThinkIntervalSeconds => 0;
+                protected override double GoalPauseAfterConversationSeconds => 0;
+                public NpcCapabilities Capabilities => NpcCapabilities.Humanoid;
+                public string SystemPrompt => "You roam.";
+                public System.Threading.Tasks.Task OnRoomEventAsync(RoomEvent e, IMudContext ctx) =>
+                    QueueLlmEvent(e, ctx);
+            }
+            """);
+
         _world.State.LlmService = _llm;
         _npc = await _world.SpawnAsync("npcs/chatter.cs", TestWorld.Hub);
         _otherNpc = await _world.SpawnLivingAsync();
@@ -63,10 +80,10 @@ public sealed class NpcChatterTests : IAsyncLifetime
         _world.Dispose();
     }
 
-    private async Task<string> SpawnThinkerAsync()
+    private async Task<string> SpawnThinkerAsync(string blueprint = "npcs/thinker.cs")
     {
         _world.State.MemorySystem = _memory.CreateSystem();
-        var thinker = await _world.SpawnAsync("npcs/thinker.cs", TestWorld.Hub);
+        var thinker = await _world.SpawnAsync(blueprint, TestWorld.Hub);
         _memory.Goals.Add(new NpcGoal(
             thinker, "ponder", null, GoalPlan.FromSteps("sing a song|rest").ToParams(),
             "active", GoalImportance.Default, DateTimeOffset.UtcNow));
@@ -94,6 +111,31 @@ public sealed class NpcChatterTests : IAsyncLifetime
     {
         for (var i = 0; i < 100 && !condition(); i++)
             await Task.Delay(10);
+    }
+
+    [Fact]
+    public async Task GoalPursuitWaitsWhileAWandererHasToStayPut()
+    {
+        var roamer = await SpawnThinkerAsync("npcs/roamer.cs");
+        var player = await SpawnPlayerAsync();
+
+        await QueueAsync(roamer, player, RoomEventType.Speech, "roamer, how are you?");
+        Heartbeat(roamer);
+        Heartbeat(roamer);
+
+        Assert.DoesNotContain("[Autonomous drive/goal pursuit]", Assert.Single(_llm.Prompts));
+    }
+
+    [Fact]
+    public async Task TalkingWithAnotherNpcDoesNotHoldAWandererBack()
+    {
+        var roamer = await SpawnThinkerAsync("npcs/roamer.cs");
+
+        await QueueAsync(roamer, _otherNpc, RoomEventType.Speech, "roamer, nice day");
+        Heartbeat(roamer);
+
+        Assert.Equal(2, _llm.Calls);
+        Assert.Contains("[Autonomous drive/goal pursuit]", _llm.Prompts[1]);
     }
 
     [Fact]

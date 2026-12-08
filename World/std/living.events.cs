@@ -361,12 +361,14 @@ public abstract partial class LivingBase
                     _repliesToNpcs++;
                     _lastReplyToNpcTime = DateTime.UtcNow;
                 }
+                else
+                {
+                    // Pause wandering after interaction with a player
+                    _lastInteractionTime = DateTime.UtcNow;
+                }
 
                 // Engage with the speaker for follow-up conversation
                 EngageWith(eventToProcess.ActorName);
-
-                // Pause wandering after direct interaction
-                _lastInteractionTime = DateTime.UtcNow;
 
                 // Parse and execute the response, passing the event actor as interactor
                 await ctx.ExecuteLlmResponseAsync(response,

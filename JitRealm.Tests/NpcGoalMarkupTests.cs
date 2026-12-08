@@ -71,6 +71,30 @@ public sealed class NpcGoalMarkupTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData("[goal:[50] socialize]")]
+    [InlineData("[goal:50 socialize]")]
+    [InlineData("[goal:type]")]
+    public async Task Goal_IgnoresTextCopiedFromThePrompt(string response)
+    {
+        await RespondAsync(response);
+
+        Assert.Empty(_memory.Goals);
+    }
+
+    [Theory]
+    [InlineData("[plan:step1|step2|step3]")]
+    [InlineData("[plan:guard:step 1|report]")]
+    [InlineData("[plan:look around|...]")]
+    public async Task Plan_IgnoresPlaceholderSteps(string response)
+    {
+        AddGoal("guard", "keep watch");
+
+        await RespondAsync(response);
+
+        Assert.Equal("keep watch", Assert.Single(PlanOf("guard").Steps));
+    }
+
+    [Theory]
     [InlineData("[goal:done sell_items]", new[] { "guard", "sell_items" })] // default is restored
     [InlineData("[goal:clear guard]", new[] { "sell_items" })]
     [InlineData("[goal:clear]", new[] { "sell_items" })]

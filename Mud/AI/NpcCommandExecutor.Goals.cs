@@ -71,6 +71,13 @@ public sealed partial class NpcCommandExecutor
         if (goalType == "survive")
             return;
 
+        // The model sometimes copies the prompt: "[goal:[50] ...]" or "[goal:type]"
+        if (!GoalTypePattern.IsMatch(goalType) || goalType is "type" or "goaltype")
+        {
+            _state.LlmDebugger?.LogGoalChange(npcId, "rejected", goalType);
+            return;
+        }
+
         // Normalize "player" target to actual interactor if available
         if (targetPlayer?.Equals("player", StringComparison.OrdinalIgnoreCase) == true && _currentInteractorId is not null)
         {
@@ -199,6 +206,13 @@ public sealed partial class NpcCommandExecutor
         var plan = GoalPlan.FromSteps(stepsContent);
         if (!plan.HasPlan)
             return;
+
+        // The example "step1|step2|step3" can never be completed, so the NPC would be stuck on it
+        if (plan.Steps.Any(PlaceholderStepPattern.IsMatch))
+        {
+            _state.LlmDebugger?.LogGoalChange(npcId, "plan_rejected", targetGoal.GoalType, stepsContent);
+            return;
+        }
 
         await _state.MemorySystem!.Goals.UpdateParamsAsync(npcId, targetGoal.GoalType, plan.ToParams(targetGoal.Params));
         _state.LlmDebugger?.LogGoalChange(npcId, "plan_set", targetGoal.GoalType, $"{plan.Steps.Count} steps");

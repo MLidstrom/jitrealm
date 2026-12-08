@@ -41,6 +41,10 @@ public abstract partial class LivingBase
         if (!IsHurt && (DateTime.UtcNow - _lastPlayerConversationTime).TotalSeconds < GoalPauseAfterConversationSeconds)
             return false;
 
+        // A wandering NPC that has to stay put would only pretend to carry out its plan
+        if (!IsHurt && WanderChance > 0 && IsMovementPaused)
+            return false;
+
         // Rate-limit background thinking
         return (DateTime.UtcNow - _lastGoalThinkTime).TotalSeconds >= GoalThinkIntervalSeconds;
     }

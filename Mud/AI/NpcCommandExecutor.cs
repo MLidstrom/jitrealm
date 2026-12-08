@@ -45,6 +45,12 @@ public sealed partial class NpcCommandExecutor
     // Captures full content after "plan:" for further parsing
     private static readonly Regex PlanMarkupPattern = new(@"(?:[\[{])?plan:([^\]}\r\n]+)(?:[\]}])?", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+    // A goal type is a word such as "sell_items"
+    private static readonly Regex GoalTypePattern = new(@"^\p{L}[\p{L}\p{N}_-]*$", RegexOptions.Compiled);
+
+    // Plan steps copied from the examples in the prompt: "step1", "step 2", "<next step>", "..."
+    private static readonly Regex PlaceholderStepPattern = new(@"^(step[ _]?\d+|<.*>|\.+)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
     // Regex to match step actions: [step:done], [step:skip], step:done, step:skip (brackets optional)
     // Also supports [step:goalType:done], [step:goalType:skip]
     // Captures full content after "step:" for further parsing

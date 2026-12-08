@@ -249,6 +249,9 @@ public abstract partial class LivingBase
         }
     }
 
+    private bool IsMovementPaused =>
+        (DateTime.UtcNow - _lastInteractionTime).TotalSeconds < WanderPauseAfterInteractionSeconds;
+
     private async Task WanderAsync(IMudContext ctx)
     {
         // Skip if wandering is disabled or we're dead
@@ -260,8 +263,7 @@ public abstract partial class LivingBase
             return;
 
         // Skip if recently interacted with a player (pause wandering during conversation)
-        var timeSinceInteraction = (DateTime.UtcNow - _lastInteractionTime).TotalSeconds;
-        if (timeSinceInteraction < WanderPauseAfterInteractionSeconds)
+        if (IsMovementPaused)
             return;
 
         // Roll against wander chance
