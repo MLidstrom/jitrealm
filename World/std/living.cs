@@ -47,6 +47,12 @@ public abstract class LivingBase : MudObjectBase, ILiving, IOnLoad, IHeartbeat
     private DateTime _lastInteractionTime = DateTime.MinValue;
 
     /// <summary>
+    /// Next time the NPC can perform an ambient (non-directed) action.
+    /// Randomized within AmbientCooldownRange when an ambient action is taken.
+    /// </summary>
+    private DateTime _nextAmbientActionTime = DateTime.MinValue;
+
+    /// <summary>
     /// Cached context for property access.
     /// Set during OnLoad.
     /// </summary>
@@ -254,6 +260,13 @@ public abstract class LivingBase : MudObjectBase, ILiving, IOnLoad, IHeartbeat
     /// Override to customize. Default is 0 (no artificial delay - LLM latency is sufficient).
     /// </summary>
     protected virtual double SpeechCooldownSeconds => 0;
+
+    /// <summary>
+    /// Minimum time between ambient (non-directed) actions in seconds.
+    /// This is used when the NPC is not directly interacted with.
+    /// Override to customize. Default is 60-300 seconds (1-5 minutes, randomized).
+    /// </summary>
+    protected virtual (double Min, double Max) AmbientCooldownRange => (60.0, 300.0);
 
     /// <summary>
     /// How long engagement lasts without interaction (seconds).
@@ -1349,9 +1362,7 @@ public abstract class LivingBase : MudObjectBase, ILiving, IOnLoad, IHeartbeat
     /// <param name="event">The room event to queue.</param>
     /// <param name="ctx">The MUD context.</param>
     /// <returns>A task that completes when the event is queued.</returns>
-#pragma warning disable CS1998 // Async method without await - async signature for concurrent access
     protected async Task QueueLlmEvent(RoomEvent @event, IMudContext ctx)
-#pragma warning restore CS1998
     {
         // Don't respond if dead
         if (!IsAlive) return;
@@ -1380,6 +1391,9 @@ public abstract class LivingBase : MudObjectBase, ILiving, IOnLoad, IHeartbeat
         var priority = isDirectedAtUs ? EventPriority.Directed
                      : isArrival ? EventPriority.Arrival
                      : EventPriority.Normal;
+
+        // Record observed event into working memory
+        await ctx.RecordWorkingMemoryAsync("observed", @event.Description, @event.ActorName);
 
         // Queue for heartbeat processing (replaces any previous pending event)
         // Heartbeat will check cooldown based on priority
@@ -1518,18 +1532,41 @@ public abstract class LivingBase : MudObjectBase, ILiving, IOnLoad, IHeartbeat
         if (!IsAlive) return;
         if (!ctx.IsLlmEnabled) return;
 
-        // Check cooldown based on event priority (default is 0 - no artificial delay)
-        var timeSinceLastResponse = (DateTime.UtcNow - _lastLlmResponseTime).TotalSeconds;
-        var cooldown = _pendingEventPriority switch
-        {
-            EventPriority.Directed => SpeechCooldownSeconds,
-            EventPriority.Arrival => SpeechCooldownSeconds, // Use same cooldown as speech
-            _ => LlmCooldownSeconds
-        };
+        var isDirected = _pendingEventPriority == EventPriority.Directed;
+        var isArrival = _pendingEventPriority == EventPriority.Arrival;
 
-        if (cooldown > 0 && timeSinceLastResponse < cooldown)
+        // ONLY respond to direct interactions (speech to us, items given, etc.)
+        // Skip all ambient/non-directed events - NPCs don't randomly react to chatter
+        if (!isDirected)
         {
-            return;
+            // Arrivals get a greeting only if we're not alone
+            if (isArrival && !IsAloneInRoom(ctx))
+            {
+                // Allow arrival greetings with cooldown
+                var timeSinceLastResponse = (DateTime.UtcNow - _lastLlmResponseTime).TotalSeconds;
+                if (SpeechCooldownSeconds > 0 && timeSinceLastResponse < SpeechCooldownSeconds)
+                {
+                    return;
+                }
+                // Fall through to process the arrival
+            }
+            else
+            {
+                // Discard all other non-directed events
+                _pendingLlmEvent = null;
+                _pendingEventPriority = EventPriority.Normal;
+                return;
+            }
+        }
+
+        // Directed events always process (short speech cooldown only)
+        if (isDirected)
+        {
+            var timeSinceLastResponse = (DateTime.UtcNow - _lastLlmResponseTime).TotalSeconds;
+            if (SpeechCooldownSeconds > 0 && timeSinceLastResponse < SpeechCooldownSeconds)
+            {
+                return;
+            }
         }
 
         var eventToProcess = _pendingLlmEvent;
@@ -1537,6 +1574,33 @@ public abstract class LivingBase : MudObjectBase, ILiving, IOnLoad, IHeartbeat
         _pendingEventPriority = EventPriority.Normal;
 
         await ProcessLlmEventNow(eventToProcess, ctx);
+    }
+
+    /// <summary>
+    /// Check if this NPC is alone in the room (no other livings present).
+    /// </summary>
+    private bool IsAloneInRoom(IMudContext ctx)
+    {
+        var myId = ctx.CurrentObjectId;
+        if (myId is null) return true;
+
+        var roomId = ctx.World.GetObjectLocation(myId);
+        if (roomId is null) return true;
+
+        var contents = ctx.World.GetRoomContents(roomId);
+        foreach (var objId in contents)
+        {
+            if (objId == myId) continue; // Skip self
+
+            // Check if it's a living (player or NPC)
+            var obj = ctx.World.GetObject<ILiving>(objId);
+            if (obj is not null && obj.IsAlive)
+            {
+                return false; // Found another living
+            }
+        }
+
+        return true; // No other livings found
     }
 
     /// <summary>
@@ -1681,6 +1745,8 @@ public abstract class LivingBase : MudObjectBase, ILiving, IOnLoad, IHeartbeat
             sb.AppendLine("  WRONG: *nice greeting* or *friendly wave* or *I smile*");
             sb.AppendLine("  NEVER emote 'to self/myself/himself' - that's meaningless. Just *nods* not *nods to self*");
             sb.AppendLine("  The first word MUST be an action verb like: smiles, nods, waves, looks, gestures, points");
+            sb.AppendLine("  CRITICAL: Emotes describe YOUR OWN actions, NEVER describe what players or others do!");
+            sb.AppendLine("  WRONG: *Mats looks up* or *the player smiles* - you cannot control others");
         }
         if (canSpeak)
         {
@@ -1805,6 +1871,9 @@ public abstract class LivingBase : MudObjectBase, ILiving, IOnLoad, IHeartbeat
         sb.AppendLine("- Respond with exactly ONE short action per event - one emote OR one sentence");
         sb.AppendLine("- Do NOT chain multiple actions together");
         sb.AppendLine("- Emotes are for expressions/gestures ONLY - *nods*, *smiles*, *looks around*");
+        sb.AppendLine("- NEVER output meta-commentary, notes, observations, or internal reasoning");
+        sb.AppendLine("- WRONG: 'behaviors:', 'actions:', 'foods: none', 'this turn', 'Note:', 'Action:'");
+        sb.AppendLine("- Output ONLY in-character speech \"text\" or emotes *action* - nothing else");
         // NPCs with key locations have automatic movement, so don't tell them to use [cmd:go]
         if (this is IHasKeyLocations)
         {

@@ -20,6 +20,19 @@ public sealed class NpcCommandExecutor
     // State key for storing last command results
     private const string LastCommandResultsKey = "_npc_last_cmd_results";
 
+    // In-memory buffer for recent NPC speech to prevent immediate repetition
+    // Key: NPC ID, Value: list of (timestamp, message) tuples
+    private static readonly Dictionary<string, List<(DateTime Time, string Message)>> _recentSpeech = new();
+    private static readonly object _recentSpeechLock = new();
+    private const int MaxRecentSpeechPerNpc = 10;
+    private const int RecentSpeechExpiryMinutes = 5;
+
+    // In-memory buffer for recent NPC emotes to prevent immediate repetition
+    private static readonly Dictionary<string, List<(DateTime Time, string Emote)>> _recentEmotes = new();
+    private static readonly object _recentEmotesLock = new();
+    private const int MaxRecentEmotesPerNpc = 10;
+    private const int RecentEmotesExpiryMinutes = 3; // Shorter expiry for emotes
+
     // Regex to match *emote* or [emote] patterns (LLMs use both)
     private static readonly Regex EmotePattern = new(@"(\*([^*]+)\*|\[([^\]]+)\])", RegexOptions.Compiled);
 
@@ -280,16 +293,45 @@ public sealed class NpcCommandExecutor
     /// <summary>
     /// Clean and prepare speech text for the say command.
     /// Strips surrounding quotes and handles common LLM formatting issues.
+    /// Also handles the case where LLM duplicates speech (quoted then unquoted).
     /// </summary>
     private static string CleanSpeech(string text)
     {
         if (string.IsNullOrWhiteSpace(text))
             return string.Empty;
 
-        // Remove leading/trailing quotes that LLMs often add
         var cleaned = text.Trim();
 
-        // Strip surrounding double quotes
+        // Handle the common LLM pattern where speech is quoted and then duplicated without quotes:
+        // "Hello there!" Hello there!
+        // First, try to extract just the content inside the first complete quoted section
+        if (cleaned.StartsWith('"') || cleaned.StartsWith('"'))
+        {
+            // Find the closing quote (handle both regular and smart quotes)
+            var closeQuoteIdx = -1;
+            for (var i = 1; i < cleaned.Length; i++)
+            {
+                if (cleaned[i] == '"' || cleaned[i] == '"')
+                {
+                    closeQuoteIdx = i;
+                    break;
+                }
+            }
+
+            if (closeQuoteIdx > 1)
+            {
+                // Extract just the quoted content
+                cleaned = cleaned[1..closeQuoteIdx].Trim();
+
+                // If it's just punctuation or empty, return empty
+                if (string.IsNullOrWhiteSpace(cleaned) || cleaned.All(c => !char.IsLetterOrDigit(c)))
+                    return string.Empty;
+
+                return cleaned;
+            }
+        }
+
+        // No proper quoted section found - strip any leading/trailing quotes
         if (cleaned.StartsWith('"') && cleaned.EndsWith('"') && cleaned.Length > 2)
         {
             cleaned = cleaned[1..^1].Trim();
@@ -310,11 +352,22 @@ public sealed class NpcCommandExecutor
         if (string.IsNullOrWhiteSpace(cleaned) || cleaned.All(c => !char.IsLetterOrDigit(c)))
             return string.Empty;
 
+        // Reject speech that starts with asterisk (it's an emote, not speech)
+        // This catches cases like: "* gestures to the chair" which should be an emote
+        if (cleaned.StartsWith('*') || cleaned.StartsWith("* "))
+            return string.Empty;
+
+        // Reject speech that contains emote patterns (LLM mixed formats)
+        // e.g., "Hello! *waves*" - the emote should be separate
+        if (cleaned.Contains(" *") && cleaned.Contains("* "))
+            return string.Empty;
+
         return cleaned;
     }
 
     /// <summary>
     /// Clean emote text - remove any inner asterisks or brackets the LLM may have added.
+    /// Also filters out status-like responses that LLMs sometimes generate.
     /// </summary>
     private static string CleanEmote(string text)
     {
@@ -327,6 +380,49 @@ public sealed class NpcCommandExecutor
         // If it's just punctuation or empty, return empty
         if (string.IsNullOrWhiteSpace(cleaned) || cleaned.All(c => !char.IsLetterOrDigit(c)))
             return string.Empty;
+
+        // Filter out status-like responses (LLM sometimes generates debug/inventory output)
+        var lower = cleaned.ToLowerInvariant();
+        if (lower.Contains(": none") || lower.Contains(":none") ||
+            lower.Contains(": true") || lower.Contains(": false") ||
+            lower.Contains(": null") || lower.Contains(": []") ||
+            lower.Contains(": {}") || lower.Contains(": 0") ||
+            (lower.Contains(":") && !lower.Contains(" ")))
+        {
+            return string.Empty;
+        }
+
+        // Filter out instruction-like responses (LLM meta-output)
+        // Single words that are common LLM instruction leakage
+        var instructionWords = new[] { "speak", "emote", "action", "response", "reply", "say", "do", "none", "null", "skip", "pass", "continue", "wait", "think", "act" };
+        var trimmedLower = lower.Trim();
+        if (instructionWords.Contains(trimmedLower))
+        {
+            return string.Empty;
+        }
+
+        // Filter out ALL CAPS single words (likely instructions)
+        if (!cleaned.Contains(' ') && cleaned == cleaned.ToUpperInvariant() && cleaned.Length > 1)
+        {
+            return string.Empty;
+        }
+
+        // Filter out meta-commentary about turns, game state, or internal reasoning
+        if (lower.Contains("this turn") || lower.Contains("next turn") ||
+            lower.Contains("are not being") || lower.Contains("is not being") ||
+            lower.Contains("will not be") || lower.Contains("cannot be") ||
+            lower.Contains("not offered") || lower.Contains("not available") ||
+            lower.Contains("no action") || lower.Contains("no response") ||
+            lower.Contains("i choose") || lower.Contains("i decide") ||
+            lower.Contains("i will") || lower.Contains("i would") ||
+            lower.StartsWith("note:") || lower.StartsWith("action:") ||
+            lower.StartsWith("observation:") || lower.StartsWith("thought:") ||
+            lower.StartsWith("behaviors:") || lower.StartsWith("behavior:") ||
+            lower.StartsWith("actions:") || lower.StartsWith("responses:") ||
+            lower.StartsWith("options:") || lower.StartsWith("available:"))
+        {
+            return string.Empty;
+        }
 
         return cleaned;
     }
@@ -459,6 +555,20 @@ public sealed class NpcCommandExecutor
         // Record result for feedback to NPC on next turn (include failure reason if any)
         RecordCommandResult(npcId, cmd, args, result, _lastFailureReason);
 
+        // Record successful actions into working memory
+        if (result && _state.MemorySystem is not null)
+        {
+            var entry = new NpcWorkingMemoryEntry(
+                NpcId: npcId,
+                EventType: "action",
+                Content: command,
+                ActorName: null,
+                RoomId: roomId,
+                CreatedAt: DateTimeOffset.UtcNow,
+                ExpiresAt: DateTimeOffset.UtcNow.AddMinutes(10));
+            _state.MemorySystem.TryEnqueueWorkingMemory(entry);
+        }
+
         return result;
     }
 
@@ -588,8 +698,22 @@ public sealed class NpcCommandExecutor
             return false;
 
         var message = string.Join(" ", args);
+
+        // Check for repetition - reject if too similar to recent speech
+        if (IsSpeechTooSimilar(npcId, message))
+        {
+            _state.LlmDebugger?.Log($"BLOCKED_REPEAT: {npcId} - \"{TruncateForLog(message, 50)}\"");
+            return false; // Silently reject the repetition
+        }
+
+        // Track this speech in the in-memory buffer
+        TrackRecentSpeech(npcId, message);
+
         _state.Messages.Enqueue(new MudMessage(npcId, null, MessageType.Say, message, roomId));
         _state.EventLog.Record(roomId, $"{npcName} said: \"{message}\"");
+
+        // Store dialog memory so NPC remembers what it said (to avoid repetition)
+        StoreDialogMemory(npcId, message, roomId);
 
         // Trigger room event for other NPCs
         _ = TriggerRoomEventAsync(new RoomEvent
@@ -603,6 +727,171 @@ public sealed class NpcCommandExecutor
         return true;
     }
 
+    /// <summary>
+    /// Check if the proposed speech is too similar to recent speech (prevents repetition).
+    /// Uses simple word overlap to detect near-duplicates.
+    /// </summary>
+    private static bool IsSpeechTooSimilar(string npcId, string message)
+    {
+        var normalizedNew = NormalizeForComparison(message);
+        if (string.IsNullOrEmpty(normalizedNew))
+            return false;
+
+        lock (_recentSpeechLock)
+        {
+            if (!_recentSpeech.TryGetValue(npcId, out var recent))
+                return false;
+
+            var cutoff = DateTime.UtcNow.AddMinutes(-RecentSpeechExpiryMinutes);
+
+            foreach (var (time, oldMessage) in recent)
+            {
+                if (time < cutoff)
+                    continue;
+
+                var normalizedOld = NormalizeForComparison(oldMessage);
+
+                // Check for exact or very similar match
+                if (normalizedNew == normalizedOld)
+                    return true;
+
+                // Check for high word overlap (>80% shared words)
+                var similarity = CalculateWordSimilarity(normalizedNew, normalizedOld);
+                if (similarity > 0.8)
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Normalize text for comparison (lowercase, remove punctuation, collapse whitespace).
+    /// </summary>
+    private static string NormalizeForComparison(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return string.Empty;
+
+        var sb = new System.Text.StringBuilder();
+        foreach (var c in text.ToLowerInvariant())
+        {
+            if (char.IsLetterOrDigit(c) || char.IsWhiteSpace(c))
+                sb.Append(c);
+        }
+
+        return System.Text.RegularExpressions.Regex.Replace(sb.ToString(), @"\s+", " ").Trim();
+    }
+
+    /// <summary>
+    /// Calculate similarity between two texts based on word overlap (Jaccard-like).
+    /// </summary>
+    private static double CalculateWordSimilarity(string text1, string text2)
+    {
+        var words1 = new HashSet<string>(text1.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        var words2 = new HashSet<string>(text2.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+        if (words1.Count == 0 || words2.Count == 0)
+            return 0;
+
+        var intersection = words1.Intersect(words2).Count();
+        var union = words1.Union(words2).Count();
+
+        return union > 0 ? (double)intersection / union : 0;
+    }
+
+    /// <summary>
+    /// Track recent speech in the in-memory buffer.
+    /// </summary>
+    private static void TrackRecentSpeech(string npcId, string message)
+    {
+        lock (_recentSpeechLock)
+        {
+            if (!_recentSpeech.TryGetValue(npcId, out var recent))
+            {
+                recent = new List<(DateTime, string)>();
+                _recentSpeech[npcId] = recent;
+            }
+
+            // Prune old entries
+            var cutoff = DateTime.UtcNow.AddMinutes(-RecentSpeechExpiryMinutes);
+            recent.RemoveAll(x => x.Time < cutoff);
+
+            // Add new entry
+            recent.Add((DateTime.UtcNow, message));
+
+            // Keep only the most recent N entries
+            while (recent.Count > MaxRecentSpeechPerNpc)
+                recent.RemoveAt(0);
+        }
+    }
+
+    /// <summary>
+    /// Get recent speech for an NPC (for including in LLM context).
+    /// </summary>
+    public static IReadOnlyList<string> GetRecentSpeech(string npcId, int maxCount = 5)
+    {
+        lock (_recentSpeechLock)
+        {
+            if (!_recentSpeech.TryGetValue(npcId, out var recent))
+                return Array.Empty<string>();
+
+            var cutoff = DateTime.UtcNow.AddMinutes(-RecentSpeechExpiryMinutes);
+            return recent
+                .Where(x => x.Time >= cutoff)
+                .OrderByDescending(x => x.Time)
+                .Take(maxCount)
+                .Select(x => x.Message)
+                .ToList();
+        }
+    }
+
+    private static string TruncateForLog(string text, int maxLen)
+    {
+        return text.Length <= maxLen ? text : text[..maxLen] + "...";
+    }
+
+    /// <summary>
+    /// Store a memory of what the NPC said for dialog continuity.
+    /// Uses the npc_memories table with Kind = "own_dialog".
+    /// </summary>
+    private void StoreDialogMemory(string npcId, string message, string roomId)
+    {
+        var memorySystem = _state.MemorySystem;
+        if (memorySystem is null)
+            return;
+
+        // Determine who the NPC is talking to
+        string? subjectPlayer = null;
+        if (_currentInteractorId is not null)
+        {
+            var session = _state.Sessions.GetByPlayerId(_currentInteractorId);
+            subjectPlayer = session?.PlayerName;
+        }
+
+        // Bound message length
+        var boundedMessage = message.Length > 300 ? message[..300] + "..." : message;
+
+        var content = subjectPlayer is not null
+            ? $"I said to {subjectPlayer}: \"{boundedMessage}\""
+            : $"I said: \"{boundedMessage}\"";
+
+        var memoryWrite = new NpcMemoryWrite(
+            Id: Guid.NewGuid(),
+            NpcId: npcId,
+            SubjectPlayer: subjectPlayer,
+            RoomId: roomId,
+            AreaId: null,
+            Kind: "own_dialog",
+            Importance: 40, // Slightly higher than incoming conversation (30)
+            Tags: new[] { "dialog", $"room:{roomId}" },
+            Content: content,
+            ExpiresAt: DateTimeOffset.UtcNow.AddHours(24), // Dialog memories expire after 24h
+            Embedding: null);
+
+        memorySystem.TryEnqueueMemoryWrite(memoryWrite);
+    }
+
     private bool ExecuteEmote(string npcId, string npcName, string roomId, string[] args, NpcCapabilities capabilities)
     {
         if (!capabilities.HasFlag(NpcCapabilities.CanEmote))
@@ -612,6 +901,17 @@ public sealed class NpcCommandExecutor
             return false;
 
         var action = FixFirstPersonEmote(string.Join(" ", args));
+
+        // Check for repetition - reject if too similar to recent emotes
+        if (IsEmoteTooSimilar(npcId, action))
+        {
+            _state.LlmDebugger?.Log($"BLOCKED_EMOTE_REPEAT: {npcId} - \"{TruncateForLog(action, 40)}\"");
+            return false; // Silently reject the repetition
+        }
+
+        // Track this emote in the in-memory buffer
+        TrackRecentEmote(npcId, action);
+
         _state.Messages.Enqueue(new MudMessage(npcId, null, MessageType.Emote, action, roomId));
         _state.EventLog.Record(roomId, $"{npcName} {action}");
 
@@ -625,6 +925,69 @@ public sealed class NpcCommandExecutor
         }, roomId);
 
         return true;
+    }
+
+    /// <summary>
+    /// Check if the proposed emote is too similar to recent emotes (prevents repetition).
+    /// </summary>
+    private static bool IsEmoteTooSimilar(string npcId, string emote)
+    {
+        var normalizedNew = NormalizeForComparison(emote);
+        if (string.IsNullOrEmpty(normalizedNew))
+            return false;
+
+        lock (_recentEmotesLock)
+        {
+            if (!_recentEmotes.TryGetValue(npcId, out var recent))
+                return false;
+
+            var cutoff = DateTime.UtcNow.AddMinutes(-RecentEmotesExpiryMinutes);
+
+            foreach (var (time, oldEmote) in recent)
+            {
+                if (time < cutoff)
+                    continue;
+
+                var normalizedOld = NormalizeForComparison(oldEmote);
+
+                // Check for exact or very similar match (higher threshold for short emotes)
+                if (normalizedNew == normalizedOld)
+                    return true;
+
+                // Check for high word overlap (>70% shared words for emotes)
+                var similarity = CalculateWordSimilarity(normalizedNew, normalizedOld);
+                if (similarity > 0.7)
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Track recent emotes in the in-memory buffer.
+    /// </summary>
+    private static void TrackRecentEmote(string npcId, string emote)
+    {
+        lock (_recentEmotesLock)
+        {
+            if (!_recentEmotes.TryGetValue(npcId, out var recent))
+            {
+                recent = new List<(DateTime, string)>();
+                _recentEmotes[npcId] = recent;
+            }
+
+            // Prune old entries
+            var cutoff = DateTime.UtcNow.AddMinutes(-RecentEmotesExpiryMinutes);
+            recent.RemoveAll(x => x.Time < cutoff);
+
+            // Add new entry
+            recent.Add((DateTime.UtcNow, emote));
+
+            // Keep only the most recent N entries
+            while (recent.Count > MaxRecentEmotesPerNpc)
+                recent.RemoveAt(0);
+        }
     }
 
     private Task<bool> ExecuteGoAsync(string npcId, string npcName, string roomId, string[] args, NpcCapabilities capabilities)

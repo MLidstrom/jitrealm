@@ -114,7 +114,22 @@ public class CloneCommand : WizardCommandBase
     {
         if (!RequireArgs(context, args, 1)) return;
 
-        var blueprintId = args[0];
+        // Resolve blueprint path using wizard's working directory
+        var worldRoot = WizardFilesystem.GetWorldRoot(context);
+        var resolvedPath = WizardFilesystem.ResolvePath(context.Session.SessionId, args[0], worldRoot);
+
+        if (resolvedPath is null)
+        {
+            context.Output("Invalid path (cannot escape World/).");
+            return;
+        }
+
+        // Convert virtual path to blueprint ID (relative to World/, with .cs extension)
+        var blueprintId = resolvedPath.TrimStart('/');
+        if (!blueprintId.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
+        {
+            blueprintId += ".cs";
+        }
 
         // Parse optional "to <destination>"
         string? destinationId = null;

@@ -92,6 +92,21 @@ CREATE TABLE IF NOT EXISTS npc_needs (
 CREATE INDEX IF NOT EXISTS idx_npc_needs_npc_level ON npc_needs (npc_id, level ASC);
 ", cancellationToken);
 
+        // Working memory (ephemeral short-term context)
+        await ExecAsync(conn, @"
+CREATE TABLE IF NOT EXISTS npc_working_memory (
+  id         bigserial PRIMARY KEY,
+  npc_id     text NOT NULL,
+  event_type text NOT NULL,
+  content    text NOT NULL,
+  actor_name text NULL,
+  room_id    text NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_npc_working_memory_npc_created ON npc_working_memory (npc_id, created_at DESC);
+", cancellationToken);
+
         // Migration: move any legacy "survive" goals into npc_needs(level=1), then delete from npc_goals.
         // This makes "survive" disappear completely from npc_goals going forward.
         await ExecMigrationAsync(conn, @"

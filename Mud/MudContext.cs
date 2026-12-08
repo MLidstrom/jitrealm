@@ -622,9 +622,30 @@ public sealed class MudContext : IMudContext
             needCount: drives.Count,
             kbCount: worldFacts.Length);
 
+        // Working memory (ephemeral short-term context)
+        var workingMemory = Array.Empty<string>();
+        try
+        {
+            var memorySystem3 = _internalWorld.MemorySystem;
+            if (memorySystem3 is not null)
+            {
+                var wmEntries = await memorySystem3.WorkingMemory.GetRecentAsync(npcId, limit: 10);
+                workingMemory = wmEntries
+                    .Select(e => e.EventType == "action" ? $"You {e.Content}" : $"You observed: {e.Content}")
+                    .ToArray();
+            }
+        }
+        catch
+        {
+            // Ignore working memory errors
+        }
+
         // Get last command results for feedback (and clear them so they're only shown once)
         var npcStateStore = _internalWorld.Objects?.GetStateStore(npcId);
         var lastActionResults = NpcCommandExecutor.GetAndClearCommandResults(npcStateStore);
+
+        // Get recent speech from in-memory buffer (for immediate repetition prevention)
+        var recentSpeech = NpcCommandExecutor.GetRecentSpeech(npcId, maxCount: 5);
 
         return new NpcContext
         {
@@ -650,7 +671,9 @@ public sealed class MudContext : IMudContext
             WorldKnowledge = worldFacts,
             Drives = drives,
             GoalSummary = goalSummary,
-            LastActionResults = lastActionResults
+            LastActionResults = lastActionResults,
+            RecentSpeech = recentSpeech,
+            WorkingMemory = workingMemory
         };
     }
 
@@ -664,6 +687,30 @@ public sealed class MudContext : IMudContext
         {
             _internalWorld.EventLog.Record(roomId, eventDescription);
         }
+    }
+
+    public Task RecordWorkingMemoryAsync(string eventType, string content, string? actorName = null)
+    {
+        var npcId = CurrentObjectId;
+        if (npcId is null)
+            return Task.CompletedTask;
+
+        var roomId = RoomId ?? _internalWorld.Containers.GetContainer(npcId);
+        var memorySystem = _internalWorld.MemorySystem;
+        if (memorySystem is null)
+            return Task.CompletedTask;
+
+        var entry = new NpcWorkingMemoryEntry(
+            NpcId: npcId,
+            EventType: eventType,
+            Content: content,
+            ActorName: actorName,
+            RoomId: roomId,
+            CreatedAt: DateTimeOffset.UtcNow,
+            ExpiresAt: DateTimeOffset.UtcNow.AddMinutes(10));
+
+        memorySystem.TryEnqueueWorkingMemory(entry);
+        return Task.CompletedTask;
     }
 
     private string GetEntityName(string entityId)

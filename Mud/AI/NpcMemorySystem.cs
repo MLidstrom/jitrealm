@@ -21,14 +21,17 @@ public sealed class NpcMemorySystem : IAsyncDisposable
     public IWorldKnowledgeBase WorldKnowledge { get; }
     public INpcGoalStore Goals { get; }
     public INpcNeedStore Needs { get; }
+    public INpcWorkingMemoryStore WorkingMemory { get; }
 
     public int DefaultMemoryTopK => _settings.DefaultMemoryTopK;
     public int DefaultKbTopK => _settings.DefaultKbTopK;
     public int CandidateLimit => _settings.CandidateLimit;
 
     private readonly Channel<NpcMemoryWrite> _writeQueue;
+    private readonly Channel<NpcWorkingMemoryEntry> _workingMemoryQueue;
     private readonly CancellationTokenSource _cts = new();
     private readonly Task _writerTask;
+    private readonly Task _workingMemoryWriterTask;
 
     private NpcMemorySystem(MemorySettings settings, NpgsqlDataSource dataSource, bool pgvectorEnabled, ILlmService? llmService)
     {
@@ -41,6 +44,7 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         WorldKnowledge = new PostgresWorldKnowledgeBase(_dataSource, _pgvectorEnabled, _llmService);
         Goals = new PostgresNpcGoalStore(_dataSource);
         Needs = new PostgresNpcNeedStore(_dataSource);
+        WorkingMemory = new PostgresNpcWorkingMemoryStore(_dataSource);
 
         _writeQueue = Channel.CreateBounded<NpcMemoryWrite>(new BoundedChannelOptions(Math.Max(100, _settings.MaxWriteQueue))
         {
@@ -50,6 +54,15 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         });
 
         _writerTask = Task.Run(() => MemoryWriterLoopAsync(_cts.Token));
+
+        _workingMemoryQueue = Channel.CreateBounded<NpcWorkingMemoryEntry>(new BoundedChannelOptions(1000)
+        {
+            FullMode = BoundedChannelFullMode.DropOldest,
+            SingleReader = true,
+            SingleWriter = false
+        });
+
+        _workingMemoryWriterTask = Task.Run(() => WorkingMemoryWriterLoopAsync(_cts.Token));
     }
 
     public static async Task<NpcMemorySystem> CreateAsync(MemorySettings settings, ILlmService? llmService = null, CancellationToken cancellationToken = default)
@@ -148,6 +161,13 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         _writeQueue.Writer.TryWrite(write);
 
     /// <summary>
+    /// Enqueue a working memory entry to be persisted asynchronously.
+    /// Uses a bounded queue (DropOldest) to protect the game loop.
+    /// </summary>
+    public bool TryEnqueueWorkingMemory(NpcWorkingMemoryEntry entry) =>
+        _workingMemoryQueue.Writer.TryWrite(entry);
+
+    /// <summary>
     /// Generate an embedding vector for query text (for semantic recall).
     /// Returns null if embeddings are not enabled/available.
     /// </summary>
@@ -174,7 +194,9 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         {
             _cts.Cancel();
             _writeQueue.Writer.TryComplete();
+            _workingMemoryQueue.Writer.TryComplete();
             await _writerTask;
+            await _workingMemoryWriterTask;
         }
         catch
         {
@@ -236,6 +258,31 @@ public sealed class NpcMemorySystem : IAsyncDisposable
                 {
                     break;
                 }
+            }
+        }
+    }
+
+    private async Task WorkingMemoryWriterLoopAsync(CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            NpcWorkingMemoryEntry entry;
+            try
+            {
+                entry = await _workingMemoryQueue.Reader.ReadAsync(cancellationToken);
+            }
+            catch
+            {
+                break;
+            }
+
+            try
+            {
+                await WorkingMemory.AddAsync(entry, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Memory] Working memory write failed: {ex.Message}");
             }
         }
     }

@@ -126,6 +126,12 @@ public sealed class NpcContext
     // Last action feedback (shows results of recent commands)
     public IReadOnlyList<string> LastActionResults { get; init; } = Array.Empty<string>();
 
+    // Recent speech by this NPC (in-memory buffer for immediate repetition prevention)
+    public IReadOnlyList<string> RecentSpeech { get; init; } = Array.Empty<string>();
+
+    // Ephemeral working memory (short-term observations and actions)
+    public IReadOnlyList<string> WorkingMemory { get; init; } = Array.Empty<string>();
+
     /// <summary>
     /// Check if this NPC has a specific capability.
     /// </summary>
@@ -190,6 +196,16 @@ public sealed class NpcContext
             lines.Add($"Items: {string.Join(", ", ItemsInRoom)}");
         }
 
+        // Working memory (short-term context)
+        if (WorkingMemory.Count > 0)
+        {
+            lines.Add($"\n[Working Memory / Short-Term Context:]");
+            foreach (var wm in WorkingMemory.TakeLast(10))
+            {
+                lines.Add($"- {wm}");
+            }
+        }
+
         // Recent events
         if (RecentEvents.Count > 0)
         {
@@ -225,9 +241,19 @@ public sealed class NpcContext
             lines.Add($"- {GoalSummary}");
         }
 
+        // Show what the NPC has ALREADY said recently (critical for avoiding repetition)
+        if (RecentSpeech.Count > 0)
+        {
+            lines.Add($"\n[You ALREADY said these things recently - NEVER repeat them:]");
+            foreach (var speech in RecentSpeech.Take(5))
+            {
+                lines.Add($"- \"{speech}\"");
+            }
+        }
+
         if (LongTermMemories.Count > 0)
         {
-            lines.Add($"\n[Your memories of past interactions - you REMEMBER these people:]");
+            lines.Add($"\n[Your memories - CONTINUE the conversation, do NOT repeat:]");
             foreach (var mem in LongTermMemories.Take(10))
             {
                 lines.Add($"- {mem}");

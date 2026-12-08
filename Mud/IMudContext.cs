@@ -144,6 +144,15 @@ public interface IMudContext
     /// <param name="eventDescription">Description of what happened.</param>
     void RecordEvent(string eventDescription);
 
+    /// <summary>
+    /// Record a working memory entry for the current NPC.
+    /// Short-term ephemeral context persisted in PostgreSQL with a TTL.
+    /// </summary>
+    /// <param name="eventType">"observed" or "action".</param>
+    /// <param name="content">Human-readable description.</param>
+    /// <param name="actorName">For observed events: who did it.</param>
+    Task RecordWorkingMemoryAsync(string eventType, string content, string? actorName = null);
+
     // NPC command execution
 
     /// <summary>
