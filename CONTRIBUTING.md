@@ -4,7 +4,7 @@ PRs are welcome.
 
 ## Dev setup
 
-- .NET 8 SDK
+- .NET 10 SDK
 - `dotnet restore`
 - `dotnet run`
 

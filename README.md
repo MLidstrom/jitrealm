@@ -1,6 +1,6 @@
 # JitRealm
 
-A minimal terminal-based MUD kernel in **C# / .NET 8** inspired by **lpMUD**: world objects are **C# source files**
+A minimal terminal-based MUD kernel in **C# / .NET 10** inspired by **lpMUD**: world objects are **C# source files**
 that are compiled and loaded **at runtime**, and can be **unloaded/reloaded** without restarting the server.
 
 ## Features
@@ -43,7 +43,7 @@ that are compiled and loaded **at runtime**, and can be **unloaded/reloaded** wi
 
 ## Platforms
 
-JitRealm runs on **Windows**, **Linux**, and **macOS** — anywhere .NET 8 runs.
+JitRealm runs on **Windows**, **Linux**, and **macOS** — anywhere .NET 10 runs.
 
 ```bash
 # Build for current platform
