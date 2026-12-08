@@ -29,6 +29,10 @@
   </ItemGroup>
 
   <!-- Exclude world room files and test sources from compile (room code is JIT compiled at runtime) -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="JitRealm.Tests" />
+  </ItemGroup>
+
   <!-- Note: World/std/*.cs base classes must remain compiled as driver references them -->
   <ItemGroup>
     <Compile Remove="World/Rooms/**/*.cs" />

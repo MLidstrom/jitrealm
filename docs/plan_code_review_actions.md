@@ -100,8 +100,7 @@ Beskrivningarna under varje punkt gäller läget före åtgärd (radnummer och s
   `NpcCommandExecutor`, 6 för `LivingBase`); längsta filen är 493 rader och längsta
   metoden 74. Ingen separat strategiklass per verb infördes. Utdata för systemprompt
   och LLM-svar var identisk före och efter. Målförföljelse, vandring och mål-/planmarkup
-  kräver minnessystemet eller en körande värld och saknar tester; de är bara
-  granskade rad för rad.
+  granskades rad för rad och fick tester i Fas 4.
 - **`Mud/AI/NpcCommandExecutor.cs` (1 963 rader):** separera
   - markup-parsning (`[cmd:]`, `[goal:]`, `[plan:]`, `[step:]`),
   - en `ICommand`-liknande `Execute<Verb>`-strategi per verb,
@@ -206,7 +205,9 @@ Beskrivningarna under varje punkt gäller läget före åtgärd (radnummer och s
 
 ## Fas 4 – Testtäckning (hög prioritet, löpande)
 
-- **Status 2026-12-08:** Testerna i punkt 1–5 är skrivna och täckning kan mätas. CI återstår.
+- **Status 2026-12-08:** Testerna i punkt 1–5 är skrivna, liksom tester för mål-/planmarkup,
+  målförföljelse och vandring (166 tester, 21,7 % radtäckning). CI finns i
+  `.github/workflows/ci.yml` (Linux och Windows) men har inte körts förrän den är pushad.
 
 - **Problem:** Endast 3 tester för ~23 200 LOC.
 - **Åtgärd – lägg till enhetstester för:**

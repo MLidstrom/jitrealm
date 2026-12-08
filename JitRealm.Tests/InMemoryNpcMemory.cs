@@ -1,0 +1,99 @@
+using System.Text.Json;
+using JitRealm.Mud.AI;
+
+namespace JitRealm.Tests;
+
+/// <summary>
+/// Goals and needs kept in lists; the other memory stores are always empty.
+/// </summary>
+internal sealed class InMemoryNpcMemory :
+    INpcMemoryStore, IWorldKnowledgeBase, INpcGoalStore, INpcNeedStore, INpcWorkingMemoryStore
+{
+    public List<NpcGoal> Goals { get; } = new();
+    public List<NpcNeed> Needs { get; } = new();
+
+    public NpcMemorySystem CreateSystem() => NpcMemorySystem.WithStores(this, this, this, this, this);
+
+    private IEnumerable<NpcGoal> GoalsFor(string npcId) =>
+        Goals.Where(g => g.NpcId == npcId).OrderBy(g => g.Importance);
+
+    // === goals ===
+
+    public Task UpsertAsync(NpcGoal goal, CancellationToken cancellationToken = default)
+    {
+        Goals.RemoveAll(g => g.NpcId == goal.NpcId && g.GoalType == goal.GoalType);
+        Goals.Add(goal);
+        return Task.CompletedTask;
+    }
+
+    Task<NpcGoal?> INpcGoalStore.GetAsync(string npcId, CancellationToken cancellationToken) =>
+        Task.FromResult(GoalsFor(npcId).FirstOrDefault());
+
+    Task<IReadOnlyList<NpcGoal>> INpcGoalStore.GetAllAsync(string npcId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<NpcGoal>>(GoalsFor(npcId).ToList());
+
+    public Task UpdateParamsAsync(string npcId, string goalType, JsonDocument newParams, CancellationToken cancellationToken = default)
+    {
+        var index = Goals.FindIndex(g => g.NpcId == npcId && g.GoalType == goalType);
+        if (index >= 0)
+            Goals[index] = Goals[index] with { Params = newParams };
+        return Task.CompletedTask;
+    }
+
+    Task INpcGoalStore.ClearAsync(string npcId, string goalType, CancellationToken cancellationToken)
+    {
+        Goals.RemoveAll(g => g.NpcId == npcId && g.GoalType == goalType);
+        return Task.CompletedTask;
+    }
+
+    public Task ClearAllAsync(string npcId, bool preserveSurvival = true, CancellationToken cancellationToken = default)
+    {
+        Goals.RemoveAll(g => g.NpcId == npcId && !(preserveSurvival && g.GoalType == "survive"));
+        return Task.CompletedTask;
+    }
+
+    // === needs ===
+
+    public Task UpsertAsync(NpcNeed need, CancellationToken cancellationToken = default)
+    {
+        Needs.RemoveAll(n => n.NpcId == need.NpcId && n.NeedType == need.NeedType);
+        Needs.Add(need);
+        return Task.CompletedTask;
+    }
+
+    Task<IReadOnlyList<NpcNeed>> INpcNeedStore.GetAllAsync(string npcId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<NpcNeed>>(Needs.Where(n => n.NpcId == npcId).OrderBy(n => n.Level).ToList());
+
+    Task INpcNeedStore.ClearAsync(string npcId, string needType, CancellationToken cancellationToken)
+    {
+        Needs.RemoveAll(n => n.NpcId == npcId && n.NeedType == needType);
+        return Task.CompletedTask;
+    }
+
+    // === memories, knowledge base and working memory ===
+
+    public Task AddAsync(NpcMemoryWrite write, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task<IReadOnlyList<NpcMemory>> RecallAsync(NpcMemoryRecallQuery query, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<NpcMemory>>(Array.Empty<NpcMemory>());
+
+    public Task UpsertAsync(WorldKbEntry entry, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    Task<WorldKbEntry?> IWorldKnowledgeBase.GetAsync(string key, CancellationToken cancellationToken) =>
+        Task.FromResult<WorldKbEntry?>(null);
+
+    public Task<IReadOnlyList<WorldKbEntry>> SearchByTagsAsync(IReadOnlyList<string> tags, int topK, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<WorldKbEntry>>(Array.Empty<WorldKbEntry>());
+
+    public Task<IReadOnlyList<WorldKbEntry>> SearchAsync(WorldKbSearchQuery query, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<WorldKbEntry>>(Array.Empty<WorldKbEntry>());
+
+    public Task DeleteAsync(string key, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task AddAsync(NpcWorkingMemoryEntry entry, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task<IReadOnlyList<NpcWorkingMemoryEntry>> GetRecentAsync(string npcId, int limit = 10, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<NpcWorkingMemoryEntry>>(Array.Empty<NpcWorkingMemoryEntry>());
+
+    Task INpcWorkingMemoryStore.ClearAsync(string npcId, CancellationToken cancellationToken) => Task.CompletedTask;
+}

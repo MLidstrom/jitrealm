@@ -80,6 +80,11 @@ internal sealed class TestWorld : IDisposable
         State.Objects = new ObjectManager(_root, new SystemClock());
     }
 
+    public string Root => _root;
+
+    public void CopyFromRepo(string file) =>
+        Write(file, File.ReadAllText(Path.Combine(FindRepoRoot(), "World", file)));
+
     public static async Task<TestWorld> CreateAsync()
     {
         var world = new TestWorld();

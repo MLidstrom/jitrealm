@@ -15,7 +15,7 @@ namespace JitRealm.Mud.AI;
 public sealed class NpcMemorySystem : IAsyncDisposable
 {
     private readonly MemorySettings _settings;
-    private readonly NpgsqlDataSource _dataSource;
+    private readonly NpgsqlDataSource? _dataSource;
     private readonly bool _pgvectorEnabled;
     private readonly ILlmService? _llmService;
 
@@ -35,18 +35,27 @@ public sealed class NpcMemorySystem : IAsyncDisposable
     private readonly Task _writerTask;
     private readonly Task _workingMemoryWriterTask;
 
-    private NpcMemorySystem(MemorySettings settings, NpgsqlDataSource dataSource, bool pgvectorEnabled, ILlmService? llmService)
+    private NpcMemorySystem(
+        MemorySettings settings,
+        NpgsqlDataSource? dataSource,
+        bool pgvectorEnabled,
+        ILlmService? llmService,
+        INpcMemoryStore npcMemory,
+        IWorldKnowledgeBase worldKnowledge,
+        INpcGoalStore goals,
+        INpcNeedStore needs,
+        INpcWorkingMemoryStore workingMemory)
     {
         _settings = settings;
         _dataSource = dataSource;
         _pgvectorEnabled = pgvectorEnabled;
         _llmService = llmService;
 
-        NpcMemory = new PostgresNpcMemoryStore(_dataSource, _settings, _pgvectorEnabled);
-        WorldKnowledge = new PostgresWorldKnowledgeBase(_dataSource, _pgvectorEnabled, _llmService);
-        Goals = new PostgresNpcGoalStore(_dataSource);
-        Needs = new PostgresNpcNeedStore(_dataSource);
-        WorkingMemory = new PostgresNpcWorkingMemoryStore(_dataSource);
+        NpcMemory = npcMemory;
+        WorldKnowledge = worldKnowledge;
+        Goals = goals;
+        Needs = needs;
+        WorkingMemory = workingMemory;
 
         _writeQueue = Channel.CreateBounded<NpcMemoryWrite>(new BoundedChannelOptions(Math.Max(100, _settings.MaxWriteQueue))
         {
@@ -66,6 +75,17 @@ public sealed class NpcMemorySystem : IAsyncDisposable
 
         _workingMemoryWriterTask = Task.Run(() => WorkingMemoryWriterLoopAsync(_cts.Token));
     }
+
+    /// <summary>
+    /// A memory system on top of other stores than PostgreSQL, used by the tests.
+    /// </summary>
+    internal static NpcMemorySystem WithStores(
+        INpcMemoryStore npcMemory,
+        IWorldKnowledgeBase worldKnowledge,
+        INpcGoalStore goals,
+        INpcNeedStore needs,
+        INpcWorkingMemoryStore workingMemory) =>
+        new(new MemorySettings(), null, false, null, npcMemory, worldKnowledge, goals, needs, workingMemory);
 
     public static async Task<NpcMemorySystem> CreateAsync(MemorySettings settings, ILlmService? llmService = null, CancellationToken cancellationToken = default)
     {
@@ -97,7 +117,16 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         var pgvectorEnabled = await PostgresMemorySchema.EnsureAsync(dataSource, settings, cancellationToken);
         Log.For("Memory").LogInformation("Schema ready (pgvector: {Pgvector})", pgvectorEnabled ? "enabled" : "disabled");
 
-        return new NpcMemorySystem(settings, dataSource, pgvectorEnabled, llmService);
+        return new NpcMemorySystem(
+            settings,
+            dataSource,
+            pgvectorEnabled,
+            llmService,
+            new PostgresNpcMemoryStore(dataSource, settings, pgvectorEnabled),
+            new PostgresWorldKnowledgeBase(dataSource, pgvectorEnabled, llmService),
+            new PostgresNpcGoalStore(dataSource),
+            new PostgresNpcNeedStore(dataSource),
+            new PostgresNpcWorkingMemoryStore(dataSource));
     }
 
     private static string MaskPassword(string connectionString)
@@ -209,7 +238,8 @@ public sealed class NpcMemorySystem : IAsyncDisposable
             _cts.Dispose();
         }
 
-        await _dataSource.DisposeAsync();
+        if (_dataSource is not null)
+            await _dataSource.DisposeAsync();
     }
 
     private async Task MemoryWriterLoopAsync(CancellationToken cancellationToken)
