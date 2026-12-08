@@ -75,8 +75,80 @@ public static class RoomFileEditor
             return new EditResult(false, "Could not modify Exits property in room file.");
         }
 
+        modifiedContent = RemoveHiddenExit(modifiedContent, normalizedDir);
+
         await File.WriteAllTextAsync(roomFilePath, modifiedContent);
         return new EditResult(true);
+    }
+
+    /// <summary>
+    /// Hide an existing exit by adding it to the room's HiddenExits property, creating it if needed.
+    /// </summary>
+    public static async Task<EditResult> HideExitAsync(string roomFilePath, string direction)
+    {
+        if (!File.Exists(roomFilePath))
+        {
+            return new EditResult(false, $"Room file not found: {roomFilePath}");
+        }
+
+        var content = await File.ReadAllTextAsync(roomFilePath);
+        var entry = $"\"{DirectionHelper.NormalizeDirection(direction)}\"";
+        string modifiedContent;
+
+        var hidden = HiddenExitsPattern.Match(content);
+        if (hidden.Success)
+        {
+            var entries = SplitEntries(hidden.Groups[2].Value);
+            if (!entries.Contains(entry, StringComparer.OrdinalIgnoreCase))
+                entries.Add(entry);
+
+            modifiedContent = ReplaceEntries(content, hidden, entries);
+        }
+        else if (Regex.IsMatch(content, @"\bHiddenExits\b"))
+        {
+            return new EditResult(false, "HiddenExits is not using the standard pattern. Add the exit by hand.");
+        }
+        else
+        {
+            // Insert the property after the statement that declares the exit dictionary
+            var exits = Regex.Match(content, @"\bExits\s*(?:=>|=)\s*new[^{;]*\{[^}]*\}[ \t]*;");
+            if (!exits.Success)
+                return new EditResult(false, "Could not find Exits property in room file.");
+
+            var newLine = content.Contains("\r\n") ? "\r\n" : "\n";
+            var property = $"{newLine}{newLine}    public override IReadOnlySet<string> HiddenExits => " +
+                           $"new HashSet<string> {{ {entry} }};";
+            modifiedContent = content.Insert(exits.Index + exits.Length, property);
+        }
+
+        await File.WriteAllTextAsync(roomFilePath, modifiedContent);
+        return new EditResult(true);
+    }
+
+    private static readonly Regex HiddenExitsPattern = new(
+        @"(\bHiddenExits\s*(?:=>|=)\s*new\s*(?:HashSet<string>)?\s*(?:\([^()]*\))?\s*\{)([^}]*)\}",
+        RegexOptions.Singleline);
+
+    private static List<string> SplitEntries(string content) =>
+        content.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+
+    private static string ReplaceEntries(string content, Match match, List<string> entries)
+    {
+        var joined = entries.Count > 0 ? $" {string.Join(", ", entries)} " : " ";
+        var replacement = match.Groups[1].Value + joined + "}";
+        return content[..match.Index] + replacement + content[(match.Index + match.Length)..];
+    }
+
+    // A removed exit must not stay hidden, or a later link in that direction would be hidden too
+    private static string RemoveHiddenExit(string content, string direction)
+    {
+        var hidden = HiddenExitsPattern.Match(content);
+        if (!hidden.Success)
+            return content;
+
+        var entries = SplitEntries(hidden.Groups[2].Value);
+        var removed = entries.RemoveAll(e => e.Equals($"\"{direction}\"", StringComparison.OrdinalIgnoreCase));
+        return removed > 0 ? ReplaceEntries(content, hidden, entries) : content;
     }
 
     /// <summary>
@@ -116,7 +188,7 @@ public static class RoomFileEditor
         // Pattern 2: new Dictionary<string, string>() { ... } (with parentheses)
         // Pattern 3: new() { ["dir"] = "target", ... }
         // All can span multiple lines, parentheses are optional
-        var dictPattern = @"Exits\s*(?:=>|=)\s*new\s*(?:Dictionary<string,\s*string>)?\s*(?:\(\s*\))?\s*\{([^}]*)\}";
+        var dictPattern = @"\bExits\s*(?:=>|=)\s*new\s*(?:Dictionary<string,\s*string>)?\s*(?:\(\s*\))?\s*\{([^}]*)\}";
         var match = Regex.Match(content, dictPattern, RegexOptions.Singleline | RegexOptions.IgnoreCase);
 
         if (match.Success)
@@ -144,7 +216,7 @@ public static class RoomFileEditor
     private static string? AddExitToContent(string content, string direction, string targetRoom)
     {
         // Find the Exits property with dictionary initializer (parentheses optional)
-        var dictPattern = @"(Exits\s*(?:=>|=)\s*new\s*(?:Dictionary<string,\s*string>)?\s*(?:\(\s*\))?\s*\{)([^}]*)(\})";
+        var dictPattern = @"(\bExits\s*(?:=>|=)\s*new\s*(?:Dictionary<string,\s*string>)?\s*(?:\(\s*\))?\s*\{)([^}]*)(\})";
         var match = Regex.Match(content, dictPattern, RegexOptions.Singleline | RegexOptions.IgnoreCase);
 
         if (!match.Success)
@@ -192,7 +264,7 @@ public static class RoomFileEditor
         var entryPattern = $@",?\s*\[""{Regex.Escape(direction)}""\]\s*=\s*""[^""]+""[,\s]*";
 
         // First try to find the Exits dictionary (parentheses optional)
-        var dictPattern = @"(Exits\s*(?:=>|=)\s*new\s*(?:Dictionary<string,\s*string>)?\s*(?:\(\s*\))?\s*\{)([^}]*)(\})";
+        var dictPattern = @"(\bExits\s*(?:=>|=)\s*new\s*(?:Dictionary<string,\s*string>)?\s*(?:\(\s*\))?\s*\{)([^}]*)(\})";
         var dictMatch = Regex.Match(content, dictPattern, RegexOptions.Singleline | RegexOptions.IgnoreCase);
 
         if (!dictMatch.Success)

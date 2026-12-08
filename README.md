@@ -166,7 +166,7 @@ These commands are visible in `help` and executable only for wizard users:
 - `trace <npc>` — watch NPC AI decisions live (off to stop)
 - `create <type> <name> [variant]` — scaffold new world objects from templates
 - `force <npc> <command>` — make an NPC execute a command
-- `link <dir> <room> [--oneway]` — link current room to an existing room
+- `link <dir> <room> [--oneway] [--hidden]` — link current room to an existing room
 - `unlink <dir> [--both]` — remove an exit from the current room
 - `dig <dir> <room> [outdoor] [--oneway]` — create a new room and link it
 - `save` — save world state to `save/world.json` (also auto-saves on shutdown)

@@ -16,7 +16,7 @@ public sealed class TelnetServer : IDisposable
 
     public event Action<TelnetSession>? OnClientConnected;
 
-    public TelnetServer(int port = 4000)
+    public TelnetServer(int port)
     {
         _port = port;
         _listener = new TcpListener(IPAddress.Any, port);

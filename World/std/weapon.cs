@@ -73,10 +73,9 @@ public class WeaponBase : ItemBase, IWeapon
 }
 
 /// <summary>
-/// A two-handed weapon that occupies both main hand and off-hand.
+/// Base class for two-handed weapons. The equipment system does not yet reserve the off-hand,
+/// so these currently behave like other main hand weapons.
 /// </summary>
 public class TwoHandedWeaponBase : WeaponBase
 {
-    // TODO: Implement two-handed logic in equipment system
-    // For now, just equips to main hand
 }

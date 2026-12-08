@@ -136,7 +136,7 @@ internal sealed class TestWorld : IDisposable
         catch (UnauthorizedAccessException) { }
     }
 
-    private void Write(string relativePath, string content)
+    public void Write(string relativePath, string content)
     {
         var path = Path.Combine(_root, relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

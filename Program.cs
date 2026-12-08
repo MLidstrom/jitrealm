@@ -41,24 +41,7 @@ JitRealm.Mud.Security.SafeInvoker.Policy = JitRealm.Mud.Security.SecurityPolicy.
 var serverMode = args.Contains("--server") || args.Contains("-s");
 var perfBenchMode = args.Contains("--perfbench");
 var seedKbMode = args.Contains("--seed-kb");
-string? autoPlayer = null;
-string? autoPassword = null;
-
-for (int i = 0; i < args.Length - 1; i++)
-{
-    if (args[i] is "--port" or "-p" && int.TryParse(args[i + 1], out var p))
-    {
-        settings.Server.Port = p;
-    }
-    else if (args[i] is "--player" or "-u")
-    {
-        autoPlayer = args[i + 1];
-    }
-    else if (args[i] is "--password" or "-pw")
-    {
-        autoPassword = args[i + 1];
-    }
-}
+var (autoPlayer, autoPassword) = CommandLineOptions.Apply(args, settings, Console.WriteLine);
 
 var worldDir = Path.Combine(baseDir, settings.Paths.WorldDirectory);
 var saveDir = Path.Combine(baseDir, settings.Paths.SaveDirectory);

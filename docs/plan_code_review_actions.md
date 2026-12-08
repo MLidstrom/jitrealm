@@ -182,6 +182,8 @@ Beskrivningarna under varje punkt gäller läget före åtgärd (radnummer och s
 ## Fas 3 – Konfiguration och dokumentation (låg)
 
 ### 3.1 Synka dokumentation och konfiguration
+- **Status 2026-12-08:** Klar. `CLAUDE.md` rättad (lokalt) och defaultporten borttagen
+  ur `TelnetServer`. Timeouterna i `CLAUDE.md` stämmer efter 1.3.
 - Rätta `CLAUDE.md`: `saves/world.json` → `save/world.json`. Timeouterna där
   (hook 5 s, callout 10 s) stämmer i dag men ska uppdateras efter 1.3.
   `CLAUDE.md` är gitignorerad, så ändringen blir bara lokal.
@@ -191,6 +193,10 @@ Beskrivningarna under varje punkt gäller läget före åtgärd (radnummer och s
 - **DoD:** Dokumentation matchar körtidsbeteende.
 
 ### 3.2 Mindre städ
+- **Status 2026-12-08:** Klar. Flaggor utan värde och ogiltig port ger en varning.
+  `link --hidden` är implementerad. TODO:n i `weapon.cs` är ersatt med en beskrivning:
+  tvåhandsvapen reserverar fortfarande inte vänsterhanden (öppen begränsning, ingen
+  världskod använder `TwoHandedWeaponBase` i dag).
 - `Program.cs`: en flagga utan värde sist på raden (t.ex. `--port`) ignoreras
   tyst. Skriv ut en varning.
 - Hantera/avsluta de 2 TODO:na (`LinkCommand.cs:121`, `World/std/weapon.cs:80`)

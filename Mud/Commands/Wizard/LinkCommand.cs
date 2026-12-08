@@ -118,7 +118,14 @@ public class LinkCommand : WizardCommandBase
             context.Output($"(one-way exit - no reverse link created)");
         }
 
-        // TODO: Support --hidden flag by adding to HiddenExits property
+        // Only the exit from this room is hidden; the way back stays visible
+        if (isHidden)
+        {
+            var hideResult = await RoomFileEditor.HideExitAsync(currentFilePath, normalizedDir);
+            context.Output(hideResult.Success
+                ? $"Exit '{normalizedDir}' is hidden."
+                : $"Warning: Could not hide the exit: {hideResult.ErrorMessage}");
+        }
 
         // Reload affected rooms
         context.Output("Reloading affected rooms...");
@@ -149,7 +156,7 @@ public class LinkCommand : WizardCommandBase
         context.Output("");
         context.Output("Options:");
         context.Output("  --oneway   Only create exit from current room (no reverse)");
-        context.Output("  --hidden   Make the exit hidden (not shown in room description)");
+        context.Output("  --hidden   Make the exit hidden (only from this room; the way back is visible)");
         context.Output("");
         context.Output("Examples:");
         context.Output("  link north Rooms/tavern      - Link to tavern (both directions)");
