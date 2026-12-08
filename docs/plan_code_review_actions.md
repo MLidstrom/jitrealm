@@ -207,7 +207,7 @@ Beskrivningarna under varje punkt gäller läget före åtgärd (radnummer och s
 
 - **Status 2026-12-08:** Testerna i punkt 1–5 är skrivna, liksom tester för mål-/planmarkup,
   målförföljelse och vandring (166 tester, 21,7 % radtäckning). CI finns i
-  `.github/workflows/ci.yml` (Linux och Windows) men har inte körts förrän den är pushad.
+  `.github/workflows/ci.yml` (Linux och Windows). Första körningen 2026-12-08 gick igenom.
 
 - **Problem:** Endast 3 tester för ~23 200 LOC.
 - **Åtgärd – lägg till enhetstester för:**
