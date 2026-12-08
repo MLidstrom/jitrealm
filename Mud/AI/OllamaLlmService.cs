@@ -8,7 +8,7 @@ using JitRealm.Mud.Configuration;
 namespace JitRealm.Mud.AI;
 
 /// <summary>
-/// LLM service implementation using local Ollama.
+/// LLM service implementation using the Ollama API, with local or cloud models.
 /// </summary>
 public sealed class OllamaLlmService : ILlmService, IDisposable
 {
@@ -26,14 +26,8 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
             Timeout = TimeSpan.FromMilliseconds(Math.Max(settings.TimeoutMs, settings.StoryTimeoutMs))
         };
 
-        // Add API key authentication if configured (for cloud endpoints)
-        var apiKey = settings.ApiKey;
-        if (string.IsNullOrWhiteSpace(apiKey))
-        {
-            // Fall back to environment variable
-            apiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY");
-        }
-        if (!string.IsNullOrWhiteSpace(apiKey))
+        var apiKey = ResolveApiKey(settings, Environment.GetEnvironmentVariable("OLLAMA_API_KEY"));
+        if (apiKey is not null)
         {
             _httpClient.DefaultRequestHeaders.Authorization =
                 new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", apiKey);
@@ -44,6 +38,31 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
             PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
+    }
+
+    /// <summary>
+    /// The configured key, or else OLLAMA_API_KEY when talking directly to ollama.com.
+    /// A local Ollama handles the cloud sign-in itself, and other servers must not receive the key.
+    /// </summary>
+    internal static string? ResolveApiKey(LlmSettings settings, string? environmentKey)
+    {
+        if (!string.IsNullOrWhiteSpace(settings.ApiKey))
+            return settings.ApiKey;
+
+        var url = new Uri(settings.OllamaUrl);
+        var isOllamaCloud = url.Scheme == Uri.UriSchemeHttps && url.Host.Equals("ollama.com", StringComparison.OrdinalIgnoreCase);
+        return isOllamaCloud && !string.IsNullOrWhiteSpace(environmentKey) ? environmentKey : null;
+    }
+
+    /// <summary>
+    /// The "think" request field: a boolean, a level such as "low", or null to leave it out.
+    /// </summary>
+    internal static object? ParseThink(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        return bool.TryParse(value, out var enabled) ? enabled : value.Trim().ToLowerInvariant();
     }
 
     public bool IsEnabled => _settings.Enabled;
@@ -94,13 +113,14 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
             return null;
         }
 
-        var (model, temperature, maxTokens) = profile switch
+        var (model, temperature, maxTokens, think) = profile switch
         {
             LlmProfile.Story => (
                 string.IsNullOrWhiteSpace(_settings.StoryModel) ? _settings.Model : _settings.StoryModel,
                 _settings.StoryTemperature,
-                _settings.StoryMaxTokens),
-            _ => (_settings.Model, _settings.Temperature, _settings.MaxTokens)
+                _settings.StoryMaxTokens,
+                _settings.StoryThink),
+            _ => (_settings.Model, _settings.Temperature, _settings.MaxTokens, _settings.Think)
         };
 
         try
@@ -109,6 +129,7 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
             {
                 Model = model,
                 Stream = false,
+                Think = ParseThink(think),
                 Options = new OllamaOptions
                 {
                     Temperature = temperature,
@@ -240,6 +261,7 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
     {
         public required string Model { get; set; }
         public bool Stream { get; set; }
+        public object? Think { get; set; }
         public OllamaOptions? Options { get; set; }
         public required List<OllamaMessage> Messages { get; set; }
     }

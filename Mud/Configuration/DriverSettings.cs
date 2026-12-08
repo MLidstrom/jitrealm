@@ -272,20 +272,19 @@ public sealed class LlmSettings
     public bool Enabled { get; set; } = false;
 
     /// <summary>
-    /// LLM provider: "ollama", "openai", "anthropic".
+    /// LLM provider. Only "ollama" is implemented.
     /// </summary>
     public string Provider { get; set; } = "ollama";
 
     /// <summary>
-    /// API key for cloud providers (OpenAI, Anthropic).
-    /// For security, prefer using environment variable OPENAI_API_KEY instead.
+    /// API key sent to the Ollama server. Not needed for a local Ollama. When OllamaUrl is
+    /// https://ollama.com and this is empty, the environment variable OLLAMA_API_KEY is used.
     /// </summary>
     public string ApiKey { get; set; } = "";
 
     /// <summary>
-    /// Ollama server URL. Also used for OpenAI-compatible endpoints.
-    /// For OpenAI cloud: "https://api.openai.com/v1"
-    /// For Ollama cloud models: use default Ollama URL.
+    /// Ollama server URL. Cloud models (names ending in "cloud") work through a local Ollama
+    /// that is signed in, or directly against "https://ollama.com".
     /// </summary>
     public string OllamaUrl { get; set; } = "http://localhost:11434";
 
@@ -315,6 +314,17 @@ public sealed class LlmSettings
     /// If blank, falls back to <see cref="Model"/>.
     /// </summary>
     public string StoryModel { get; set; } = "";
+
+    /// <summary>
+    /// Reasoning for NPC replies: "false", "true" or a level such as "low". Empty uses the model's default.
+    /// Reasoning counts towards MaxTokens, so a model that thinks a lot can return an empty reply.
+    /// </summary>
+    public string Think { get; set; } = "";
+
+    /// <summary>
+    /// Reasoning for story generations, with the same values as <see cref="Think"/>.
+    /// </summary>
+    public string StoryThink { get; set; } = "";
 
     /// <summary>
     /// Temperature for story generations. Higher tends to be more creative.

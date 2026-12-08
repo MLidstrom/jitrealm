@@ -27,7 +27,7 @@ that are compiled and loaded **at runtime**, and can be **unloaded/reloaded** wi
 - **Player Accounts** (v0.16): Login/registration with SHA256 passwords, persistent player data (state, inventory, equipment, location)
 - **Wizard Tools** (v0.17): Filesystem navigation (pwd, ls, cd, cat, more, edit), teleportation (goto), wizard homes, performance diagnostics (perf)
 - **Unified Commands** (v0.18): All commands use single CommandRegistry system, consistent behavior between console and telnet modes
-- **LLM-Powered NPCs**: AI-driven NPC behavior via OpenAI-compatible APIs (configurable), context-aware reactions to room events
+- **LLM-Powered NPCs**: AI-driven NPC behavior via Ollama, with local or cloud models, context-aware reactions to room events
 - **Persistent NPC Goals + Memory**: optional PostgreSQL-backed per-NPC memory/goals with shared world knowledge base (pgvector-ready)
 - **Rich Terminal Output**: ANSI colors via Spectre.Console, toggleable per-session with `colors on|off`
 - **Command History**: Up/down arrows navigate command history, with full line editing (left/right, home/end, Ctrl+K/U)
