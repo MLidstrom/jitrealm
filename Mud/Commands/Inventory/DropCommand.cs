@@ -26,7 +26,7 @@ public class DropCommand : CommandBase
         }
 
         // Parse optional quantity prefix (e.g., "drop 5 gold coins")
-        var (requestedQuantity, itemName) = ParseQuantityAndName(args);
+        var (requestedQuantity, itemName) = StackHelper.ParseQuantityAndName(args);
 
         // Find item in inventory
         var ctx = context.CreateContext(context.PlayerId);

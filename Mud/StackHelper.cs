@@ -13,6 +13,33 @@ public static class StackHelper
     public static bool CanStack(IStackable item) => item.StackKey != item.Id;
 
     /// <summary>
+    /// Split an optional quantity prefix from an item reference.
+    /// E.g., ["5", "gold", "coins"] -> (5, "gold coins"), ["sword"] -> (null, "sword").
+    /// Zero and negative quantities are returned so that callers can reject them.
+    /// </summary>
+    public static (int? Quantity, string ItemName) ParseQuantityAndName(string[] args)
+    {
+        if (args.Length >= 2 && int.TryParse(args[0], out var quantity))
+            return (quantity, string.Join(" ", args.Skip(1)));
+
+        return (null, string.Join(" ", args));
+    }
+
+    /// <summary>
+    /// Display name for part or all of a stack. Call before the stack is transferred.
+    /// </summary>
+    public static string DescribeAmount(IStackable item, int amount)
+    {
+        if (item is ICoin coin)
+            return CoinHelper.FormatCoins(amount, coin.Material);
+
+        if (amount >= item.Amount)
+            return item.ShortDescription;
+
+        return amount == 1 ? item.Name : $"{amount} {item.Name}";
+    }
+
+    /// <summary>
     /// Find a stackable item pile with matching StackKey in a container.
     /// </summary>
     public static string? FindStack(WorldState state, string containerId, string stackKey)

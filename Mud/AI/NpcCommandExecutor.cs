@@ -530,9 +530,9 @@ public sealed class NpcCommandExecutor
             "d" or "down" => await ExecuteGoAsync(npcId, npcName, roomId, new[] { "down" }, capabilities),
 
             // Item manipulation
-            "get" or "take" => ExecuteGet(npcId, npcName, roomId, args, capabilities),
-            "drop" => ExecuteDrop(npcId, npcName, roomId, args, capabilities),
-            "give" => ExecuteGive(npcId, npcName, roomId, args, capabilities),
+            "get" or "take" => await ExecuteGetAsync(npcId, npcName, roomId, args, capabilities),
+            "drop" => await ExecuteDropAsync(npcId, npcName, roomId, args, capabilities),
+            "give" => await ExecuteGiveAsync(npcId, npcName, roomId, args, capabilities),
 
             // Equipment
             "equip" or "wear" or "wield" => ExecuteEquip(npcId, npcName, roomId, args, capabilities),
@@ -1091,7 +1091,7 @@ public sealed class NpcCommandExecutor
         return Task.FromResult(true);
     }
 
-    private bool ExecuteGet(string npcId, string npcName, string roomId, string[] args, NpcCapabilities capabilities)
+    private async Task<bool> ExecuteGetAsync(string npcId, string npcName, string roomId, string[] args, NpcCapabilities capabilities)
     {
         if (!capabilities.HasFlag(NpcCapabilities.CanManipulateItems))
             return Fail("cannot manipulate items");
@@ -1099,7 +1099,7 @@ public sealed class NpcCommandExecutor
         if (args.Length == 0)
             return Fail("no item specified");
 
-        var itemName = string.Join(" ", args);
+        var (quantity, itemName) = StackHelper.ParseQuantityAndName(args);
 
         // Find item in room
         var itemId = FindItemInContainer(itemName, roomId);
@@ -1111,10 +1111,11 @@ public sealed class NpcCommandExecutor
             return Fail("not a valid item");
 
         // Move item to NPC inventory
-        _state.Containers.Move(itemId, npcId);
+        var itemDisplayName = await MoveItemAsync(item, itemId, roomId, npcId, quantity);
+        if (itemDisplayName is null)
+            return Fail("cannot take zero items");
 
         // Record event
-        var itemDisplayName = item.ShortDescription;
         _state.EventLog.Record(roomId, $"{npcName} picks up {itemDisplayName}.");
 
         // Trigger room event
@@ -1129,7 +1130,7 @@ public sealed class NpcCommandExecutor
         return true;
     }
 
-    private bool ExecuteDrop(string npcId, string npcName, string roomId, string[] args, NpcCapabilities capabilities)
+    private async Task<bool> ExecuteDropAsync(string npcId, string npcName, string roomId, string[] args, NpcCapabilities capabilities)
     {
         if (!capabilities.HasFlag(NpcCapabilities.CanManipulateItems))
             return Fail("cannot manipulate items");
@@ -1137,7 +1138,7 @@ public sealed class NpcCommandExecutor
         if (args.Length == 0)
             return Fail("no item specified");
 
-        var itemName = string.Join(" ", args);
+        var (quantity, itemName) = StackHelper.ParseQuantityAndName(args);
 
         // Find item in NPC inventory
         var itemId = FindItemInContainer(itemName, npcId);
@@ -1149,10 +1150,11 @@ public sealed class NpcCommandExecutor
             return Fail("not a valid item");
 
         // Move item to room
-        _state.Containers.Move(itemId, roomId);
+        var itemDisplayName = await MoveItemAsync(item, itemId, npcId, roomId, quantity);
+        if (itemDisplayName is null)
+            return Fail("cannot drop zero items");
 
         // Record event
-        var itemDisplayName = item.ShortDescription;
         _state.EventLog.Record(roomId, $"{npcName} drops {itemDisplayName}.");
 
         // Trigger room event
@@ -1256,7 +1258,7 @@ public sealed class NpcCommandExecutor
         return true;
     }
 
-    private bool ExecuteGive(string npcId, string npcName, string roomId, string[] args, NpcCapabilities capabilities)
+    private async Task<bool> ExecuteGiveAsync(string npcId, string npcName, string roomId, string[] args, NpcCapabilities capabilities)
     {
         if (!capabilities.HasFlag(NpcCapabilities.CanManipulateItems))
             return false;
@@ -1283,6 +1285,11 @@ public sealed class NpcCommandExecutor
             itemName = string.Join(" ", args.Skip(1));
         }
 
+        // An optional quantity may precede the item name
+        var (quantity, parsedName) = StackHelper.ParseQuantityAndName(
+            itemName.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        itemName = parsedName;
+
         // Find item in NPC inventory
         var itemId = FindItemInContainer(itemName, npcId);
         if (itemId is null)
@@ -1302,10 +1309,11 @@ public sealed class NpcCommandExecutor
             return false;
 
         // Move item to target's inventory
-        _state.Containers.Move(itemId, targetId);
+        var itemDisplayName = await MoveItemAsync(item, itemId, npcId, targetId, quantity);
+        if (itemDisplayName is null)
+            return Fail("cannot give zero items");
 
         // Record event
-        var itemDisplayName = item.ShortDescription;
         _state.EventLog.Record(roomId, $"{npcName} gives {itemDisplayName} to {target.Name}.");
 
         // Send message to room
@@ -1509,32 +1517,39 @@ public sealed class NpcCommandExecutor
 
     private string? FindItemInContainer(string name, string containerId)
     {
-        var normalizedName = name.ToLowerInvariant();
-        var contents = _state.Containers.GetContents(containerId);
-
-        foreach (var itemId in contents)
+        // LLM output often includes an article, e.g. "drop the pie"
+        foreach (var article in new[] { "a ", "an ", "the " })
         {
-            var obj = _state.Objects?.Get<IMudObject>(itemId);
-            if (obj is null) continue;
-
-            if (obj.Name.ToLowerInvariant().Contains(normalizedName))
-                return itemId;
-
-            if (obj is IItem item)
+            if (name.StartsWith(article, StringComparison.OrdinalIgnoreCase))
             {
-                foreach (var alias in item.Aliases)
-                {
-                    if (alias.ToLowerInvariant().Contains(normalizedName) ||
-                        normalizedName.Contains(alias.ToLowerInvariant()))
-                        return itemId;
-                }
-
-                if (item.ShortDescription.ToLowerInvariant().Contains(normalizedName))
-                    return itemId;
+                name = name[article.Length..];
+                break;
             }
         }
 
-        return null;
+        // Same ranked matching as player commands, so "silver coins" does not match a gold pile
+        return _state.CreateContext(containerId, _clock).FindItem(name, containerId);
+    }
+
+    /// <summary>
+    /// Move an item between containers, splitting and merging stacks.
+    /// Returns the display name of what was moved, or null if the quantity is not positive.
+    /// </summary>
+    private async Task<string?> MoveItemAsync(IItem item, string itemId, string fromId, string toId, int? quantity)
+    {
+        if (item is IStackable stackable && StackHelper.CanStack(stackable))
+        {
+            var amount = Math.Min(quantity ?? stackable.Amount, stackable.Amount);
+            if (amount <= 0)
+                return null;
+
+            var name = StackHelper.DescribeAmount(stackable, amount);
+            await StackHelper.TransferStackAsync(_state, fromId, toId, stackable, itemId, amount);
+            return name;
+        }
+
+        _state.Containers.Move(itemId, toId);
+        return item.ShortDescription;
     }
 
     private async Task TriggerRoomEventAsync(RoomEvent roomEvent, string roomId)

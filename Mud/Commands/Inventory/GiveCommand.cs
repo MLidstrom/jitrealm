@@ -32,7 +32,7 @@ public class GiveCommand : CommandBase
             return;
         }
 
-        var (requestedQuantity, itemName) = ParseQuantityAndName(args.Take(toIndex).ToArray());
+        var (requestedQuantity, itemName) = StackHelper.ParseQuantityAndName(args.Take(toIndex).ToArray());
         var targetName = string.Join(" ", args.Skip(toIndex + 1));
 
         // Find item in player's inventory
@@ -83,10 +83,7 @@ public class GiveCommand : CommandBase
             }
 
             // Format display name before the transfer changes the stack
-            if (item is ICoin coin)
-                itemDisplayName = CoinHelper.FormatCoins(amountToGive, coin.Material);
-            else if (amountToGive < stackable.Amount)
-                itemDisplayName = amountToGive == 1 ? item.Name : $"{amountToGive} {item.Name}";
+            itemDisplayName = StackHelper.DescribeAmount(stackable, amountToGive);
 
             await StackHelper.TransferStackAsync(context.State, context.PlayerId, targetId, stackable, itemId, amountToGive);
         }
