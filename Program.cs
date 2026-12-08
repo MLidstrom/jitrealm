@@ -33,6 +33,7 @@ var configuration = new ConfigurationBuilder()
 
 var settings = new DriverSettings();
 configuration.Bind(settings);
+JitRealm.Mud.Security.SafeInvoker.Policy = JitRealm.Mud.Security.SecurityPolicy.From(settings.Security);
 
 // Parse command-line arguments (override settings)
 var serverMode = args.Contains("--server") || args.Contains("-s");

@@ -209,12 +209,12 @@ public sealed class SecuritySettings
     /// <summary>
     /// Timeout for callout method invocations in milliseconds.
     /// </summary>
-    public int CallOutTimeoutMs { get; set; } = 5000;
+    public int CallOutTimeoutMs { get; set; } = 10000;
 
     /// <summary>
     /// Timeout for heartbeat invocations in milliseconds.
     /// </summary>
-    public int HeartbeatTimeoutMs { get; set; } = 1000;
+    public int HeartbeatTimeoutMs { get; set; } = 5000;
 
     /// <summary>
     /// Enable verbose security logging.

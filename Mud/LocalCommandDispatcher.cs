@@ -15,7 +15,7 @@ public class LocalCommandDispatcher
     public LocalCommandDispatcher(WorldState state, TimeSpan? timeout = null)
     {
         _state = state;
-        _timeout = timeout ?? SecurityPolicy.Default.HookTimeout;
+        _timeout = timeout ?? SafeInvoker.Policy.HookTimeout;
     }
 
     /// <summary>

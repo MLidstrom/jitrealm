@@ -9,6 +9,11 @@ namespace JitRealm.Mud.Security;
 public static class SafeInvoker
 {
     /// <summary>
+    /// Timeouts in effect. Set once at startup from configuration.
+    /// </summary>
+    public static SecurityPolicy Policy { get; set; } = SecurityPolicy.Default;
+
+    /// <summary>
     /// Invokes an action with a timeout.
     /// </summary>
     /// <param name="action">The action to invoke.</param>
@@ -55,7 +60,7 @@ public static class SafeInvoker
     /// </summary>
     public static bool TryInvokeHook(Action action, string context)
     {
-        return TryInvokeWithTimeout(action, SecurityPolicy.Default.HookTimeout, context);
+        return TryInvokeWithTimeout(action, Policy.HookTimeout, context);
     }
 
     /// <summary>
@@ -63,7 +68,7 @@ public static class SafeInvoker
     /// </summary>
     public static bool TryInvokeCallout(Action action, string context)
     {
-        return TryInvokeWithTimeout(action, SecurityPolicy.Default.CalloutTimeout, context);
+        return TryInvokeWithTimeout(action, Policy.CalloutTimeout, context);
     }
 
     /// <summary>
@@ -71,6 +76,6 @@ public static class SafeInvoker
     /// </summary>
     public static bool TryInvokeHeartbeat(Action action, string context)
     {
-        return TryInvokeWithTimeout(action, SecurityPolicy.Default.HeartbeatTimeout, context);
+        return TryInvokeWithTimeout(action, Policy.HeartbeatTimeout, context);
     }
 }

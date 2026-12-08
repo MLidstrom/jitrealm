@@ -1,3 +1,5 @@
+using JitRealm.Mud.Configuration;
+
 namespace JitRealm.Mud.Security;
 
 /// <summary>
@@ -66,4 +68,20 @@ public sealed class SecurityPolicy
     /// Default security policy instance.
     /// </summary>
     public static SecurityPolicy Default { get; } = new();
+
+    /// <summary>
+    /// Create a policy from configuration. Values of zero or less keep the default.
+    /// </summary>
+    public static SecurityPolicy From(SecuritySettings settings)
+    {
+        static TimeSpan Ms(int value, TimeSpan fallback) =>
+            value > 0 ? TimeSpan.FromMilliseconds(value) : fallback;
+
+        return new SecurityPolicy
+        {
+            HookTimeout = Ms(settings.HookTimeoutMs, Default.HookTimeout),
+            CalloutTimeout = Ms(settings.CallOutTimeoutMs, Default.CalloutTimeout),
+            HeartbeatTimeout = Ms(settings.HeartbeatTimeoutMs, Default.HeartbeatTimeout)
+        };
+    }
 }

@@ -20,7 +20,7 @@ public sealed class PlayerAccountData
     public string Name { get; set; } = "";
 
     /// <summary>
-    /// Base64-encoded SHA256 hash of password + salt.
+    /// "pbkdf2-sha256$iterations$base64hash". Older accounts hold a base64 SHA256 hash.
     /// </summary>
     public string PasswordHash { get; set; } = "";
 

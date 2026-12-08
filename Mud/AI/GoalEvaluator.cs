@@ -120,7 +120,8 @@ public class GoalEvaluatorRegistry
 /// </summary>
 public class ReachRoomEvaluator : IGoalEvaluator
 {
-    public IReadOnlyList<string> ApplicableGoalTypes => new[] { "reach", "travel", "visit", "go_to", "patrol" };
+    // Navigation steps are checked under any goal, so "go to shop" works in e.g. "sell_items"
+    public IReadOnlyList<string> ApplicableGoalTypes => Array.Empty<string>();
 
     public IReadOnlyList<string> ApplicableStepKeywords => new[]
     {

@@ -95,13 +95,25 @@ public sealed class GoalEvaluatorTests
     }
 
     [Theory]
-    [InlineData("sell_items", "go to test hub")] // goal type no evaluator handles
+    [InlineData("sell_items", "get bread")]      // item steps depend on the goal type
     [InlineData("travel", "sing a song")]        // step without a known keyword
     public void Registry_ReturnsNullWhenNoEvaluatorApplies(string goalType, string step)
     {
         var result = GoalEvaluatorRegistry.CreateDefault().TryEvaluate("npc", Goal(goalType), step, new WorldState());
 
         Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task Registry_EvaluatesNavigationStepUnderAnyGoal()
+    {
+        using var world = await TestWorld.CreateAsync();
+        var npc = await world.SpawnLivingAsync();
+
+        var result = GoalEvaluatorRegistry.CreateDefault()
+            .TryEvaluate(npc, Goal("sell_items"), "go to test hub", world.State);
+
+        Assert.Equal(StepEvaluationResult.Complete, result?.Result);
     }
 
     [Fact]

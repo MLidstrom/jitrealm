@@ -35,6 +35,12 @@ public sealed class PlayerAccountService
     /// </summary>
     public const int MinPasswordLength = 4;
 
+    // Stored as "pbkdf2-sha256$<iterations>$<base64 hash>". Older accounts hold a bare
+    // base64 SHA256 hash and are upgraded on their next successful login.
+    private const string HashPrefix = "pbkdf2-sha256";
+    private const int HashIterations = 600_000;
+    private const int HashBytes = 32;
+
     public PlayerAccountService(DriverSettings settings)
     {
         // IMPORTANT:
@@ -147,8 +153,25 @@ public sealed class PlayerAccountService
         if (account is null)
             return false;
 
-        var hash = HashPassword(password, account.PasswordSalt);
-        return hash == account.PasswordHash;
+        if (!VerifyPassword(password, account, out var needsUpgrade))
+            return false;
+
+        if (needsUpgrade)
+        {
+            try
+            {
+                account.PasswordSalt = GenerateSalt();
+                account.PasswordHash = HashPassword(password, account.PasswordSalt);
+                await SavePlayerDataAsync(name, account);
+            }
+            catch (Exception ex)
+            {
+                // The password was correct, so a failed upgrade must not block the login
+                Console.WriteLine($"[PlayerAccountService] Could not upgrade password hash for {name}: {ex.Message}");
+            }
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -233,18 +256,54 @@ public sealed class PlayerAccountService
     }
 
     /// <summary>
-    /// Hash a password with salt using SHA256.
+    /// Hash a password with salt using PBKDF2-SHA256.
     /// </summary>
     private static string HashPassword(string password, string salt)
     {
-        var saltBytes = Convert.FromBase64String(salt);
+        var hash = Derive(password, Convert.FromBase64String(salt), HashIterations);
+        return $"{HashPrefix}${HashIterations}${Convert.ToBase64String(hash)}";
+    }
+
+    private static byte[] Derive(string password, byte[] salt, int iterations) =>
+        Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA256, HashBytes);
+
+    private static bool VerifyPassword(string password, PlayerAccountData account, out bool needsUpgrade)
+    {
+        needsUpgrade = false;
+        try
+        {
+            var salt = Convert.FromBase64String(account.PasswordSalt);
+            var parts = account.PasswordHash.Split('$');
+
+            if (parts.Length == 1)
+            {
+                needsUpgrade = true;
+                return CryptographicOperations.FixedTimeEquals(
+                    LegacyHash(password, salt), Convert.FromBase64String(parts[0]));
+            }
+
+            if (parts.Length != 3 || parts[0] != HashPrefix ||
+                !int.TryParse(parts[1], out var iterations) || iterations <= 0)
+                return false;
+
+            needsUpgrade = iterations < HashIterations;
+            return CryptographicOperations.FixedTimeEquals(
+                Derive(password, salt, iterations), Convert.FromBase64String(parts[2]));
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
+    private static byte[] LegacyHash(string password, byte[] saltBytes)
+    {
         var passwordBytes = Encoding.UTF8.GetBytes(password);
 
         var combined = new byte[saltBytes.Length + passwordBytes.Length];
         Buffer.BlockCopy(saltBytes, 0, combined, 0, saltBytes.Length);
         Buffer.BlockCopy(passwordBytes, 0, combined, saltBytes.Length, passwordBytes.Length);
 
-        var hash = SHA256.HashData(combined);
-        return Convert.ToBase64String(hash);
+        return SHA256.HashData(combined);
     }
 }

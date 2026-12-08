@@ -52,10 +52,16 @@ public sealed class PlayerAccountServiceTests : IDisposable
         Assert.NotEqual(alice.PasswordHash, bob.PasswordHash);
     }
 
-    // Existing accounts use SHA256(salt + password). They must keep working
-    // when the hashing is upgraded (item 1.2 in the review plan).
     [Fact]
-    public async Task ValidateCredentials_AcceptsExistingSha256Account()
+    public async Task CreateAccount_UsesVersionedPbkdf2Hash()
+    {
+        var account = await _service.CreateAccountAsync("alice", "secret");
+
+        Assert.StartsWith("pbkdf2-sha256$600000$", account.PasswordHash);
+    }
+
+    // Older accounts use SHA256(salt + password)
+    private async Task<string> SaveSha256AccountAsync()
     {
         var salt = Enumerable.Range(0, 16).Select(i => (byte)i).ToArray();
         var hash = SHA256.HashData(salt.Concat(Encoding.UTF8.GetBytes("secret")).ToArray());
@@ -63,10 +69,51 @@ public sealed class PlayerAccountServiceTests : IDisposable
         {
             Name = "olduser",
             PasswordSalt = Convert.ToBase64String(salt),
-            PasswordHash = Convert.ToBase64String(hash)
+            PasswordHash = Convert.ToBase64String(hash),
+            IsWizard = true
         });
 
+        return Convert.ToBase64String(hash);
+    }
+
+    [Fact]
+    public async Task ValidateCredentials_UpgradesSha256AccountOnLogin()
+    {
+        await SaveSha256AccountAsync();
+
         Assert.True(await _service.ValidateCredentialsAsync("olduser", "secret"));
+
+        var upgraded = await _service.LoadPlayerDataAsync("olduser");
+        Assert.StartsWith("pbkdf2-sha256$", upgraded!.PasswordHash);
+        Assert.True(upgraded.IsWizard); // other data is preserved
+        Assert.True(await _service.ValidateCredentialsAsync("olduser", "secret"));
+    }
+
+    [Fact]
+    public async Task ValidateCredentials_LeavesSha256AccountAloneOnWrongPassword()
+    {
+        var original = await SaveSha256AccountAsync();
+
+        Assert.False(await _service.ValidateCredentialsAsync("olduser", "wrong"));
+
+        Assert.Equal(original, (await _service.LoadPlayerDataAsync("olduser"))!.PasswordHash);
+    }
+
+    [Theory]
+    [InlineData("not base64!")]
+    [InlineData("pbkdf2-sha256$abc$AAAA")]
+    [InlineData("md5$1000$AAAA")]
+    [InlineData("")]
+    public async Task ValidateCredentials_RejectsCorruptHash(string storedHash)
+    {
+        await _service.SavePlayerDataAsync("broken", new PlayerAccountData
+        {
+            Name = "broken",
+            PasswordSalt = "AAAAAAAAAAAAAAAAAAAAAA==",
+            PasswordHash = storedHash
+        });
+
+        Assert.False(await _service.ValidateCredentialsAsync("broken", "secret"));
     }
 
     [Theory]

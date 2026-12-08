@@ -14,6 +14,7 @@ därefter. Varje punkt har en definition av klart (DoD).
 ## Fas 1 – Säkerhet (hög prioritet)
 
 ### 1.1 Rotera API-nyckel och säkra hemligheter
+- **Status 2026-12-08:** Steg 2 och 3 klara. Steg 1 (rotera nyckeln) återstår.
 - **Problem:** `.env` innehåller en levande OpenAI-nyckel (`sk-proj-…`) och
   Postgres-uppgifter i klartext. Filen är gitignorerad (`.gitignore:572`) men
   nyckeln har legat oskyddad på disk.
@@ -30,6 +31,7 @@ därefter. Varje punkt har en definition av klart (DoD).
   historik, rutin dokumenterad.
 
 ### 1.2 Byt lösenordshashning till PBKDF2/Argon2
+- **Status 2026-12-08:** Klar (PBKDF2-SHA256, 600 000 iterationer, migrering vid inloggning).
 - **Problem:** `HashPassword` (`Mud/Players/PlayerAccountService.cs:238`) använder
   saltad SHA-256 i en runda – snabb och GPU-knäckbar. Verifieringen
   (rad 151) jämför dessutom hasharna med `==`.
@@ -45,6 +47,8 @@ därefter. Varje punkt har en definition av klart (DoD).
   hash transparent; enhetstest för hash/verifiera + migrering.
 
 ### 1.3 Koppla `SecurityPolicy` till konfigurationen
+- **Status 2026-12-08:** Klar. Config sattes till de värden som redan gällde (5 s, 10 s, 5 s);
+  policyn sätts via `SafeInvoker.Policy` vid start.
 - **Problem:** `Security.HookTimeoutMs`, `CallOutTimeoutMs` och
   `HeartbeatTimeoutMs` i `appsettings.json` används inte. `SafeInvoker` och
   `LocalCommandDispatcher` läser hårdkodade värden från
@@ -180,6 +184,8 @@ därefter. Varje punkt har en definition av klart (DoD).
 ---
 
 ## Fas 4 – Testtäckning (hög prioritet, löpande)
+
+- **Status 2026-12-08:** Testerna i punkt 1–5 är skrivna och täckning kan mätas. CI återstår.
 
 - **Problem:** Endast 3 tester för ~23 200 LOC.
 - **Åtgärd – lägg till enhetstester för:**
