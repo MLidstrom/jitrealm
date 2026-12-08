@@ -55,6 +55,21 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IOnLoad, IHea
     private DateTime _nextAmbientActionTime = DateTime.MinValue;
 
     /// <summary>
+    /// Replies to other NPCs since a player last did something nearby.
+    /// </summary>
+    private int _repliesToNpcs;
+
+    private DateTime _lastReplyToNpcTime = DateTime.MinValue;
+
+    /// <summary>
+    /// When a player last addressed this NPC, and how many times it has happened.
+    /// Autonomous goal pursuit gives way to the conversation.
+    /// </summary>
+    private DateTime _lastPlayerConversationTime = DateTime.MinValue;
+
+    private int _playerConversationCount;
+
+    /// <summary>
     /// Cached context for property access.
     /// Set during OnLoad.
     /// </summary>
@@ -179,6 +194,17 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IOnLoad, IHea
     protected virtual double EngagementTimeoutSeconds => 60.0;
 
     /// <summary>
+    /// How many times in a row this NPC answers other NPCs before it ignores them.
+    /// A player doing something nearby starts the count over.
+    /// </summary>
+    protected virtual int MaxRepliesToNpcs => 3;
+
+    /// <summary>
+    /// How long (seconds) without answering another NPC before the count starts over.
+    /// </summary>
+    protected virtual double NpcReplyResetSeconds => 120.0;
+
+    /// <summary>
     /// Enable autonomous goal pursuit (background "think" ticks).
     /// This is separate from reacting to room events.
     /// </summary>
@@ -189,6 +215,12 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IOnLoad, IHea
     /// Keep this relatively slow for scalability.
     /// </summary>
     protected virtual double GoalThinkIntervalSeconds => 10.0;
+
+    /// <summary>
+    /// How long (seconds) goal pursuit waits after a player addressed this NPC,
+    /// unless the NPC is hurt.
+    /// </summary>
+    protected virtual double GoalPauseAfterConversationSeconds => 30.0;
 
     /// <summary>
     /// The direction this living last came from.

@@ -61,6 +61,7 @@ if (settings.Llm.Enabled)
 {
     var llmService = new OllamaLlmService(settings.Llm);
     state.LlmService = llmService;
+    state.PauseLlmWithoutPlayers = settings.Llm.PauseWithoutPlayers;
     Console.WriteLine($"LLM service enabled: {settings.Llm.Provider} ({settings.Llm.Model})");
 
     // Set up debug logging if enabled

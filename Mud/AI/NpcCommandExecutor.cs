@@ -17,6 +17,9 @@ public sealed partial class NpcCommandExecutor
     // Track the last failure reason for command feedback
     private string? _lastFailureReason;
 
+    // Set when speech or an emote is dropped as a repetition
+    private bool _suppressedAsRepeat;
+
     // State key for storing last command results
     private const string LastCommandResultsKey = "_npc_last_cmd_results";
 
@@ -51,9 +54,7 @@ public sealed partial class NpcCommandExecutor
     private static readonly HashSet<string> ForbiddenCommands = new(StringComparer.OrdinalIgnoreCase)
     {
         "quit", "logout", "exit", "password", "save", "delete", "suicide",
-        "patch", "stat", "destruct", "reset", "goto", "pwd", "ls", "cd", "cat", "more", "edit", "ledit", "perf",
-        // Say/emote must use natural format (*emote* or "speech"), not [cmd:...] markup
-        "say", "emote", "me", "'"
+        "patch", "stat", "destruct", "reset", "goto", "pwd", "ls", "cd", "cat", "more", "edit", "ledit", "perf"
     };
 
     public NpcCommandExecutor(WorldState state, IClock clock)
@@ -96,8 +97,13 @@ public sealed partial class NpcCommandExecutor
 
         // Clear failure reason before execution
         _lastFailureReason = null;
+        _suppressedAsRepeat = false;
 
         var result = await DispatchAsync(npcId, npc.Name, roomId, cmd, args, capabilities);
+
+        // A dropped repetition is not a failed action; counting it would trigger re-planning
+        if (_suppressedAsRepeat)
+            return false;
 
         // Log command execution
         _state.LlmDebugger?.LogCommand(npcId, command, result);

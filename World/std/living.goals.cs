@@ -37,19 +37,27 @@ public abstract partial class LivingBase
         if (_pendingLlmEvent is not null || _isProcessingLlm)
             return false;
 
+        // Don't talk about chores or walk off in the middle of a conversation
+        if (!IsHurt && (DateTime.UtcNow - _lastPlayerConversationTime).TotalSeconds < GoalPauseAfterConversationSeconds)
+            return false;
+
         // Rate-limit background thinking
         return (DateTime.UtcNow - _lastGoalThinkTime).TotalSeconds >= GoalThinkIntervalSeconds;
     }
 
+    // We can't query CombatScheduler from sandboxed world access, so "danger" means low HP
+    private bool IsHurt => MaxHP > 0 && HP * 100 / MaxHP <= 50;
+
     private async Task PursueGoalAsync(IMudContext ctx, ILlmNpc llmNpc)
     {
+        var conversationsAtStart = _playerConversationCount;
+
         // If the memory/goals system is unavailable, this returns empty
         var goals = await ctx.GetAllGoalsAsync();
         var goal = goals.FirstOrDefault(g => string.Equals(g.Status, "active", StringComparison.OrdinalIgnoreCase));
 
-        // We can't query CombatScheduler from sandboxed world access, so "danger" means low HP.
         // Survive is a drive, not a persisted goal: if hurt, it takes priority even with no goals.
-        var isHurt = MaxHP > 0 && HP * 100 / MaxHP <= 50;
+        var isHurt = IsHurt;
 
         if (!isHurt && goal is null)
         {
@@ -97,7 +105,7 @@ public abstract partial class LivingBase
             $"{npcContext.BuildEnvironmentDescription()}\n\n{npcContext.BuildActionInstructions()}\n\n" +
             BuildPursueInstructions(goalText, planInstructions);
 
-        await CallLlmForGoalAsync(ctx, llmNpc, goalText, userPrompt);
+        await CallLlmForGoalAsync(ctx, llmNpc, goalText, userPrompt, conversationsAtStart);
     }
 
     // Derive a goal from the top need (lowest level = highest priority)
@@ -273,13 +281,22 @@ public abstract partial class LivingBase
             "- If players are present, keep it natural and non-spammy (often a brief emote is enough).";
     }
 
-    private async Task CallLlmForGoalAsync(IMudContext ctx, ILlmNpc llmNpc, string goalText, string userPrompt)
+    private async Task CallLlmForGoalAsync(
+        IMudContext ctx, ILlmNpc llmNpc, string goalText, string userPrompt, int conversationsAtStart)
     {
         ctx.Trace(TraceCategory.Llm, $"CALLING LLM for goal: {goalText}");
         var response = await ctx.LlmCompleteAsync(llmNpc.SystemPrompt, userPrompt);
         if (string.IsNullOrWhiteSpace(response))
         {
             ctx.Trace(TraceCategory.Llm, "RESPONSE: (empty)");
+            return;
+        }
+
+        // A player spoke while the model was thinking: the answer to them comes first,
+        // and this one was written without knowing about it
+        if (_playerConversationCount != conversationsAtStart && !IsHurt)
+        {
+            ctx.Trace(TraceCategory.Llm, "RESPONSE: (dropped, a player started a conversation)");
             return;
         }
 

@@ -56,10 +56,39 @@ public abstract partial class LivingBase
         // Record observed event into working memory
         await ctx.RecordWorkingMemoryAsync("observed", @event.Description, @event.ActorName);
 
-        // Queue for heartbeat processing (replaces any previous pending event)
+        // NPCs answering each other would otherwise never stop
+        var fromPlayer = ctx.World.GetObject<IPlayer>(@event.ActorId) is not null;
+        if (fromPlayer)
+            _repliesToNpcs = 0;
+        else if (HasTalkedEnoughWithNpcs())
+            return;
+
+        if (fromPlayer && priority == EventPriority.Directed)
+        {
+            _lastPlayerConversationTime = DateTime.UtcNow;
+            _playerConversationCount++;
+        }
+
+        // Only one event is queued. A less important one, such as another NPC's emote,
+        // must not replace a question that is still waiting for its answer.
+        var rank = (int)priority * 2 + (fromPlayer ? 1 : 0);
+        var pendingRank = (int)_pendingEventPriority * 2 + (_pendingEventFromPlayer ? 1 : 0);
+        if (_pendingLlmEvent is not null && rank < pendingRank)
+            return;
+
         // Heartbeat will check cooldown based on priority
         _pendingLlmEvent = @event;
         _pendingEventPriority = priority;
+        _pendingEventFromPlayer = fromPlayer;
+    }
+
+    private bool HasTalkedEnoughWithNpcs()
+    {
+        // A quiet spell starts the count over
+        if ((DateTime.UtcNow - _lastReplyToNpcTime).TotalSeconds >= NpcReplyResetSeconds)
+            _repliesToNpcs = 0;
+
+        return _repliesToNpcs >= MaxRepliesToNpcs;
     }
 
     /// <summary>
@@ -76,6 +105,8 @@ public abstract partial class LivingBase
     /// Priority of the pending LLM event.
     /// </summary>
     private EventPriority _pendingEventPriority = EventPriority.Normal;
+
+    private bool _pendingEventFromPlayer;
 
     /// <summary>
     /// Check if a room event is directed at this NPC (speech, combat, item given, etc.)
@@ -203,7 +234,15 @@ public abstract partial class LivingBase
         if (this is not ILlmNpc) return;
         if (_pendingLlmEvent is null) return;
         if (!IsAlive) return;
-        if (!ctx.IsLlmEnabled) return;
+        if (!ctx.IsLlmEnabled)
+        {
+            // Don't answer something stale once the LLM is available again
+            _pendingLlmEvent = null;
+            return;
+        }
+
+        // Keep the event for a later heartbeat while an earlier one is being answered
+        if (_isProcessingLlm) return;
 
         var isDirected = _pendingEventPriority == EventPriority.Directed;
         var isArrival = _pendingEventPriority == EventPriority.Arrival;
@@ -316,6 +355,12 @@ public abstract partial class LivingBase
 
                 // Update cooldown timestamp
                 _lastLlmResponseTime = DateTime.UtcNow;
+
+                if (ctx.World.GetObject<IPlayer>(eventToProcess.ActorId) is null)
+                {
+                    _repliesToNpcs++;
+                    _lastReplyToNpcTime = DateTime.UtcNow;
+                }
 
                 // Engage with the speaker for follow-up conversation
                 EngageWith(eventToProcess.ActorName);

@@ -323,11 +323,13 @@ public sealed class MudContext : IMudContext
 
     // LLM methods
 
-    public bool IsLlmEnabled => _llmService?.IsEnabled ?? false;
+    public bool IsLlmEnabled =>
+        (_llmService?.IsEnabled ?? false) &&
+        !(_internalWorld.PauseLlmWithoutPlayers && _internalWorld.Sessions.Count == 0);
 
     public async Task<string?> LlmCompleteAsync(string systemPrompt, string userMessage)
     {
-        if (_llmService is null || !_llmService.IsEnabled)
+        if (_llmService is null || !IsLlmEnabled)
         {
             return null;
         }

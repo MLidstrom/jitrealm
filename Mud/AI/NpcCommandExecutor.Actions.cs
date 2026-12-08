@@ -19,6 +19,7 @@ public sealed partial class NpcCommandExecutor
         if (_state.NpcRecentActions.IsSpeechTooSimilar(npcId, message))
         {
             _state.LlmDebugger?.Log($"BLOCKED_REPEAT: {npcId} - \"{TruncateForLog(message, 50)}\"");
+            _suppressedAsRepeat = true;
             return false; // Silently reject the repetition
         }
 
@@ -103,6 +104,7 @@ public sealed partial class NpcCommandExecutor
         if (_state.NpcRecentActions.IsEmoteTooSimilar(npcId, action))
         {
             _state.LlmDebugger?.Log($"BLOCKED_EMOTE_REPEAT: {npcId} - \"{TruncateForLog(action, 40)}\"");
+            _suppressedAsRepeat = true;
             return false; // Silently reject the repetition
         }
 

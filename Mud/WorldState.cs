@@ -33,6 +33,11 @@ public sealed class WorldState
     public ILlmService? LlmService { get; set; }
 
     /// <summary>
+    /// Makes NPCs stop calling the LLM while nobody is logged in.
+    /// </summary>
+    public bool PauseLlmWithoutPlayers { get; set; }
+
+    /// <summary>
     /// Optional persistent memory/goals system for NPCs and world knowledge.
     /// Set during server initialization if enabled.
     /// </summary>

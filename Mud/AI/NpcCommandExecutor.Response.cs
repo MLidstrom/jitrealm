@@ -152,16 +152,33 @@ public sealed partial class NpcCommandExecutor
     private async Task<bool> ExecuteActionAsync(string npcId, ResponseAction action, bool canSpeak, bool canEmote)
     {
         if (action.IsCommand)
-            return await ExecuteAsync(npcId, action.Content);
+        {
+            // [cmd:say] and [cmd:emote] are cleaned like quoted speech and *emotes*
+            var parts = action.Content.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+            var text = parts.Length > 1 ? parts[1] : "";
+
+            return parts[0].ToLowerInvariant() switch
+            {
+                "say" or "'" => canSpeak && await TrySayAsync(npcId, text),
+                "emote" or "me" => await TryEmoteAsync(npcId, text, canEmote),
+                _ => await ExecuteAsync(npcId, action.Content)
+            };
+        }
 
         // The "emote" may actually be speech wrapped in asterisks
         if (canSpeak && LooksLikeSpeech(action.Content))
             return await TrySayAsync(npcId, action.Content);
 
+        return await TryEmoteAsync(npcId, action.Content, canEmote);
+    }
+
+    // Returns true if there was something to do
+    private async Task<bool> TryEmoteAsync(string npcId, string text, bool canEmote)
+    {
         if (!canEmote)
             return false;
 
-        var emoteText = CleanEmote(action.Content);
+        var emoteText = CleanEmote(text);
         if (string.IsNullOrWhiteSpace(emoteText))
             return false;
 

@@ -272,6 +272,12 @@ public sealed class LlmSettings
     public bool Enabled { get; set; } = false;
 
     /// <summary>
+    /// Make NPCs stop calling the LLM while nobody is logged in, so that they cannot
+    /// run up costs on their own.
+    /// </summary>
+    public bool PauseWithoutPlayers { get; set; } = true;
+
+    /// <summary>
     /// LLM provider. Only "ollama" is implemented.
     /// </summary>
     public string Provider { get; set; } = "ollama";
