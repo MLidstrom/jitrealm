@@ -1,7 +1,7 @@
 # Åtgärdsplan – kodgranskning JitRealm
 
 **Skapad:** 2026-12-08
-**Uppdaterad:** 2026-12-08 (påståendena avstämda mot koden)
+**Uppdaterad:** 2026-12-09 (1.1: raden borttagen ur `.env`)
 **Baseras på:** kodgranskning av `Mud/` (169 filer, ~23 200 rader exkl. tomrader) och `World/`
 **Utgångsläge:** `dotnet build` OK (0 varningar, 0 fel), 3/3 tester passerar
 
@@ -14,8 +14,8 @@ därefter. Varje punkt har en definition av klart (DoD).
 ## Fas 1 – Säkerhet (hög prioritet)
 
 ### 1.1 Rotera API-nyckel och säkra hemligheter
-- **Status 2026-12-08:** Steg 2 och 3 klara. Appen använder inte längre `OPENAI_API_KEY`
-  (LLM går via Ollama). Kvar: spärra nyckeln hos OpenAI och ta bort raden ur `.env`.
+- **Status 2026-12-09:** Steg 2 och 3 klara. Appen använder inte längre `OPENAI_API_KEY`
+  (LLM går via Ollama) och raden är borttagen ur `.env`. Kvar: spärra nyckeln hos OpenAI.
 - **Problem:** `.env` innehåller en levande OpenAI-nyckel (`sk-proj-…`) och
   Postgres-uppgifter i klartext. Filen är gitignorerad (`.gitignore:572`) men
   nyckeln har legat oskyddad på disk.
