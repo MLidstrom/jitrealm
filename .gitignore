@@ -3,8 +3,8 @@ bin/
 obj/
 out/
 
-# Player data (user-specific)
-players/
+# Player data (user-specific), anchored so that it does not match Mud/Players on Windows
+/players/
 
 # Wizard home rooms (user-specific)
 World/Rooms/Homes/
