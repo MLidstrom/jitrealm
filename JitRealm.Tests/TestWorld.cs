@@ -1,0 +1,167 @@
+using JitRealm.Mud;
+using JitRealm.Mud.Commands;
+using JitRealm.Mud.Formatting;
+using JitRealm.Mud.Network;
+
+namespace JitRealm.Tests;
+
+/// <summary>
+/// An isolated world in a temp directory. Real item blueprints are copied from World/,
+/// while rooms and NPCs are minimal fixtures, so changes to game content do not break tests.
+/// </summary>
+internal sealed class TestWorld : IDisposable
+{
+    public const string Hub = "Rooms/hub.cs";
+    public const string Other = "Rooms/other.cs";
+
+    private readonly string _root = Directory.CreateTempSubdirectory("jitrealm-test-").FullName;
+
+    public WorldState State { get; }
+    public List<string> Output { get; } = new();
+
+    private TestWorld()
+    {
+        var repoWorld = Path.Combine(FindRepoRoot(), "World");
+        foreach (var file in new[] { "Items/coin.cs", "Items/bread_loaf.cs", "Items/iron_sword.cs" })
+        {
+            Write(file, File.ReadAllText(Path.Combine(repoWorld, file)));
+        }
+
+        Write(Hub, """
+            using System.Collections.Generic;
+            using JitRealm.Mud;
+
+            public sealed class Hub : IndoorRoomBase
+            {
+                protected override string GetDefaultName() => "The Test Hub";
+                protected override string GetDefaultDescription() => "A hub.";
+                public override IReadOnlyDictionary<string, string> Exits => new Dictionary<string, string>
+                {
+                    ["north"] = "Rooms/other.cs",
+                    ["northeast"] = "Rooms/other.cs",
+                    ["up"] = "Rooms/other.cs"
+                };
+            }
+            """);
+
+        Write(Other, """
+            using System.Collections.Generic;
+            using JitRealm.Mud;
+
+            public sealed class Other : IndoorRoomBase
+            {
+                protected override string GetDefaultName() => "Entrance Hall";
+                protected override string GetDefaultDescription() => "Another room.";
+                public override IReadOnlyDictionary<string, string> Exits => new Dictionary<string, string>();
+            }
+            """);
+
+        Write("npcs/dummy.cs", """
+            using System.Collections.Generic;
+            using JitRealm.Mud;
+
+            public sealed class Dummy : LivingBase
+            {
+                public override string Name => "dummy";
+                public override IReadOnlyList<string> Aliases => new[] { "bob" };
+            }
+            """);
+
+        State = new WorldState();
+        State.Objects = new ObjectManager(_root, new SystemClock());
+    }
+
+    public static async Task<TestWorld> CreateAsync()
+    {
+        var world = new TestWorld();
+        await world.State.Objects!.LoadAsync<IRoom>(Hub, world.State);
+        return world;
+    }
+
+    /// <summary>Clone a blueprint into a container, optionally overriding state values.</summary>
+    public async Task<string> SpawnAsync(string blueprint, string containerId, params (string Key, object Value)[] values)
+    {
+        var obj = await State.Objects!.CloneAsync<IMudObject>(blueprint, State);
+        var store = State.Objects.GetStateStore(obj.Id)!;
+        foreach (var (key, value) in values)
+        {
+            if (value is int number) store.Set(key, number);
+            else store.Set(key, (string)value);
+        }
+
+        State.Containers.Add(containerId, obj.Id);
+        return obj.Id;
+    }
+
+    public Task<string> SpawnCoinsAsync(string containerId, CoinMaterial material, int amount) =>
+        SpawnAsync("Items/coin.cs", containerId, ("material", material.ToString()), ("amount", amount));
+
+    public Task<string> SpawnLivingAsync(string roomId = Hub) => SpawnAsync("npcs/dummy.cs", roomId);
+
+    /// <summary>Amount of the single stack of a blueprint in a container, 0 if there is none.</summary>
+    public int AmountIn(string containerId, string blueprint) =>
+        State.Containers.GetContents(containerId)
+            .Where(id => StackHelper.GetBlueprintId(id) == blueprint)
+            .Sum(id => State.Objects!.Get<IStackable>(id)!.Amount);
+
+    public Task RunAsync(ICommand command, string playerId, string input)
+    {
+        var context = new CommandContext
+        {
+            State = State,
+            PlayerId = playerId,
+            Session = new FakeSession { PlayerId = playerId, PlayerName = "Tester" },
+            Output = Output.Add,
+            CreateContext = id => State.CreateContext(id),
+            RawInput = input
+        };
+
+        var args = input.Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1).ToArray();
+        return command.ExecuteAsync(context, args);
+    }
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_root, recursive: true); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private void Write(string relativePath, string content)
+    {
+        var path = Path.Combine(_root, relativePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, content);
+    }
+
+    private static string FindRepoRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "JitRealm.csproj")))
+                return dir.FullName;
+        }
+
+        throw new InvalidOperationException("Could not find the repository root.");
+    }
+
+    private sealed class FakeSession : ISession
+    {
+        public string SessionId => "test";
+        public string? PlayerId { get; set; }
+        public string? PlayerName { get; set; }
+        public bool IsWizard { get; set; }
+        public bool SupportsAnsi { get; set; }
+        public IMudFormatter Formatter { get; } = new PlainTextFormatter();
+        public ITerminalUI? TerminalUI => null;
+        public bool SupportsSplitScreen => false;
+        public (int Width, int Height) TerminalSize { get; set; } = (80, 24);
+        public bool IsConnected => true;
+        public bool HasPendingInput => false;
+        public Task WriteLineAsync(string text) => Task.CompletedTask;
+        public Task WriteAsync(string text) => Task.CompletedTask;
+        public Task<string?> ReadLineAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+        public Task<char?> ReadCharAsync(CancellationToken cancellationToken = default) => Task.FromResult<char?>(null);
+        public Task CloseAsync() => Task.CompletedTask;
+    }
+}

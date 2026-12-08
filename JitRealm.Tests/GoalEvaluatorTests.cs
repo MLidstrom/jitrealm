@@ -1,0 +1,116 @@
+using System.Text.Json;
+using JitRealm.Mud;
+using JitRealm.Mud.AI;
+using Xunit;
+
+namespace JitRealm.Tests;
+
+public sealed class GoalEvaluatorTests
+{
+    private static NpcGoal Goal(string type) =>
+        new("npc", type, null, JsonDocument.Parse("{}"), "active", GoalImportance.Default, DateTimeOffset.UtcNow);
+
+    [Fact]
+    public async Task ReachRoom_IsCompleteWhenNpcIsInTargetRoom()
+    {
+        using var world = await TestWorld.CreateAsync();
+        var npc = await world.SpawnLivingAsync();
+
+        var result = new ReachRoomEvaluator().Evaluate(npc, Goal("travel"), "go to test hub", world.State);
+
+        Assert.Equal(StepEvaluationResult.Complete, result.Result);
+    }
+
+    [Fact]
+    public async Task ReachRoom_IsInProgressWhenNpcIsElsewhere()
+    {
+        using var world = await TestWorld.CreateAsync();
+        var npc = await world.SpawnLivingAsync();
+
+        var result = new ReachRoomEvaluator().Evaluate(npc, Goal("travel"), "go to bakery", world.State);
+
+        Assert.Equal(StepEvaluationResult.InProgress, result.Result);
+        Assert.Null(result.SuggestedAction); // no pathing daemon loaded
+    }
+
+    [Theory]
+    [InlineData("go to test hub")]   // NPC has no location
+    [InlineData("rest for a while")] // no target room in the text
+    public async Task ReachRoom_IsNotApplicableWithoutLocationOrTarget(string step)
+    {
+        using var world = await TestWorld.CreateAsync();
+
+        var result = new ReachRoomEvaluator().Evaluate("nowhere", Goal("travel"), step, world.State);
+
+        Assert.Equal(StepEvaluationResult.NotApplicable, result.Result);
+    }
+
+    [Fact(Skip = "Known bug: ReachRoomEvaluator uses TrimStart(\"the \".ToCharArray()), " +
+                 "so \"visit tent\" searches for \"nt\" and matches \"Entrance Hall\".")]
+    public async Task ReachRoom_DoesNotStripLettersFromTargetName()
+    {
+        using var world = await TestWorld.CreateAsync();
+        await world.State.Objects!.LoadAsync<IRoom>(TestWorld.Other, world.State);
+        var npc = await world.SpawnLivingAsync(TestWorld.Other);
+
+        var result = new ReachRoomEvaluator().Evaluate(npc, Goal("travel"), "visit tent", world.State);
+
+        Assert.Equal(StepEvaluationResult.InProgress, result.Result);
+    }
+
+    [Theory]
+    [InlineData("get bread")]
+    [InlineData("pick up the loaf")]
+    [InlineData("buy a loaf of bread")]
+    public async Task AcquireItem_IsCompleteWhenNpcCarriesItem(string step)
+    {
+        using var world = await TestWorld.CreateAsync();
+        var npc = await world.SpawnLivingAsync();
+        await world.SpawnAsync("Items/bread_loaf.cs", npc);
+
+        var result = new AcquireItemEvaluator().Evaluate(npc, Goal("fetch"), step, world.State);
+
+        Assert.Equal(StepEvaluationResult.Complete, result.Result);
+    }
+
+    [Fact]
+    public async Task AcquireItem_IsInProgressWhenItemIsMissing()
+    {
+        using var world = await TestWorld.CreateAsync();
+        var npc = await world.SpawnLivingAsync();
+
+        var result = new AcquireItemEvaluator().Evaluate(npc, Goal("fetch"), "get bread", world.State);
+
+        Assert.Equal(StepEvaluationResult.InProgress, result.Result);
+    }
+
+    [Theory]
+    [InlineData("sell_items", "go to test hub")] // goal type no evaluator handles
+    [InlineData("travel", "sing a song")]        // step without a known keyword
+    public void Registry_ReturnsNullWhenNoEvaluatorApplies(string goalType, string step)
+    {
+        var result = GoalEvaluatorRegistry.CreateDefault().TryEvaluate("npc", Goal(goalType), step, new WorldState());
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void Registry_SkipsNotApplicableAndReturnsBlockedFromNextEvaluator()
+    {
+        var registry = new GoalEvaluatorRegistry();
+        registry.Register(new FixedEvaluator(StepEvaluationResult.NotApplicable));
+        registry.Register(new FixedEvaluator(StepEvaluationResult.Blocked));
+
+        var result = registry.TryEvaluate("npc", Goal("anything"), "any step", new WorldState());
+
+        Assert.Equal(StepEvaluationResult.Blocked, result?.Result);
+    }
+
+    private sealed class FixedEvaluator(StepEvaluationResult result) : IGoalEvaluator
+    {
+        public IReadOnlyList<string> ApplicableGoalTypes => Array.Empty<string>();
+        public IReadOnlyList<string> ApplicableStepKeywords => Array.Empty<string>();
+
+        public StepEvaluation Evaluate(string npcId, NpcGoal goal, string stepText, WorldState state) => new(result);
+    }
+}
