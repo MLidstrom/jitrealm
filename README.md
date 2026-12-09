@@ -24,7 +24,7 @@ that are compiled and loaded **at runtime**, and can be **unloaded/reloaded** wi
 - **NPCs & AI** (v0.13): MonsterBase/NPCBase classes, ISpawner interface, aggressive monsters, friendly NPCs
 - **Mudlib Polish** (v0.14): Command registry, social commands (shout/whisper/emotes), help system, RoomBase class
 - **Configuration** (v0.15): appsettings.json for driver settings (port, paths, combat, security, player defaults)
-- **Player Accounts** (v0.16): Login/registration with SHA256 passwords, persistent player data (state, inventory, equipment, location)
+- **Player Accounts** (v0.16): Login/registration with PBKDF2-SHA256 passwords, persistent player data (state, inventory, equipment, location)
 - **Wizard Tools** (v0.17): Filesystem navigation (pwd, ls, cd, cat, more, edit), teleportation (goto), wizard homes, performance diagnostics (perf)
 - **Unified Commands** (v0.18): All commands use single CommandRegistry system, consistent behavior between console and telnet modes
 - **LLM-Powered NPCs**: AI-driven NPC behavior via Ollama, with local or cloud models, context-aware reactions to room events
@@ -39,7 +39,7 @@ that are compiled and loaded **at runtime**, and can be **unloaded/reloaded** wi
 
 ## Requirements
 
-- .NET SDK **8.0+**
+- .NET SDK **10.0+**
 
 ## Platforms
 
@@ -94,6 +94,8 @@ dotnet run -- -s -p 2323                      # Short form
 | `--bind <address>` | `-b` | Address to listen on (default: `127.0.0.1`, this machine only; `any` for all interfaces) |
 | `--set-password <player>` | | Change a player's password (asks for it without echo; stop the server first) |
 
+The server listens on `127.0.0.1` by default, so only this machine can connect. Use `--bind any` (or a specific address) to accept remote players. Telnet is not encrypted, so for remote players put a TLS proxy in front instead (see [SECURITY.md](SECURITY.md#remote-players-tls)).
+
 To connect as a player, use telnet: `telnet localhost 4000`
 
 ## Commands
@@ -128,7 +130,8 @@ To connect as a player, use telnet: `telnet localhost 4000`
 - `shout <message>` / `yell` — shout to adjacent rooms
 - `whisper <player> <message>` / `tell` — private message
 - `who` — list online players
-- `emote <action>` / `me <action>` — custom emote (e.g., "emote looks around")
+- `password` — change your password (asks for it without echo)
+- `emote <action>` / `em` / `:` — custom emote (e.g., "emote looks around")
 - `bow`, `wave`, `laugh`, `smile`, `nod`, `shrug`, `sigh`, `cheer`, `think`, `cry`, `dance`, `yawn` — pre-defined emotes
 
 ### Utility
@@ -265,6 +268,7 @@ Edit `appsettings.json` to customize driver settings:
 {
   "Server": {
     "Port": 4000,
+    "BindAddress": "127.0.0.1",
     "MaxConnections": 0,
     "WelcomeMessage": "Welcome to JitRealm, {PlayerName}!",
     "MudName": "JitRealm",
@@ -274,9 +278,9 @@ Edit `appsettings.json` to customize driver settings:
     "WorldDirectory": "World",
     "SaveDirectory": "save",
     "SaveFileName": "world.json",
-    "PlayersDirectory": "players",
-    "StartRoom": "Rooms/start",
-    "PlayerBlueprint": "std/player"
+    "StartRoom": "Rooms/start.cs",
+    "PlayerBlueprint": "std/player.cs",
+    "PlayersDirectory": "players"
   },
   "GameLoop": {
     "LoopDelayMs": 50,
@@ -286,11 +290,20 @@ Edit `appsettings.json` to customize driver settings:
   },
   "Combat": {
     "RoundIntervalSeconds": 3,
-    "FleeChancePercent": 50
+    "FleeChancePercent": 50,
+    "UnarmedMinDamage": 1,
+    "UnarmedMaxDamage": 3
+  },
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information"
+    }
   },
   "Security": {
     "HookTimeoutMs": 5000,
-    "HeartbeatTimeoutMs": 1000
+    "CallOutTimeoutMs": 10000,
+    "HeartbeatTimeoutMs": 5000,
+    "VerboseLogging": false
   },
   "Player": {
     "StartingHP": 100,
@@ -299,11 +312,39 @@ Edit `appsettings.json` to customize driver settings:
     "XpMultiplier": 1.5,
     "BaseXpPerLevel": 100
   },
+  "Performance": {
+    "ForceGcOnUnload": false,
+    "ForceGcEveryNUnloads": 25
+  },
+  "Llm": {
+    "Enabled": true,
+    "PauseWithoutPlayers": true,
+    "Provider": "ollama",
+    "OllamaUrl": "http://localhost:11434",
+    "Model": "deepseek-v4.1-flash:cloud",
+    "Think": "false",
+    "Temperature": 0.4,
+    "MaxTokens": 120,
+    "TimeoutMs": 15000,
+    "StoryModel": "deepseek-v4.1-flash:cloud",
+    "StoryThink": "false",
+    "StoryTemperature": 0.9,
+    "StoryMaxTokens": 900,
+    "StoryTimeoutMs": 120000,
+    "PromptsDirectory": "npcs",
+    "EmbeddingModel": "mxbai-embed-large:latest",
+    "DebugEnabled": false,
+    "DebugLogPath": "llm_debug.log",
+    "DebugVerbose": true
+  },
+  "Display": {
+    "DefaultColorsEnabled": true
+  },
   "Memory": {
-    "Enabled": false,
+    "Enabled": true,
     "ConnectionString": "",
     "UsePgvector": true,
-    "EmbeddingDimensions": 1536,
+    "EmbeddingDimensions": 1024,
     "MaxWriteQueue": 10000,
     "MaxWritesPerSecond": 200,
     "CandidateLimit": 500,

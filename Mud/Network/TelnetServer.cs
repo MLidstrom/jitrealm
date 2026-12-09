@@ -45,6 +45,16 @@ public sealed class TelnetServer : IDisposable
         return IPAddress.Loopback;
     }
 
+    /// <summary>
+    /// Warning to show when the server can be reached from other machines, or null when it listens
+    /// on this machine only. Telnet is not encrypted, so passwords cross the network in clear text.
+    /// </summary>
+    public static string? PlaintextWarning(IPAddress address) =>
+        IPAddress.IsLoopback(address)
+            ? null
+            : "Warning: reachable from other machines. Telnet is not encrypted, so passwords " +
+              "are sent in clear text. Put TLS in front of it (see SECURITY.md) before real players connect.";
+
     public void Start()
     {
         if (_running) return;

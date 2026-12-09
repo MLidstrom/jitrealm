@@ -7,6 +7,7 @@ PRs are welcome.
 - .NET 10 SDK
 - `dotnet restore`
 - `dotnet run`
+- `dotnet test JitRealm.Tests` (run before opening a PR)
 
 ## World objects
 

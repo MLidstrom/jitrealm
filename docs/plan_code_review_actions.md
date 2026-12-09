@@ -239,6 +239,126 @@ Beskrivningarna under varje punkt gäller läget före åtgärd (radnummer och s
   stoppad). Kvar: `Llm.TimeoutMs` utan effekt, sparfilen under `bin/`, tvåhandsvapen,
   blockerande anrop i `lily.cs`.
 
+
+### 5.1 Kryptera anslutningen (SSH)
+
+**Problem.** Telnet går i klartext, även lösenord (inloggning, kontoskapande, `password`). Det är
+acceptabelt bara medan servern lyssnar på `127.0.0.1`. Fjärrspelare (`--bind` annat än loopback)
+kräver transportkryptering. Vägen är SSH (Steg 2), inte TLS runt telnet.
+
+**Teknisk förutsättning (läst i koden 2026-12-09).** [TelnetSession.cs](../Mud/Network/TelnetSession.cs)
+läser genom polling: `_client.Available` styr `PumpAvailableBytes`, `PumpAvailableChars` och
+`HasPendingInput` och läser sedan synkront från `NetworkStream`. `SslStream` har inget
+`Available`, så TLS direkt i sessionen kräver en ny läsmodell (bakgrundsläsare som fyller en
+buffert). [TelnetServer.cs](../Mud/Network/TelnetServer.cs) skapar `TelnetSession(TcpClient, id)`
+direkt och `GameServer` (1203 rader) tar emot färdiga sessioner via `OnClientConnected`.
+Därför delas arbetet i två steg: ett billigt först, det riktiga därefter.
+
+#### Steg 1 – Skydda och dokumentera (liten, gör först)
+1. **Varning vid oskyddad fjärrlyssning.** `GameServer` skriver redan en varning när adressen inte
+   är loopback. Skärp texten: "lösenord skickas i klartext, lägg TLS framför".
+2. **README och SECURITY.md.** Avsnitt "Fjärrspelare": kör JitRealm på `127.0.0.1` och terminera
+   TLS i en proxy (t.ex. stunnel eller HAProxy med `mode tcp`) som lyssnar på den publika
+   adressen. Ta med en fungerande `stunnel.conf`-skiss. Telnet-sessionen ser då bara loopback.
+3. **Klar när:** dokumentationen finns och varningen nämner klartext.
+   **Status 2026-12-09:** gjort. Varningen kommer från `TelnetServer.PlaintextWarning` (testad),
+   avsnittet "Remote players (TLS)" finns i SECURITY.md och länkas från README. `stunnel.conf`-skissen
+   är inte körd mot servern (stunnel finns inte installerat här).
+
+#### Steg 2 – SSH-server i drivern (beslutat 2026-12-09)
+
+**Beslut.** Den grafiska klienten ska kräva kryptering, och SSH behövs även om telnet-protokollet
+byts ut. Därför bygger vi en SSH-server i JitRealm i stället för TLS runt telnet. PuTTY (och
+OpenSSH-klienten) fungerar då direkt, och klienten får samma krypterade kanal. Steg 1 ligger kvar
+som skydd medan telnet finns.
+
+**Principer.**
+- SSH är *transporten*. Vad som går över kanalen (dagens textkonsol, senare ett strukturerat
+  protokoll för klienten) är en separat fråga och ska inte bakas in i SSH-lagret.
+- Ingen egen kryptokod. Vi använder ett granskat bibliotek och begränsar vad servern tillåter.
+- Ett konto, en inloggning: SSH-användarnamnet är spelarnamnet och lösenordet kontrolleras mot
+  `PlayerAccountService` (PBKDF2). Spelet frågar inte om lösenord en gång till.
+
+**2.0 Förstudie (görs först, kort).** Välj bibliotek och skriv beslutet här. Kandidater (båda MIT;
+läst på GitHub/NuGet 2026-12-09, inget provat ännu):
+- **FxSsh** (Aimeast): serverbibliotek, aktivt (commits nov 2026), lösenords- och
+  publik-nyckelinloggning, PTY, `mlkem768x25519-sha256` (hybrid PQC), uttalat testat mot PuTTY 0.82
+  och OpenSSH. Risk: README säger att målramverket uppdaterats till net11.0; kontrollera att
+  NuGet-paketet går att använda från net10.0 (annars fastna på en äldre version eller välj
+  kandidat 2).
+- **Microsoft.DevTunnels.Ssh** (3.12.x): klient och server, kör SSH över valfri `Stream`, vilket
+  passar transportabstraktionen. Kontrollera servrens lösenordsinloggning, PTY/fönsterändring och
+  vilka algoritmer (inklusive PQC) som finns.
+- Utvärdera mot: net10.0, lösenordsinloggning mot egen kontroll, PTY och `window-change`,
+  avstängning av exec/subsystem/vidarebefordran, algoritmlista, underhåll, beroenden.
+- *Klar när:* ett val med motivering står här, och en minimal spik (PuTTY loggar in och ser
+  "hello") har körts mot det valda biblioteket.
+
+**2.1 Transportabstraktion.** Inför `ISessionTransport` (läs byte-ström, skriv, `Available`,
+stäng) med `TcpTransport` (dagens beteende, inklusive telnet-IAC) och `SshTransport` (en
+SSH-kanal). `TelnetSession` heter då egentligen `TextSession`; byt namn först när det behövs.
+Den pollande läsmodellen (`_client.Available`) ersätts av en buffert som transporten fyller.
+Telnet-förhandlingen (IAC, eko) hör till `TcpTransport`; över SSH sköter PTY:n eko-läget och
+servern ekar själv (som `EnableLineEditMode` redan gör).
+
+**2.2 Värdnyckel.**
+- Skapas vid första start och sparas utanför `World/` (t.ex. `Ssh.HostKeyPath`, standard
+  `hostkeys/`, gitignorerad). Filrättigheter begränsas på Linux.
+- Fingeravtryck (SHA256) skrivs ut vid start så att spelare kan verifiera första anslutningen.
+- Algoritmer: de som biblioteket stöder, helst ECDSA/ed25519; RSA minst 3072 bitar om den behövs.
+
+**2.3 Inloggning.**
+- Lösenord mot `PlayerAccountService.VerifyPassword` (finns). Samma spärr mot gissning som
+  telnet: max antal försök per anslutning, fördröjning efter fel, tidsgräns för hela inloggningen.
+- Publik nyckel: spelaren registrerar en nyckel i spelet (`sshkey add <nyckel>`), lagras i
+  kontots JSON. Behövs av den grafiska klienten; kan komma efter lösenord.
+- Nya konton: avgörs här. Förslag: användarnamn `new` startar dagens registreringsdialog i
+  sessionen, i stället för att tillåta okända namn i SSH-autentiseringen.
+- Avstängda spelare (`ban`) nekas redan i autentiseringen.
+
+**2.4 Vad servern tillåter.** Endast en `session`-kanal med PTY och `shell`. Neka `exec`,
+subsystem (SFTP), `direct-tcpip`/`tcpip-forward`, agent- och X11-vidarebefordran och `env`.
+`window-change` skickas vidare till radredigeraren. Begränsa antal samtidiga anslutningar
+(`Ssh.MaxConnections`) och per IP.
+
+**2.5 Inställningar** i `ServerSettings` (eller ny `SshSettings`) och
+[appsettings.json](../appsettings.json): `Ssh.Enabled` (false tills klar), `Ssh.Port` (2222),
+`Ssh.BindAddress` (loopback som standard, samma varning som telnet vid annat), `Ssh.HostKeyPath`,
+`Ssh.AllowPassword`, `Ssh.AllowPublicKey`, `Ssh.MaxAuthAttempts`, `Ssh.LoginTimeoutSeconds`.
+Hemligheter (till exempel lösenord till en krypterad värdnyckel) via `.env`, aldrig i filen.
+
+**2.6 Telnet.** Behåll telnet för lokalt bruk och utveckling. Lägg `Server.TelnetEnabled` (true)
+så att en driftsatt server kan köra bara SSH. Varningen från Steg 1 gäller telnet.
+
+**2.7 Tester** (xUnit; SSH.NET som *test*-beroende och klient):
+- inloggning med rätt lösenord och kommandot `look` ger rumstext;
+- fel lösenord nekas, och efter max försök stängs anslutningen;
+- exec, SFTP och port-vidarebefordran nekas;
+- `password`-kommandot och `quit` fungerar över SSH;
+- `window-change` ändrar radbredden;
+- avstängd spelare nekas;
+- värdnyckeln är densamma efter omstart (samma fingeravtryck).
+- Manuellt: PuTTY och `plink`/OpenSSH mot lokal server; anteckna versionerna här.
+
+**2.8 Dokumentation.** README (alternativ, PuTTY-guide: Connection type SSH, port 2222,
+Terminal: "Implicit CR in every LF" av), SECURITY.md (värdnyckel, fingeravtryck, vad som är
+avstängt), CLAUDE.md. Ta bort stunnel-skissen eller markera den som endast för telnet.
+
+**2.9 PQC.** Följer av biblioteket: hybridutbyte (`mlkem768x25519-sha256`) förhandlas bara om
+både server och klient stöder det. Verifiera med en riktig klient vilken KEX som valdes och
+skriv bara det som är kontrollerat. Lösenordshashen (PBKDF2-SHA256) behöver ingen PQC-åtgärd.
+
+**Ordning:** 2.0 → 2.1 → 2.2 → 2.3 (lösenord) → 2.4 → 2.5 → 2.7 → 2.8, därefter publik nyckel
+(2.3) och 2.6. Varje delsteg lämnar testsviten grön och committas för sig.
+
+**Risker.** Ett SSH-bibliotek är ny attackyta mot okända klienter: låt det lyssna på loopback
+tills 2.7 är klar, håll det uppdaterat, och logga misslyckade inloggningar. Omskrivningen av
+läsmodellen (2.1) rör all indata och bör göras med de befintliga telnet-testerna som skydd.
+
+#### Utanför telnet
+- Kontrollera `SslMode` i Postgres-anslutningen när databasen inte är lokal.
+- Ollama går via den lokala instansen; ingen åtgärd i drivern.
+
 ---
 
 ## Ordning och beroenden

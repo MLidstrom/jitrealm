@@ -112,8 +112,8 @@ public sealed class GameServer
 
         Console.WriteLine($"{_settings.Server.MudName} v{_settings.Server.Version} - Multi-user server");
         Console.WriteLine($"Listening on {_telnet.Address}:{_telnet.Port}...");
-        if (!IPAddress.IsLoopback(_telnet.Address))
-            Console.WriteLine("Warning: reachable from other machines. Telnet is not encrypted.");
+        if (TelnetServer.PlaintextWarning(_telnet.Address) is { } plaintextWarning)
+            Console.WriteLine(plaintextWarning);
         Console.WriteLine($"Players directory: {_accounts.PlayersDirectory}");
         Console.WriteLine("Press Ctrl+C to stop.");
 

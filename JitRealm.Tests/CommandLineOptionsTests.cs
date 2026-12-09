@@ -82,4 +82,22 @@ public sealed class CommandLineOptionsTests
         Assert.Equal(IPAddress.Loopback, TelnetServer.ParseBindAddress(text, _warnings.Add));
         Assert.Single(_warnings);
     }
+
+    [Fact]
+    public void PlaintextWarning_IsSilentOnThisMachine()
+    {
+        Assert.Null(TelnetServer.PlaintextWarning(IPAddress.Loopback));
+        Assert.Null(TelnetServer.PlaintextWarning(IPAddress.IPv6Loopback));
+    }
+
+    [Theory]
+    [InlineData("0.0.0.0")]
+    [InlineData("192.168.1.10")]
+    public void PlaintextWarning_NamesClearTextWhenReachableFromOutside(string address)
+    {
+        var warning = TelnetServer.PlaintextWarning(IPAddress.Parse(address));
+
+        Assert.NotNull(warning);
+        Assert.Contains("clear text", warning);
+    }
 }
