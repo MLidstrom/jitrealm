@@ -222,6 +222,9 @@ public sealed class GameServer
 
         Console.WriteLine($"SSH listening on {_ssh.Address}:{_ssh.Port}");
         Console.WriteLine($"SSH host key: {hostKey.Fingerprint} ({SshHostKey.Algorithm})");
+        Console.WriteLine(System.Security.Cryptography.MLKem.IsSupported
+            ? "SSH key exchange: post-quantum hybrid (mlkem768x25519-sha256) available."
+            : "SSH key exchange: post-quantum hybrid NOT available on this system (ML-KEM needs OpenSSL 3.5 or newer on Linux); clients fall back to classical key exchange.");
     }
 
     /// <summary>

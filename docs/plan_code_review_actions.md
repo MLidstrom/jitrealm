@@ -427,6 +427,7 @@ avstängt), CLAUDE.md. Ta bort stunnel-skissen eller markera den som endast för
 
 **2.9 PQC.** Se 2.0b punkt 4. Verifiera med en riktig klient vilken KEX som valdes och skriv
 bara det som är kontrollerat. Lösenordshashen (PBKDF2-SHA256) behöver ingen PQC-åtgärd.
+**Status 2.9 (2026-12-09): klar, ingen kodändring behövdes.** Serverns egen lista (FxSsh 1.5.0, från loggen vid start) är redan smal: KEX `mlkem768x25519-sha256` först, sedan curve25519, ecdh-nistp256/384/521 och DH group14-sha256/16/18-sha512; chiffer aes256-ctr, aes256-gcm, aes128-gcm; MAC sha2 (ETM först); ingen komprimering; värdnyckel ecdsa-sha2-nistp256. Inga sha1-, CBC-, 3des- eller sntrup-alternativ. Kontrollerat med riktiga klienter: OpenSSH 10.6p2 och PuTTY 0.85 valde `mlkem768x25519-sha256`; SSH.NET-testet kräver det när `MLKem.IsSupported` och kräver annars att det *inte* väljs. CI (Ubuntu och Windows) är grön för SSH-testerna. Kvarstår: ML-KEM kräver OpenSSL 3.5+ på Linux, så en server på en äldre distribution faller tillbaka till curve25519 (klassiskt) utan att det syns för spelaren. Signaturen (ECDSA P-256 på värdnyckeln) är inte kvantsäker; ingen PQC-värdnyckel finns i FxSsh.
 
 **Ordning:** 2.0 → 2.0b (net11) → 2.1 → 2.2 → 2.3 (lösenord) → 2.4 → 2.5 → 2.7 → 2.8, därefter publik nyckel
 (2.3) och 2.6. Varje delsteg lämnar testsviten grön och committas för sig.
