@@ -55,6 +55,14 @@ public interface IWeapon : IEquippable
 }
 
 /// <summary>
+/// A weapon held in both hands: it fills the main hand and the off hand must stay empty
+/// (see <see cref="EquipmentRules"/>).
+/// </summary>
+public interface ITwoHanded : IWeapon
+{
+}
+
+/// <summary>
 /// Armor that can be worn for protection.
 /// </summary>
 public interface IArmor : IEquippable

@@ -804,7 +804,8 @@ public sealed class GameServer
             if (matchingItemId is not null)
             {
                 var item = _state.Objects!.Get<IEquippable>(matchingItemId);
-                if (item is not null && item.Slot == slot)
+                if (item is not null && item.Slot == slot
+                    && EquipmentRules.Check(_state, playerId, item, out var displacedOffHandId) is null && displacedOffHandId is null)
                 {
                     _state.Equipment.Equip(playerId, slot, matchingItemId);
 

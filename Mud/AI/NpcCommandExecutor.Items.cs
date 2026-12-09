@@ -166,6 +166,17 @@ public sealed partial class NpcCommandExecutor
         if (item is null)
             return false; // Not equippable
 
+        if (EquipmentRules.Check(_state, npcId, item, out var displacedOffHandId) is not null)
+            return false; // e.g. an off-hand item while holding a two-handed weapon
+
+        // A two-handed weapon needs the off hand free
+        if (displacedOffHandId is not null)
+        {
+            var offHand = _state.Objects?.Get<IEquippable>(displacedOffHandId);
+            offHand?.OnUnequip(npcId, _state.CreateContext(displacedOffHandId, _clock));
+            _state.Equipment.Unequip(npcId, EquipmentSlot.OffHand);
+        }
+
         // Check if something is already equipped in that slot
         var existingItemId = _state.Equipment.GetEquipped(npcId, item.Slot);
         if (existingItemId is not null)

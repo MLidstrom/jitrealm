@@ -202,8 +202,7 @@ Beskrivningarna under varje punkt gäller läget före åtgärd (radnummer och s
 ### 3.2 Mindre städ
 - **Status 2026-12-08:** Klar. Flaggor utan värde och ogiltig port ger en varning.
   `link --hidden` är implementerad. TODO:n i `weapon.cs` är ersatt med en beskrivning:
-  tvåhandsvapen reserverar fortfarande inte vänsterhanden (öppen begränsning, ingen
-  världskod använder `TwoHandedWeaponBase` i dag).
+  tvåhandsvapen reserverade inte vänsterhanden. Åtgärdat 2026-12-09, se Fas 5.
 - `Program.cs`: en flagga utan värde sist på raden (t.ex. `--port`) ignoreras
   tyst. Skriv ut en varning.
 - Hantera/avsluta de 2 TODO:na (`LinkCommand.cs:121`, `World/std/weapon.cs:80`)
@@ -235,8 +234,13 @@ Beskrivningarna under varje punkt gäller läget före åtgärd (radnummer och s
 - **Status 2026-12-09:** Servern lyssnar som standard bara på `127.0.0.1`
   (`Server.BindAddress`, `--bind`/`-b`; `any` öppnar alla gränssnitt och ger en varning).
   Lösenord byts med `dotnet run -- --set-password <spelare>` (läses utan eko; kräver att servern är
-  stoppad). Kvar: tvåhandsvapen.
-  `lily.cs` åtgärdad 2026-12-09: den hade inga blockerande anrop kvar, bara två `async void`-metoder utan
+  stoppad). Inget kvar i listan.
+  Tvåhandsvapen åtgärdat 2026-12-09: `TwoHandedWeaponBase` implementerar nya `ITwoHanded`; regeln ligger i
+  `EquipmentRules.Check` och används av `equip` (spelare), NPC-kommandot `equip` och återställning vid
+  inloggning. Att ta på ett tvåhandsvapen tar först av en sak i vänsterhanden (den ligger kvar i
+  inventariet); en vänsterhandssak går inte att ta på så länge ett tvåhandsvapen hålls ("You are holding X
+  in both hands."). 5 nya tester. Enhandsvapen och sköld fungerar som förut. Återställning av enkelspelarläget
+  (`CommandLoop`) kontrollerar inte regeln.  `lily.cs` åtgärdad 2026-12-09: den hade inga blockerande anrop kvar, bara två `async void`-metoder utan
   skydd (`TryWhisperToPlayer` helt utan `try`, och reservutspelet i `TryAmbientEmoteAsync` utanför
   `try`), där ett undantag stoppar hela serverprocessen. Båda fångar nu och loggar via nya
   `LivingBase.LogNpcProblem` (världskod får inte använda `Microsoft.Extensions.Logging`; `std/` kompileras

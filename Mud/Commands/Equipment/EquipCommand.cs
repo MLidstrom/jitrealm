@@ -33,6 +33,25 @@ public class EquipCommand : CommandBase
             return Task.CompletedTask;
         }
 
+        var problem = EquipmentRules.Check(context.State, context.PlayerId, item, out var displacedOffHandId);
+        if (problem is not null)
+        {
+            context.Output(problem);
+            return Task.CompletedTask;
+        }
+
+        // A two-handed weapon needs the off hand free
+        if (displacedOffHandId is not null)
+        {
+            var offHand = context.State.Objects!.Get<IEquippable>(displacedOffHandId);
+            if (offHand is not null)
+            {
+                offHand.OnUnequip(context.PlayerId, context.CreateContext(displacedOffHandId));
+                context.Output($"You remove {offHand.ShortDescription}.");
+            }
+            context.State.Equipment.Unequip(context.PlayerId, EquipmentSlot.OffHand);
+        }
+
         // Check if something is already equipped in that slot
         var existingItemId = context.State.Equipment.GetEquipped(context.PlayerId, item.Slot);
         if (existingItemId is not null)

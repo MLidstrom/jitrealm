@@ -73,9 +73,10 @@ public class WeaponBase : ItemBase, IWeapon
 }
 
 /// <summary>
-/// Base class for two-handed weapons. The equipment system does not yet reserve the off-hand,
-/// so these currently behave like other main hand weapons.
+/// Base class for two-handed weapons. They are wielded in the main hand and keep the off hand
+/// free: equipping one takes off an off-hand item, and an off-hand item cannot be equipped
+/// while one is wielded (see EquipmentRules).
 /// </summary>
-public class TwoHandedWeaponBase : WeaponBase
+public class TwoHandedWeaponBase : WeaponBase, ITwoHanded
 {
 }
