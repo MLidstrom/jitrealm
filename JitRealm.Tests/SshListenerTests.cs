@@ -121,21 +121,21 @@ public sealed class SshListenerTests : IAsyncLifetime
         Assert.Contains("You see a path.", shell.Expect("You see a path.", TimeSpan.FromSeconds(5), 4096));
     }
 
-    private string AuthorizeNewRsaKey(string player, out PrivateKeyFile key)
+    private async Task<PrivateKeyFile> AuthorizeNewRsaKeyAsync(string player)
     {
         using var rsa = RSA.Create(2048);
         var pem = rsa.ExportRSAPrivateKeyPem();
-        key = new PrivateKeyFile(new MemoryStream(Encoding.ASCII.GetBytes(pem)));
+        var key = new PrivateKeyFile(new MemoryStream(Encoding.ASCII.GetBytes(pem)));
         var blob = key.HostKeyAlgorithms.First(a => a.Name == "ssh-rsa").Data;
         var line = "ssh-rsa " + Convert.ToBase64String(blob) + " test";
-        Assert.Null(_accounts.AddSshKeyAsync(player, line).GetAwaiter().GetResult());
-        return line;
+        Assert.Null(await _accounts.AddSshKeyAsync(player, line));
+        return key;
     }
 
     [Fact]
     public async Task APlayerLogsInWithAnAuthorizedKey()
     {
-        AuthorizeNewRsaKey("alice", out var key);
+        var key = await AuthorizeNewRsaKeyAsync("alice");
         using var client = new SshClient("127.0.0.1", _port, "alice", key);
         _disposables.Add(client);
 
@@ -146,9 +146,9 @@ public sealed class SshListenerTests : IAsyncLifetime
     }
 
     [Fact]
-    public void AKeyThatIsNotAuthorizedIsRefused()
+    public async Task AKeyThatIsNotAuthorizedIsRefused()
     {
-        AuthorizeNewRsaKey("alice", out _);
+        await AuthorizeNewRsaKeyAsync("alice");
         using var rsa = RSA.Create(2048);
         var stranger = new PrivateKeyFile(new MemoryStream(Encoding.ASCII.GetBytes(rsa.ExportRSAPrivateKeyPem())));
         using var client = new SshClient("127.0.0.1", _port, "alice", stranger);
@@ -158,10 +158,10 @@ public sealed class SshListenerTests : IAsyncLifetime
     }
 
     [Fact]
-    public void AClientThatOffersSomeoneElsesKeyWithoutOwningItIsRefused()
+    public async Task AClientThatOffersSomeoneElsesKeyWithoutOwningItIsRefused()
     {
         // The attacker knows alice's public key but signs with a key of their own.
-        AuthorizeNewRsaKey("alice", out var victim);
+        var victim = await AuthorizeNewRsaKeyAsync("alice");
         using var rsa = RSA.Create(2048);
         var attacker = new PrivateKeyFile(new MemoryStream(Encoding.ASCII.GetBytes(rsa.ExportRSAPrivateKeyPem())));
         var victimAlgorithm = victim.HostKeyAlgorithms.First(a => a.Name == "ssh-rsa");
@@ -234,10 +234,10 @@ public sealed class SshListenerTests : IAsyncLifetime
     }
 
     [Fact]
-    public void AnAuthorizedKeyDoesNotWorkForAnotherPlayer()
+    public async Task AnAuthorizedKeyDoesNotWorkForAnotherPlayer()
     {
-        AuthorizeNewRsaKey("alice", out var key);
-        _accounts.CreateAccountAsync("dave", "right-password").GetAwaiter().GetResult();
+        var key = await AuthorizeNewRsaKeyAsync("alice");
+        await _accounts.CreateAccountAsync("dave", "right-password");
         using var client = new SshClient("127.0.0.1", _port, "dave", key);
         _disposables.Add(client);
 
@@ -245,9 +245,9 @@ public sealed class SshListenerTests : IAsyncLifetime
     }
 
     [Fact]
-    public void ABannedPlayerCannotLogInWithAKey()
+    public async Task ABannedPlayerCannotLogInWithAKey()
     {
-        AuthorizeNewRsaKey("alice", out var key);
+        var key = await AuthorizeNewRsaKeyAsync("alice");
         _bans.Ban("alice", "wizard", "test");
         using var client = new SshClient("127.0.0.1", _port, "alice", key);
         _disposables.Add(client);
