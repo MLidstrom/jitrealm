@@ -333,6 +333,15 @@ Den pollande läsmodellen (`_client.Available`) ersätts av en buffert som trans
 Telnet-förhandlingen (IAC, eko) hör till `TcpTransport`; över SSH sköter PTY:n eko-läget och
 servern ekar själv (som `EnableLineEditMode` redan gör).
 
+**Status 2.1, 2026-12-09:** gjort för TCP. `ISessionTransport` (`IsConnected`, `Available`, `Stream`,
+`SpeaksTelnet`) och `TcpTransport` finns; `TelnetSession` tar en transport (konstruktorn med
+`TcpClient` finns kvar) och de två nästan identiska läsfunktionerna delar nu `ReadChunk`. Telnet-IAC
+läses och skickas bara när `SpeaksTelnet` är sant. 15 nya tester i `TelnetSessionTests` (loopback-TCP
+och en minnestransport utan telnet); smoke-test mot riktig server. Hittat och rättat: servern skickade
+en UTF-8 BOM (EF BB BF) som första tre byte till varje telnet-klient (StreamWriter på en
+nätverksström); den skickas inte längre. `SshTransport` skrivs i 2.4 när FxSsh-kanalen finns.
+`TelnetSession` har inte döpts om till `TextSession` än.
+
 **2.2 Värdnyckel.**
 - Skapas vid första start och sparas utanför `World/` (t.ex. `Ssh.HostKeyPath`, standard
   `hostkeys/`, gitignorerad). Filrättigheter begränsas på Linux.

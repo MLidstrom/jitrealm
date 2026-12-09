@@ -21,13 +21,14 @@ public sealed class TelnetSession : ISession, IDisposable
     private const byte Echo = 1;   // Echo option
     private const byte Sga = 3;    // Suppress Go Ahead
 
-    private readonly TcpClient _client;
-    private readonly NetworkStream _stream;
+    private readonly ISessionTransport _transport;
+    private readonly Stream _stream;
     private readonly StreamWriter _writer;
     private readonly StringBuilder _currentLine = new();
     private readonly Queue<string> _completedLines = new();
     private readonly Queue<char> _pendingChars = new();
     private readonly byte[] _readBuffer = new byte[4096];
+    private readonly byte[] _filteredBuffer = new byte[4096];
     private readonly Decoder _decoder = Encoding.UTF8.GetDecoder();
     private readonly char[] _charBuffer = new char[4096];
     private bool _sawCarriageReturn;
@@ -53,7 +54,7 @@ public sealed class TelnetSession : ISession, IDisposable
     public string? PlayerId { get; set; }
     public string? PlayerName { get; set; }
     public bool IsWizard { get; set; }
-    public bool IsConnected => !_disposed && _client.Connected;
+    public bool IsConnected => !_disposed && _transport.IsConnected;
     public bool HideInput
     {
         get => _lineEditor.HideInput;
@@ -72,7 +73,7 @@ public sealed class TelnetSession : ISession, IDisposable
     /// </summary>
     public bool EchoesInput => _characterMode;
 
-    public bool HasPendingInput => _completedLines.Count > 0 || (_client.Connected && _client.Available > 0);
+    public bool HasPendingInput => _completedLines.Count > 0 || (_transport.IsConnected && _transport.Available > 0);
 
     public bool SupportsAnsi
     {
@@ -103,14 +104,20 @@ public sealed class TelnetSession : ISession, IDisposable
     }
 
     public TelnetSession(TcpClient client, string sessionId)
+        : this(new TcpTransport(client), sessionId)
     {
-        _client = client;
+    }
+
+    public TelnetSession(ISessionTransport transport, string sessionId)
+    {
+        _transport = transport;
         SessionId = sessionId;
 
-        _stream = client.GetStream();
+        _stream = transport.Stream;
         // Use UTF-8 so Unicode box drawing (used by Spectre.Console tables/panels) renders correctly.
         // Pure ANSI escape sequences are ASCII-compatible, so this is safe for color codes as well.
-        _writer = new StreamWriter(_stream, Encoding.UTF8) { AutoFlush = true };
+        // No byte order mark: a StreamWriter on a network stream would send one before the first byte.
+        _writer = new StreamWriter(_stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)) { AutoFlush = true };
 
         // Request NAWS so we can react to terminal resizes.
         // Many clients will respond WILL NAWS + SB NAWS <w><h>.
@@ -350,116 +357,132 @@ public sealed class TelnetSession : ISession, IDisposable
         _disposed = true;
 
         _writer.Dispose();
-        _stream.Dispose();
-        _client.Dispose();
+        _transport.Dispose();
+    }
+
+    /// <summary>
+    /// Read one chunk of what is available, strip telnet negotiation (when the transport speaks
+    /// telnet) and decode the text into <see cref="_charBuffer"/>.
+    /// Returns the number of characters decoded (0 when the chunk held only negotiation), or -1
+    /// when the stream has ended.
+    /// </summary>
+    private int ReadChunk()
+    {
+        // IMPORTANT:
+        // Do NOT use NetworkStream.DataAvailable together with StreamReader buffering.
+        // We read raw bytes based on the transport's Available count to avoid the "one command behind" bug.
+        var toRead = Math.Min(_transport.Available, _readBuffer.Length);
+        var bytesRead = _stream.Read(_readBuffer, 0, toRead);
+        if (bytesRead <= 0)
+            return -1;
+
+        var filteredLen = 0;
+        for (var i = 0; i < bytesRead; i++)
+        {
+            var b = _readBuffer[i];
+
+            if (!_transport.SpeaksTelnet)
+            {
+                _filteredBuffer[filteredLen++] = b;
+                continue;
+            }
+
+            switch (_telnetState)
+            {
+                case 0: // normal
+                    if (b == Iac) // IAC
+                    {
+                        _telnetState = 1;
+                        continue;
+                    }
+                    _filteredBuffer[filteredLen++] = b;
+                    break;
+
+                case 1: // after IAC
+                    // Escaped 255 (IAC IAC) => literal 255 in stream
+                    if (b == Iac)
+                    {
+                        _telnetState = 0;
+                        _filteredBuffer[filteredLen++] = 255;
+                        break;
+                    }
+
+                    // Subnegotiation start: IAC SB
+                    if (b == Sb)
+                    {
+                        _telnetState = 4; // expecting subnegotiation option
+                        _sbLen = 0;
+                        break;
+                    }
+
+                    // Negotiation verbs that take an option byte next: WILL/WONT/DO/DONT
+                    if (b is Will or Wont or Do or Dont)
+                    {
+                        _telnetVerb = b;
+                        _telnetState = 2;
+                        break;
+                    }
+
+                    // Anything else: ignore and return to normal
+                    _telnetState = 0;
+                    break;
+
+                case 2: // expecting option byte after WILL/WONT/DO/DONT
+                    HandleTelnetNegotiation(_telnetVerb, b);
+                    _telnetState = 0;
+                    break;
+
+                case 4: // subnegotiation: expecting option byte
+                    _sbOption = b;
+                    _telnetState = 3;
+                    break;
+
+                case 3: // subnegotiation: read until IAC SE
+                    if (b == Iac)
+                    {
+                        _telnetState = 5;
+                        break;
+                    }
+                    if (_sbLen < _sbBuffer.Length)
+                        _sbBuffer[_sbLen++] = b;
+                    break;
+
+                case 5: // subnegotiation: after IAC
+                    if (b == Se)
+                    {
+                        HandleSubnegotiation(_sbOption, _sbBuffer, _sbLen);
+                        _telnetState = 0;
+                        break;
+                    }
+                    if (b == Iac)
+                    {
+                        // Escaped IAC within SB
+                        if (_sbLen < _sbBuffer.Length)
+                            _sbBuffer[_sbLen++] = Iac;
+                        _telnetState = 3;
+                        break;
+                    }
+                    // Unknown command within SB, continue consuming data.
+                    _telnetState = 3;
+                    break;
+            }
+        }
+
+        if (filteredLen == 0)
+            return 0;
+
+        return _decoder.GetChars(_filteredBuffer, 0, filteredLen, _charBuffer, 0, flush: false);
     }
 
     private void PumpAvailableBytes()
     {
-        // IMPORTANT:
-        // Do NOT use NetworkStream.DataAvailable together with StreamReader buffering.
-        // We read raw bytes based on TcpClient.Available to avoid the "one command behind" bug.
-        while (IsConnected && _client.Available > 0)
+        while (IsConnected && _transport.Available > 0)
         {
-            var toRead = Math.Min(_client.Available, _readBuffer.Length);
-            var bytesRead = _stream.Read(_readBuffer, 0, toRead);
-            if (bytesRead <= 0)
+            var charCount = ReadChunk();
+            if (charCount < 0)
                 return;
 
-            // Filter telnet negotiation bytes (IAC sequences) before decoding.
-            var filtered = new byte[bytesRead];
-            var filteredLen = 0;
-
-            for (var i = 0; i < bytesRead; i++)
-            {
-                var b = _readBuffer[i];
-
-                switch (_telnetState)
-                {
-                    case 0: // normal
-                        if (b == Iac) // IAC
-                        {
-                            _telnetState = 1;
-                            continue;
-                        }
-                        filtered[filteredLen++] = b;
-                        break;
-
-                    case 1: // after IAC
-                        // Escaped 255 (IAC IAC) => literal 255 in stream
-                        if (b == Iac)
-                        {
-                            _telnetState = 0;
-                            filtered[filteredLen++] = 255;
-                            break;
-                        }
-
-                        // Subnegotiation start: IAC SB
-                        if (b == Sb)
-                        {
-                            _telnetState = 4; // expecting subnegotiation option
-                            _sbLen = 0;
-                            break;
-                        }
-
-                        // Negotiation verbs that take an option byte next: WILL/WONT/DO/DONT
-                        if (b is Will or Wont or Do or Dont)
-                        {
-                            _telnetVerb = b;
-                            _telnetState = 2;
-                            break;
-                        }
-
-                        // Anything else: ignore and return to normal
-                        _telnetState = 0;
-                        break;
-
-                    case 2: // expecting option byte after WILL/WONT/DO/DONT
-                        HandleTelnetNegotiation(_telnetVerb, b);
-                        _telnetState = 0;
-                        break;
-
-                    case 4: // subnegotiation: expecting option byte
-                        _sbOption = b;
-                        _telnetState = 3;
-                        break;
-
-                    case 3: // subnegotiation: read until IAC SE
-                        if (b == Iac)
-                        {
-                            _telnetState = 5;
-                            break;
-                        }
-                        if (_sbLen < _sbBuffer.Length)
-                            _sbBuffer[_sbLen++] = b;
-                        break;
-
-                    case 5: // subnegotiation: after IAC
-                        if (b == Se)
-                        {
-                            HandleSubnegotiation(_sbOption, _sbBuffer, _sbLen);
-                            _telnetState = 0;
-                            break;
-                        }
-                        if (b == Iac)
-                        {
-                            // Escaped IAC within SB
-                            if (_sbLen < _sbBuffer.Length)
-                                _sbBuffer[_sbLen++] = Iac;
-                            _telnetState = 3;
-                            break;
-                        }
-                        // Unknown command within SB, continue consuming data.
-                        _telnetState = 3;
-                        break;
-                }
-            }
-
-            if (filteredLen == 0)
-                continue;
-
-            var charsDecoded = _decoder.GetChars(filtered, 0, filteredLen, _charBuffer, 0, flush: false);
-            for (var c = 0; c < charsDecoded; c++)
+            for (var c = 0; c < charCount; c++)
             {
                 var ch = _charBuffer[c];
 
@@ -586,98 +609,13 @@ public sealed class TelnetSession : ISession, IDisposable
     /// </summary>
     private void PumpAvailableChars()
     {
-        while (IsConnected && _client.Available > 0)
+        while (IsConnected && _transport.Available > 0)
         {
-            var toRead = Math.Min(_client.Available, _readBuffer.Length);
-            var bytesRead = _stream.Read(_readBuffer, 0, toRead);
-            if (bytesRead <= 0)
+            var charCount = ReadChunk();
+            if (charCount < 0)
                 return;
 
-            // Filter telnet negotiation bytes
-            var filtered = new byte[bytesRead];
-            var filteredLen = 0;
-
-            for (var i = 0; i < bytesRead; i++)
-            {
-                var b = _readBuffer[i];
-
-                switch (_telnetState)
-                {
-                    case 0: // normal
-                        if (b == Iac)
-                        {
-                            _telnetState = 1;
-                            continue;
-                        }
-                        filtered[filteredLen++] = b;
-                        break;
-
-                    case 1: // after IAC
-                        if (b == Iac)
-                        {
-                            _telnetState = 0;
-                            filtered[filteredLen++] = 255;
-                            break;
-                        }
-                        if (b == Sb)
-                        {
-                            _telnetState = 4;
-                            _sbLen = 0;
-                            break;
-                        }
-                        if (b is Will or Wont or Do or Dont)
-                        {
-                            _telnetVerb = b;
-                            _telnetState = 2;
-                            break;
-                        }
-                        _telnetState = 0;
-                        break;
-
-                    case 2: // expecting option byte
-                        HandleTelnetNegotiation(_telnetVerb, b);
-                        _telnetState = 0;
-                        break;
-
-                    case 4: // subnegotiation: expecting option
-                        _sbOption = b;
-                        _telnetState = 3;
-                        break;
-
-                    case 3: // subnegotiation data
-                        if (b == Iac)
-                        {
-                            _telnetState = 5;
-                            break;
-                        }
-                        if (_sbLen < _sbBuffer.Length)
-                            _sbBuffer[_sbLen++] = b;
-                        break;
-
-                    case 5: // subnegotiation: after IAC
-                        if (b == Se)
-                        {
-                            HandleSubnegotiation(_sbOption, _sbBuffer, _sbLen);
-                            _telnetState = 0;
-                            break;
-                        }
-                        if (b == Iac)
-                        {
-                            if (_sbLen < _sbBuffer.Length)
-                                _sbBuffer[_sbLen++] = Iac;
-                            _telnetState = 3;
-                            break;
-                        }
-                        _telnetState = 3;
-                        break;
-                }
-            }
-
-            if (filteredLen == 0)
-                continue;
-
-            var charsDecoded = _decoder.GetChars(filtered, 0, filteredLen, _charBuffer, 0, flush: false);
-            for (var c = 0; c < charsDecoded; c++)
+            for (var c = 0; c < charCount; c++)
             {
                 _pendingChars.Enqueue(_charBuffer[c]);
             }
@@ -686,7 +624,7 @@ public sealed class TelnetSession : ISession, IDisposable
 
     private void SendTelnetCommand(byte verb, byte option)
     {
-        if (!IsConnected) return;
+        if (!_transport.SpeaksTelnet || !IsConnected) return;
 
         try
         {

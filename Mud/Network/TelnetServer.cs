@@ -85,7 +85,7 @@ public sealed class TelnetServer : IDisposable
             {
                 var client = await _listener.AcceptTcpClientAsync();
                 var sessionId = $"telnet-{Interlocked.Increment(ref _sessionCounter):D6}";
-                var session = new TelnetSession(client, sessionId);
+                var session = new TelnetSession(new TcpTransport(client), sessionId);
 
                 OnClientConnected?.Invoke(session);
             }
