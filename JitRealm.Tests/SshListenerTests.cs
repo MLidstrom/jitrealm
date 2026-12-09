@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
+using System.Text;
 using JitRealm.Mud;
 using JitRealm.Mud.Configuration;
 using JitRealm.Mud.Network;
@@ -8,6 +9,7 @@ using JitRealm.Mud.Network.Ssh;
 using JitRealm.Mud.Players;
 using Renci.SshNet;
 using Renci.SshNet.Common;
+using Renci.SshNet.Security;
 using Xunit;
 
 namespace JitRealm.Tests;
@@ -117,6 +119,96 @@ public sealed class SshListenerTests : IAsyncLifetime
 
         await session.WriteLineAsync("You see a path.");
         Assert.Contains("You see a path.", shell.Expect("You see a path.", TimeSpan.FromSeconds(5), 4096));
+    }
+
+    private string AuthorizeNewRsaKey(string player, out PrivateKeyFile key)
+    {
+        using var rsa = RSA.Create(2048);
+        var pem = rsa.ExportRSAPrivateKeyPem();
+        key = new PrivateKeyFile(new MemoryStream(Encoding.ASCII.GetBytes(pem)));
+        var blob = key.HostKeyAlgorithms.First(a => a.Name == "ssh-rsa").Data;
+        var line = "ssh-rsa " + Convert.ToBase64String(blob) + " test";
+        Assert.Null(_accounts.AddSshKeyAsync(player, line).GetAwaiter().GetResult());
+        return line;
+    }
+
+    [Fact]
+    public async Task APlayerLogsInWithAnAuthorizedKey()
+    {
+        AuthorizeNewRsaKey("alice", out var key);
+        using var client = new SshClient("127.0.0.1", _port, "alice", key);
+        _disposables.Add(client);
+
+        client.Connect();
+        using var shell = client.CreateShellStream("xterm", 80, 24, 0, 0, 1024);
+
+        Assert.Equal("alice", (await NextLoginAsync()).PlayerName);
+    }
+
+    [Fact]
+    public void AKeyThatIsNotAuthorizedIsRefused()
+    {
+        AuthorizeNewRsaKey("alice", out _);
+        using var rsa = RSA.Create(2048);
+        var stranger = new PrivateKeyFile(new MemoryStream(Encoding.ASCII.GetBytes(rsa.ExportRSAPrivateKeyPem())));
+        using var client = new SshClient("127.0.0.1", _port, "alice", stranger);
+        _disposables.Add(client);
+
+        Assert.Throws<SshAuthenticationException>(() => client.Connect());
+    }
+
+    [Fact]
+    public void AClientThatOffersSomeoneElsesKeyWithoutOwningItIsRefused()
+    {
+        // The attacker knows alice's public key but signs with a key of their own.
+        AuthorizeNewRsaKey("alice", out var victim);
+        using var rsa = RSA.Create(2048);
+        var attacker = new PrivateKeyFile(new MemoryStream(Encoding.ASCII.GetBytes(rsa.ExportRSAPrivateKeyPem())));
+        var victimAlgorithm = victim.HostKeyAlgorithms.First(a => a.Name == "ssh-rsa");
+        var signer = attacker.HostKeyAlgorithms.First(a => a.Name == "ssh-rsa");
+        var forged = new ForgedKeySource(new ForgedAlgorithm("ssh-rsa", victimAlgorithm.Data, signer));
+
+        using var client = new SshClient(new ConnectionInfo("127.0.0.1", _port, "alice", new PrivateKeyAuthenticationMethod("alice", forged)));
+        _disposables.Add(client);
+
+        Assert.Throws<SshAuthenticationException>(() => client.Connect());
+    }
+
+    private sealed class ForgedKeySource(HostAlgorithm algorithm) : IPrivateKeySource
+    {
+        public IReadOnlyCollection<HostAlgorithm> HostKeyAlgorithms { get; } = [algorithm];
+    }
+
+    /// <summary>
+    /// Presents one key's public data but signs with another key.
+    /// </summary>
+    private sealed class ForgedAlgorithm(string name, byte[] data, HostAlgorithm signer) : HostAlgorithm(name)
+    {
+        public override byte[] Data => data;
+        public override byte[] Sign(byte[] input) => signer.Sign(input);
+        public override bool VerifySignature(byte[] input, byte[] signature) => false;
+    }
+
+    [Fact]
+    public void AnAuthorizedKeyDoesNotWorkForAnotherPlayer()
+    {
+        AuthorizeNewRsaKey("alice", out var key);
+        _accounts.CreateAccountAsync("dave", "right-password").GetAwaiter().GetResult();
+        using var client = new SshClient("127.0.0.1", _port, "dave", key);
+        _disposables.Add(client);
+
+        Assert.Throws<SshAuthenticationException>(() => client.Connect());
+    }
+
+    [Fact]
+    public void ABannedPlayerCannotLogInWithAKey()
+    {
+        AuthorizeNewRsaKey("alice", out var key);
+        _bans.Ban("alice", "wizard", "test");
+        using var client = new SshClient("127.0.0.1", _port, "alice", key);
+        _disposables.Add(client);
+
+        Assert.Throws<SshAuthenticationException>(() => client.Connect());
     }
 
     [Fact]

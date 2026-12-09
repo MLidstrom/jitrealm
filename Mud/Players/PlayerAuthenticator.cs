@@ -43,6 +43,29 @@ public sealed class PlayerAuthenticator
     public bool IsThrottled(string? remoteAddress) =>
         remoteAddress is not null && _throttle.IsBlocked(remoteAddress);
 
+    /// <summary>
+    /// Whether <paramref name="keyBlob"/> is one of the player's authorized keys. Proof of owning the
+    /// key (the signature) is checked by the SSH server before this is asked. A key that is not
+    /// authorized is not counted as a guess: public keys are not secrets and cannot be guessed.
+    /// </summary>
+    public async Task<LoginResult> AuthenticateKeyAsync(string name, byte[] keyBlob, string? remoteAddress)
+    {
+        if (IsThrottled(remoteAddress))
+            return LoginResult.Throttled;
+
+        if (PlayerAccountService.ValidatePlayerName(name) is not null)
+            return LoginResult.InvalidCredentials;
+
+        var keys = await _accounts.GetSshKeysAsync(name);
+        if (!keys.Any(k => k.Matches(keyBlob)))
+            return LoginResult.InvalidCredentials;
+
+        if (remoteAddress is not null)
+            _throttle.RecordSuccess(remoteAddress);
+
+        return _bans()?.IsBanned(name) == true ? LoginResult.Banned : LoginResult.Success;
+    }
+
     public async Task<LoginResult> AuthenticateAsync(string name, string password, string? remoteAddress)
     {
         if (IsThrottled(remoteAddress))

@@ -158,6 +158,58 @@ public sealed class PlayerAccountService
         await SavePlayerDataAsync(name, account);
     }
 
+    public const int MaxSshKeys = 10;
+
+    /// <summary>
+    /// The player's authorized SSH keys. Lines that no longer parse are skipped.
+    /// </summary>
+    public async Task<IReadOnlyList<SshPublicKey>> GetSshKeysAsync(string name)
+    {
+        var account = await LoadPlayerDataAsync(name);
+        var keys = new List<SshPublicKey>();
+        foreach (var line in account?.SshPublicKeys ?? new List<string>())
+            if (SshPublicKey.TryParse(line, out var key) is null)
+                keys.Add(key);
+        return keys;
+    }
+
+    /// <summary>
+    /// Authorizes a key. Returns an error text, or null on success. Adding a key that is already there succeeds.
+    /// </summary>
+    public async Task<string?> AddSshKeyAsync(string name, string line)
+    {
+        if (SshPublicKey.TryParse(line, out var key) is { } error)
+            return error;
+
+        var account = await LoadPlayerDataAsync(name);
+        if (account is null)
+            return "No such player.";
+
+        var keys = await GetSshKeysAsync(name);
+        if (keys.Any(k => k.Matches(key.Blob)))
+            return null;
+        if (keys.Count >= MaxSshKeys)
+            return $"At most {MaxSshKeys} keys; remove one first.";
+
+        account.SshPublicKeys.Add(key.ToLine());
+        await SavePlayerDataAsync(name, account);
+        return null;
+    }
+
+    /// <summary>
+    /// Removes the key at the 1-based position shown by the key list. Returns false if there is none.
+    /// </summary>
+    public async Task<bool> RemoveSshKeyAsync(string name, int number)
+    {
+        var account = await LoadPlayerDataAsync(name);
+        if (account is null || number < 1 || number > account.SshPublicKeys.Count)
+            return false;
+
+        account.SshPublicKeys.RemoveAt(number - 1);
+        await SavePlayerDataAsync(name, account);
+        return true;
+    }
+
     /// <summary>
     /// Validate player credentials.
     /// </summary>

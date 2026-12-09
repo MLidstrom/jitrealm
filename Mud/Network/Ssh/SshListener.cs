@@ -27,10 +27,13 @@ public sealed class SshListener : IDisposable
     private sealed class ConnectionState
     {
         public int Failures;
+        public int KeyAttempts;
         public bool ShellOpened;
         public (int Width, int Height) WindowSize = (80, 24);
         public Timer? LoginTimer;
     }
+
+    private const int MaxKeyAttempts = 20;
 
     private readonly SshSettings _settings;
     private readonly PlayerAuthenticator _authenticator;
@@ -119,7 +122,28 @@ public sealed class SshListener : IDisposable
 
     private void OnUserAuth(Session session, ConnectionState state, string? address, UserAuthArgs e)
     {
-        // Only passwords for now. "none" and public keys are refused without counting as a guess.
+        if (e.AuthMethod == "publickey" && e.Key is not null)
+        {
+            // FxSsh has already checked the client's signature, so the client owns this key.
+            // Clients often offer several keys before a password; those misses are not counted
+            // as guesses, but each connection gets a limited number of them.
+            if (++state.KeyAttempts > MaxKeyAttempts)
+            {
+                session.Disconnect(DisconnectReason.ByApplication, "Too many keys offered.");
+                e.Result = false;
+                return;
+            }
+
+            var keyResult = _authenticator.AuthenticateKeyAsync(e.Username ?? "", e.Key, address).GetAwaiter().GetResult();
+            e.Result = keyResult == LoginResult.Success;
+            if (e.Result)
+                MudLog.For("Ssh").LogInformation("{Address}: {Player} logged in with a key", address, e.Username);
+            else if (keyResult == LoginResult.Throttled)
+                session.Disconnect(DisconnectReason.ByApplication, "Too many failed login attempts.");
+            return;
+        }
+
+        // "none" and anything else are refused without counting as a guess.
         if (e.AuthMethod != "password" || e.Password is null)
         {
             e.Result = false;

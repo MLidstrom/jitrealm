@@ -906,6 +906,10 @@ public sealed class GameServer
                 _passwordChanges.Add(session, new PasswordChange(_accounts, playerName));
                 return;
 
+            case "sshkey":
+                await HandleSshKeyCommandAsync(session, playerName, parts.Skip(1).ToArray());
+                return;
+
             case "quit":
             case "exit":
             case "q":
@@ -950,6 +954,53 @@ public sealed class GameServer
                 }
                 await session.WriteLineAsync("Unknown command. Type 'help' for a list of commands.");
                 break;
+        }
+    }
+
+    /// <summary>
+    /// sshkey list | add &lt;key line&gt; | remove &lt;number&gt;: the keys that may log this player in over SSH.
+    /// </summary>
+    private async Task HandleSshKeyCommandAsync(ISession session, string playerName, string[] args)
+    {
+        const string usage = "Usage: sshkey list | sshkey add <algorithm> <key> [comment] | sshkey remove <number>";
+        var sub = args.Length > 0 ? args[0].ToLowerInvariant() : "list";
+
+        switch (sub)
+        {
+            case "list":
+            {
+                var keys = await _accounts.GetSshKeysAsync(playerName);
+                if (keys.Count == 0)
+                {
+                    await session.WriteLineAsync("No SSH keys. Add one with: sshkey add <the line from your .pub file>");
+                    return;
+                }
+                for (var i = 0; i < keys.Count; i++)
+                    await session.WriteLineAsync($"{i + 1}. {keys[i].Algorithm} {keys[i].Fingerprint} {keys[i].Comment}".TrimEnd());
+                return;
+            }
+
+            case "add" when args.Length >= 3:
+            {
+                var error = await _accounts.AddSshKeyAsync(playerName, string.Join(' ', args.Skip(1)));
+                await session.WriteLineAsync(error is null ? "Key added. It can now be used to log in over SSH." : $"Error: {error}");
+                if (error is null)
+                    Log.For("Server").LogInformation("[{SessionId}] {PlayerName} added an SSH key", session.SessionId, playerName);
+                return;
+            }
+
+            case "remove" when args.Length == 2 && int.TryParse(args[1], out var number):
+            {
+                var removed = await _accounts.RemoveSshKeyAsync(playerName, number);
+                await session.WriteLineAsync(removed ? "Key removed." : "There is no key with that number.");
+                if (removed)
+                    Log.For("Server").LogInformation("[{SessionId}] {PlayerName} removed an SSH key", session.SessionId, playerName);
+                return;
+            }
+
+            default:
+                await session.WriteLineAsync(usage);
+                return;
         }
     }
 

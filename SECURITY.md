@@ -20,7 +20,7 @@ For remote players use the built-in SSH server (`Ssh.Enabled`, see the README). 
 exec, SFTP and port forwarding are refused, one shell per connection. Logins share the telnet rules:
 bans are enforced and repeated wrong passwords are throttled per address. The host key is stored in
 `hostkeys/` (gitignored); players should verify its fingerprint on first connect, and anyone who gets
-the key file can impersonate the server. Public-key login is not implemented yet.
+the key file can impersonate the server. Players can also authorize ECDSA or RSA public keys with the in-game `sshkey` command (stored in the account file, at most 10); the SSH library verifies the client's signature, and a test checks that offering someone else's public key without owning it is refused. Failed key offers are not counted towards the guessing limit, because public keys cannot be guessed, but each connection may offer at most 20.
 
 Telnet-only alternative: keep JitRealm on `127.0.0.1` and terminate TLS in a proxy that listens on
 the public address. With stunnel (server mode):

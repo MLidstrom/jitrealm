@@ -111,7 +111,9 @@ On start the server prints `SSH listening on ...` and the host key fingerprint (
 - **OpenSSH:** `ssh -p 2222 yourname@localhost`
 - **PuTTY:** Connection type *SSH*, host and port 2222, then *Open*. Compare the fingerprint in the host key dialog with the one the server printed. Only a shell is offered: commands, SFTP and port forwarding are refused.
 
-Key exchange prefers the post-quantum hybrid `mlkem768x25519-sha256` when both sides support it (checked with OpenSSH 10.6 and PuTTY 0.85; Windows' bundled OpenSSH 9.5 is too old and falls back to a classical exchange). Public-key login is not implemented yet.
+Key exchange prefers the post-quantum hybrid `mlkem768x25519-sha256` when both sides support it (checked with OpenSSH 10.6 and PuTTY 0.85; Windows' bundled OpenSSH 9.5 is too old and falls back to a classical exchange).
+
+**Public-key login.** Log in once with your password and run `sshkey add <the line from your .pub file>` (also `sshkey list` and `sshkey remove <number>`; at most 10 keys). After that `ssh -i <key> -p 2222 yourname@host` logs in without a password. The server supports ECDSA (nistp256/384/521) and RSA keys, **not ed25519**, so create one with `ssh-keygen -t ecdsa`. Verified with OpenSSH 10.6; PuTTY needs the key converted to its own format, which is not tested here.
 
 ## Commands
 

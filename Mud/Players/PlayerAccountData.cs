@@ -30,6 +30,11 @@ public sealed class PlayerAccountData
     public string PasswordSalt { get; set; } = "";
 
     /// <summary>
+    /// Public keys that may log in over SSH, one OpenSSH line each (see <see cref="SshPublicKey"/>).
+    /// </summary>
+    public List<string> SshPublicKeys { get; set; } = new();
+
+    /// <summary>
     /// When the account was created.
     /// </summary>
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
