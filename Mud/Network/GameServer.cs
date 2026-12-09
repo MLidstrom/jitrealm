@@ -25,6 +25,7 @@ public sealed class GameServer
     private readonly TelnetServer _telnet;
     private readonly DriverSettings _settings;
     private readonly PlayerAccountService _accounts;
+    private readonly PlayerAuthenticator _authenticator;
     private readonly IClock _clock;
     private readonly LocalCommandDispatcher _localCommands;
     private readonly CommandRegistry _commandRegistry;
@@ -44,6 +45,7 @@ public sealed class GameServer
         _settings = settings;
         _clock = state.Clock;
         _accounts = new PlayerAccountService(settings);
+        _authenticator = new PlayerAuthenticator(_accounts, () => state.BanManager, new LoginThrottle());
         _localCommands = new LocalCommandDispatcher(state);
         _commandRegistry = CommandFactory.CreateRegistry();
         _commandDispatcher = new TelnetCommandDispatcher(state, _commandRegistry, CreateContextFor);
@@ -260,6 +262,13 @@ public sealed class GameServer
     {
         await session.WriteLineAsync("");
 
+        if (_authenticator.IsThrottled(session.RemoteAddress))
+        {
+            await session.WriteLineAsync("Too many failed logins from your address. Try again later.");
+            await session.CloseAsync();
+            return;
+        }
+
         const int maxAttempts = 3;
 
         // Get player name (retry instead of immediately disconnecting)
@@ -311,8 +320,23 @@ public sealed class GameServer
                 return;
             }
 
-            if (await _accounts.ValidateCredentialsAsync(name, password))
+            var result = await _authenticator.AuthenticateAsync(name, password, session.RemoteAddress);
+            if (result == LoginResult.Success)
                 break;
+
+            if (result == LoginResult.Banned)
+            {
+                await session.WriteLineAsync("That player is banned. Disconnecting.");
+                await session.CloseAsync();
+                return;
+            }
+
+            if (result == LoginResult.Throttled)
+            {
+                await session.WriteLineAsync("Too many failed logins from your address. Try again later.");
+                await session.CloseAsync();
+                return;
+            }
 
             password = null;
             await session.WriteLineAsync("Invalid password. Try again.");

@@ -367,6 +367,18 @@ inte: FxSsh stöder dem inte som värdnyckel respektive behövs inte.
   sessionen, i stället för att tillåta okända namn i SSH-autentiseringen.
 - Avstängda spelare (`ban`) nekas redan i autentiseringen.
 
+**Status 2.3 (lösenord), 2026-12-09:** själva beslutet är gjort och delas med telnet; kopplingen
+till SSH-servern görs i 2.4. `PlayerAuthenticator` (`Mud/Players/`) är den enda platsen som avgör om
+namn och lösenord får logga in: först gränsen mot gissning, sedan uppgifterna, sedan bannlistan.
+`LoginThrottle`: fem misslyckanden per adress inom tio minuter ger fem minuters spärr, även för rätt
+lösenord; en lyckad inloggning nollställer. Okänt namn och fel lösenord ger samma svar
+(`InvalidCredentials`), och en spärrad spelare får veta att den är bannad först när lösenordet är
+rätt. `ISessionTransport` har fått `RemoteAddress`. **Hittat och rättat:** `ban` sparade bara
+bannlistan, men ingen inloggning läste den, så en bannad spelare kunde logga in igen. Telnet-inloggningen
+använder nu autentiseraren (bannad spelare nekas, spärr efter upprepade fel). 13 nya tester och en
+live-körning (spärr efter sex misslyckanden, bannad spelare nekas). Kvar i 2.3: publik nyckel och
+registrering av nya konton över SSH, samt att koppla `UserAuth` till autentiseraren (2.4).
+
 **2.4 Vad servern tillåter.** Endast en `session`-kanal med PTY och `shell`. Neka `exec`,
 subsystem (SFTP), `direct-tcpip`/`tcpip-forward`, agent- och X11-vidarebefordran och `env`.
 `window-change` skickas vidare till radredigeraren. Begränsa antal samtidiga anslutningar

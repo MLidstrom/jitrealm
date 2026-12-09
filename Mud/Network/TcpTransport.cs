@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Sockets;
 
 namespace JitRealm.Mud.Network;
@@ -20,6 +21,8 @@ public sealed class TcpTransport : ISessionTransport
     public int Available => _client.Connected ? _client.Available : 0;
 
     public Stream Stream { get; }
+
+    public string? RemoteAddress => (_client.Client?.RemoteEndPoint as IPEndPoint)?.Address.ToString();
 
     public bool SpeaksTelnet => true;
 

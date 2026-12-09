@@ -22,6 +22,11 @@ public interface ISessionTransport : IDisposable
     Stream Stream { get; }
 
     /// <summary>
+    /// Address of the other end, or null when it is not known. Used to limit password guessing.
+    /// </summary>
+    string? RemoteAddress { get; }
+
+    /// <summary>
     /// True when the peer speaks the telnet protocol, so option negotiation (IAC) is read
     /// and sent. False for transports such as SSH that carry plain text only.
     /// </summary>

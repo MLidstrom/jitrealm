@@ -55,6 +55,11 @@ public sealed class TelnetSession : ISession, IDisposable
     public string? PlayerName { get; set; }
     public bool IsWizard { get; set; }
     public bool IsConnected => !_disposed && _transport.IsConnected;
+    /// <summary>
+    /// Address of the connected client, or null when unknown.
+    /// </summary>
+    public string? RemoteAddress => _transport.RemoteAddress;
+
     public bool HideInput
     {
         get => _lineEditor.HideInput;
