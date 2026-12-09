@@ -27,6 +27,11 @@ public interface ISessionTransport : IDisposable
     string? RemoteAddress { get; }
 
     /// <summary>
+    /// Raised when the client resizes its terminal (width, height in characters).
+    /// </summary>
+    event Action<int, int>? WindowSizeChanged;
+
+    /// <summary>
     /// True when the peer speaks the telnet protocol, so option negotiation (IAC) is read
     /// and sent. False for transports such as SSH that carry plain text only.
     /// </summary>

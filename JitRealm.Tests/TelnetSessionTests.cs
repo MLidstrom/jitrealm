@@ -246,6 +246,7 @@ internal sealed class PlainTransport : ISessionTransport
     public int Available => _incoming.Count;
     public Stream Stream { get; }
     public string? RemoteAddress => null;
+    public event Action<int, int>? WindowSizeChanged { add { } remove { } }
     public bool SpeaksTelnet => false;
 
     public void Receive(string text)

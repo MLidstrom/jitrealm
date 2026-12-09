@@ -119,6 +119,7 @@ public sealed class TelnetSession : ISession, IDisposable
         SessionId = sessionId;
 
         _stream = transport.Stream;
+        transport.WindowSizeChanged += ApplyTerminalSize;
         // Use UTF-8 so Unicode box drawing (used by Spectre.Console tables/panels) renders correctly.
         // Pure ANSI escape sequences are ASCII-compatible, so this is safe for color codes as well.
         // No byte order mark: a StreamWriter on a network stream would send one before the first byte.
@@ -670,9 +671,11 @@ public sealed class TelnetSession : ISession, IDisposable
         if (len < 4)
             return;
 
-        var width = (buffer[0] << 8) | buffer[1];
-        var height = (buffer[2] << 8) | buffer[3];
+        ApplyTerminalSize((buffer[0] << 8) | buffer[1], (buffer[2] << 8) | buffer[3]);
+    }
 
+    private void ApplyTerminalSize(int width, int height)
+    {
         // Some clients can send zeros during startup; ignore those.
         if (width <= 0 || height <= 0)
             return;

@@ -89,6 +89,37 @@ public sealed class SshSettings
     /// control and readable by the server's account only.
     /// </summary>
     public string HostKeyPath { get; set; } = "hostkeys/ssh_host_ecdsa_key.pem";
+
+    /// <summary>
+    /// Whether to accept SSH connections. Off by default.
+    /// </summary>
+    public bool Enabled { get; set; }
+
+    /// <summary>
+    /// TCP port for the SSH server.
+    /// </summary>
+    public int Port { get; set; } = 2222;
+
+    /// <summary>
+    /// Address the SSH server listens on. Same rules as <c>Server.BindAddress</c>: the default only
+    /// accepts connections from this machine, "any" listens on all interfaces.
+    /// </summary>
+    public string BindAddress { get; set; } = "127.0.0.1";
+
+    /// <summary>
+    /// Maximum simultaneous SSH connections, logged in or not.
+    /// </summary>
+    public int MaxConnections { get; set; } = 50;
+
+    /// <summary>
+    /// Failed password attempts allowed on one connection before it is closed.
+    /// </summary>
+    public int MaxAuthAttempts { get; set; } = 3;
+
+    /// <summary>
+    /// Seconds a connection may take to log in before it is closed.
+    /// </summary>
+    public int LoginTimeoutSeconds { get; set; } = 60;
 }
 
 /// <summary>

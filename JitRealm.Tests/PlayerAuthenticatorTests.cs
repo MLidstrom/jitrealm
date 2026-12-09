@@ -42,6 +42,16 @@ public sealed class PlayerAuthenticatorTests : IAsyncLifetime
         Assert.Equal(LoginResult.InvalidCredentials, await _authenticator.AuthenticateAsync(name, password, "10.0.0.1"));
     }
 
+    [Theory]
+    [InlineData("../alice")]
+    [InlineData("alice/../alice")]
+    [InlineData("")]
+    [InlineData("a")]
+    public async Task ANameThatIsNotAValidPlayerName_IsNeverLookedUp(string name)
+    {
+        Assert.Equal(LoginResult.InvalidCredentials, await _authenticator.AuthenticateAsync(name, "right-password", "10.0.0.1"));
+    }
+
     [Fact]
     public async Task ABannedPlayerWithTheRightPassword_IsToldSo()
     {

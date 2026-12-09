@@ -1,0 +1,184 @@
+using System.Collections.Concurrent;
+using System.Net;
+using FxSsh;
+using FxSsh.Logging;
+using FxSsh.Services;
+using JitRealm.Mud.Configuration;
+using JitRealm.Mud.Players;
+using Microsoft.Extensions.Logging;
+using FxLog = FxSsh.Logging.Log;
+using FxLogLevel = FxSsh.Logging.LogLevel;
+using MudLog = JitRealm.Mud.Diagnostics.Log;
+
+namespace JitRealm.Mud.Network.Ssh;
+
+/// <summary>
+/// A player who has logged in over SSH and asked for a shell.
+/// </summary>
+public sealed record SshLogin(SshTransport Transport, string PlayerName);
+
+/// <summary>
+/// Accepts SSH connections. Players log in with their name and password; the only thing a
+/// connection may then do is open one interactive shell, which becomes a game session.
+/// Everything else SSH can do (commands, file transfer, port forwarding, environment) is refused.
+/// </summary>
+public sealed class SshListener : IDisposable
+{
+    private sealed class ConnectionState
+    {
+        public int Failures;
+        public bool ShellOpened;
+        public (int Width, int Height) WindowSize = (80, 24);
+        public Timer? LoginTimer;
+    }
+
+    private readonly SshSettings _settings;
+    private readonly PlayerAuthenticator _authenticator;
+    private readonly SshServer _server;
+    private readonly ConcurrentQueue<SshLogin> _pending = new();
+    private int _connections;
+    private bool _disposed;
+
+    public SshListener(SshSettings settings, SshHostKey hostKey, PlayerAuthenticator authenticator)
+    {
+        _settings = settings;
+        _authenticator = authenticator;
+        Address = TelnetServer.ParseBindAddress(settings.BindAddress, Console.WriteLine);
+
+        FxLog.Configure(new LogOptions { MinLevel = FxLogLevel.Info, Sink = new LogSink() });
+
+        _server = new SshServer(new StartingInfo(Address, settings.Port, "SSH-2.0-JitRealm"))
+        {
+            Limits = new SessionLimits { MaximumChannels = 1 }
+        };
+        _server.AddHostKey(SshHostKey.Algorithm, hostKey.Pem);
+        _server.ConnectionAccepted += OnConnectionAccepted;
+    }
+
+    public IPAddress Address { get; }
+
+    public int Port => _settings.Port;
+
+    public void Start() => _server.Start();
+
+    public void Stop() => _server.Stop();
+
+    /// <summary>
+    /// Hand over players who have finished logging in. Call from the game loop: connections are
+    /// served on other threads, but the game is not safe to touch from them.
+    /// </summary>
+    public IEnumerable<SshLogin> TakePendingLogins()
+    {
+        while (_pending.TryDequeue(out var login))
+            yield return login;
+    }
+
+    private void OnConnectionAccepted(object? sender, Session session)
+    {
+        var address = (session.RemoteEndPoint as IPEndPoint)?.Address.ToString();
+
+        if (Interlocked.Increment(ref _connections) > _settings.MaxConnections)
+        {
+            MudLog.For("Ssh").LogWarning("Refused {Address}: too many connections", address);
+            session.Disconnect(DisconnectReason.TooManyConnections, "Too many connections.");
+            Interlocked.Decrement(ref _connections);
+            return;
+        }
+
+        var state = new ConnectionState();
+        state.LoginTimer = new Timer(_ =>
+        {
+            MudLog.For("Ssh").LogInformation("Closing {Address}: login took too long", address);
+            session.Disconnect(DisconnectReason.ByApplication, "Login timed out.");
+        }, null, TimeSpan.FromSeconds(_settings.LoginTimeoutSeconds), Timeout.InfiniteTimeSpan);
+
+        session.Disconnected += (_, _) =>
+        {
+            Interlocked.Decrement(ref _connections);
+            state.LoginTimer?.Dispose();
+        };
+
+        session.ServiceRegistered += (_, service) =>
+        {
+            switch (service)
+            {
+                case UserAuthService auth:
+                    auth.UserAuth += (_, e) => OnUserAuth(session, state, address, e);
+                    auth.Succeed += (_, _) => state.LoginTimer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+                    break;
+
+                case ConnectionService connection:
+                    connection.PtyReceived += (_, e) => state.WindowSize = ((int)e.WidthChars, (int)e.HeightRows);
+                    connection.CommandOpened += (_, e) => OnCommandOpened(state, address, e);
+                    // Not subscribed on purpose, so they are refused: SubsystemRequested (SFTP),
+                    // EnvReceived, TcpForwardRequest and TcpForwardRequestReceived.
+                    break;
+            }
+        };
+    }
+
+    private void OnUserAuth(Session session, ConnectionState state, string? address, UserAuthArgs e)
+    {
+        // Only passwords for now. "none" and public keys are refused without counting as a guess.
+        if (e.AuthMethod != "password" || e.Password is null)
+        {
+            e.Result = false;
+            return;
+        }
+
+        // The login check reads the account file and hashes the password; this runs on a worker
+        // thread of the SSH server, not on the game loop.
+        var result = _authenticator.AuthenticateAsync(e.Username ?? "", e.Password, address).GetAwaiter().GetResult();
+        e.Result = result == LoginResult.Success;
+
+        if (e.Result)
+        {
+            MudLog.For("Ssh").LogInformation("{Address}: {Player} logged in", address, e.Username);
+            return;
+        }
+
+        MudLog.For("Ssh").LogWarning("{Address}: failed login for {Player} ({Result})", address, e.Username, result);
+        if (++state.Failures >= _settings.MaxAuthAttempts || result == LoginResult.Throttled)
+            session.Disconnect(DisconnectReason.ByApplication, "Too many failed login attempts.");
+    }
+
+    private void OnCommandOpened(ConnectionState state, string? address, CommandRequestedArgs e)
+    {
+        // One interactive shell per connection. Commands ("exec") and everything else are refused
+        // by leaving Agreed false.
+        if (e.ShellType != "shell" || state.ShellOpened || e.AttachedUserAuthArgs?.Username is not { } player)
+        {
+            MudLog.For("Ssh").LogWarning("{Address}: refused {Type} request", address, e.ShellType);
+            return;
+        }
+
+        state.ShellOpened = true;
+        e.Agreed = true;
+        _pending.Enqueue(new SshLogin(new SshTransport(e.Channel, address, state.WindowSize), player));
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+
+        _server.Dispose();
+    }
+
+    private sealed class LogSink : ILogSink
+    {
+        public void Write(FxLogLevel level, string message, Exception? exception)
+        {
+            var mapped = level switch
+            {
+                FxLogLevel.Trace => Microsoft.Extensions.Logging.LogLevel.Trace,
+                FxLogLevel.Debug => Microsoft.Extensions.Logging.LogLevel.Debug,
+                FxLogLevel.Info => Microsoft.Extensions.Logging.LogLevel.Information,
+                FxLogLevel.Warn => Microsoft.Extensions.Logging.LogLevel.Warning,
+                FxLogLevel.Fail => Microsoft.Extensions.Logging.LogLevel.Error,
+                _ => Microsoft.Extensions.Logging.LogLevel.Critical
+            };
+            MudLog.For("SshServer").Log(mapped, exception, "{Message}", message);
+        }
+    }
+}

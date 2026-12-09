@@ -48,6 +48,14 @@ public sealed class PlayerAuthenticator
         if (IsThrottled(remoteAddress))
             return LoginResult.Throttled;
 
+        // Never build a file path from something that is not a valid player name.
+        if (PlayerAccountService.ValidatePlayerName(name) is not null)
+        {
+            if (remoteAddress is not null)
+                _throttle.RecordFailure(remoteAddress);
+            return LoginResult.InvalidCredentials;
+        }
+
         // A banned player is told so only after proving who they are, so the ban list cannot be probed.
         if (!await _accounts.ValidateCredentialsAsync(name, password))
         {

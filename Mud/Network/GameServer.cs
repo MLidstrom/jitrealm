@@ -9,6 +9,7 @@ using JitRealm.Mud.Diagnostics;
 using JitRealm.Mud.Formatting;
 using JitRealm.Mud.Persistence;
 using JitRealm.Mud.Players;
+using JitRealm.Mud.Network.Ssh;
 using JitRealm.Mud.Security;
 using JitRealm.Mud.Commands.Wizard;
 using Spectre.Console;
@@ -26,6 +27,8 @@ public sealed class GameServer
     private readonly DriverSettings _settings;
     private readonly PlayerAccountService _accounts;
     private readonly PlayerAuthenticator _authenticator;
+    private SshListener? _ssh;
+    private int _sshSessionCounter;
     private readonly IClock _clock;
     private readonly LocalCommandDispatcher _localCommands;
     private readonly CommandRegistry _commandRegistry;
@@ -111,6 +114,7 @@ public sealed class GameServer
         _telnet.Start();
         _running = true;
         _cancellationToken = cancellationToken;
+        StartSsh();
 
         Console.WriteLine($"{_settings.Server.MudName} v{_settings.Server.Version} - Multi-user server");
         Console.WriteLine($"Listening on {_telnet.Address}:{_telnet.Port}...");
@@ -127,6 +131,11 @@ public sealed class GameServer
 
                 // Accept any pending connections
                 await _telnet.AcceptPendingConnectionsAsync();
+                if (_ssh is not null)
+                {
+                    foreach (var login in _ssh.TakePendingLogins())
+                        OnSshLogin(login);
+                }
 
                 // Process heartbeats (world-wide)
                 var hbStart = Stopwatch.GetTimestamp();
@@ -179,6 +188,7 @@ public sealed class GameServer
         {
             _running = false;
             _telnet.Stop();
+            _ssh?.Dispose();
             Console.WriteLine("Server stopped.");
         }
     }
@@ -186,6 +196,41 @@ public sealed class GameServer
     public void Stop()
     {
         _running = false;
+    }
+
+    private void StartSsh()
+    {
+        if (!_settings.Ssh.Enabled)
+            return;
+
+        // A server that was asked for SSH but cannot offer it should not start half-way.
+        var hostKey = SshHostKey.LoadOrCreate(_settings.Ssh.HostKeyPath);
+        _ssh = new SshListener(_settings.Ssh, hostKey, _authenticator);
+        _ssh.Start();
+
+        Console.WriteLine($"SSH listening on {_ssh.Address}:{_ssh.Port}");
+        Console.WriteLine($"SSH host key: {hostKey.Fingerprint} ({SshHostKey.Algorithm})");
+    }
+
+    /// <summary>
+    /// A player who has logged in over SSH: authentication is already done, so go straight into the world.
+    /// </summary>
+    private async void OnSshLogin(SshLogin login)
+    {
+        var session = new TelnetSession(login.Transport, $"ssh-{Interlocked.Increment(ref _sshSessionCounter):D6}");
+        Log.For("Server").LogInformation("[{SessionId}] Connected over SSH as {Player}", session.SessionId, login.PlayerName);
+
+        try
+        {
+            session.TerminalSize = (Math.Max(40, login.Transport.WindowSize.Width), Math.Max(10, login.Transport.WindowSize.Height));
+            session.EnableLineEditMode();
+            await CompleteLoginAsync(session, login.PlayerName);
+        }
+        catch (Exception ex)
+        {
+            Log.For("Server").LogError(ex, "[{SessionId}] SSH login error", session.SessionId);
+            await session.CloseAsync();
+        }
     }
 
     // A password is read without echo, also before login when the client does the echoing
@@ -345,6 +390,21 @@ public sealed class GameServer
         if (password is null)
         {
             await session.WriteLineAsync("Too many failed attempts. Disconnecting.");
+            await session.CloseAsync();
+            return;
+        }
+
+        await CompleteLoginAsync(session, name);
+    }
+
+    /// <summary>
+    /// Put an authenticated player into the world, whichever way they connected.
+    /// </summary>
+    private async Task CompleteLoginAsync(TelnetSession session, string name)
+    {
+        if (_loggedInPlayers.Contains(name))
+        {
+            await session.WriteLineAsync("That player is already logged in. Disconnecting.");
             await session.CloseAsync();
             return;
         }

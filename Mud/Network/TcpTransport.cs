@@ -26,6 +26,13 @@ public sealed class TcpTransport : ISessionTransport
 
     public bool SpeaksTelnet => true;
 
+    // Telnet reports window size through NAWS, which the session reads itself.
+    public event Action<int, int>? WindowSizeChanged
+    {
+        add { }
+        remove { }
+    }
+
     public void Dispose()
     {
         Stream.Dispose();

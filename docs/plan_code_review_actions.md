@@ -384,6 +384,20 @@ subsystem (SFTP), `direct-tcpip`/`tcpip-forward`, agent- och X11-vidarebefordran
 `window-change` skickas vidare till radredigeraren. Begränsa antal samtidiga anslutningar
 (`Ssh.MaxConnections`) och per IP.
 
+**Status 2.4, 2026-12-09:** gjort och provat live (OpenSSH 10.6, PuTTY plink). `SshListener`
+(`Mud/Network/Ssh/`) kör FxSsh 1.5.0: lösenordsinloggning mot `PlayerAuthenticator`, en `session`-kanal
+(`MaximumChannels = 1`), bara `shell` godkänns. `SshTransport` är kanalen som byte-rör: indata
+buffras för spelslingan, utdata köas och skickas av en bakgrundsuppgift så en långsam klient aldrig
+blockerar spelslingan (full kö eller för mycket indata kopplar bort klienten). SSH-inloggningar lämnas
+till spelslingan via en kö (`TakePendingLogins`), eftersom spelet inte får röras från SSH-trådarna;
+`GameServer` går direkt in i världen (`CompleteLoginAsync`, delas med telnet). Fönsterstorlek och
+`window-change` går till `TelnetSession.TerminalSize`. Provat: inloggning, `look`/`say`/`quit`;
+`exec`, SFTP-delsystem och port-vidarebefordran nekas; tre fel lösenord kopplar bort; PuTTY loggar in
+och förhandlar `mlkem768x25519-sha256`; serverloggen visar händelserna och fingeravtrycket skrivs ut
+vid start. Inställningar finns under `Ssh.*` (`Enabled` är av som standard). Kvar: automatiska
+tester (2.7), publik nyckel, dokumentation (2.8), och att välja strängare algoritmlista (2.9). OBS:
+`UserAuth` blockerar en SSH-arbetstråd medan lösenordet hashas (inte spelslingan).
+
 **2.5 Inställningar** i `ServerSettings` (eller ny `SshSettings`) och
 [appsettings.json](../appsettings.json): `Ssh.Enabled` (false tills klar), `Ssh.Port` (2222),
 `Ssh.BindAddress` (loopback som standard, samma varning som telnet vid annat), `Ssh.HostKeyPath`,
