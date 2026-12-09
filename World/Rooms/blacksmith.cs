@@ -76,21 +76,20 @@ public sealed class Blacksmith : IndoorRoomBase, ISpawner, IHasCommands, IHasLin
         new("sell", Array.Empty<string>(), "sell <item>", "Sell an item from your inventory"),
     };
 
-    public Task HandleLocalCommandAsync(string command, string[] args, string playerId, IMudContext ctx)
+    public async Task HandleLocalCommandAsync(string command, string[] args, string playerId, IMudContext ctx)
     {
         switch (command)
         {
             case "buy":
-                HandleBuy(args, playerId, ctx);
+                await HandleBuyAsync(args, playerId, ctx);
                 break;
             case "sell":
-                HandleSell(args, playerId, ctx);
+                await HandleSellAsync(args, playerId, ctx);
                 break;
         }
-        return Task.CompletedTask;
     }
 
-    private void HandleBuy(string[] args, string playerId, IMudContext ctx)
+    private async Task HandleBuyAsync(string[] args, string playerId, IMudContext ctx)
     {
         if (args.Length == 0)
         {
@@ -127,7 +126,7 @@ public sealed class Blacksmith : IndoorRoomBase, ISpawner, IHasCommands, IHasLin
         var priceCopper = CalculatePriceCopper(item.Value);
 
         // Check player's total coin value
-        var playerWealth = GetPlayerCopperValue(playerId, ctx);
+        var playerWealth = ctx.GetCopperValue(playerId);
 
         if (playerWealth < priceCopper)
         {
@@ -144,14 +143,14 @@ public sealed class Blacksmith : IndoorRoomBase, ISpawner, IHasCommands, IHasLin
         }
 
         // Deduct coins from player
-        DeductCoins(playerId, priceCopper, ctx);
+        await ctx.DeductCoinsAsync(playerId, priceCopper);
         ctx.Move(itemId, playerId);
 
         ctx.Tell(playerId, $"You purchase {item.ShortDescription} for {FormatPrice(priceCopper)}.");
         ctx.Say($"Good steel. Take care of it.");
     }
 
-    private void HandleSell(string[] args, string playerId, IMudContext ctx)
+    private async Task HandleSellAsync(string[] args, string playerId, IMudContext ctx)
     {
         if (args.Length == 0)
         {
@@ -190,7 +189,7 @@ public sealed class Blacksmith : IndoorRoomBase, ISpawner, IHasCommands, IHasLin
         var storageId = FindStorageRoom(ctx);
 
         // Give coins to player
-        AddCoins(playerId, sellPriceCopper, ctx);
+        await ctx.AddCoinsAsync(playerId, sellPriceCopper);
 
         // Move item to storage or room
         if (storageId != null)
@@ -232,112 +231,6 @@ public sealed class Blacksmith : IndoorRoomBase, ISpawner, IHasCommands, IHasLin
         if (copper > 0) parts.Add($"{copper} CC");
 
         return parts.Count > 0 ? string.Join(", ", parts) : "0 CC";
-    }
-
-    private static int GetPlayerCopperValue(string playerId, IMudContext ctx)
-    {
-        int total = 0;
-        var inventory = ctx.World.GetRoomContents(playerId);
-        foreach (var itemId in inventory)
-        {
-            var coin = ctx.World.GetObject<ICoin>(itemId);
-            if (coin != null)
-            {
-                total += coin.Amount * (int)coin.Material;
-            }
-        }
-        return total;
-    }
-
-    private static void DeductCoins(string playerId, int copperAmount, IMudContext ctx)
-    {
-        var inventory = ctx.World.GetRoomContents(playerId);
-        int goldAmt = 0, silverAmt = 0, copperAmt = 0;
-        string? goldId = null, silverId = null, copperId = null;
-
-        foreach (var itemId in inventory)
-        {
-            var coin = ctx.World.GetObject<ICoin>(itemId);
-            if (coin != null)
-            {
-                switch (coin.Material)
-                {
-                    case CoinMaterial.Gold:
-                        goldAmt = coin.Amount;
-                        goldId = itemId;
-                        break;
-                    case CoinMaterial.Silver:
-                        silverAmt = coin.Amount;
-                        silverId = itemId;
-                        break;
-                    case CoinMaterial.Copper:
-                        copperAmt = coin.Amount;
-                        copperId = itemId;
-                        break;
-                }
-            }
-        }
-
-        var totalCopper = goldAmt * 10000 + silverAmt * 100 + copperAmt;
-        var remaining = totalCopper - copperAmount;
-
-        var newGold = remaining / 10000;
-        var rem = remaining % 10000;
-        var newSilver = rem / 100;
-        var newCopper = rem % 100;
-
-        UpdateCoinPile(goldId, newGold, CoinMaterial.Gold, playerId, ctx);
-        UpdateCoinPile(silverId, newSilver, CoinMaterial.Silver, playerId, ctx);
-        UpdateCoinPile(copperId, newCopper, CoinMaterial.Copper, playerId, ctx);
-    }
-
-    private static void AddCoins(string playerId, int copperAmount, IMudContext ctx)
-    {
-        var gold = copperAmount / 10000;
-        var remaining = copperAmount % 10000;
-        var silver = remaining / 100;
-        var copper = remaining % 100;
-
-        if (gold > 0) AddCoinPile(playerId, gold, CoinMaterial.Gold, ctx);
-        if (silver > 0) AddCoinPile(playerId, silver, CoinMaterial.Silver, ctx);
-        if (copper > 0) AddCoinPile(playerId, copper, CoinMaterial.Copper, ctx);
-    }
-
-    private static void UpdateCoinPile(string? pileId, int newAmount, CoinMaterial material, string playerId, IMudContext ctx)
-    {
-        if (newAmount <= 0)
-        {
-            if (pileId != null)
-            {
-                var state = ctx.World.GetStateStore(pileId);
-                state?.Set("amount", 0);
-            }
-        }
-        else if (pileId != null)
-        {
-            var state = ctx.World.GetStateStore(pileId);
-            state?.Set("amount", newAmount);
-        }
-        else if (newAmount > 0)
-        {
-            AddCoinPile(playerId, newAmount, material, ctx);
-        }
-    }
-
-    private static void AddCoinPile(string containerId, int amount, CoinMaterial material, IMudContext ctx)
-    {
-        var inventory = ctx.World.GetRoomContents(containerId);
-        foreach (var itemId in inventory)
-        {
-            var coin = ctx.World.GetObject<ICoin>(itemId);
-            if (coin != null && coin.Material == material)
-            {
-                var state = ctx.World.GetStateStore(itemId);
-                var current = state?.Get<int>("amount") ?? 0;
-                state?.Set("amount", current + amount);
-                return;
-            }
-        }
     }
 
     private string? FindStorageRoom(IMudContext ctx)

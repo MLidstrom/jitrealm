@@ -5,7 +5,7 @@ using JitRealm.Mud;
 /// A wooden bucket that can be filled with water from a well.
 /// When filled, it can be drunk from to restore HP.
 /// </summary>
-public class Bucket : JitRealm.World.Std.ItemBase, IConsumable
+public class Bucket : JitRealm.World.Std.ItemBase, IConsumable, IFillable
 {
     public override int Weight => 2;
     public override int Value => 3;
@@ -34,12 +34,14 @@ public class Bucket : JitRealm.World.Std.ItemBase, IConsumable
         ctx.State.Set("name", "bucket");
     }
 
+    public bool IsFull => HasWater;
+
     /// <summary>
     /// Fill this bucket with water.
     /// </summary>
-    public void Fill(IMudContext ctx)
+    public void Fill()
     {
-        ctx.State.Set("has_water", true);
+        Ctx?.State.Set("has_water", true);
     }
 
     /// <summary>

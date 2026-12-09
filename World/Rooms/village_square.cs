@@ -92,31 +92,23 @@ public sealed class VillageSquare : OutdoorRoomBase, ISpawner, IHasCommands
             return;
         }
 
-        // Check if it's actually a bucket
-        var bucket = ctx.World.GetObject<IMudObject>(bucketId);
-        if (bucket is null || !bucket.Id.Contains("bucket"))
+        // Check that it can be filled
+        var bucket = ctx.World.GetObject<IFillable>(bucketId);
+        if (bucket is null)
         {
             ctx.Tell(playerId, "You need a bucket to draw water.");
             return;
         }
 
-        // Get the bucket's state and fill it
-        var bucketState = ctx.World.GetStateStore(bucketId);
-        if (bucketState is null)
-        {
-            ctx.Tell(playerId, "Something went wrong with the bucket.");
-            return;
-        }
-
         // Check if already full
-        if (bucketState.Get<bool>("has_water"))
+        if (bucket.IsFull)
         {
             ctx.Tell(playerId, "The bucket is already full of water.");
             return;
         }
 
         // Fill the bucket
-        bucketState.Set("has_water", true);
+        bucket.Fill();
         ctx.Tell(playerId, "You lower the bucket into the well and draw up cool, clear water.");
         ctx.Emote("draws water from the well.");
     }

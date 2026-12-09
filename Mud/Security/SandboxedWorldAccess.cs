@@ -60,9 +60,10 @@ public sealed class SandboxedWorldAccess : ISandboxedWorldAccess
         return _state.Equipment.GetEquipped(livingId, slot);
     }
 
-    public IStateStore? GetStateStore(string objectId)
+    public IReadOnlyStateStore? GetStateStore(string objectId)
     {
-        return _state.Objects?.GetStateStore(objectId);
+        var store = _state.Objects?.GetStateStore(objectId);
+        return store is null ? null : new ReadOnlyStateStore(store);
     }
 
     public T? GetDaemon<T>(string daemonId) where T : class, IDaemon

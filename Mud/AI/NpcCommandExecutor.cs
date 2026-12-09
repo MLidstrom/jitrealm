@@ -240,7 +240,7 @@ public sealed partial class NpcCommandExecutor
     /// Peeks at the last command results without clearing them.
     /// Used for building memory queries before full context retrieval.
     /// </summary>
-    public static List<string> PeekCommandResults(IStateStore? stateStore)
+    public static List<string> PeekCommandResults(IReadOnlyStateStore? stateStore)
     {
         if (stateStore is null)
             return new List<string>();

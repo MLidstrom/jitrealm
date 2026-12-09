@@ -62,12 +62,13 @@ public interface ISandboxedWorldAccess
     string? GetEquippedInSlot(string livingId, EquipmentSlot slot);
 
     /// <summary>
-    /// Gets the state store for an object.
-    /// This allows reading and modifying persistent state of other objects.
+    /// Gets a read-only view of an object's state.
+    /// World code can read other objects' state but not change it; changes go through
+    /// the object's own interface (e.g. <see cref="IFillable"/>) or the IMudContext coin methods.
     /// </summary>
     /// <param name="objectId">The object ID.</param>
-    /// <returns>The state store or null if object not found.</returns>
-    IStateStore? GetStateStore(string objectId);
+    /// <returns>The state view or null if object not found.</returns>
+    IReadOnlyStateStore? GetStateStore(string objectId);
 
     /// <summary>
     /// Gets a daemon by its ID.

@@ -14,8 +14,9 @@ därefter. Varje punkt har en definition av klart (DoD).
 ## Fas 1 – Säkerhet (hög prioritet)
 
 ### 1.1 Rotera API-nyckel och säkra hemligheter
-- **Status 2026-12-09:** Steg 2 och 3 klara. Appen använder inte längre `OPENAI_API_KEY`
-  (LLM går via Ollama) och raden är borttagen ur `.env`. Kvar: spärra nyckeln hos OpenAI.
+- **Status 2026-12-09:** Klar. Appen använder inte längre `OPENAI_API_KEY` (LLM går via
+  Ollama), raden är borttagen ur `.env` och användaren har spärrat den gamla nyckeln hos
+  OpenAI. Någon ny nyckel behövs inte.
 - **Problem:** `.env` innehåller en levande OpenAI-nyckel (`sk-proj-…`) och
   Postgres-uppgifter i klartext. Filen är gitignorerad (`.gitignore:572`) men
   nyckeln har legat oskyddad på disk.
@@ -77,6 +78,13 @@ därefter. Varje punkt har en definition av klart (DoD).
   verifierar att konfigurerad timeout används.
 
 ### 1.4 Tydliggör sandboxens skrivrättigheter
+- **Status 2026-12-09:** Klar enligt (b) i minimal form. `GetStateStore` ger en
+  `IReadOnlyStateStore` (omslag som inte går att kasta tillbaka till `IStateStore`). Smedjan och
+  tavernan använder `GetCopperValue`/`AddCoinsAsync`/`DeductCoinsAsync` i stället för egen
+  myntkod (som dessutom tappade mynt när spelaren saknade hög), och brunnen fyller hinken via
+  nya `IFillable`. `GetObject<T>` ger fortfarande levande instanser; ingen världskod ändrar
+  genom den, och `SECURITY.md` säger att sandlådan inte är en säkerhetsgräns. Tester i
+  `WorldCodeAccessTests`.
 - **Problem:** `ISandboxedWorldAccess.GetStateStore` returnerar läs-/skrivbar
   `IStateStore`, och `GetObject<T>` ger levande muterbar instans – motsäger
   dokumentationen om "read-only world queries".
