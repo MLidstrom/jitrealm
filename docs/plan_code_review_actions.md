@@ -348,6 +348,16 @@ nätverksström); den skickas inte längre. `SshTransport` skrivs i 2.4 när FxS
 - Fingeravtryck (SHA256) skrivs ut vid start så att spelare kan verifiera första anslutningen.
 - Algoritmer: de som biblioteket stöder, helst ECDSA/ed25519; RSA minst 3072 bitar om den behövs.
 
+**Status 2.2, 2026-12-09:** gjort. `SshHostKey.LoadOrCreate` i `Mud/Network/Ssh/` skapar en
+ECDSA P-256-nyckel (`ecdsa-sha2-nistp256`, samma PEM-format som FxSsh tog i spiken) vid första
+användning, sparar den atomiskt (tempfil, sedan flytt) och kräver att filen alltid är läsbar: en trasig
+eller annan-kurva-fil ersätts aldrig, felet beskriver det. På Linux skapas filen med rättighet 600;
+på Windows ärver den mappens rättigheter (begränsa mappen vid drift). Fingeravtrycket
+(`SHA256:...`) stämmer med `ssh-keygen -l` (testvektor i `SshHostKeyTests`, 7 tester). Inställning
+`Ssh.HostKeyPath` (standard `hostkeys/ssh_host_ecdsa_key.pem`, mappen är gitignorerad). Kvar:
+skriva ut fingeravtrycket vid start sker när SSH-servern startar (2.4). Ed25519 och RSA erbjuds
+inte: FxSsh stöder dem inte som värdnyckel respektive behövs inte.
+
 **2.3 Inloggning.**
 - Lösenord mot `PlayerAccountService.VerifyPassword` (finns). Samma spärr mot gissning som
   telnet: max antal försök per anslutning, fördröjning efter fel, tidsgräns för hela inloggningen.

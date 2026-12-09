@@ -203,9 +203,9 @@ public sealed class TelnetSessionTests : IDisposable
     }
 
     [Fact]
-    public void CloseAsync_DisconnectsTheSession()
+    public async Task CloseAsync_DisconnectsTheSession()
     {
-        _session.CloseAsync().GetAwaiter().GetResult();
+        await _session.CloseAsync();
 
         Assert.False(_session.IsConnected);
     }

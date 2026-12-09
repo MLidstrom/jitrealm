@@ -12,6 +12,11 @@ public sealed class DriverSettings
     public ServerSettings Server { get; set; } = new();
 
     /// <summary>
+    /// SSH server settings.
+    /// </summary>
+    public SshSettings Ssh { get; set; } = new();
+
+    /// <summary>
     /// Path configuration settings.
     /// </summary>
     public PathSettings Paths { get; set; } = new();
@@ -72,6 +77,18 @@ public sealed class PerformanceSettings
     /// If ForceGcOnUnload is enabled, run a forced GC only every N unload/reload operations.
     /// </summary>
     public int ForceGcEveryNUnloads { get; set; } = 25;
+}
+
+/// <summary>
+/// SSH server settings.
+/// </summary>
+public sealed class SshSettings
+{
+    /// <summary>
+    /// Where the server keeps its SSH host key. Created on the first start. Keep it out of version
+    /// control and readable by the server's account only.
+    /// </summary>
+    public string HostKeyPath { get; set; } = "hostkeys/ssh_host_ecdsa_key.pem";
 }
 
 /// <summary>
