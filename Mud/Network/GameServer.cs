@@ -111,15 +111,26 @@ public sealed class GameServer
 
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
-        _telnet.Start();
+        if (!_settings.Server.TelnetEnabled && !_settings.Ssh.Enabled)
+            throw new InvalidOperationException("Server.TelnetEnabled is false and Ssh.Enabled is false: there is no way to connect.");
+
+        if (_settings.Server.TelnetEnabled)
+            _telnet.Start();
         _running = true;
         _cancellationToken = cancellationToken;
         StartSsh();
 
         Console.WriteLine($"{_settings.Server.MudName} v{_settings.Server.Version} - Multi-user server");
-        Console.WriteLine($"Listening on {_telnet.Address}:{_telnet.Port}...");
-        if (TelnetServer.PlaintextWarning(_telnet.Address) is { } plaintextWarning)
-            Console.WriteLine(plaintextWarning);
+        if (_settings.Server.TelnetEnabled)
+        {
+            Console.WriteLine($"Listening on {_telnet.Address}:{_telnet.Port}...");
+            if (TelnetServer.PlaintextWarning(_telnet.Address) is { } plaintextWarning)
+                Console.WriteLine(plaintextWarning);
+        }
+        else
+        {
+            Console.WriteLine("Telnet is disabled (Server.TelnetEnabled=false).");
+        }
         Console.WriteLine($"Players directory: {_accounts.PlayersDirectory}");
         Console.WriteLine("Press Ctrl+C to stop.");
 
@@ -130,7 +141,8 @@ public sealed class GameServer
                 var tickStart = Stopwatch.GetTimestamp();
 
                 // Accept any pending connections
-                await _telnet.AcceptPendingConnectionsAsync();
+                if (_settings.Server.TelnetEnabled)
+                    await _telnet.AcceptPendingConnectionsAsync();
                 if (_ssh is not null)
                 {
                     foreach (var login in _ssh.TakePendingLogins())

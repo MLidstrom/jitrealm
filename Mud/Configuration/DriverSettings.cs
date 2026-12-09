@@ -133,6 +133,11 @@ public sealed class ServerSettings
     public int Port { get; set; } = 4000;
 
     /// <summary>
+    /// Whether the telnet server listens at all. Set to false to accept players only over SSH.
+    /// </summary>
+    public bool TelnetEnabled { get; set; } = true;
+
+    /// <summary>
     /// Address the telnet server listens on. The default only accepts connections from this
     /// machine; use "any" (or 0.0.0.0) to listen on all interfaces. Telnet is not encrypted.
     /// </summary>

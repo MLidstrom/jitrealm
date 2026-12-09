@@ -94,7 +94,7 @@ dotnet run -- -s -p 2323                      # Short form
 | `--bind <address>` | `-b` | Address to listen on (default: `127.0.0.1`, this machine only; `any` for all interfaces) |
 | `--set-password <player>` | | Change a player's password (asks for it without echo; stop the server first) |
 
-The server listens on `127.0.0.1` by default, so only this machine can connect. Use `--bind any` (or a specific address) to accept remote players. Telnet is not encrypted, so for remote players use the built-in SSH server (below) instead.
+The server listens on `127.0.0.1` by default, so only this machine can connect. Set `Server.TelnetEnabled` to `false` to serve players over SSH only (the server then refuses to start if SSH is off too). Use `--bind any` (or a specific address) to accept remote players. Telnet is not encrypted, so for remote players use the built-in SSH server (below) instead.
 
 To connect as a player, use telnet: `telnet localhost 4000`
 
@@ -282,7 +282,8 @@ Edit `appsettings.json` to customize driver settings:
 ```json
 {
   "Server": {
-    "Port": 4000,
+"Port": 4000,
+"TelnetEnabled": true,
     "BindAddress": "127.0.0.1",
     "MaxConnections": 0,
     "WelcomeMessage": "Welcome to JitRealm, {PlayerName}!",

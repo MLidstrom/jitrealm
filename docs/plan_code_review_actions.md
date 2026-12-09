@@ -406,6 +406,7 @@ Hemligheter (till exempel lösenord till en krypterad värdnyckel) via `.env`, a
 
 **2.6 Telnet.** Behåll telnet för lokalt bruk och utveckling. Lägg `Server.TelnetEnabled` (true)
 så att en driftsatt server kan köra bara SSH. Varningen från Steg 1 gäller telnet.
+**Status 2.6 (2026-12-09): klar.** `Server.TelnetEnabled` (standard true) i DriverSettings, appsettings.json och README. Med false startas ingen telnetlyssnare; om SSH också är av vägrar servern starta. Provat live: bara port 2222 lyssnade, loggen sa "Telnet is disabled". Ingen enhetstest (logiken ligger i GameServer.RunAsync).
 
 **2.7 Tester** (xUnit; SSH.NET som *test*-beroende och klient):
 - inloggning med rätt lösenord och kommandot `look` ger rumstext;
