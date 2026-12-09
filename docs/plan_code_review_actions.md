@@ -279,20 +279,52 @@ som skydd medan telnet finns.
 - Ett konto, en inloggning: SSH-användarnamnet är spelarnamnet och lösenordet kontrolleras mot
   `PlayerAccountService` (PBKDF2). Spelet frågar inte om lösenord en gång till.
 
-**2.0 Förstudie (görs först, kort).** Välj bibliotek och skriv beslutet här. Kandidater (båda MIT;
-läst på GitHub/NuGet 2026-12-09, inget provat ännu):
-- **FxSsh** (Aimeast): serverbibliotek, aktivt (commits nov 2026), lösenords- och
-  publik-nyckelinloggning, PTY, `mlkem768x25519-sha256` (hybrid PQC), uttalat testat mot PuTTY 0.82
-  och OpenSSH. Risk: README säger att målramverket uppdaterats till net11.0; kontrollera att
-  NuGet-paketet går att använda från net10.0 (annars fastna på en äldre version eller välj
-  kandidat 2).
-- **Microsoft.DevTunnels.Ssh** (3.12.x): klient och server, kör SSH över valfri `Stream`, vilket
-  passar transportabstraktionen. Kontrollera servrens lösenordsinloggning, PTY/fönsterändring och
-  vilka algoritmer (inklusive PQC) som finns.
-- Utvärdera mot: net10.0, lösenordsinloggning mot egen kontroll, PTY och `window-change`,
-  avstängning av exec/subsystem/vidarebefordran, algoritmlista, underhåll, beroenden.
-- *Klar när:* ett val med motivering står här, och en minimal spik (PuTTY loggar in och ser
-  "hello") har körts mot det valda biblioteket.
+**2.0 Förstudie – klar 2026-12-09.** Första bedömning: Microsoft.DevTunnels.Ssh (se nedan);
+ersatt av FxSsh när kravet på PQC bekräftades. Båda har MIT-licens.
+
+| | Microsoft.DevTunnels.Ssh | FxSsh |
+|---|---|---|
+| Ramverk | netstandard2.1 och net6–net10; fungerar på net10 | 1.5.0 bara net11.0; 1.4.0 net8.0 (fungerar på net10, utan ML-KEM i README) |
+| Serverlösenord | ja, `SessionAuthenticating` | ja, `UserAuth` |
+| Skal/PTY | inget inbyggt OS-skal; kanalförfrågningar hanteras av oss | startar OS-skal, SFTP, git, vidarebefordran (mer yta än vi vill ha) |
+| PQC | ingen dokumenterad | `mlkem768x25519-sha256` (bara 1.5.0, net11) |
+| Underhåll | Microsoft, uppdaterad för ca 3 månader sedan | aktiv, ny version för 12 dagar sedan |
+
+**Uppdaterat beslut 2026-12-09: net11 och FxSsh.** Kravet är PQC (hybrid-ML-KEM) i SSH-lagret
+eftersom den grafiska klienten ska kräva kryptering, och bara FxSsh 1.5.0 har
+`mlkem768x25519-sha256`. Den kräver net11.0. Därför:
+1. **2.0b Uppgradera till .NET 11** (före all SSH-kod): installera SDK 11.0.x (finns i winget som
+   `Microsoft.DotNet.SDK.11`, stabil 11.0.101 sett 2026-12-09), byt `TargetFramework` i
+   [JitRealm.csproj](../JitRealm.csproj) och testprojektet, `dotnet-version` i
+   `.github/workflows/`, uppdatera paket som har net11-versioner, README, CONTRIBUTING och
+   CLAUDE.md ("net10" nämns på flera ställen). Kör testsviten och CI på båda plattformarna.
+   Samma arbetssätt som uppgraderingen till net10; en commit.
+   **Status 2026-12-09:** gjort lokalt (SDK 11.0.101, `net11.0` i båda projekten, CI, README,
+   CONTRIBUTING; bygget 0 fel/0 varningar; testsviten 226/226). `MLKem.IsSupported` är `True` på
+   utvecklingsmaskinen (Windows). Kvar: CI på ubuntu och windows efter push. `Microsoft.Extensions.*`
+   ligger kvar på 10.0.16 (fungerar på net11; byts när 11.x-versioner behövs).
+   **PQC och SSH verifierade 2026-12-09 med en spik** (FxSsh 1.5.0 på net11, ECDSA-värdnyckel,
+   loopback:2222, lösenord, bara `shell` godkänd): OpenSSH 10.6p2 och PuTTY/plink 0.83 förhandlade
+   båda `mlkem768x25519-sha256` (hybrid ML-KEM-768 + X25519) med `aes128-gcm@openssh.com`.
+   Lösenordsinloggning, PTY och shell fungerade; fel lösenord nekades; `exec` nekades ("exec request
+   failed"). Windows egen OpenSSH 9.5 är för gammal för ML-KEM (använd `ssh` från Git eller en
+   nyare version). Obesvarat än: Linux/CI (OpenSSL-version för `MLKem`), `none`-auth och övriga
+   kanaltyper, samt vår egen klient.
+2. **FxSsh 1.5.0** ersätter DevTunnels i 2.1–2.4. Spiken för DevTunnels ovan visar att
+   PuTTY-flödet fungerar i princip; upprepa den mot FxSsh (`SshServer`, `UserAuth`,
+   `PtyReceived`, `CommandOpened` med `ShellType == "shell"`) innan 2.1 börjar.
+3. **Attackyta.** FxSsh levereras med SFTP, git, vidarebefordran och en OS-terminal. Anslut
+   bara `UserAuth`, `PtyReceived`, `CommandOpened` (shell) och `WindowChange`; lämna
+   `SubsystemRequested`, `TcpForwardRequest*`, `EnvReceived` och `exec` obesvarade (= nekade), och
+   koppla aldrig `TerminalFactory`. Lägg tester som bevisar att de nekas (2.7). Stäng av
+   `EnableNoneAuth`.
+4. **PQC-krav att verifiera, inte anta:** .NET:s `MLKem` använder systemets kryptobibliotek
+   (Linux: OpenSSL 3.5 eller senare). Kontrollera `MLKem.IsSupported` vid start och logga om
+   hybridutbytet är tillgängligt; PQC-testerna hoppas över där det saknas (troligen ubuntu i CI).
+   Visa den förhandlade KEX:en i en loggrad per anslutning. Påstå PQC i dokumentationen först när
+   en riktig klient (OpenSSH 9.9, PuTTY om den stödjer det, och vår egen klient) har förhandlat den.
+
+Spiken ligger i scratchpad och tas inte med i repot; den byggs om som riktig kod i 2.1–2.4.
 
 **2.1 Transportabstraktion.** Inför `ISessionTransport` (läs byte-ström, skriv, `Available`,
 stäng) med `TcpTransport` (dagens beteende, inklusive telnet-IAC) och `SshTransport` (en
@@ -344,11 +376,10 @@ så att en driftsatt server kan köra bara SSH. Varningen från Steg 1 gäller t
 Terminal: "Implicit CR in every LF" av), SECURITY.md (värdnyckel, fingeravtryck, vad som är
 avstängt), CLAUDE.md. Ta bort stunnel-skissen eller markera den som endast för telnet.
 
-**2.9 PQC.** Följer av biblioteket: hybridutbyte (`mlkem768x25519-sha256`) förhandlas bara om
-både server och klient stöder det. Verifiera med en riktig klient vilken KEX som valdes och
-skriv bara det som är kontrollerat. Lösenordshashen (PBKDF2-SHA256) behöver ingen PQC-åtgärd.
+**2.9 PQC.** Se 2.0b punkt 4. Verifiera med en riktig klient vilken KEX som valdes och skriv
+bara det som är kontrollerat. Lösenordshashen (PBKDF2-SHA256) behöver ingen PQC-åtgärd.
 
-**Ordning:** 2.0 → 2.1 → 2.2 → 2.3 (lösenord) → 2.4 → 2.5 → 2.7 → 2.8, därefter publik nyckel
+**Ordning:** 2.0 → 2.0b (net11) → 2.1 → 2.2 → 2.3 (lösenord) → 2.4 → 2.5 → 2.7 → 2.8, därefter publik nyckel
 (2.3) och 2.6. Varje delsteg lämnar testsviten grön och committas för sig.
 
 **Risker.** Ett SSH-bibliotek är ny attackyta mot okända klienter: låt det lyssna på loopback

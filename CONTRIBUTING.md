@@ -4,7 +4,7 @@ PRs are welcome.
 
 ## Dev setup
 
-- .NET 10 SDK
+- .NET 11 SDK
 - `dotnet restore`
 - `dotnet run`
 - `dotnet test JitRealm.Tests` (run before opening a PR)
