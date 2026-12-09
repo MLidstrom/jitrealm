@@ -416,6 +416,8 @@ så att en driftsatt server kan köra bara SSH. Varningen från Steg 1 gäller t
 - avstängd spelare nekas;
 - värdnyckeln är densamma efter omstart (samma fingeravtryck).
 - Manuellt: PuTTY och `plink`/OpenSSH mot lokal server; anteckna versionerna här.
+**Status 2.7 (2026-12-09): klar utom två punkter.** `JitRealm.Tests/SshListenerTests.cs` kör en riktig `SshListener` på loopback mot SSH.NET 2026.0.1 (17 testfall, hela sviten 281 gröna): inloggning och `look`, värdnyckelns fingeravtryck, avvisad värdnyckel, KEX (ML-KEM-hybrid när `MLKem.IsSupported`), fel lösenord/okänd spelare/`../`, avstängd spelare, spärr efter 5 fel, exec, SFTP och port-vidarebefordran nekas, bara ett skal, fönsterstorlek, klient som stänger, inloggningstimeout och MaxConnections. Exec-testet har en tidsgräns på 3 s: servern svarar inte på exec, så klienten väntar tills tiden går ut (inget körs). **Saknas:** `password`/`quit` över SSH (kräver GameServer-slingan) och samma fingeravtryck efter omstart (täcks av SshHostKeyTests, inte via lyssnaren).
+
 
 **2.8 Dokumentation.** README (alternativ, PuTTY-guide: Connection type SSH, port 2222,
 Terminal: "Implicit CR in every LF" av), SECURITY.md (värdnyckel, fingeravtryck, vad som är
