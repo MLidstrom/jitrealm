@@ -94,9 +94,24 @@ dotnet run -- -s -p 2323                      # Short form
 | `--bind <address>` | `-b` | Address to listen on (default: `127.0.0.1`, this machine only; `any` for all interfaces) |
 | `--set-password <player>` | | Change a player's password (asks for it without echo; stop the server first) |
 
-The server listens on `127.0.0.1` by default, so only this machine can connect. Use `--bind any` (or a specific address) to accept remote players. Telnet is not encrypted, so for remote players put a TLS proxy in front instead (see [SECURITY.md](SECURITY.md#remote-players-tls)).
+The server listens on `127.0.0.1` by default, so only this machine can connect. Use `--bind any` (or a specific address) to accept remote players. Telnet is not encrypted, so for remote players use the built-in SSH server (below) instead.
 
 To connect as a player, use telnet: `telnet localhost 4000`
+
+### Encrypted access over SSH
+
+The server can also accept SSH logins (password login with your player name and password). It is off by default; enable it in `appsettings.json`:
+
+```json
+"Ssh": { "Enabled": true, "Port": 2222, "BindAddress": "127.0.0.1" }
+```
+
+On start the server prints `SSH listening on ...` and the host key fingerprint (`SHA256:...`). The key is created on first start in `hostkeys/` (gitignored) and stays the same after that; keep the file safe and check the fingerprint the first time you connect.
+
+- **OpenSSH:** `ssh -p 2222 yourname@localhost`
+- **PuTTY:** Connection type *SSH*, host and port 2222, then *Open*. Compare the fingerprint in the host key dialog with the one the server printed. Only a shell is offered: commands, SFTP and port forwarding are refused.
+
+Key exchange prefers the post-quantum hybrid `mlkem768x25519-sha256` when both sides support it (checked with OpenSSH 10.6 and PuTTY 0.85; Windows' bundled OpenSSH 9.5 is too old and falls back to a classical exchange). Public-key login is not implemented yet.
 
 ## Commands
 

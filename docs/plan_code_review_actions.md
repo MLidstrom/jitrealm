@@ -422,6 +422,7 @@ så att en driftsatt server kan köra bara SSH. Varningen från Steg 1 gäller t
 **2.8 Dokumentation.** README (alternativ, PuTTY-guide: Connection type SSH, port 2222,
 Terminal: "Implicit CR in every LF" av), SECURITY.md (värdnyckel, fingeravtryck, vad som är
 avstängt), CLAUDE.md. Ta bort stunnel-skissen eller markera den som endast för telnet.
+**Status 2.8 (2026-12-09): klar.** README (SSH-avsnitt, PuTTY/OpenSSH, PQC-verifiering), SECURITY.md (SSH först, stunnel markerad som endast telnet) och CLAUDE.md uppdaterade. Terminalinställningen "Implicit CR in every LF" nämns inte: servern skickar CRLF och den är inte provad.
 
 **2.9 PQC.** Se 2.0b punkt 4. Verifiera med en riktig klient vilken KEX som valdes och skriv
 bara det som är kontrollerat. Lösenordshashen (PBKDF2-SHA256) behöver ingen PQC-åtgärd.

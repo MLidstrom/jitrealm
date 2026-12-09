@@ -10,14 +10,20 @@ What the driver does limit today: world code gets other objects' state only as a
 `IMudContext`. It does not stop world code from calling methods on live objects returned by
 `GetObject<T>()`, so the sandbox is not a security boundary against hostile code.
 
-## Remote players (TLS)
+## Remote players
 
 Telnet is not encrypted: passwords and everything else cross the network in clear text. The server
 therefore listens on `127.0.0.1` by default, and prints a warning when `--bind` opens it to other
 machines. Do not expose it directly to the internet.
 
-For remote players, keep JitRealm on `127.0.0.1` and terminate TLS in a proxy that listens on the
-public address. With stunnel (server mode):
+For remote players use the built-in SSH server (`Ssh.Enabled`, see the README). Only a shell is served:
+exec, SFTP and port forwarding are refused, one shell per connection. Logins share the telnet rules:
+bans are enforced and repeated wrong passwords are throttled per address. The host key is stored in
+`hostkeys/` (gitignored); players should verify its fingerprint on first connect, and anyone who gets
+the key file can impersonate the server. Public-key login is not implemented yet.
+
+Telnet-only alternative: keep JitRealm on `127.0.0.1` and terminate TLS in a proxy that listens on
+the public address. With stunnel (server mode):
 
 ```ini
 [jitrealm]
