@@ -300,6 +300,13 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IOnLoad, IHea
     }
 
     /// <summary>
+    /// For NPC code that runs in an async void method, where an exception would end the server
+    /// process: log it and carry on. World scripts cannot use the logging API themselves.
+    /// </summary>
+    protected static void LogNpcProblem(string what, Exception ex) =>
+        Log.For("Npc").LogDebug(ex, "{What}", what);
+
+    /// <summary>
     /// Apply default needs/drives (all living entities).
     /// Survive is always level 1. Additional needs from IHasDefaultNeeds are also applied.
     /// </summary>

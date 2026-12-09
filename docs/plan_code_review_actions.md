@@ -158,8 +158,7 @@ Beskrivningarna under varje punkt gäller läget före åtgärd (radnummer och s
   loggnivå konfigurerbar; fel loggas med kontext och undantag.
 
 ### 2.4 Åtgärda sync-over-async
-- **Status 2026-12-08:** Klar för drivern och `World/std`. Kvar: `lily.cs`, som är en
-  privat, ospårad fil och inte har ändrats.
+- **Status 2026-12-08:** Klar för drivern och `World/std`. `lily.cs` klar 2026-12-09, se Fas 5.
 - **Problem:** `…Async(...).GetAwaiter().GetResult()` i
   `Mud/MudContext.cs:165`, `NpcCommandExecutor.cs:1035` och `:1052`.
 - **Åtgärd:**
@@ -236,7 +235,12 @@ Beskrivningarna under varje punkt gäller läget före åtgärd (radnummer och s
 - **Status 2026-12-09:** Servern lyssnar som standard bara på `127.0.0.1`
   (`Server.BindAddress`, `--bind`/`-b`; `any` öppnar alla gränssnitt och ger en varning).
   Lösenord byts med `dotnet run -- --set-password <spelare>` (läses utan eko; kräver att servern är
-  stoppad). Kvar: tvåhandsvapen, blockerande anrop i `lily.cs`.
+  stoppad). Kvar: tvåhandsvapen.
+  `lily.cs` åtgärdad 2026-12-09: den hade inga blockerande anrop kvar, bara två `async void`-metoder utan
+  skydd (`TryWhisperToPlayer` helt utan `try`, och reservutspelet i `TryAmbientEmoteAsync` utanför
+  `try`), där ett undantag stoppar hela serverprocessen. Båda fångar nu och loggar via nya
+  `LivingBase.LogNpcProblem` (världskod får inte använda `Microsoft.Extensions.Logging`; `std/` kompileras
+  in i drivern). Filen är privat och ospårad; kompilering kontrollerad mot riktig `ObjectManager`.
   Sparfilen åtgärdad 2026-12-09: `save/` (världen och banlistan) låg under `bin/{config}/{framework}/` och
   försvann vid städning eller ramverksbyte (gamla sparfiler finns kvar under `bin/Debug/net8.0` och
   `net10.0`). Relativa sökvägar tas nu från arbetskatalogen, som `players/` (`DataPath.Resolve`), och
