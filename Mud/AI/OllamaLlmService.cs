@@ -16,15 +16,22 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
     private readonly HttpClient _httpClient;
     private readonly JsonSerializerOptions _jsonOptions;
 
-    public OllamaLlmService(LlmSettings settings)
+    public OllamaLlmService(LlmSettings settings) : this(settings, null)
+    {
+    }
+
+    /// <summary>
+    /// For tests: lets the HTTP traffic be replaced.
+    /// </summary>
+    internal OllamaLlmService(LlmSettings settings, HttpMessageHandler? handler)
     {
         _settings = settings;
-        _httpClient = new HttpClient
-        {
-            BaseAddress = new Uri(settings.OllamaUrl),
-            // Use the larger of NPC/story timeouts (story generations can take longer).
-            Timeout = TimeSpan.FromMilliseconds(Math.Max(settings.TimeoutMs, settings.StoryTimeoutMs))
-        };
+        _httpClient = handler is null ? new HttpClient() : new HttpClient(handler);
+        _httpClient.BaseAddress = new Uri(settings.OllamaUrl);
+
+        // Each request sets its own limit (see WithTimeout): NPC replies and embeddings use
+        // TimeoutMs, story generation uses StoryTimeoutMs.
+        _httpClient.Timeout = Timeout.InfiniteTimeSpan;
 
         var apiKey = ResolveApiKey(settings, Environment.GetEnvironmentVariable("OLLAMA_API_KEY"));
         if (apiKey is not null)
@@ -63,6 +70,18 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
             return null;
 
         return bool.TryParse(value, out var enabled) ? enabled : value.Trim().ToLowerInvariant();
+    }
+
+    /// <summary>
+    /// A token that is cancelled by the caller or after <paramref name="milliseconds"/>, whichever comes first.
+    /// A limit of zero or less means no limit.
+    /// </summary>
+    private static CancellationTokenSource WithTimeout(CancellationToken cancellationToken, int milliseconds)
+    {
+        var source = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        if (milliseconds > 0)
+            source.CancelAfter(milliseconds);
+        return source;
     }
 
     public bool IsEnabled => _settings.Enabled;
@@ -122,6 +141,11 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
                 _settings.StoryThink),
             _ => (_settings.Model, _settings.Temperature, _settings.MaxTokens, _settings.Think)
         };
+
+        using var limit = WithTimeout(
+            cancellationToken,
+            profile == LlmProfile.Story ? _settings.StoryTimeoutMs : _settings.TimeoutMs);
+        cancellationToken = limit.Token;
 
         try
         {
@@ -199,6 +223,9 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
         {
             return null;
         }
+
+        using var limit = WithTimeout(cancellationToken, _settings.TimeoutMs);
+        cancellationToken = limit.Token;
 
         try
         {
