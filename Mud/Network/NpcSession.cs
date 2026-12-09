@@ -23,6 +23,8 @@ public sealed class NpcSession : ISession
     public bool IsWizard { get; set; } = false;
     public bool IsConnected => true;
     public bool HasPendingInput => false;
+
+    public bool HideInput { get; set; }
     public bool SupportsAnsi { get; set; } = false; // NPCs don't need colors
     public IMudFormatter Formatter { get; } = new PlainTextFormatter();
 

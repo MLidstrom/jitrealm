@@ -231,6 +231,16 @@ Beskrivningarna under varje punkt gäller läget före åtgärd (radnummer och s
 
 ---
 
+## Fas 5 – Rester efter granskningen
+
+- **Status 2026-12-09:** Servern lyssnar som standard bara på `127.0.0.1`
+  (`Server.BindAddress`, `--bind`/`-b`; `any` öppnar alla gränssnitt och ger en varning).
+  Lösenord byts med `dotnet run -- --set-password <spelare>` (läses utan eko; kräver att servern är
+  stoppad). Kvar: `Llm.TimeoutMs` utan effekt, sparfilen under `bin/`, tvåhandsvapen,
+  blockerande anrop i `lily.cs`.
+
+---
+
 ## Ordning och beroenden
 
 1. **Fas 1** först (säkerhet): 1.1 → 1.2 → 1.3 → 1.4

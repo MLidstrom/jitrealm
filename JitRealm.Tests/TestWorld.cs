@@ -172,6 +172,7 @@ internal sealed class TestWorld : IDisposable
         public (int Width, int Height) TerminalSize { get; set; } = (80, 24);
         public bool IsConnected => true;
         public bool HasPendingInput => false;
+        public bool HideInput { get; set; }
         public Task WriteLineAsync(string text) => Task.CompletedTask;
         public Task WriteAsync(string text) => Task.CompletedTask;
         public Task<string?> ReadLineAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);

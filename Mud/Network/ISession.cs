@@ -87,6 +87,12 @@ public interface ISession
     bool HasPendingInput { get; }
 
     /// <summary>
+    /// While true, typed characters are not echoed and the line is kept out of the command
+    /// history. Used when the player types a password.
+    /// </summary>
+    bool HideInput { get; set; }
+
+    /// <summary>
     /// Close the session.
     /// </summary>
     Task CloseAsync();

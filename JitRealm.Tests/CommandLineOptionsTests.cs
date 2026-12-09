@@ -1,4 +1,6 @@
+using System.Net;
 using JitRealm.Mud.Configuration;
+using JitRealm.Mud.Network;
 using Xunit;
 
 namespace JitRealm.Tests;
@@ -42,6 +44,42 @@ public sealed class CommandLineOptionsTests
         CommandLineOptions.Apply(new[] { "--port", value }, _settings, _warnings.Add);
 
         Assert.Equal(configured, _settings.Server.Port);
+        Assert.Single(_warnings);
+    }
+
+    [Fact]
+    public void Apply_ReadsBindAddress()
+    {
+        CommandLineOptions.Apply(new[] { "--server", "-b", "any" }, _settings, _warnings.Add);
+
+        Assert.Equal("any", _settings.Server.BindAddress);
+    }
+
+    [Fact]
+    public void BindAddress_DefaultsToThisMachineOnly()
+    {
+        Assert.Equal(IPAddress.Loopback, TelnetServer.ParseBindAddress(_settings.Server.BindAddress, _warnings.Add));
+        Assert.Empty(_warnings);
+    }
+
+    [Theory]
+    [InlineData("any", "0.0.0.0")]
+    [InlineData("*", "0.0.0.0")]
+    [InlineData("localhost", "127.0.0.1")]
+    [InlineData("192.168.1.5", "192.168.1.5")]
+    [InlineData("::1", "::1")]
+    public void BindAddress_UnderstandsAddressesAndKeywords(string text, string expected)
+    {
+        Assert.Equal(IPAddress.Parse(expected), TelnetServer.ParseBindAddress(text, _warnings.Add));
+        Assert.Empty(_warnings);
+    }
+
+    [Theory]
+    [InlineData("nonsense")]
+    [InlineData("")]
+    public void BindAddress_FallsBackToThisMachineOnWarning(string text)
+    {
+        Assert.Equal(IPAddress.Loopback, TelnetServer.ParseBindAddress(text, _warnings.Add));
         Assert.Single(_warnings);
     }
 }

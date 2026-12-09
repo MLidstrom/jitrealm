@@ -146,6 +146,19 @@ public sealed class PlayerAccountService
     }
 
     /// <summary>
+    /// Replace an account's password. The caller has checked who is asking.
+    /// </summary>
+    public async Task SetPasswordAsync(string name, string password)
+    {
+        var account = await LoadPlayerDataAsync(name)
+            ?? throw new InvalidOperationException($"No player named '{name}'.");
+
+        account.PasswordSalt = GenerateSalt();
+        account.PasswordHash = HashPassword(password, account.PasswordSalt);
+        await SavePlayerDataAsync(name, account);
+    }
+
+    /// <summary>
     /// Validate player credentials.
     /// </summary>
     /// <returns>True if credentials are valid.</returns>

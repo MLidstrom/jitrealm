@@ -85,6 +85,12 @@ public sealed class ServerSettings
     public int Port { get; set; } = 4000;
 
     /// <summary>
+    /// Address the telnet server listens on. The default only accepts connections from this
+    /// machine; use "any" (or 0.0.0.0) to listen on all interfaces. Telnet is not encrypted.
+    /// </summary>
+    public string BindAddress { get; set; } = "127.0.0.1";
+
+    /// <summary>
     /// Maximum concurrent connections (0 = unlimited).
     /// </summary>
     public int MaxConnections { get; set; } = 0;

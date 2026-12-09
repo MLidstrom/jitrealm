@@ -16,13 +16,34 @@ public sealed class TelnetServer : IDisposable
 
     public event Action<TelnetSession>? OnClientConnected;
 
-    public TelnetServer(int port)
+    public TelnetServer(int port, IPAddress? address = null)
     {
         _port = port;
-        _listener = new TcpListener(IPAddress.Any, port);
+        Address = address ?? IPAddress.Loopback;
+        _listener = new TcpListener(Address, port);
     }
 
     public int Port => _port;
+
+    public IPAddress Address { get; }
+
+    /// <summary>
+    /// Turn a configured address into one to listen on: an IP address, "localhost", or
+    /// "any" for all interfaces. Anything else reports a warning and falls back to this machine only.
+    /// </summary>
+    public static IPAddress ParseBindAddress(string? text, Action<string> warn)
+    {
+        var value = text?.Trim() ?? "";
+        if (value.Equals("any", StringComparison.OrdinalIgnoreCase) || value == "*")
+            return IPAddress.Any;
+        if (value.Equals("localhost", StringComparison.OrdinalIgnoreCase))
+            return IPAddress.Loopback;
+        if (IPAddress.TryParse(value, out var address))
+            return address;
+
+        warn($"Warning: '{text}' is not a valid bind address. Listening on 127.0.0.1 only.");
+        return IPAddress.Loopback;
+    }
 
     public void Start()
     {

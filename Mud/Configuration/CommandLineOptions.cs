@@ -6,7 +6,7 @@ namespace JitRealm.Mud.Configuration;
 public static class CommandLineOptions
 {
     /// <summary>
-    /// Apply the port to the settings and return the auto-login credentials.
+    /// Apply the port and bind address to the settings and return the auto-login credentials.
     /// A flag that has no usable value is reported through <paramref name="warn"/> and ignored.
     /// </summary>
     public static (string? Player, string? Password) Apply(string[] args, DriverSettings settings, Action<string> warn)
@@ -17,7 +17,7 @@ public static class CommandLineOptions
         for (var i = 0; i < args.Length; i++)
         {
             var flag = args[i];
-            if (flag is not ("--port" or "-p" or "--player" or "-u" or "--password" or "-pw"))
+            if (flag is not ("--port" or "-p" or "--bind" or "-b" or "--player" or "-u" or "--password" or "-pw"))
                 continue;
 
             if (i + 1 >= args.Length)
@@ -31,6 +31,8 @@ public static class CommandLineOptions
                 player = value;
             else if (flag is "--password" or "-pw")
                 password = value;
+            else if (flag is "--bind" or "-b")
+                settings.Server.BindAddress = value;
             else if (int.TryParse(value, out var port) && port is > 0 and <= 65535)
                 settings.Server.Port = port;
             else

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using System.Net;
 using System.Text.Json;
 using System.Diagnostics;
 using JitRealm.Mud.AI;
@@ -46,7 +47,7 @@ public sealed class GameServer
         _localCommands = new LocalCommandDispatcher(state);
         _commandRegistry = CommandFactory.CreateRegistry();
         _commandDispatcher = new TelnetCommandDispatcher(state, _commandRegistry, CreateContextFor);
-        _telnet = new TelnetServer(settings.Server.Port);
+        _telnet = new TelnetServer(settings.Server.Port, TelnetServer.ParseBindAddress(settings.Server.BindAddress, Console.WriteLine));
 
         _telnet.OnClientConnected += OnClientConnected;
 
@@ -110,7 +111,9 @@ public sealed class GameServer
         _cancellationToken = cancellationToken;
 
         Console.WriteLine($"{_settings.Server.MudName} v{_settings.Server.Version} - Multi-user server");
-        Console.WriteLine($"Listening on port {_telnet.Port}...");
+        Console.WriteLine($"Listening on {_telnet.Address}:{_telnet.Port}...");
+        if (!IPAddress.IsLoopback(_telnet.Address))
+            Console.WriteLine("Warning: reachable from other machines. Telnet is not encrypted.");
         Console.WriteLine($"Players directory: {_accounts.PlayersDirectory}");
         Console.WriteLine("Press Ctrl+C to stop.");
 
@@ -183,12 +186,34 @@ public sealed class GameServer
         _running = false;
     }
 
+    // A password is read without echo, also before login when the client does the echoing
+    private static async Task<string?> ReadSecretAsync(TelnetSession session)
+    {
+        session.HideInput = true;
+        try
+        {
+            return await session.ReadLineBlockingAsync();
+        }
+        finally
+        {
+            session.HideInput = false;
+
+            // The client no longer shows the Enter key, so end the prompt's line ourselves
+            if (!session.EchoesInput)
+                await session.WriteLineAsync("");
+        }
+    }
+
     private async void OnClientConnected(TelnetSession session)
     {
         Log.For("Server").LogInformation("[{SessionId}] Connected", session.SessionId);
 
         try
         {
+            // The server echoes from the start. Clients that do not echo locally (Windows telnet)
+            // would otherwise show nothing at the login prompts, and passwords can be hidden.
+            session.EnableLineEditMode();
+
             // Show centered welcome banner with ASCII art
             await WelcomeScreen.RenderAsync(
                 session.WriteRawAsync,
@@ -278,7 +303,7 @@ public sealed class GameServer
         for (var attempt = 1; attempt <= maxAttempts; attempt++)
         {
             await session.WriteAsync("Enter password: ");
-            password = await session.ReadLineBlockingAsync();
+            password = await ReadSecretAsync(session);
             if (string.IsNullOrWhiteSpace(password))
             {
                 await session.WriteLineAsync("Goodbye!");
@@ -369,7 +394,7 @@ public sealed class GameServer
         for (var attempt = 1; attempt <= maxAttempts; attempt++)
         {
             await session.WriteAsync("Enter password: ");
-            password = await session.ReadLineBlockingAsync();
+            password = await ReadSecretAsync(session);
             if (string.IsNullOrWhiteSpace(password))
             {
                 await session.WriteLineAsync("Goodbye!");
@@ -386,7 +411,7 @@ public sealed class GameServer
             }
 
             await session.WriteAsync("Confirm password: ");
-            var confirm = await session.ReadLineBlockingAsync();
+            var confirm = await ReadSecretAsync(session);
             if (confirm != password)
             {
                 await session.WriteLineAsync("Passwords don't match. Try again.");
@@ -694,6 +719,12 @@ public sealed class GameServer
                 var input = await session.ReadLineAsync();
                 if (input is null) continue;
 
+                if (_passwordChanges.TryGetValue(session, out var passwordChange))
+                {
+                    await ContinuePasswordChangeAsync(session, passwordChange, input);
+                    continue;
+                }
+
                 if (string.IsNullOrWhiteSpace(input))
                 {
                     // After Enter on an empty line, reset the split-screen input prompt.
@@ -703,14 +734,37 @@ public sealed class GameServer
 
                 await ProcessCommandAsync(session, input.Trim());
 
-                // After handling a command, reset the split-screen input prompt.
-                await RenderPromptAsync(session);
+                // After handling a command, reset the split-screen input prompt
+                // (unless the command is waiting for a password).
+                if (!_passwordChanges.TryGetValue(session, out _))
+                    await RenderPromptAsync(session);
             }
             catch (Exception ex)
             {
                 Log.For("Server").LogError(ex, "[{SessionId}] Error", session.SessionId);
             }
         }
+    }
+
+    // The password dialog spans several lines, so it waits here between game ticks
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ISession, PasswordChange> _passwordChanges = new();
+
+    private async Task ContinuePasswordChangeAsync(ISession session, PasswordChange passwordChange, string line)
+    {
+        var reply = await passwordChange.AdvanceAsync(line);
+
+        if (reply.Message is not null)
+            await session.WriteLineAsync(reply.Message);
+
+        if (reply.Prompt is not null)
+        {
+            await session.WriteAsync(reply.Prompt);
+            return;
+        }
+
+        session.HideInput = false;
+        _passwordChanges.Remove(session);
+        await RenderPromptAsync(session);
     }
 
     private static Task RenderPromptAsync(ISession session)
@@ -747,6 +801,12 @@ public sealed class GameServer
         // Telnet-specific commands not in the registry
         switch (cmd)
         {
+            case "password":
+                await session.WriteAsync(PasswordChange.FirstPrompt);
+                session.HideInput = true;
+                _passwordChanges.Add(session, new PasswordChange(_accounts, playerName));
+                return;
+
             case "quit":
             case "exit":
             case "q":

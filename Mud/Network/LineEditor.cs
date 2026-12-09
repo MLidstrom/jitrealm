@@ -30,6 +30,21 @@ public sealed class LineEditor
     /// </returns>
     public LineEditResult ProcessChar(char ch)
     {
+        var result = ProcessCharCore(ch);
+
+        // A password must not appear on the screen, only the end of the line
+        return HideInput && result.CompletedLine is null
+            ? LineEditResult.NoAction
+            : result;
+    }
+
+    /// <summary>
+    /// While true, typed characters are not echoed and completed lines are not kept in the history.
+    /// </summary>
+    public bool HideInput { get; set; }
+
+    private LineEditResult ProcessCharCore(char ch)
+    {
         // Handle escape sequences (arrow keys, etc.)
         if (_escapeState > 0)
         {
@@ -46,7 +61,7 @@ public sealed class LineEditor
         if (ch == '\r' || ch == '\n')
         {
             var line = _line.ToString();
-            if (!string.IsNullOrWhiteSpace(line))
+            if (!HideInput && !string.IsNullOrWhiteSpace(line))
             {
                 AddToHistory(line);
             }

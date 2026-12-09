@@ -218,9 +218,15 @@ public sealed class CommandLoop
             try
             {
                 // Special handling for quit/exit to terminate the game loop
-                if (cmd is "quit" or "exit")
+                if (cmd is "quit" or "exit" or "q")
                 {
                     await LogoutPlayerAsync();
+                    return;
+                }
+
+                if (cmd == "password")
+                {
+                    await ChangePasswordAsync();
                     return;
                 }
 
@@ -328,8 +334,7 @@ public sealed class CommandLoop
         }
 
         // Get password
-        Console.Write("Enter password: ");
-        var password = Console.ReadLine();
+        var password = ReadSecret("Enter password: ");
         if (string.IsNullOrWhiteSpace(password))
             return false;
 
@@ -379,8 +384,7 @@ public sealed class CommandLoop
         }
 
         // Get password
-        Console.Write("Enter password: ");
-        var password = Console.ReadLine();
+        var password = ReadSecret("Enter password: ");
         if (string.IsNullOrWhiteSpace(password))
             return false;
 
@@ -391,8 +395,7 @@ public sealed class CommandLoop
             return false;
         }
 
-        Console.Write("Confirm password: ");
-        var confirm = Console.ReadLine();
+        var confirm = ReadSecret("Confirm password: ");
         if (confirm != password)
         {
             Console.WriteLine("Passwords don't match.");
@@ -547,6 +550,41 @@ public sealed class CommandLoop
 
         // Show initial room
         await TryExecuteRegisteredCommandAsync("look", Array.Empty<string>());
+    }
+
+    // Without echo when there is a terminal to hide it on
+    private static string? ReadSecret(string prompt)
+    {
+        if (Console.IsInputRedirected)
+        {
+            Console.Write(prompt);
+            return Console.ReadLine();
+        }
+
+        return PasswordTool.ReadHidden(prompt);
+    }
+
+    private async Task ChangePasswordAsync()
+    {
+        if (Console.IsInputRedirected)
+        {
+            Console.WriteLine("The password command needs a terminal.");
+            return;
+        }
+
+        var name = _state.Objects!.Get<IPlayer>(_playerId!)?.Name;
+        if (name is null)
+            return;
+
+        var change = new PasswordChange(_accounts, name);
+        var prompt = PasswordChange.FirstPrompt;
+        while (prompt is not null)
+        {
+            var reply = await change.AdvanceAsync(PasswordTool.ReadHidden(prompt));
+            if (reply.Message is not null)
+                Console.WriteLine(reply.Message);
+            prompt = reply.Prompt;
+        }
     }
 
     private async Task LogoutPlayerAsync()

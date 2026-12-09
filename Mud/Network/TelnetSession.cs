@@ -54,6 +54,24 @@ public sealed class TelnetSession : ISession, IDisposable
     public string? PlayerName { get; set; }
     public bool IsWizard { get; set; }
     public bool IsConnected => !_disposed && _client.Connected;
+    public bool HideInput
+    {
+        get => _lineEditor.HideInput;
+        set
+        {
+            _lineEditor.HideInput = value;
+
+            // Before login the client echoes what is typed. WILL ECHO makes it stop, WONT gives it back.
+            if (!_characterMode)
+                SendTelnetCommand(value ? Will : Wont, Echo);
+        }
+    }
+
+    /// <summary>
+    /// True once the server echoes input itself (after login), false while the client does.
+    /// </summary>
+    public bool EchoesInput => _characterMode;
+
     public bool HasPendingInput => _completedLines.Count > 0 || (_client.Connected && _client.Available > 0);
 
     public bool SupportsAnsi

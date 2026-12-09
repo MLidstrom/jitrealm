@@ -91,6 +91,8 @@ dotnet run -- -s -p 2323                      # Short form
 |--------|-------|-------------|
 | `--server` | `-s` | Enable multi-player telnet server mode |
 | `--port <num>` | `-p` | Server port (default: 4000) |
+| `--bind <address>` | `-b` | Address to listen on (default: `127.0.0.1`, this machine only; `any` for all interfaces) |
+| `--set-password <player>` | | Change a player's password (asks for it without echo; stop the server first) |
 
 To connect as a player, use telnet: `telnet localhost 4000`
 

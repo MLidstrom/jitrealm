@@ -43,6 +43,21 @@ var perfBenchMode = args.Contains("--perfbench");
 var seedKbMode = args.Contains("--seed-kb");
 var (autoPlayer, autoPassword) = CommandLineOptions.Apply(args, settings, Console.WriteLine);
 
+// dotnet run -- --set-password <player>: change a password and exit
+var setPasswordAt = Array.IndexOf(args, "--set-password");
+if (setPasswordAt >= 0)
+{
+    if (setPasswordAt + 1 >= args.Length)
+    {
+        Console.WriteLine("Usage: --set-password <player>");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    Environment.ExitCode = await JitRealm.Mud.Players.PasswordTool.RunAsync(args[setPasswordAt + 1], settings);
+    return;
+}
+
 var worldDir = Path.Combine(baseDir, settings.Paths.WorldDirectory);
 var saveDir = Path.Combine(baseDir, settings.Paths.SaveDirectory);
 var savePath = Path.Combine(saveDir, settings.Paths.SaveFileName);

@@ -17,6 +17,8 @@ public sealed class ConsoleSession : ISession
     public bool IsConnected => true; // Console is always "connected"
     public bool HasPendingInput => Console.KeyAvailable;
 
+    public bool HideInput { get; set; }
+
     public bool SupportsAnsi
     {
         get => _supportsAnsi;

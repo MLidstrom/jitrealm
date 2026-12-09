@@ -33,6 +33,21 @@ public sealed class PlayerAccountServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task SetPassword_ReplacesThePasswordAndKeepsTheRestOfTheAccount()
+    {
+        var created = await _service.CreateAccountAsync("alice", "old-secret");
+        created.IsWizard = true;
+        await _service.SavePlayerDataAsync("alice", created);
+
+        await _service.SetPasswordAsync("alice", "new-secret");
+
+        Assert.False(await _service.ValidateCredentialsAsync("alice", "old-secret"));
+        Assert.True(await _service.ValidateCredentialsAsync("alice", "new-secret"));
+        Assert.True((await _service.LoadPlayerDataAsync("alice"))!.IsWizard);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.SetPasswordAsync("bob", "whatever"));
+    }
+
+    [Fact]
     public async Task ValidateCredentials_AcceptsOnlyTheRightPassword()
     {
         await _service.CreateAccountAsync("alice", "secret");
