@@ -194,7 +194,7 @@ These commands are visible in `help` and executable only for wizard users:
 - `link <dir> <room> [--oneway] [--hidden]` — link current room to an existing room
 - `unlink <dir> [--both]` — remove an exit from the current room
 - `dig <dir> <room> [outdoor] [--oneway]` — create a new room and link it
-- `save` — save world state to `save/world.json` (also auto-saves on shutdown)
+- `save` — save world state to `save/world.json` in the directory you start the server from, next to `players/` (also auto-saves on shutdown)
 - `load` — restore world state from save file (also auto-loads on startup)
 - `goal <npc> [type [importance] [target]]` — view or set NPC goals
 - `kb <get|set|search|delete> ...` — manage world knowledge base

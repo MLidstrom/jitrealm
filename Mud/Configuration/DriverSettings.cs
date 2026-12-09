@@ -182,7 +182,7 @@ public sealed class PathSettings
     public string WorldDirectory { get; set; } = "World";
 
     /// <summary>
-    /// Directory for save files (relative to base directory).
+    /// Directory for save files (relative to the working directory, like players).
     /// </summary>
     public string SaveDirectory { get; set; } = "save";
 

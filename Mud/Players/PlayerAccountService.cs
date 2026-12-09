@@ -49,9 +49,7 @@ public sealed class PlayerAccountService
         // Use the current working directory as the base for relative paths so running from the repo root
         // finds existing player files under ./players. AppContext.BaseDirectory points at bin/{config}/{framework}/,
         // which would create a separate players directory in the output folder and make logins "not found".
-        _playersDirectory = Path.IsPathRooted(settings.Paths.PlayersDirectory)
-            ? settings.Paths.PlayersDirectory
-            : Path.GetFullPath(settings.Paths.PlayersDirectory, Directory.GetCurrentDirectory());
+        _playersDirectory = DataPath.Resolve(settings.Paths.PlayersDirectory);
         _jsonOptions = new JsonSerializerOptions
         {
             WriteIndented = true,

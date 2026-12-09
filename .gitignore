@@ -6,6 +6,9 @@ out/
 # Player data (user-specific), anchored so that it does not match Mud/Players on Windows
 /players/
 
+# World save and bans, written next to the players
+/save/
+
 # Wizard home rooms (user-specific)
 World/Rooms/Homes/
 

@@ -81,7 +81,7 @@ public static class PerfHarness
         };
 
         // Persistence is unused here, but some code paths expect it; keep it inert.
-        _ = new WorldStatePersistence(new JsonPersistenceProvider(Path.Combine(baseDir, settings.Paths.SaveDirectory, settings.Paths.SaveFileName)));
+        _ = new WorldStatePersistence(new JsonPersistenceProvider(Path.Combine(DataPath.Resolve(settings.Paths.SaveDirectory), settings.Paths.SaveFileName)));
 
         // Ensure a room exists so we can place objects (optional but keeps ContainerRegistry exercised)
         var startRoom = await state.Objects.LoadAsync<IRoom>(settings.Paths.StartRoom, state);

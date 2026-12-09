@@ -236,7 +236,12 @@ Beskrivningarna under varje punkt gäller läget före åtgärd (radnummer och s
 - **Status 2026-12-09:** Servern lyssnar som standard bara på `127.0.0.1`
   (`Server.BindAddress`, `--bind`/`-b`; `any` öppnar alla gränssnitt och ger en varning).
   Lösenord byts med `dotnet run -- --set-password <spelare>` (läses utan eko; kräver att servern är
-  stoppad). Kvar: sparfilen under `bin/`, tvåhandsvapen, blockerande anrop i `lily.cs`.
+  stoppad). Kvar: tvåhandsvapen, blockerande anrop i `lily.cs`.
+  Sparfilen åtgärdad 2026-12-09: `save/` (världen och banlistan) låg under `bin/{config}/{framework}/` och
+  försvann vid städning eller ramverksbyte (gamla sparfiler finns kvar under `bin/Debug/net8.0` och
+  `net10.0`). Relativa sökvägar tas nu från arbetskatalogen, som `players/` (`DataPath.Resolve`), och
+  `/save/` är gitignorerad. Provat: `save` skrev `save/world.json` i startkatalogen, inget under `bin/`.
+  Flytta en gammal sparfil för hand till `./save/` om den ska behållas.
   `Llm.TimeoutMs` åtgärdat 2026-12-09: `HttpClient.Timeout` var max(TimeoutMs, StoryTimeoutMs), så NPC-svar
   väntade i praktiken lika länge som story (120 s). Nu har varje anrop sin egen gräns: NPC-svar och
   embeddings `TimeoutMs`, story `StoryTimeoutMs` (`OllamaLlmService`, 5 nya tester). Följd: ett NPC-svar

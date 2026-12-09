@@ -59,7 +59,7 @@ if (setPasswordAt >= 0)
 }
 
 var worldDir = Path.Combine(baseDir, settings.Paths.WorldDirectory);
-var saveDir = Path.Combine(baseDir, settings.Paths.SaveDirectory);
+var saveDir = DataPath.Resolve(settings.Paths.SaveDirectory);
 var savePath = Path.Combine(saveDir, settings.Paths.SaveFileName);
 
 var state = new WorldState
