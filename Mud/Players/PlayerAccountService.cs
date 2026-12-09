@@ -105,6 +105,9 @@ public sealed class PlayerAccountService
         if (!Regex.IsMatch(name, @"^[a-zA-Z][a-zA-Z0-9]*$"))
             return "Name must start with a letter and contain only letters and numbers.";
 
+        if (string.Equals(name, ReservedRegistrationName, StringComparison.OrdinalIgnoreCase))
+            return "That name is reserved.";
+
         return null;
     }
 
@@ -157,6 +160,11 @@ public sealed class PlayerAccountService
         account.PasswordHash = HashPassword(password, account.PasswordSalt);
         await SavePlayerDataAsync(name, account);
     }
+
+    /// <summary>
+    /// The SSH user name that starts account creation, so no player may have it.
+    /// </summary>
+    public const string ReservedRegistrationName = "new";
 
     public const int MaxSshKeys = 10;
 

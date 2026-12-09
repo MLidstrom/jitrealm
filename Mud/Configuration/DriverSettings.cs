@@ -85,6 +85,12 @@ public sealed class PerformanceSettings
 public sealed class SshSettings
 {
     /// <summary>
+    /// Whether a new player can create an account by connecting as the user "new" (any password).
+    /// Limited to three new accounts per address and hour.
+    /// </summary>
+    public bool AllowRegistration { get; set; } = true;
+
+    /// <summary>
     /// Where the server keeps its SSH host key. Created on the first start. Keep it out of version
     /// control and readable by the server's account only.
     /// </summary>

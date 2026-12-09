@@ -30,6 +30,9 @@ public sealed class PlayerAuthenticator
     private readonly Func<BanManager?> _bans;
     private readonly LoginThrottle _throttle;
 
+    // New accounts per address: after three in an hour, no more until the hour is over.
+    private readonly LoginThrottle _registrations = new(3, TimeSpan.FromHours(1), TimeSpan.FromHours(1));
+
     public PlayerAuthenticator(PlayerAccountService accounts, Func<BanManager?> bans, LoginThrottle throttle)
     {
         _accounts = accounts;
@@ -64,6 +67,15 @@ public sealed class PlayerAuthenticator
             _throttle.RecordSuccess(remoteAddress);
 
         return _bans()?.IsBanned(name) == true ? LoginResult.Banned : LoginResult.Success;
+    }
+
+    public bool IsRegistrationBlocked(string? remoteAddress) =>
+        remoteAddress is not null && _registrations.IsBlocked(remoteAddress);
+
+    public void RecordRegistration(string? remoteAddress)
+    {
+        if (remoteAddress is not null)
+            _registrations.RecordFailure(remoteAddress);
     }
 
     public async Task<LoginResult> AuthenticateAsync(string name, string password, string? remoteAddress)

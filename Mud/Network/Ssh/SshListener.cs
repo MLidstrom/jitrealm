@@ -15,7 +15,7 @@ namespace JitRealm.Mud.Network.Ssh;
 /// <summary>
 /// A player who has logged in over SSH and asked for a shell.
 /// </summary>
-public sealed record SshLogin(SshTransport Transport, string PlayerName);
+public sealed record SshLogin(SshTransport Transport, string PlayerName, bool IsRegistration = false);
 
 /// <summary>
 /// Accepts SSH connections. Players log in with their name and password; the only thing a
@@ -150,6 +150,21 @@ public sealed class SshListener : IDisposable
             return;
         }
 
+        // The user "new" is not a player: it leads to account creation, whatever the password is.
+        if (string.Equals(e.Username, PlayerAccountService.ReservedRegistrationName, StringComparison.OrdinalIgnoreCase))
+        {
+            if (!_settings.AllowRegistration || _authenticator.IsRegistrationBlocked(address))
+            {
+                MudLog.For("Ssh").LogWarning("{Address}: registration refused", address);
+                e.Result = false;
+                session.Disconnect(DisconnectReason.ByApplication, "Registration is not available.");
+                return;
+            }
+
+            e.Result = true;
+            return;
+        }
+
         // The login check reads the account file and hashes the password; this runs on a worker
         // thread of the SSH server, not on the game loop.
         var result = _authenticator.AuthenticateAsync(e.Username ?? "", e.Password, address).GetAwaiter().GetResult();
@@ -178,7 +193,8 @@ public sealed class SshListener : IDisposable
 
         state.ShellOpened = true;
         e.Agreed = true;
-        _pending.Enqueue(new SshLogin(new SshTransport(e.Channel, address, state.WindowSize), player));
+        var registration = string.Equals(player, PlayerAccountService.ReservedRegistrationName, StringComparison.OrdinalIgnoreCase);
+        _pending.Enqueue(new SshLogin(new SshTransport(e.Channel, address, state.WindowSize), registration ? "" : player, registration));
     }
 
     public void Dispose()

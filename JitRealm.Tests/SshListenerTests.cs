@@ -190,6 +190,50 @@ public sealed class SshListenerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheUserNewLeadsToAccountCreation()
+    {
+        using var client = Client("new", "anything");
+        client.Connect();
+        using var shell = client.CreateShellStream("xterm", 80, 24, 0, 0, 1024);
+
+        var login = await NextLoginAsync();
+
+        Assert.True(login.IsRegistration);
+        Assert.Equal("", login.PlayerName);
+    }
+
+    [Fact]
+    public void RegistrationCanBeSwitchedOff()
+    {
+        StartListener(new SshSettings { AllowRegistration = false });
+        using var client = Client("new", "anything");
+
+        Assert.ThrowsAny<SshException>(() => client.Connect());
+    }
+
+    [Fact]
+    public void RegistrationStopsAfterThreeNewAccountsFromOneAddress()
+    {
+        var authenticator = new PlayerAuthenticator(_accounts, () => _bans, new LoginThrottle());
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.False(authenticator.IsRegistrationBlocked("1.2.3.4"));
+            authenticator.RecordRegistration("1.2.3.4");
+        }
+
+        Assert.True(authenticator.IsRegistrationBlocked("1.2.3.4"));
+        Assert.False(authenticator.IsRegistrationBlocked("5.6.7.8"));
+    }
+
+    [Theory]
+    [InlineData("new")]
+    [InlineData("NEW")]
+    public void NoPlayerCanBeCalledNew(string name)
+    {
+        Assert.NotNull(PlayerAccountService.ValidatePlayerName(name));
+    }
+
+    [Fact]
     public void AnAuthorizedKeyDoesNotWorkForAnotherPlayer()
     {
         AuthorizeNewRsaKey("alice", out var key);

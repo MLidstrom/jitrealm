@@ -14,7 +14,7 @@ that are compiled and loaded **at runtime**, and can be **unloaded/reloaded** wi
 - **Messaging** (v0.3): Tell, Say, Emote via IMudContext
 - **Callouts** (v0.4): CallOut, Every, CancelCallOut for scheduled method calls
 - **Persistence** (v0.5): Save/load world state to JSON, auto-save on shutdown, auto-load on startup
-- **Multi-user** (v0.6): Telnet server, multiple concurrent players, sessions
+- **Multi-user** (v0.6): Telnet server, multiple concurrent players, sessions; built-in SSH server (password, public key, account creation, post-quantum key exchange where the system supports it)
 - **Security** (v0.7): Sandboxed world code with blocked dangerous APIs, execution timeouts
 - **Living objects** (v0.8): ILiving interface, HP/damage/heal system, World/std/living.cs base class
 - **Player as world object** (v0.9): IPlayer interface, cloneable player blueprints, level/XP system
@@ -89,7 +89,7 @@ dotnet run -- -s -p 2323                      # Short form
 
 | Option | Short | Description |
 |--------|-------|-------------|
-| `--server` | `-s` | Enable multi-player telnet server mode |
+| `--server` | `-s` | Enable multi-player server mode (telnet, and SSH if enabled) |
 | `--port <num>` | `-p` | Server port (default: 4000) |
 | `--bind <address>` | `-b` | Address to listen on (default: `127.0.0.1`, this machine only; `any` for all interfaces) |
 | `--set-password <player>` | | Change a player's password (asks for it without echo; stop the server first) |
@@ -100,7 +100,7 @@ To connect as a player, use telnet: `telnet localhost 4000`
 
 ### Encrypted access over SSH
 
-The server can also accept SSH logins (password login with your player name and password). It is off by default; enable it in `appsettings.json`:
+The server can also accept SSH logins (your player name with a password or a key). It is off by default; enable it in `appsettings.json`:
 
 ```json
 "Ssh": { "Enabled": true, "Port": 2222, "BindAddress": "127.0.0.1" }
@@ -112,6 +112,8 @@ On start the server prints `SSH listening on ...` and the host key fingerprint (
 - **PuTTY:** Connection type *SSH*, host and port 2222, then *Open*. Compare the fingerprint in the host key dialog with the one the server printed. Only a shell is offered: commands, SFTP and port forwarding are refused.
 
 Key exchange prefers the post-quantum hybrid `mlkem768x25519-sha256` when both sides support it (checked with OpenSSH 10.6 and PuTTY 0.85; Windows' bundled OpenSSH 9.5 is too old and falls back to a classical exchange).
+
+**New players.** `ssh new@host` (any password) starts account creation: pick a name and a password, and you are in. Next time log in with that name. "new" is a reserved name. Switch it off with `"Ssh": { "AllowRegistration": false }`; at most three new accounts per address and hour.
 
 **Public-key login.** Log in once with your password and run `sshkey add <the line from your .pub file>` (also `sshkey list` and `sshkey remove <number>`; at most 10 keys). After that `ssh -i <key> -p 2222 yourname@host` logs in without a password. The server supports ECDSA (nistp256/384/521) and RSA keys, **not ed25519**, so create one with `ssh-keygen -t ecdsa`. Verified with OpenSSH 10.6; PuTTY needs the key converted to its own format, which is not tested here.
 
@@ -148,6 +150,7 @@ Key exchange prefers the post-quantum hybrid `mlkem768x25519-sha256` when both s
 - `whisper <player> <message>` / `tell` — private message
 - `who` — list online players
 - `password` — change your password (asks for it without echo)
+- `sshkey list|add|remove` — manage the public keys that may log you in over SSH
 - `emote <action>` / `em` / `:` — custom emote (e.g., "emote looks around")
 - `bow`, `wave`, `laugh`, `smile`, `nod`, `shrug`, `sigh`, `cheer`, `think`, `cry`, `dance`, `yawn` — pre-defined emotes
 
@@ -284,13 +287,23 @@ Edit `appsettings.json` to customize driver settings:
 ```json
 {
   "Server": {
-"Port": 4000,
-"TelnetEnabled": true,
+    "Port": 4000,
+    "TelnetEnabled": true,
     "BindAddress": "127.0.0.1",
     "MaxConnections": 0,
     "WelcomeMessage": "Welcome to JitRealm, {PlayerName}!",
     "MudName": "JitRealm",
     "Version": "0.28"
+  },
+  "Ssh": {
+    "Enabled": false,
+    "Port": 2222,
+    "BindAddress": "127.0.0.1",
+    "HostKeyPath": "hostkeys/ssh_host_ecdsa_key.pem",
+    "MaxConnections": 50,
+    "MaxAuthAttempts": 3,
+    "LoginTimeoutSeconds": 60,
+    "AllowRegistration": true
   },
   "Paths": {
     "WorldDirectory": "World",

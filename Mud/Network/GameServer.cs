@@ -239,6 +239,13 @@ public sealed class GameServer
         {
             session.TerminalSize = (Math.Max(40, login.Transport.WindowSize.Width), Math.Max(10, login.Transport.WindowSize.Height));
             session.EnableLineEditMode();
+            if (login.IsRegistration)
+            {
+                await session.WriteLineAsync("Creating a new player. Use the name you want, then log in with it next time.");
+                await HandleCreatePlayerAsync(session, limitedByAddress: true);
+                return;
+            }
+
             await CompleteLoginAsync(session, login.PlayerName);
         }
         catch (Exception ex)
@@ -443,7 +450,7 @@ public sealed class GameServer
         await SetupPlayerInWorldAsync(session, accountData);
     }
 
-    private async Task HandleCreatePlayerAsync(TelnetSession session)
+    private async Task HandleCreatePlayerAsync(TelnetSession session, bool limitedByAddress = false)
     {
         await session.WriteLineAsync("");
 
@@ -530,6 +537,8 @@ public sealed class GameServer
 
         // Create account
         var accountData = await _accounts.CreateAccountAsync(name, password);
+        if (limitedByAddress)
+            _authenticator.RecordRegistration(session.RemoteAddress);
 
         // Mark as logged in
         _loggedInPlayers.Add(name);
