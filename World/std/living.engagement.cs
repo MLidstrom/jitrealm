@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using JitRealm.Mud;
 using JitRealm.Mud.AI;
@@ -52,21 +53,35 @@ public abstract partial class LivingBase
         if (string.IsNullOrWhiteSpace(message))
             return false;
 
-        var msgLower = message.ToLowerInvariant();
-
-        // Check if our name is mentioned
-        if (msgLower.Contains(Name.ToLowerInvariant()))
-            return true;
-
-        // Check if any alias is mentioned
-        foreach (var alias in Aliases)
-        {
-            if (msgLower.Contains(alias.ToLowerInvariant()))
-                return true;
-        }
-
-        return false;
+        return IsNamedIn(message, Name, Aliases);
     }
+
+    // The message names another living in the room (and, as checked by the caller, not us)
+    private bool IsSpeechAddressedToAnother(RoomEvent @event, IMudContext ctx)
+    {
+        var myId = ctx.CurrentObjectId;
+        if (string.IsNullOrEmpty(@event.Message) || myId is null)
+            return false;
+
+        var roomId = ctx.World.GetObjectLocation(myId);
+        if (roomId is null)
+            return false;
+
+        return ctx.World.GetRoomContents(roomId)
+            .Where(id => id != myId && id != @event.ActorId)
+            .Select(id => ctx.World.GetObject<ILiving>(id))
+            .Any(other => other is not null && IsNamedIn(@event.Message, other.Name, other.Aliases));
+    }
+
+    private static bool IsNamedIn(string message, string name, IReadOnlyList<string> aliases) =>
+        MentionsPhrase(message, name) || aliases.Any(alias => MentionsPhrase(message, alias));
+
+    /// <summary>
+    /// Whether the text contains the phrase as whole words, so "man" is not found in "many".
+    /// </summary>
+    public static bool MentionsPhrase(string text, string phrase) =>
+        !string.IsNullOrWhiteSpace(phrase) &&
+        Regex.IsMatch(text, $@"(?<![\p{{L}}\p{{N}}]){Regex.Escape(phrase)}(?![\p{{L}}\p{{N}}])", RegexOptions.IgnoreCase);
 
     /// <summary>
     /// Check if the NPC is alone with the speaker in the room (1:1 conversation).

@@ -113,6 +113,22 @@ public sealed class NpcChatterTests : IAsyncLifetime
             await Task.Delay(10);
     }
 
+    [Theory]
+    [InlineData("and how are you?", 2)] // still talking to us
+    [InlineData("roamer, how are you?", 1)] // now talking to someone else
+    [InlineData("roamer and chatter, how are you?", 2)]
+    public async Task AQuestionNamingSomeoneElseIsLeftForThem(string question, int expectedCalls)
+    {
+        await _world.SpawnAsync("npcs/roamer.cs", TestWorld.Hub);
+        var player = await SpawnPlayerAsync();
+        await HearAsync(player);
+
+        await QueueAsync(_npc, player, RoomEventType.Speech, question);
+        Heartbeat(_npc);
+
+        Assert.Equal(expectedCalls, _llm.Calls);
+    }
+
     [Fact]
     public async Task GoalPursuitWaitsWhileAWandererHasToStayPut()
     {

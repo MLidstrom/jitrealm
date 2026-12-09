@@ -135,6 +135,20 @@ public sealed class NpcGoalMarkupTests : IAsyncLifetime
         Assert.Equal("report", PlanOf("guard").CurrentStepText);
     }
 
+    [Theory]
+    [InlineData("[goal:done urgent] [step:done]")]
+    [InlineData("[goal:done urgent] [step:urgent:done]")]
+    [InlineData("[goal:clear] [step:done]")]
+    public async Task Step_SentWithAClearedGoalLeavesTheNextOneAlone(string response)
+    {
+        AddGoal("urgent", "report", GoalImportance.Urgent);
+        AddGoal("sell_items", "greet|sell");
+
+        await RespondAsync(response);
+
+        Assert.Equal("greet", PlanOf("sell_items").CurrentStepText);
+    }
+
     [Fact]
     public async Task Step_CompletingTheLastStepClearsTheGoal()
     {

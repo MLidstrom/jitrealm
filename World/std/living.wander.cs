@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using JitRealm.Mud;
 using JitRealm.Mud.AI;
@@ -43,20 +44,36 @@ public abstract partial class LivingBase
     }
 
     /// <summary>
-    /// Check if the NPC is currently at a key location (fuzzy match on room name).
+    /// Check if the NPC is currently at a key location.
     /// </summary>
-    protected bool IsAtKeyLocation(IReadOnlyList<string> keyLocations, IRoom currentRoom)
-    {
-        var roomName = currentRoom.Name?.ToLowerInvariant() ?? "";
+    protected bool IsAtKeyLocation(IReadOnlyList<string> keyLocations, IRoom currentRoom) =>
+        keyLocations.Any(loc => IsRoomForLocation(currentRoom, loc));
 
-        foreach (var loc in keyLocations)
-        {
-            var locLower = loc.ToLowerInvariant();
-            if (roomName.Contains(locLower) || locLower.Contains(roomName))
-                return true;
-        }
-        return false;
+    /// <summary>
+    /// How well a room answers to a location name: its name or an alias (4), its file name (3),
+    /// part of its name (2), part of its path (1), or not at all (0).
+    /// </summary>
+    public static int LocationScore(IRoom room, string roomId, string location)
+    {
+        const StringComparison ignoreCase = StringComparison.OrdinalIgnoreCase;
+        var name = room.Name ?? "";
+
+        if (name.Equals(location, ignoreCase) || room.Aliases.Any(a => a.Equals(location, ignoreCase)))
+            return 4;
+
+        var path = roomId.Split('#')[0];
+        if (System.IO.Path.GetFileNameWithoutExtension(path).Equals(location.Replace(' ', '_'), ignoreCase))
+            return 3;
+
+        if (name.Contains(location, ignoreCase))
+            return 2;
+
+        return path.Contains(location, ignoreCase) ? 1 : 0;
     }
+
+    private static bool IsRoomForLocation(IRoom room, string location) =>
+        LocationScore(room, room.Id ?? "", location) >= 2 ||
+        (!string.IsNullOrEmpty(room.Name) && location.Contains(room.Name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Pick the next key location to visit.
@@ -67,10 +84,8 @@ public abstract partial class LivingBase
             return null;
 
         // Filter out current location
-        var roomName = currentRoom.Name?.ToLowerInvariant() ?? "";
         var available = keyLocations
-            .Where(loc => !roomName.Contains(loc.ToLowerInvariant()) &&
-                         !loc.ToLowerInvariant().Contains(roomName))
+            .Where(loc => !IsRoomForLocation(currentRoom, loc))
             .ToList();
 
         if (available.Count == 0)
@@ -87,6 +102,7 @@ public abstract partial class LivingBase
         {
             // Sequential: find current index and get next
             var currentIdx = -1;
+            var roomName = currentRoom.Name?.ToLowerInvariant() ?? "";
             var currentLoc = keyLocations
                 .Select((loc, idx) => (loc, idx))
                 .FirstOrDefault(x => roomName.Contains(x.loc.ToLowerInvariant()) ||
@@ -101,11 +117,13 @@ public abstract partial class LivingBase
     }
 
     /// <summary>
-    /// Find a room ID by name (fuzzy match).
+    /// Find the loaded room that best answers to a location name.
+    /// "blacksmith" is the smithy, not the stockroom in blacksmith_storage.cs.
     /// </summary>
     protected string? FindRoomIdByName(string roomName, IMudContext ctx)
     {
-        var targetLower = roomName.ToLowerInvariant();
+        string? bestId = null;
+        var bestScore = 0;
 
         foreach (var objId in ctx.World.ListObjectIds())
         {
@@ -113,15 +131,12 @@ public abstract partial class LivingBase
             if (room is null)
                 continue;
 
-            var name = room.Name?.ToLowerInvariant() ?? "";
-            if (name.Contains(targetLower) ||
-                objId.Contains(targetLower, StringComparison.OrdinalIgnoreCase))
-            {
-                return objId;
-            }
+            var score = LocationScore(room, objId, roomName);
+            if (score > bestScore)
+                (bestId, bestScore) = (objId, score);
         }
 
-        return null;
+        return bestId;
     }
 
     /// <summary>
@@ -141,24 +156,15 @@ public abstract partial class LivingBase
         if (string.IsNullOrEmpty(currentStep))
             return null;
 
-        var stepLower = currentStep.ToLowerInvariant();
-        var currentRoomName = currentRoom.Name?.ToLowerInvariant() ?? "";
-
         // Try to find a key location that matches the current step
         foreach (var location in locations)
         {
-            var locLower = location.ToLowerInvariant();
-
             // Skip if we're already at this location
-            if (currentRoomName.Contains(locLower) || locLower.Contains(currentRoomName))
+            if (IsRoomForLocation(currentRoom, location))
                 continue;
 
             // Check if the step mentions this location
-            var locWords = locLower.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-                .Where(w => w.Length > 2)
-                .ToList();
-
-            if (locWords.Any(word => stepLower.Contains(word)))
+            if (MentionsPhrase(currentStep, location))
             {
                 ctx.LogDebug($"WANDER: plan step '{currentStep}' matches location '{location}'");
                 return location;
@@ -169,7 +175,7 @@ public abstract partial class LivingBase
             if (roomId is not null)
             {
                 var targetRoom = ctx.World.GetObject<IRoom>(roomId);
-                if (targetRoom is not null && StepMatchesRoom(stepLower, targetRoom))
+                if (targetRoom is not null && StepMatchesRoom(currentStep, targetRoom))
                 {
                     ctx.LogDebug($"WANDER: plan step '{currentStep}' matches room '{targetRoom.Name}' (via aliases)");
                     return location;
@@ -194,10 +200,8 @@ public abstract partial class LivingBase
         if (string.IsNullOrEmpty(currentStep))
             return;
 
-        var stepLower = currentStep.ToLowerInvariant();
-
         // Check if the step mentions the room name or any of its aliases
-        if (!StepMatchesRoom(stepLower, room))
+        if (!StepMatchesRoom(currentStep, room))
             return;
 
         // Auto-complete this step
@@ -208,28 +212,13 @@ public abstract partial class LivingBase
     }
 
     /// <summary>
-    /// Check if a plan step mentions a room (by name or aliases).
+    /// Check if a plan step mentions a room, by its name or an alias.
     /// </summary>
-    private static bool StepMatchesRoom(string stepLower, IRoom room)
+    public static bool StepMatchesRoom(string step, IRoom room)
     {
-        // Collect all location words: room name + all aliases
-        var locationTerms = new List<string>();
-
-        // Add room name words
-        var nameLower = room.Name?.ToLowerInvariant() ?? "";
-        locationTerms.AddRange(nameLower.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Where(w => w.Length > 2));
-
-        // Add all aliases (lowercase)
-        foreach (var alias in room.Aliases)
-        {
-            var aliasLower = alias.ToLowerInvariant();
-            locationTerms.AddRange(aliasLower.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-                .Where(w => w.Length > 2));
-        }
-
-        // Check if step contains any location term
-        return locationTerms.Any(term => stepLower.Contains(term));
+        // "The Sleepy Dragon Inn" is also meant by "sleepy dragon inn", but not by "the"
+        var name = Regex.Replace(room.Name ?? "", "^(the|a|an|millbrook) ", "", RegexOptions.IgnoreCase);
+        return MentionsPhrase(step, name) || room.Aliases.Any(alias => MentionsPhrase(step, alias));
     }
 
     /// <summary>

@@ -125,6 +125,10 @@ public abstract partial class LivingBase
             if (IsSpeechDirectlyAddressed(@event.Message))
                 return true;
 
+            // Naming someone else in the room means the question is for them, not for us
+            if (IsSpeechAddressedToAnother(@event, ctx))
+                return false;
+
             // Active engagement: we're in conversation with this speaker
             if (IsEngagedWith(@event.ActorName))
                 return true;

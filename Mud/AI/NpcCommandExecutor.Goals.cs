@@ -226,6 +226,10 @@ public sealed partial class NpcCommandExecutor
             return;
 
         var (targetGoalType, action) = ParseTargetedStepAction(stepMatch.Groups[1].Value.Trim().ToLowerInvariant());
+        // "[goal:done x] [step:done]" is about the goal just cleared, not the next one in line
+        if (ClearsGoalOfStep(response, targetGoalType))
+            return;
+
         var targetGoal = SelectGoal(activeGoals, targetGoalType);
         if (targetGoal is null)
             return;
@@ -265,6 +269,19 @@ public sealed partial class NpcCommandExecutor
         await goals.ClearAsync(npcId, targetGoal.GoalType);
         _state.LlmDebugger?.LogGoalChange(npcId, "cleared", targetGoal.GoalType);
         await RestoreDefaultGoalIfNeededAsync(npcId, targetGoal.GoalType);
+    }
+
+    private static bool ClearsGoalOfStep(string response, string? stepGoalType)
+    {
+        var clearMatch = GoalClearPattern.Match(response);
+        if (!clearMatch.Success)
+            return false;
+
+        var parts = clearMatch.Groups[1].Value.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        var clearedType = parts.Length > 1 ? parts[1] : null;
+
+        return clearedType is null || stepGoalType is null ||
+               clearedType.Equals(stepGoalType, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
