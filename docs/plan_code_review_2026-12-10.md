@@ -12,7 +12,7 @@
 | Steg | Innehåll | Fynd | Prio | Storlek | Beror på | Status |
 |---|---|---|---|---|---|---|
 | 0 | Utgångsläge och säkerhetskopia | – | – | S | – | Klar 2026-12-10 |
-| 1 | Testmiljö för PostgreSQL | M9 (del 1) | P1 | M | 0 | Klar 2026-12-10 (CI verifieras efter push) |
+| 1 | Testmiljö för PostgreSQL | M9 (del 1) | P1 | M | 0 | Klar 2026-12-10 |
 | 2 | Rensning och retention av minnen | M3, M4 | P1 | M | 1 | Ej påbörjad |
 | 3 | Versionshanterade migreringar | M7 | P2 | M | 1 | Ej påbörjad |
 | 4 | Villkor i databasen och embedding-dimension | M5, M6, L9 | P2 | M | 3 | Ej påbörjad |
@@ -109,7 +109,7 @@ Kopia: `C:/Users/matsl/JitRealm_backups/jitrealm_before_plan_20261210_0924.dump`
 
 **Klart när:** testerna körs lokalt och i Ubuntu-CI, och hoppas över med tydlig orsak när variabeln saknas.
 
-**Resultat 2026-12-10:** `PostgresFixture.cs` och `PostgresStoreTests.cs` (7 tester). Lokalt: 339/339 med databasen, 332 gröna och 7 överhoppade utan. Inga testdatabaser blir kvar. CI-tjänsten är tillagd men inte körd.
+**Resultat 2026-12-10:** `PostgresFixture.cs` och `PostgresStoreTests.cs` (7 tester). Lokalt: 339/339 med databasen, 332 gröna och 7 överhoppade utan. Inga testdatabaser blir kvar. CI grön 2026-12-10: Ubuntu 339/339, Windows 332 gröna och 7 överhoppade.
 
 ---
 
