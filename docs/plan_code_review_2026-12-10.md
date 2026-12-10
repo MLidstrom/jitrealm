@@ -1,0 +1,257 @@
+# Åtgärdsplan – kodgranskning 2026-12-10
+
+**Skapad:** 2026-12-10
+**Underlag:** [code_review_findings_2026-12-10.md](code_review_findings_2026-12-10.md) (faktagranskad mot commit `609c714`)
+**Utgångsläge:** `dotnet build` 0 varningar och 0 fel, 332/332 tester
+**Tidigare plan:** `plan_code_review_actions.md` (2026-12-08) är genomförd och borttagen; den finns i git-historiken. Nyckeln i det strukna fyndet H1 togs ur `.env` och spärrades 2026-12-09. Det som var öppet i den planen står i avsnitt 12.
+
+---
+
+## 1. Översikt
+
+| Steg | Innehåll | Fynd | Prio | Storlek | Beror på | Status |
+|---|---|---|---|---|---|---|
+| 0 | Utgångsläge och säkerhetskopia | – | – | S | – | Ej påbörjad |
+| 1 | Testmiljö för PostgreSQL | M9 (del 1) | P1 | M | 0 | Ej påbörjad |
+| 2 | Rensning och retention av minnen | M3, M4 | P1 | M | 1 | Ej påbörjad |
+| 3 | Versionshanterade migreringar | M7 | P2 | M | 1 | Ej påbörjad |
+| 4 | Villkor i databasen och embedding-dimension | M5, M6, L9 | P2 | M | 3 | Ej påbörjad |
+| 5 | Atomiska filskrivningar | M8 | P2 | S | – | Ej påbörjad |
+| 6 | `JsonElement` i stället för `JsonDocument` | M2 | P2 | M | 1 | Ej påbörjad |
+| 7 | Återstående tester | M9 (del 2), L13 | P2 | M | 5 | Ej påbörjad |
+| 8 | Mindre rättningar | L4, L6, L7, L8, L11 | P3 | S | – | Ej påbörjad |
+| 9 | Kodstruktur och beslut utan akut åtgärd | M1, L1, L2, L3, L5 | P3 | M | 7 | Ej påbörjad |
+
+Storlek: **S** = några filer, ett arbetspass. **M** = ny mekanism eller många filer.
+
+L10 och L12 är redan rättade.
+
+### Beslut som behövs före start
+
+| Nr | Fråga | Förslag i planen | Behövs i |
+|---|---|---|---|
+| D1 | Hur länge ska olika minnen leva, och hur många per NPC? | Se tabellen i steg 2 | Steg 2 |
+| D2 | Ska `status` för mål och behov begränsas till fasta värden? | Nej, inte nu. Världskod kan i dag sätta valfri text | Steg 4 |
+| D3 | Ny minsta lösenordslängd? | 8 tecken, högst 128. Gäller bara nya lösenord | Steg 8 |
+
+### Arbetssätt för varje steg
+
+1. Stoppa servern före bygge och notera PID. Starta den igen efteråt.
+2. Skriv testet först där det går.
+3. `dotnet test JitRealm.Tests` ska vara grönt och bygget varningsfritt.
+4. En commit per steg. Uppdatera statuskolumnen ovan i samma commit.
+5. `World/std` kompileras i runtime: ändringar i gränssnitt som basklasserna använder måste göras i både drivern och `World/std` i samma commit.
+
+---
+
+## 2. Steg 0 – Utgångsläge och säkerhetskopia
+
+**Mål:** veta vad databasen innehåller innan något raderas eller begränsas.
+
+1. Säkerhetskopiera: `pg_dump -Fc -d jitrealm -f jitrealm_before_plan.dump` (lagra utanför repot).
+2. Kör och spara resultatet:
+
+```sql
+-- Hur mycket skräp finns?
+SELECT count(*) AS total, count(*) FILTER (WHERE expires_at < now()) AS expired FROM npc_working_memory;
+SELECT kind, count(*) AS total, count(*) FILTER (WHERE expires_at < now()) AS expired
+FROM npc_memories GROUP BY kind ORDER BY total DESC;
+SELECT npc_id, count(*) FROM npc_memories GROUP BY npc_id ORDER BY 2 DESC LIMIT 10;
+
+-- Finns rader som de nya villkoren (steg 4) skulle avvisa?
+SELECT * FROM npc_needs WHERE level NOT BETWEEN 1 AND 5;
+SELECT * FROM npc_goals WHERE importance NOT BETWEEN 1 AND 100;
+SELECT key, visibility FROM world_kb WHERE visibility NOT IN ('public', 'system', 'npc');
+SELECT DISTINCT status FROM npc_goals UNION SELECT DISTINCT status FROM npc_needs;
+
+-- Vilken dimension har vektorkolumnerna i dag?
+SELECT attrelid::regclass AS tabell, format_type(atttypid, atttypmod)
+FROM pg_attribute WHERE attname = 'embedding' AND NOT attisdropped;
+```
+
+**Klart när:** kopian går att återställa till en tom databas och siffrorna är antecknade här.
+
+---
+
+## 3. Steg 1 – Testmiljö för PostgreSQL (M9, del 1)
+
+**Mål:** kunna testa SQL, schema och rensning mot en riktig databas. Steg 2–4 bygger på det.
+
+**Val:** miljövariabeln `JITREALM_TEST_PG` pekar på en server. PostgreSQL 17 finns installerat lokalt. Testcontainers väljs bort eftersom det kräver att Docker kör.
+
+1. Ny `JitRealm.Tests/PostgresFixture.cs`: skapar en tillfällig databas (`jitrealm_test_<guid>`), kör schemat och tar bort databasen efteråt.
+2. Ny `PostgresFactAttribute` som sätter `Skip` när `JITREALM_TEST_PG` saknas, så att `dotnet test` fortfarande går att köra utan databas.
+3. Fixturen får **aldrig** använda databasen i `JITREALM_PG_DATABASE`.
+4. Rökprov för varje store: `PostgresNpcMemoryStore`, `PostgresNpcWorkingMemoryStore`, `PostgresNpcGoalStore`, `PostgresNpcNeedStore`, `PostgresWorldKnowledgeBase` (skriv, läs tillbaka, radera).
+5. CI (`.github/workflows/ci.yml`): lägg en `postgres`-tjänst med avbilden `pgvector/pgvector:pg17` på Ubuntu-körningen och sätt `JITREALM_TEST_PG` där. Windows-körningen hoppar över testerna.
+
+**Filer:** `JitRealm.Tests/PostgresFixture.cs` (ny), `JitRealm.Tests/Postgres*Tests.cs` (nya), `.github/workflows/ci.yml`, `README.md`.
+
+**Klart när:** testerna körs lokalt och i Ubuntu-CI, och hoppas över med tydlig orsak när variabeln saknas.
+
+---
+
+## 4. Steg 2 – Rensning och retention (M3, M4)
+
+**Mål:** tabellerna slutar växa utan gräns.
+
+### Förslag på retention (beslut D1)
+
+| `kind` | I dag | Förslag |
+|---|---|---|
+| `own_dialog` | 24 timmar | oförändrat |
+| `conversation` | 7 dagar | oförändrat |
+| `combat` | för alltid | 90 dagar |
+| `witnessed_death` | för alltid | 180 dagar |
+| `gift_received` | för alltid | 180 dagar |
+| Tak per NPC | inget | 1 000 rader; lägst `importance` och äldst tas bort först |
+
+### Genomförande
+
+1. Lägg till `Task<int> PurgeExpiredAsync(CancellationToken)` i `INpcWorkingMemoryStore` och `INpcMemoryStore`.
+2. Postgres: radera i omgångar (t.ex. 5 000 rader per sats, upprepa tills 0) för att undvika långa lås.
+3. Lägg till `Task<int> TrimPerNpcAsync(int maxPerNpc, CancellationToken)` för taket.
+4. Index:
+   - `npc_working_memory (expires_at)`
+   - `npc_memories (expires_at) WHERE expires_at IS NOT NULL` (befintligt index börjar på `npc_id` och hjälper inte en global rensning)
+5. `NpcMemorySystem`: en bakgrundsloop med `PeriodicTimer`, en körning vid start och därefter enligt intervall. Fel loggas och stoppar inte loopen. `DisposeAsync` väntar in den som de två skrivlooparna.
+6. `MemorySettings` och `appsettings.json`: `PurgeIntervalMinutes` (60, 0 stänger av), `MaxMemoriesPerNpc` (1 000, 0 = inget tak), retention i dagar per `kind`.
+7. Flytta utgångstiderna från `MemoryPromotionRules.cs` och `NpcCommandExecutor.Actions.cs` till inställningarna.
+8. Befintliga rader utan utgångstid: engångssats i steg 3:s migrering som sätter `expires_at = created_at + retention` för `combat`, `witnessed_death` och `gift_received`. Fram till dess rör rensningen dem inte.
+9. Uppdatera `InMemoryNpcMemory` i testerna med de nya metoderna.
+
+**Tester:** utgångna rader försvinner och giltiga finns kvar; taket behåller viktigast och nyast; fler utgångna rader än en omgång rensas; intervall 0 startar ingen loop.
+
+**Klart när:** en körande server loggar antalet rensade rader, och andra körningen av frågorna i steg 0 visar 0 utgångna.
+
+**Risk:** radering går inte att ångra. Kör inte mot den riktiga databasen innan kopian i steg 0 är tagen.
+
+---
+
+## 5. Steg 3 – Versionshanterade migreringar (M7)
+
+**Mål:** ett misslyckat schemasteg syns och lämnar inte databasen halvvägs.
+
+1. Tabell `schema_version (version int PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`.
+2. Ny `Mud/AI/PostgresMigrations.cs`: en ordnad lista av (nummer, SQL). Varje steg körs i en egen transaktion tillsammans med sin rad i `schema_version`.
+3. `pg_advisory_lock` runt hela körningen, så att två processer (server och `--seed-kb`) inte migrerar samtidigt.
+4. Migrering 1 är dagens schema. Satserna är redan idempotenta, så en befintlig databas klarar den.
+5. Fel kastas vidare med migreringens nummer. `Program.cs` fortsätter redan utan minnessystem och loggar orsaken.
+6. Ta bort `ExecMigrationAsync`. Enda undantaget är ivfflat-indexet, som får vara frivilligt men då loggar en varning.
+7. `CREATE EXTENSION vector` ligger kvar utanför kedjan, eftersom den får misslyckas när pgvector saknas. Vektorkolumnerna läggs till efter kedjan, som i dag.
+
+**Tester:** tom databas når senaste version; databas med dagens schema (utan `schema_version`) migreras utan dataförlust; en andra körning gör ingenting; ett trasigt steg rullas tillbaka.
+
+**Klart när:** inga tysta `catch` finns kvar i schemakoden.
+
+---
+
+## 6. Steg 4 – Databasvillkor och embedding-dimension (M5, M6, L9)
+
+### Villkor (M5), som migrering 2
+
+1. Rätta först eventuella rader som steg 0 hittade.
+2. `npc_needs.level BETWEEN 1 AND 5`
+3. `npc_goals.importance BETWEEN 1 AND 100`
+4. `world_kb.visibility IN ('public', 'system', 'npc')`
+5. Lägg varje villkor med `NOT VALID` och kör sedan `VALIDATE CONSTRAINT`.
+6. Gör samma kontroll i koden, så att ett felaktigt värde ger ett begripligt meddelande i stället för ett databasfel: `goal`-kommandot (`GoalCommand.cs` accepterar i dag valfritt heltal), `MudContext.SetGoalAsync`/`SetNeedAsync` och NPC-markup.
+7. `status` lämnas fri (beslut D2).
+
+### Embedding-dimension (M6, L9)
+
+1. Efter att kolumnerna säkrats: läs dimensionen med `format_type` för båda tabellerna.
+2. Vid avvikelse från `EmbeddingDimensions`: logga ett fel som anger båda värdena och hur man byter, och kör vidare **utan** vektorsökning. Ingen data tas bort automatiskt.
+3. Kontrollera även längden på vektorn från `EmbedAsync` och hoppa över den med en varning om den inte stämmer, så att minnet ändå sparas.
+4. Ändra standardvärdet i `MemorySettings.EmbeddingDimensions` från 1536 till 1024.
+5. Dokumentera bytet av modell i `docs/PGVECTOR_WINDOWS.md` (ta bort kolumnen, lägg till den med ny dimension, bädda in på nytt).
+
+**Tester:** varje villkor avvisar ett ogiltigt värde; avvikande dimension stänger av vektorsökningen utan att skrivningar misslyckas.
+
+**Klart när:** databasen själv avvisar ogiltiga värden och ett byte av embedding-modell ger ett tydligt fel vid start.
+
+---
+
+## 7. Steg 5 – Atomiska filskrivningar (M8)
+
+1. Ny `Mud/Persistence/AtomicFile.cs`: skriv till en unik temporärfil i samma mapp, sedan `File.Move(..., overwrite: true)`. Ta bort temporärfilen om något går fel.
+2. Använd den i `PlayerAccountService.SavePlayerDataAsync`, `BanManager` (skriver i dag direkt med `File.WriteAllText`) och `JsonPersistenceProvider`.
+3. Ett lås per spelarnamn (`SemaphoreSlim`) runt läs-ändra-skriv i `PlayerAccountService`, så att t.ex. `sshkey add` och uppdaterad inloggningstid inte skriver över varandra.
+4. Editor- och byggkommandon (`edit`, `ledit`, `dig`, `link`) behöver inte ändras: `WorldWatcher` väntar tills filen är stilla.
+
+**Tester:** avbruten skrivning lämnar den gamla filen orörd; samtidiga uppdateringar av samma konto behåller båda ändringarna; inga `.tmp`-filer blir kvar.
+
+**Klart när:** alla filer med spel- eller kontodata skrivs via `AtomicFile`.
+
+---
+
+## 8. Steg 6 – `JsonElement` i stället för `JsonDocument` (M2)
+
+**Mål:** inget `JsonDocument` att äga eller glömma att disposa.
+
+1. Ändra typen till `JsonElement` i `NpcGoal.Params`, `NpcNeed.Params`, `WorldKbEntry.Value`, `INpcGoalStore.UpdateParamsAsync` och `GoalPlan.FromParams`/`ToParams`.
+2. En hjälpmetod som tolkar text och returnerar en fristående `Clone()`, så att dokumentet kan disposas direkt.
+3. Uppdatera anroparna: `Postgres*Store`, `PostgresWorldKnowledgeBase`, `KbSeeder`, `KbCommand`, `GoalCommand`, `MudContext`, `NpcCommandExecutor.Goals`.
+4. Uppdatera `World/std/living.goals.cs` och `living.wander.cs` samt testerna.
+5. Detta ändrar ett gränssnitt som världskod ser. `RealWorldCompileTests` visar om någon världsfil slutar kompilera; kontrollera även egna filer utanför git, som `lily.cs`.
+
+**Tester:** befintliga mål- och plantester, plus att parametrar överlever en tur till databasen.
+
+**Klart när:** `JsonDocument` bara förekommer som kortlivad lokal variabel med `using`.
+
+---
+
+## 9. Steg 7 – Återstående tester (M9 del 2, L13)
+
+1. **Persistens:** spara och ladda en värld med föremål, behållare och utrustning; korrupt fil; nyare version avvisas.
+2. **GameServer:** starta på en ledig port, skapa en spelare över telnet, kör `look`, `get`, `quit`, logga in igen och kontrollera att inventariet är kvar.
+3. **Repo-roten (L13):** låt testprojektet skriva sökvägen som `AssemblyMetadata` från MSBuild (`$(MSBuildThisFileDirectory)..`) och använd en gemensam hjälpmetod i `TestWorld` och `RealWorldCompileTests`. Miljövariabeln `JITREALM_REPO_ROOT` får gå före.
+
+**Klart när:** testerna går även med `--artifacts-path` utanför repot.
+
+---
+
+## 10. Steg 8 – Mindre rättningar
+
+| Fynd | Åtgärd | Filer | Kontroll |
+|---|---|---|---|
+| L4 | Logga på Debug-nivå i de två tysta fallbacken | `PlayerAccountService.AnyPlayersExist`, `GoalPlan.FromParams` | Bygge |
+| L6 | Minst 8 och högst 128 tecken (beslut D3). Inloggning kontrollerar inte längden, så gamla konton fungerar | `PlayerAccountService`, README, CLAUDE.md | Utöka `ValidatePassword_EnforcesRules`; kontrollera testlösenord som är kortare än 8 |
+| L7 | `DateTime` → `DateTimeOffset` | `PlayerAccountData`, `PlayerAccountService` | Test som läser en befintlig kontofil |
+| L8 | Bygg strängen med `NpgsqlConnectionStringBuilder` och maskera lösenordet via samma klass | `MemorySettings`, `NpcMemorySystem.MaskPassword` | Test med `;` och citattecken i lösenordet |
+| L11 | Inför ett uttryckligt steg för äldre sparfiler (`Version < CurrentVersion`), även om det i dag inte behöver ändra något | `WorldStatePersistence` | Test som laddar en version 2-fil |
+
+---
+
+## 11. Steg 9 – Struktur och beslut utan akut åtgärd
+
+| Fynd | Förslag |
+|---|---|
+| M1 | **Ingen kodändring.** Världskod räknas som betrodd nog att anropa levande objekt, vilket `SECURITY.md` redan säger. Ta upp frågan igen om andra än du ska få skriva världskod; då krävs separat process eller ett smalare API |
+| L1 | Dela `GameServer` i partial-filer (inloggning, kontokommandon, spelloop). Därefter `CommandLoop` och `MudContext` om det fortfarande behövs. Rena flyttar utan beteendeändring, efter att steg 7 gett tester |
+| L2 | Gå igenom de nio `async void` och bekräfta att var och en har ett yttersta `try/catch` med loggning. Rätta de som saknar. Byt inte signaturer utan skäl |
+| L3 | Byt `Console.WriteLine` till `Log` bara för drivrutinens status- och felmeddelanden i `GameServer` och `Program.cs`. Spelarutskrift och kommandoradsverktyg lämnas |
+| L5 | **Ingen kodändring.** Skriv en kommentar i `SshListener` om att FxSsh kräver synkront svar. Mät innan något byggs om |
+
+---
+
+## 12. Överfört från den tidigare planen
+
+| Punkt | Läge | Hanteras |
+|---|---|---|
+| `password` och `quit` över SSH saknar automatiska tester | Öppen | Steg 7, tillsammans med GameServer-testet |
+| `Server.TelnetEnabled=false` saknar test | Öppen | Steg 7 |
+| `SslMode` för PostgreSQL när databasen inte är lokal | Öppen | Kontrolleras vid L8 i steg 8 |
+| PuTTY med publik nyckel (`.ppk`) är inte provat | Öppen | Manuellt prov vid tillfälle |
+| FxSsh saknar ed25519 och kvantsäker värdnyckel; ML-KEM kräver OpenSSL 3.5+ på Linux | Begränsningar i biblioteket | Ingen åtgärd |
+
+---
+
+## 13. Klart för hela planen
+
+- [ ] Inga utgångna rader samlas i `npc_working_memory` eller `npc_memories`, och varje NPC har ett tak.
+- [ ] Schemat har ett versionsnummer och inga fel sväljs tyst.
+- [ ] Databasen avvisar ogiltiga nivåer, vikter och synligheter.
+- [ ] Konto-, spärr- och sparfiler kan inte bli halvskrivna.
+- [ ] Postgres- och persistenslagren har tester som körs i CI.
+- [ ] 0 varningar, alla tester gröna, och fyndlistan uppdaterad med status.
