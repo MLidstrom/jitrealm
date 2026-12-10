@@ -11,8 +11,8 @@
 
 | Steg | Innehåll | Fynd | Prio | Storlek | Beror på | Status |
 |---|---|---|---|---|---|---|
-| 0 | Utgångsläge och säkerhetskopia | – | – | S | – | Ej påbörjad |
-| 1 | Testmiljö för PostgreSQL | M9 (del 1) | P1 | M | 0 | Ej påbörjad |
+| 0 | Utgångsläge och säkerhetskopia | – | – | S | – | Klar 2026-12-10 |
+| 1 | Testmiljö för PostgreSQL | M9 (del 1) | P1 | M | 0 | Klar 2026-12-10 (CI verifieras efter push) |
 | 2 | Rensning och retention av minnen | M3, M4 | P1 | M | 1 | Ej påbörjad |
 | 3 | Versionshanterade migreringar | M7 | P2 | M | 1 | Ej påbörjad |
 | 4 | Villkor i databasen och embedding-dimension | M5, M6, L9 | P2 | M | 3 | Ej påbörjad |
@@ -71,6 +71,26 @@ FROM pg_attribute WHERE attname = 'embedding' AND NOT attisdropped;
 
 **Klart när:** kopian går att återställa till en tom databas och siffrorna är antecknade här.
 
+### Resultat 2026-12-10
+
+Kopia: `C:/Users/matsl/JitRealm_backups/jitrealm_before_plan_20261210_0924.dump` (26 MB, databasen 73 MB). Återställd till en tillfällig databas med samma radantal i alla fem tabeller.
+
+| Mätning | Värde |
+|---|---|
+| `npc_working_memory` | 1 913 rader, **alla utgångna** (äldsta 2026-12-08) |
+| `npc_memories` | 5 166 rader, varav 5 108 utgångna |
+| – `own_dialog` | 5 109 (5 057 utgångna) |
+| – `conversation` | 53 (47 utgångna, 1 utan utgångstid) |
+| – `speech` | 4 (alla utgångna) |
+| Flest minnen per NPC | Lily 3 097, Tom 2 061 |
+| Rader som villkoren i steg 4 skulle avvisa | 0 |
+| `status` i mål och behov | bara `active` |
+| Dimension i `embedding` | `vector(1024)` i båda tabellerna |
+
+**Avvikelser att ta hänsyn till**
+- Databasen har indexet `idx_npc_memories_embedding_hnsw`, som inte skapas av koden. Migrering 1 i steg 3 ska ta med det.
+- `kind = 'speech'` och en `conversation` utan utgångstid kommer från äldre kod. Inga rader av `combat`, `witnessed_death` eller `gift_received` finns, så engångssatsen i steg 2 punkt 8 påverkar i dag ingenting.
+
 ---
 
 ## 3. Steg 1 – Testmiljö för PostgreSQL (M9, del 1)
@@ -88,6 +108,8 @@ FROM pg_attribute WHERE attname = 'embedding' AND NOT attisdropped;
 **Filer:** `JitRealm.Tests/PostgresFixture.cs` (ny), `JitRealm.Tests/Postgres*Tests.cs` (nya), `.github/workflows/ci.yml`, `README.md`.
 
 **Klart när:** testerna körs lokalt och i Ubuntu-CI, och hoppas över med tydlig orsak när variabeln saknas.
+
+**Resultat 2026-12-10:** `PostgresFixture.cs` och `PostgresStoreTests.cs` (7 tester). Lokalt: 339/339 med databasen, 332 gröna och 7 överhoppade utan. Inga testdatabaser blir kvar. CI-tjänsten är tillagd men inte körd.
 
 ---
 

@@ -387,6 +387,14 @@ Edit `appsettings.json` to customize driver settings:
 
 Command-line arguments override config file settings (e.g., `--port 23`).
 
+## Tests
+
+```bash
+dotnet test JitRealm.Tests
+```
+
+The database tests are skipped unless `JITREALM_TEST_PG` names a PostgreSQL server with pgvector and a user that may create databases, for example `Host=localhost;Port=5432;Username=postgres;Password=...`. They create a database of their own and drop it afterwards.
+
 ## Roadmap & driver plan
 
 - High-level roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)

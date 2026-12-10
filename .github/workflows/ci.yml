@@ -16,6 +16,20 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
+    # Service containers need Linux; an empty image leaves the service out on Windows,
+    # where the database tests are then skipped.
+    services:
+      postgres:
+        image: ${{ matrix.os == 'ubuntu-latest' && 'pgvector/pgvector:pg17' || '' }}
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v7
 
@@ -24,6 +38,8 @@ jobs:
           dotnet-version: 11.0.x
 
       - name: Test
+        env:
+          JITREALM_TEST_PG: ${{ matrix.os == 'ubuntu-latest' && 'Host=localhost;Port=5432;Username=postgres;Password=postgres' || '' }}
         run: dotnet test JitRealm.Tests --collect:"XPlat Code Coverage" --results-directory coverage --blame-hang-timeout 120s --blame-hang-dump-type none
 
       - uses: actions/upload-artifact@v7
