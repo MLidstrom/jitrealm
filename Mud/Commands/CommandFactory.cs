@@ -41,6 +41,11 @@ public static class CommandFactory
         // Register wizard commands
         RegisterWizardCommands(registry);
 
+        // Handled by the server or the game loop before the registry, but players should find them in help
+        registry.RegisterHelpOnly(new HelpOnlyCommand("quit", new[] { "exit", "q" }, "quit", "Save and leave the game", "Utility"));
+        registry.RegisterHelpOnly(new HelpOnlyCommand("password", Array.Empty<string>(), "password", "Change your password (asks without echo)", "Utility"));
+        registry.RegisterHelpOnly(new HelpOnlyCommand("sshkey", Array.Empty<string>(), "sshkey list | add <key line> | remove <number>", "Manage the public keys that may log you in over SSH (server only)", "Utility"));
+
         return registry;
     }
 

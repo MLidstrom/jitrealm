@@ -10,6 +10,10 @@ public class CommandRegistry
     private readonly Dictionary<string, ICommand> _aliases = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<ICommand> _allCommands = new();
 
+    // Commands the server or game loop handles before the registry is asked (quit, password, ...).
+    // They appear in help but are never looked up for execution.
+    private readonly List<ICommand> _helpOnly = new();
+
     /// <summary>
     /// Register a command with the registry.
     /// </summary>
@@ -23,6 +27,12 @@ public class CommandRegistry
             _aliases[alias] = command;
         }
     }
+
+    /// <summary>
+    /// Describe a command that is handled outside the registry, so that help lists it.
+    /// It is not executable through <see cref="GetCommand"/>.
+    /// </summary>
+    public void RegisterHelpOnly(ICommand command) => _helpOnly.Add(command);
 
     /// <summary>
     /// Look up a command by name or alias.
@@ -46,7 +56,7 @@ public class CommandRegistry
     /// </summary>
     public IReadOnlyDictionary<string, IReadOnlyList<ICommand>> GetCommandsByCategory()
     {
-        return _allCommands
+        return _allCommands.Concat(_helpOnly)
             .GroupBy(c => c.Category)
             .ToDictionary(
                 g => g.Key,
@@ -66,7 +76,9 @@ public class CommandRegistry
     /// </summary>
     public string? GetCommandHelp(string commandName)
     {
-        var cmd = GetCommand(commandName);
+        var cmd = GetCommand(commandName)
+            ?? _helpOnly.FirstOrDefault(c => c.Name.Equals(commandName, StringComparison.OrdinalIgnoreCase)
+                || c.Aliases.Any(a => a.Equals(commandName, StringComparison.OrdinalIgnoreCase)));
         if (cmd is null) return null;
 
         var help = $"{cmd.Name} - {cmd.Description}\n";
