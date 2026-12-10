@@ -60,6 +60,12 @@ LIMIT $2;
         return results;
     }
 
+    public Task<int> PurgeExpiredAsync(CancellationToken cancellationToken = default) =>
+        PostgresBatchDelete.RunAsync(_dataSource, @"
+DELETE FROM npc_working_memory
+WHERE ctid IN (SELECT ctid FROM npc_working_memory WHERE expires_at <= now() LIMIT $1);
+", cancellationToken);
+
     public async Task ClearAsync(string npcId, CancellationToken cancellationToken = default)
     {
         await using var conn = await _dataSource.OpenConnectionAsync(cancellationToken);

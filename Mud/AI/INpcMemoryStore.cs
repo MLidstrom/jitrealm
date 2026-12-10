@@ -11,6 +11,12 @@ public interface INpcMemoryStore
     /// If QueryEmbedding is provided and pgvector is enabled, results are ranked by similarity.
     /// </summary>
     Task<IReadOnlyList<NpcMemory>> RecallAsync(NpcMemoryRecallQuery query, CancellationToken cancellationToken = default);
+
+    /// <summary>Delete the memories whose time has run out. Returns how many.</summary>
+    Task<int> PurgeExpiredAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Keep at most this many memories per NPC, the most important and newest. Returns how many were deleted.</summary>
+    Task<int> TrimPerNpcAsync(int maxPerNpc, CancellationToken cancellationToken = default);
 }
 
 public sealed record NpcMemory(

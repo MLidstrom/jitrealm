@@ -13,7 +13,7 @@
 |---|---|---|---|---|---|---|
 | 0 | Utgångsläge och säkerhetskopia | – | – | S | – | Klar 2026-12-10 |
 | 1 | Testmiljö för PostgreSQL | M9 (del 1) | P1 | M | 0 | Klar 2026-12-10 |
-| 2 | Rensning och retention av minnen | M3, M4 | P1 | M | 1 | Ej påbörjad |
+| 2 | Rensning och retention av minnen | M3, M4 | P1 | M | 1 | Klar 2026-12-10 |
 | 3 | Versionshanterade migreringar | M7 | P2 | M | 1 | Ej påbörjad |
 | 4 | Villkor i databasen och embedding-dimension | M5, M6, L9 | P2 | M | 3 | Ej påbörjad |
 | 5 | Atomiska filskrivningar | M8 | P2 | S | – | Ej påbörjad |
@@ -117,7 +117,7 @@ Kopia: `C:/Users/matsl/JitRealm_backups/jitrealm_before_plan_20261210_0924.dump`
 
 **Mål:** tabellerna slutar växa utan gräns.
 
-### Förslag på retention (beslut D1)
+### Retention (beslut D1, godkänt 2026-12-10)
 
 | `kind` | I dag | Förslag |
 |---|---|---|
@@ -147,6 +147,18 @@ Kopia: `C:/Users/matsl/JitRealm_backups/jitrealm_before_plan_20261210_0924.dump`
 **Klart när:** en körande server loggar antalet rensade rader, och andra körningen av frågorna i steg 0 visar 0 utgångna.
 
 **Risk:** radering går inte att ångra. Kör inte mot den riktiga databasen innan kopian i steg 0 är tagen.
+
+### Resultat 2026-12-10
+
+- Ny kopia före rensningen: `C:/Users/matsl/JitRealm_backups/jitrealm_before_purge_20261210_0947.dump`, provåterställd med samma radantal.
+- Serverns logg vid start: `Purged 1913 working memory entries, 5108 expired memories and 0 over the per-NPC limit`.
+- Efteråt: 0 rader i `npc_working_memory`, 58 i `npc_memories`, inga utgångna.
+- Lokalt: 350/350 med databasen, 340 gröna och 10 överhoppade utan. Bygget utan varningar.
+
+**Avvikelser från genomförandet ovan**
+- Loopen startas med `StartPurging()` från `Program.cs` när spelet startar, inte i konstruktorn. Då raderar `--seed-kb` ingenting.
+- Retention anges i `Memory.Retention` (`OwnDialogHours`, övriga i dagar; 0 = för alltid).
+- Punkt 8 återstår till steg 3.
 
 ---
 

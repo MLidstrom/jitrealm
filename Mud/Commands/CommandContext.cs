@@ -206,7 +206,7 @@ public class CommandContext
                 {
                     try
                     {
-                        var write = MemoryPromotionRules.TryCreateObserverMemory(State, objId, obj, roomEvent, roomId);
+                        var write = MemoryPromotionRules.TryCreateObserverMemory(State, objId, obj, roomEvent, roomId, memorySystem.Retention);
                         if (write is not null)
                         {
                             memorySystem.TryEnqueueMemoryWrite(write);

@@ -21,6 +21,9 @@ public interface INpcWorkingMemoryStore
     /// Clear all working memory entries for an NPC.
     /// </summary>
     Task ClearAsync(string npcId, CancellationToken cancellationToken = default);
+
+    /// <summary>Delete the entries whose time has run out. Returns how many.</summary>
+    Task<int> PurgeExpiredAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>

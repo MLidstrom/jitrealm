@@ -84,7 +84,7 @@ public sealed partial class NpcCommandExecutor
             Importance: 40, // Slightly higher than incoming conversation (30)
             Tags: new[] { "dialog", $"room:{roomId}" },
             Content: content,
-            ExpiresAt: DateTimeOffset.UtcNow.AddHours(24), // Dialog memories expire after 24h
+            ExpiresAt: memorySystem.Retention.ExpiresAt("own_dialog", DateTimeOffset.UtcNow),
             Embedding: null);
 
         memorySystem.TryEnqueueMemoryWrite(memoryWrite);

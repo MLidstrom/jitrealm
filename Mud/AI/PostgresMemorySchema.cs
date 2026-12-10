@@ -107,6 +107,7 @@ CREATE TABLE IF NOT EXISTS npc_working_memory (
   expires_at timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_npc_working_memory_npc_created ON npc_working_memory (npc_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_npc_working_memory_expires_at ON npc_working_memory (expires_at);
 ", cancellationToken);
 
         // Migration: move any legacy "survive" goals into npc_needs(level=1), then delete from npc_goals.
@@ -155,6 +156,7 @@ CREATE TABLE IF NOT EXISTS npc_memories (
 CREATE INDEX IF NOT EXISTS idx_npc_memories_npc_created ON npc_memories (npc_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_npc_memories_npc_subject_created ON npc_memories (npc_id, subject_player, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_npc_memories_expires ON npc_memories (npc_id, expires_at);
+CREATE INDEX IF NOT EXISTS idx_npc_memories_expires_at ON npc_memories (expires_at) WHERE expires_at IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_npc_memories_tags_gin ON npc_memories USING GIN (tags);
 ", cancellationToken);
 

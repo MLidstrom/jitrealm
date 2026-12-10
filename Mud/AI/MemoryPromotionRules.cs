@@ -1,3 +1,4 @@
+using JitRealm.Mud.Configuration;
 using Pgvector;
 
 namespace JitRealm.Mud.AI;
@@ -13,7 +14,8 @@ internal static class MemoryPromotionRules
         string observerNpcId,
         IMudObject observer,
         RoomEvent roomEvent,
-        string roomId)
+        string roomId,
+        MemoryRetentionSettings retention)
     {
         // Only create memories for NPC observers about players (stable account/player name).
         var actorSession = state.Sessions.GetByPlayerId(roomEvent.ActorId);
@@ -79,7 +81,7 @@ internal static class MemoryPromotionRules
             Importance: importance,
             Tags: new[] { $"room:{roomId}" },
             Content: content,
-            ExpiresAt: kind == "conversation" ? DateTimeOffset.UtcNow.AddDays(7) : null,
+            ExpiresAt: retention.ExpiresAt(kind, DateTimeOffset.UtcNow),
             Embedding: null);
     }
 

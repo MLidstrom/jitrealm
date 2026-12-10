@@ -60,6 +60,28 @@ VALUES
         await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
 
+    public Task<int> PurgeExpiredAsync(CancellationToken cancellationToken = default) =>
+        PostgresBatchDelete.RunAsync(_dataSource, @"
+DELETE FROM npc_memories
+WHERE id IN (SELECT id FROM npc_memories WHERE expires_at <= now() LIMIT $1);
+", cancellationToken);
+
+    public Task<int> TrimPerNpcAsync(int maxPerNpc, CancellationToken cancellationToken = default)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxPerNpc);
+
+        return PostgresBatchDelete.RunAsync(_dataSource, @"
+DELETE FROM npc_memories
+WHERE id IN (
+  SELECT id FROM (
+    SELECT id, row_number() OVER (PARTITION BY npc_id ORDER BY importance DESC, created_at DESC, id) AS position
+    FROM npc_memories
+  ) ranked
+  WHERE position > $2
+  LIMIT $1);
+", cancellationToken, maxPerNpc);
+    }
+
     public async Task<IReadOnlyList<NpcMemory>> RecallAsync(NpcMemoryRecallQuery query, CancellationToken cancellationToken = default)
     {
         var topK = Math.Clamp(query.TopK <= 0 ? 10 : query.TopK, 0, 50);

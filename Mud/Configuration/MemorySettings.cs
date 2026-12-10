@@ -73,6 +73,21 @@ public sealed class MemorySettings
     /// Default maximum KB facts returned per retrieval.
     /// </summary>
     public int DefaultKbTopK { get; set; } = 5;
+
+    /// <summary>
+    /// Minutes between removals of expired and surplus memories. 0 turns the removal off.
+    /// </summary>
+    public int PurgeIntervalMinutes { get; set; } = 60;
+
+    /// <summary>
+    /// Most long-term memories kept per NPC; the least important and oldest go first. 0 means no limit.
+    /// </summary>
+    public int MaxMemoriesPerNpc { get; set; } = 1000;
+
+    /// <summary>
+    /// How long each kind of memory is kept.
+    /// </summary>
+    public MemoryRetentionSettings Retention { get; set; } = new();
 }
 
 

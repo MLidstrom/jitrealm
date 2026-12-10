@@ -177,6 +177,8 @@ if (seedKbMode)
     return;
 }
 
+memorySystem?.StartPurging();
+
 if (serverMode)
 {
     // Multi-player server mode

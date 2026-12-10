@@ -28,12 +28,14 @@ public sealed class NpcMemorySystem : IAsyncDisposable
     public int DefaultMemoryTopK => _settings.DefaultMemoryTopK;
     public int DefaultKbTopK => _settings.DefaultKbTopK;
     public int CandidateLimit => _settings.CandidateLimit;
+    public MemoryRetentionSettings Retention => _settings.Retention;
 
     private readonly Channel<NpcMemoryWrite> _writeQueue;
     private readonly Channel<NpcWorkingMemoryEntry> _workingMemoryQueue;
     private readonly CancellationTokenSource _cts = new();
     private readonly Task _writerTask;
     private readonly Task _workingMemoryWriterTask;
+    private Task? _purgeTask;
 
     private NpcMemorySystem(
         MemorySettings settings,
@@ -84,8 +86,9 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         IWorldKnowledgeBase worldKnowledge,
         INpcGoalStore goals,
         INpcNeedStore needs,
-        INpcWorkingMemoryStore workingMemory) =>
-        new(new MemorySettings(), null, false, null, npcMemory, worldKnowledge, goals, needs, workingMemory);
+        INpcWorkingMemoryStore workingMemory,
+        MemorySettings? settings = null) =>
+        new(settings ?? new MemorySettings(), null, false, null, npcMemory, worldKnowledge, goals, needs, workingMemory);
 
     public static async Task<NpcMemorySystem> CreateAsync(MemorySettings settings, ILlmService? llmService = null, CancellationToken cancellationToken = default)
     {
@@ -219,6 +222,62 @@ public sealed class NpcMemorySystem : IAsyncDisposable
     /// </summary>
     public bool IsSemanticSearchEnabled => _pgvectorEnabled && _llmService?.IsEmbeddingEnabled == true;
 
+    /// <summary>
+    /// Remove expired and surplus memories now and then once per interval, until disposed.
+    /// Called when the game starts; one-off tools such as --seed-kb do not delete anything.
+    /// </summary>
+    public void StartPurging()
+    {
+        if (_purgeTask is not null || _settings.PurgeIntervalMinutes <= 0)
+            return;
+
+        // PeriodicTimer has an upper limit; a week is more than any sensible interval.
+        var interval = TimeSpan.FromMinutes(Math.Min(_settings.PurgeIntervalMinutes, 7 * 24 * 60));
+        _purgeTask = Task.Run(() => PurgeLoopAsync(interval, _cts.Token));
+    }
+
+    internal bool IsPurging => _purgeTask is not null;
+
+    private async Task PurgeLoopAsync(TimeSpan interval, CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(interval);
+        try
+        {
+            do
+            {
+                try
+                {
+                    await PurgeOnceAsync(cancellationToken);
+                }
+                catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+                {
+                    Log.For("Memory").LogError(ex, "Purge failed");
+                }
+            }
+            while (await timer.WaitForNextTickAsync(cancellationToken));
+        }
+        catch (Exception) when (cancellationToken.IsCancellationRequested)
+        {
+            // Shutting down
+        }
+    }
+
+    private async Task PurgeOnceAsync(CancellationToken cancellationToken)
+    {
+        var working = await WorkingMemory.PurgeExpiredAsync(cancellationToken);
+        var expired = await NpcMemory.PurgeExpiredAsync(cancellationToken);
+        var surplus = _settings.MaxMemoriesPerNpc > 0
+            ? await NpcMemory.TrimPerNpcAsync(_settings.MaxMemoriesPerNpc, cancellationToken)
+            : 0;
+
+        if (working + expired + surplus > 0)
+        {
+            Log.For("Memory").LogInformation(
+                "Purged {Working} working memory entries, {Expired} expired memories and {Surplus} over the per-NPC limit",
+                working, expired, surplus);
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         try
@@ -228,6 +287,8 @@ public sealed class NpcMemorySystem : IAsyncDisposable
             _workingMemoryQueue.Writer.TryComplete();
             await _writerTask;
             await _workingMemoryWriterTask;
+            if (_purgeTask is not null)
+                await _purgeTask;
         }
         catch
         {

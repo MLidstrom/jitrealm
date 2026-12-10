@@ -1,5 +1,6 @@
 using System.Text.Json;
 using JitRealm.Mud.AI;
+using JitRealm.Mud.Configuration;
 
 namespace JitRealm.Tests;
 
@@ -12,7 +13,19 @@ internal sealed class InMemoryNpcMemory :
     public List<NpcGoal> Goals { get; } = new();
     public List<NpcNeed> Needs { get; } = new();
 
-    public NpcMemorySystem CreateSystem() => NpcMemorySystem.WithStores(this, this, this, this, this);
+    /// <summary>Completes with the limit when the memory system trims.</summary>
+    public TaskCompletionSource<int> Trimmed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public NpcMemorySystem CreateSystem(MemorySettings? settings = null) =>
+        NpcMemorySystem.WithStores(this, this, this, this, this, settings);
+
+    public Task<int> PurgeExpiredAsync(CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+    public Task<int> TrimPerNpcAsync(int maxPerNpc, CancellationToken cancellationToken = default)
+    {
+        Trimmed.TrySetResult(maxPerNpc);
+        return Task.FromResult(0);
+    }
 
     private IEnumerable<NpcGoal> GoalsFor(string npcId) =>
         Goals.Where(g => g.NpcId == npcId).OrderBy(g => g.Importance);

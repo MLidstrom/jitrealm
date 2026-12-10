@@ -380,10 +380,21 @@ Edit `appsettings.json` to customize driver settings:
     "MaxWritesPerSecond": 200,
     "CandidateLimit": 500,
     "DefaultMemoryTopK": 10,
-    "DefaultKbTopK": 5
+    "DefaultKbTopK": 5,
+    "PurgeIntervalMinutes": 60,
+    "MaxMemoriesPerNpc": 1000,
+    "Retention": {
+      "OwnDialogHours": 24,
+      "ConversationDays": 7,
+      "CombatDays": 90,
+      "WitnessedDeathDays": 180,
+      "GiftReceivedDays": 180
+    }
   }
 }
 ```
+
+The server deletes expired NPC memories at start and then every `PurgeIntervalMinutes` (0 turns this off). Each NPC keeps at most `MaxMemoriesPerNpc` long-term memories; the least important and oldest go first. `Retention` sets how long each kind of memory lives (0 = forever). Deletion cannot be undone, so back up the database before lowering these values.
 
 Command-line arguments override config file settings (e.g., `--port 23`).
 

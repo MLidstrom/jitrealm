@@ -217,6 +217,8 @@ Granskningen gjordes mot commit `74dd9ed` och uppdaterades efter `609c714` (*Rel
 
 L10 och L12 är därefter rättade i `CLAUDE.md`. Beskrivningarna ovan avser läget före rättningen.
 
+M3 och M4 rättades 2026-12-10 (steg 2 i `plan_code_review_2026-12-10.md`): periodisk rensning, retention per `kind` och tak per NPC. Partitionering eller arkivering är inte infört.
+
 ---
 
 ## 6. Prioriterad åtgärdsordning
