@@ -1,5 +1,3 @@
-using JitRealm.Mud.Diagnostics;
-using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -104,9 +102,9 @@ public abstract partial class LivingBase
     /// <summary>
     /// Priority of the pending LLM event.
     /// </summary>
-    private EventPriority _pendingEventPriority = EventPriority.Normal;
+    [KeepOnReload] private EventPriority _pendingEventPriority = EventPriority.Normal;
 
-    private bool _pendingEventFromPlayer;
+    [KeepOnReload] private bool _pendingEventFromPlayer;
 
     /// <summary>
     /// Check if a room event is directed at this NPC (speech, combat, item given, etc.)
@@ -228,7 +226,7 @@ public abstract partial class LivingBase
         }
         catch (Exception ex)
         {
-            Log.For("Npc").LogError(ex, "Event processing failed for {NpcId}", ctx.CurrentObjectId);
+            WorldLog.Error(ex, $"Event processing failed for {ctx.CurrentObjectId}");
         }
     }
 
@@ -384,7 +382,7 @@ public abstract partial class LivingBase
         catch (Exception ex)
         {
             // Best-effort: logged at Debug so a missing store or LLM does not flood the console
-            Log.For("Npc").LogDebug(ex, "LLM event reaction failed");
+            WorldLog.Debug(ex, "LLM event reaction failed");
         }
         finally
         {

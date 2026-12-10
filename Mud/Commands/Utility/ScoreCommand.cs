@@ -83,11 +83,7 @@ public class ScoreCommand : CommandBase
         // Session info (shown for both wizards and players)
         context.Output("");
         context.Output($"Session time: {FormatTimeSpan(player.SessionTime)}");
-
-        if (player is PlayerBase playerBase)
-        {
-            context.Output($"Total playtime: {FormatTimeSpan(playerBase.TotalPlaytime)}");
-        }
+        context.Output($"Total playtime: {FormatTimeSpan(player.TotalPlaytime)}");
 
         return Task.CompletedTask;
     }

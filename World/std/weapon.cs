@@ -18,25 +18,6 @@ public class WeaponBase : ItemBase, IWeapon
     public virtual int MaxDamage => Ctx?.State.Get<int>("max_damage") ?? 4;
     public virtual string WeaponType => Ctx?.State.Get<string>("weapon_type") ?? "melee";
 
-    public override void OnLoad(IMudContext ctx)
-    {
-        base.OnLoad(ctx);
-
-        // Initialize weapon defaults if not set
-        if (!ctx.State.Has("min_damage"))
-        {
-            ctx.State.Set("min_damage", 1);
-        }
-        if (!ctx.State.Has("max_damage"))
-        {
-            ctx.State.Set("max_damage", 4);
-        }
-        if (!ctx.State.Has("weapon_type"))
-        {
-            ctx.State.Set("weapon_type", "melee");
-        }
-    }
-
     public virtual void OnEquip(string whoId, IMudContext ctx)
     {
         ctx.Say($"wields {ShortDescription}.");

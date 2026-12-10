@@ -1,5 +1,3 @@
-using JitRealm.Mud.Diagnostics;
-using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -62,7 +60,10 @@ public abstract partial class LivingBase
             return 4;
 
         var path = roomId.Split('#')[0];
-        if (System.IO.Path.GetFileNameWithoutExtension(path).Equals(location.Replace(' ', '_'), ignoreCase))
+        var file = path[(path.LastIndexOf('/') + 1)..];
+        if (file.EndsWith(".cs", ignoreCase))
+            file = file[..^3];
+        if (file.Equals(location.Replace(' ', '_'), ignoreCase))
             return 3;
 
         if (name.Contains(location, ignoreCase))
@@ -234,7 +235,7 @@ public abstract partial class LivingBase
         }
         catch (Exception ex)
         {
-            Log.For("Npc").LogError(ex, "Wandering failed for {NpcId}", ctx.CurrentObjectId);
+            WorldLog.Error(ex, $"Wandering failed for {ctx.CurrentObjectId}");
         }
     }
 

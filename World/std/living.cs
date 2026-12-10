@@ -1,5 +1,3 @@
-using JitRealm.Mud.Diagnostics;
-using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,17 +17,17 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IOnLoad, IHea
     /// Pending LLM event to process on next heartbeat.
     /// Only one event is queued at a time to prevent spam.
     /// </summary>
-    private RoomEvent? _pendingLlmEvent;
+    [KeepOnReload] private RoomEvent? _pendingLlmEvent;
 
     /// <summary>
     /// Timestamp of last LLM response to prevent spam.
     /// </summary>
-    private DateTime _lastLlmResponseTime = DateTime.MinValue;
+    [KeepOnReload] private DateTime _lastLlmResponseTime = DateTime.MinValue;
 
     /// <summary>
     /// Timestamp of last autonomous goal "think" tick to prevent background spam.
     /// </summary>
-    private DateTime _lastGoalThinkTime = DateTime.MinValue;
+    [KeepOnReload] private DateTime _lastGoalThinkTime = DateTime.MinValue;
 
     /// <summary>
     /// Whether we're currently processing an LLM request (prevent concurrent calls).
@@ -40,34 +38,34 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IOnLoad, IHea
     /// Engagement tracking - maps a stable player identifier (account/name) to last interaction timestamp.
     /// Engaged players get immediate responses without needing to say the NPC's name.
     /// </summary>
-    private readonly Dictionary<string, DateTime> _engagedWith = new();
+    [KeepOnReload] private Dictionary<string, DateTime> _engagedWith = new();
 
     /// <summary>
     /// Timestamp of last direct interaction with any player.
     /// Used to pause wandering for a configurable duration after interaction.
     /// </summary>
-    private DateTime _lastInteractionTime = DateTime.MinValue;
+    [KeepOnReload] private DateTime _lastInteractionTime = DateTime.MinValue;
 
     /// <summary>
     /// Next time the NPC can perform an ambient (non-directed) action.
     /// Randomized within AmbientCooldownRange when an ambient action is taken.
     /// </summary>
-    private DateTime _nextAmbientActionTime = DateTime.MinValue;
+    [KeepOnReload] private DateTime _nextAmbientActionTime = DateTime.MinValue;
 
     /// <summary>
     /// Replies to other NPCs since a player last did something nearby.
     /// </summary>
-    private int _repliesToNpcs;
+    [KeepOnReload] private int _repliesToNpcs;
 
-    private DateTime _lastReplyToNpcTime = DateTime.MinValue;
+    [KeepOnReload] private DateTime _lastReplyToNpcTime = DateTime.MinValue;
 
     /// <summary>
     /// When a player last addressed this NPC, and how many times it has happened.
     /// Autonomous goal pursuit gives way to the conversation.
     /// </summary>
-    private DateTime _lastPlayerConversationTime = DateTime.MinValue;
+    [KeepOnReload] private DateTime _lastPlayerConversationTime = DateTime.MinValue;
 
-    private int _playerConversationCount;
+    [KeepOnReload] private int _playerConversationCount;
 
     /// <summary>
     /// Cached context for property access.
@@ -288,12 +286,6 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IOnLoad, IHea
             ctx.State.Set("hp", MaxHP);
         }
 
-        // Initialize description if not set (for patchability)
-        if (!HasStateKey(ctx, "description"))
-        {
-            ctx.State.Set("description", GetDefaultDescription());
-        }
-
         // Apply survival goal and any default goals
         ApplyDefaultNeedsIfNeeded(ctx);
         ApplyDefaultGoalsIfNeeded(ctx);
@@ -304,7 +296,7 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IOnLoad, IHea
     /// process: log it and carry on. World scripts cannot use the logging API themselves.
     /// </summary>
     protected static void LogNpcProblem(string what, Exception ex) =>
-        Log.For("Npc").LogDebug(ex, "{What}", what);
+        WorldLog.Debug(ex, what);
 
     /// <summary>
     /// Apply default needs/drives (all living entities).
@@ -340,7 +332,7 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IOnLoad, IHea
         catch (Exception ex)
         {
             // Best-effort: logged at Debug so a missing store or LLM does not flood the console
-            Log.For("Npc").LogDebug(ex, "Applying default needs failed");
+            WorldLog.Debug(ex, "Applying default needs failed");
         }
     }
 
@@ -375,7 +367,7 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IOnLoad, IHea
         catch (Exception ex)
         {
             // Best-effort: logged at Debug so a missing store or LLM does not flood the console
-            Log.For("Npc").LogDebug(ex, "Applying default goals failed");
+            WorldLog.Debug(ex, "Applying default goals failed");
         }
     }
 

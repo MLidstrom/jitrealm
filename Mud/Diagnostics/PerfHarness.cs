@@ -69,7 +69,7 @@ public static class PerfHarness
         Console.WriteLine($"SafeInvoke:{(options.SafeInvoke ? "on" : "off")}");
         Console.WriteLine();
 
-        var worldDir = Path.Combine(baseDir, settings.Paths.WorldDirectory);
+        var worldDir = DataPath.ResolveWorld(settings.Paths.WorldDirectory);
         var clock = new ManualClock();
         var state = new WorldState(clock)
         {

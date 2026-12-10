@@ -71,8 +71,15 @@ public class ReloadCommand : WizardCommandBase
             return;
         }
 
-        await context.State.Objects!.ReloadBlueprintAsync(blueprintId, context.State);
-        context.Output($"Reloaded blueprint {blueprintId}");
+        try
+        {
+            await context.State.Objects!.ReloadBlueprintAsync(blueprintId, context.State);
+            context.Output($"Reloaded blueprint {blueprintId}");
+        }
+        catch (Exception ex)
+        {
+            context.Output($"Not reloaded, the old version is still running.\n{ex.Message}");
+        }
     }
 }
 

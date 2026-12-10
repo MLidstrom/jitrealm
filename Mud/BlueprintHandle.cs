@@ -10,10 +10,12 @@ using System.Runtime.Loader;
 public sealed class BlueprintHandle
 {
     public required string BlueprintId { get; init; }
-    public required AssemblyLoadContext Alc { get; init; }
+    /// <summary>Null for a blueprint in std/, whose assembly belongs to the base class library.</summary>
+    public required AssemblyLoadContext? Alc { get; init; }
     public required Assembly Assembly { get; init; }
     public required Type ObjectType { get; init; }
     public required DateTime SourceMtime { get; init; }
+    public required string SourceHash { get; init; }
 
     private int _nextCloneNumber = 1;
 
@@ -21,6 +23,15 @@ public sealed class BlueprintHandle
     /// Gets the next unique clone number for this blueprint.
     /// </summary>
     public int GetNextCloneNumber() => _nextCloneNumber++;
+
+    /// <summary>
+    /// Take over the counters of the version being replaced, so new clones do not reuse IDs.
+    /// </summary>
+    public void ContinueFrom(BlueprintHandle previous)
+    {
+        _nextCloneNumber = previous._nextCloneNumber;
+        InstanceCount = previous.InstanceCount;
+    }
 
     /// <summary>
     /// Count of active instances using this blueprint.

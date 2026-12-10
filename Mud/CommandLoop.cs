@@ -146,10 +146,19 @@ public sealed class CommandLoop
     {
         var loopDelay = _settings.GameLoop.LoopDelayMs;
 
+        // Edited world files take effect while the game runs
+        using var watcher = new WorldWatcher(_state.Objects!.WorldRoot);
+
         while (!cancellationToken.IsCancellationRequested)
         {
             try
             {
+                if (await watcher.ApplyAsync(_state) is { } reload && _session.IsWizard)
+                {
+                    foreach (var line in WorldWatcher.Describe(reload))
+                        Console.WriteLine(line);
+                }
+
                 // Process any due heartbeats
                 ProcessHeartbeats();
 
@@ -259,7 +268,7 @@ public sealed class CommandLoop
 
     private void DisplayMotd()
     {
-        var motdPath = Path.Combine(AppContext.BaseDirectory, _settings.Paths.WorldDirectory, "motd.txt");
+        var motdPath = Path.Combine(_state.Objects!.WorldRoot, "motd.txt");
         if (File.Exists(motdPath))
         {
             Console.WriteLine();
@@ -464,7 +473,7 @@ public sealed class CommandLoop
 
         // Create context and set player name
         var ctx = CreateContextFor(_playerId);
-        if (player is PlayerBase playerBase)
+        if (player is IPlayer playerBase)
         {
             playerBase.SetPlayerName(playerName, ctx);
         }

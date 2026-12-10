@@ -11,6 +11,11 @@
     <ProjectReference Include="..\JitRealm.csproj" />
   </ItemGroup>
 
+  <!-- The base classes are compiled at runtime by the server; the tests also call them directly -->
+  <ItemGroup>
+    <Compile Include="..\World\std\*.cs" LinkBase="WorldStd" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.10.0" />
     <PackageReference Include="xunit" Version="2.6.6" />

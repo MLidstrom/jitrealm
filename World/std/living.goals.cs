@@ -1,5 +1,3 @@
-using JitRealm.Mud.Diagnostics;
-using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -24,7 +22,7 @@ public abstract partial class LivingBase
         catch (Exception ex)
         {
             // Best-effort: logged at Debug so a missing store or LLM does not flood the console
-            Log.For("Npc").LogDebug(ex, "Goal pursuit failed");
+            WorldLog.Debug(ex, "Goal pursuit failed");
         }
     }
 

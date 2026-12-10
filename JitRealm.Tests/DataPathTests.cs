@@ -20,4 +20,23 @@ public sealed class DataPathTests
 
         Assert.Equal(rooted, DataPath.Resolve(rooted, Path.Combine(Path.GetTempPath(), "jitrealm-work")));
     }
+
+    [Fact]
+    public void TheWorldInTheWorkingDirectoryWinsOverTheBuildCopy()
+    {
+        var work = Directory.CreateTempSubdirectory("jitrealm-work-").FullName;
+        var bin = Directory.CreateTempSubdirectory("jitrealm-bin-").FullName;
+        try
+        {
+            Assert.Equal(Path.Combine(bin, "World"), DataPath.ResolveWorld("World", work, bin));
+
+            Directory.CreateDirectory(Path.Combine(work, "World"));
+            Assert.Equal(Path.Combine(work, "World"), DataPath.ResolveWorld("World", work, bin));
+        }
+        finally
+        {
+            Directory.Delete(work, recursive: true);
+            Directory.Delete(bin, recursive: true);
+        }
+    }
 }

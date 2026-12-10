@@ -24,12 +24,7 @@ public class TimeCommand : CommandBase
             var sessionTime = player.SessionTime;
             context.Output($"Session time: {FormatTimeSpan(sessionTime)}");
 
-            // Get total playtime if available
-            if (player is PlayerBase playerBase)
-            {
-                var totalTime = playerBase.TotalPlaytime;
-                context.Output($"Total playtime: {FormatTimeSpan(totalTime)}");
-            }
+            context.Output($"Total playtime: {FormatTimeSpan(player.TotalPlaytime)}");
         }
 
         return Task.CompletedTask;

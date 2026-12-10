@@ -169,39 +169,47 @@ public sealed class WorldState
 
         foreach (var filePath in daemonFiles)
         {
-            try
-            {
-                // Convert to relative path for blueprint ID
-                var relativePath = Path.GetRelativePath(worldRoot, filePath)
-                    .Replace(Path.DirectorySeparatorChar, '/');
+            // Convert to relative path for blueprint ID
+            var relativePath = Path.GetRelativePath(worldRoot, filePath)
+                .Replace(Path.DirectorySeparatorChar, '/');
 
-                // Load the daemon as a singleton
-                var obj = await Objects.LoadAsync<IMudObject>(relativePath, this);
-
-                if (obj is IDaemon daemon)
-                {
-                    // Register in daemon registry
-                    Daemons.Register(daemon, obj.Id);
-
-                    // Initialize the daemon
-                    var ctx = CreateContext(obj.Id);
-                    daemon.Initialize(ctx);
-
-                    loaded++;
-                    Log.For("World").LogInformation("Loaded daemon: {DaemonId}", daemon.DaemonId);
-                }
-                else
-                {
-                    Log.For("World").LogWarning("{Path} does not implement IDaemon", relativePath);
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.For("World").LogError(ex, "Failed to load daemon from {Path}", filePath);
-            }
+            if (await LoadDaemonAsync(relativePath))
+                loaded++;
         }
 
         return loaded;
+    }
+
+    /// <summary>
+    /// Load, register and initialize one daemon. Failures are logged.
+    /// </summary>
+    public async Task<bool> LoadDaemonAsync(string blueprintId)
+    {
+        try
+        {
+            // Load the daemon as a singleton
+            var obj = await Objects!.LoadAsync<IMudObject>(blueprintId, this);
+
+            if (obj is not IDaemon daemon)
+            {
+                Log.For("World").LogWarning("{Path} does not implement IDaemon", blueprintId);
+                return false;
+            }
+
+            // Register in daemon registry
+            Daemons.Register(daemon, obj.Id);
+
+            // Initialize the daemon
+            daemon.Initialize(CreateContext(obj.Id));
+
+            Log.For("World").LogInformation("Loaded daemon: {DaemonId}", daemon.DaemonId);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.For("World").LogError(ex, "Failed to load daemon from {Path}", blueprintId);
+            return false;
+        }
     }
 
     /// <summary>

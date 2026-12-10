@@ -96,8 +96,8 @@ internal static class MemoryPromotionRules
 
         var lower = message.ToLowerInvariant();
 
-        // If the observer is a LivingBase, use its aliases (role + proper name).
-        if (observer is LivingBase living)
+        // If the observer is a living, use its aliases (role + proper name).
+        if (observer is ILiving living)
         {
             foreach (var alias in living.Aliases)
             {

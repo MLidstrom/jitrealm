@@ -101,27 +101,8 @@ public class ItemBase : MudObjectBase, ICarryable, IStackable, IOnLoad
     {
         Ctx = ctx;
 
-        // Initialize defaults if not set
-        if (!ctx.State.Has("name"))
-        {
-            ctx.State.Set("name", "item");
-        }
-        if (!ctx.State.Has("weight"))
-        {
-            ctx.State.Set("weight", 1);
-        }
-        if (!ctx.State.Has("value"))
-        {
-            ctx.State.Set("value", 0);
-        }
-        if (!ctx.State.Has("short_desc"))
-        {
-            ctx.State.Set("short_desc", GetDefaultShortDescription());
-        }
-        if (!ctx.State.Has("description"))
-        {
-            ctx.State.Set("description", GetDefaultDescription());
-        }
+        // State holds only overrides (SetName and the like, or patch). Defaults are read from the
+        // code, so editing a file also changes the items that already exist.
         if (!ctx.State.Has("amount"))
         {
             ctx.State.Set("amount", 1);

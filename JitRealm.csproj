@@ -26,19 +26,17 @@
   <ItemGroup>
     <None Include="World/**/*.cs" CopyToOutputDirectory="PreserveNewest" />
     <None Include="World/**/*.template" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="World/motd.txt;World/data/**" CopyToOutputDirectory="PreserveNewest" />
     <None Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- Exclude world room files and test sources from compile (room code is JIT compiled at runtime) -->
   <ItemGroup>
     <InternalsVisibleTo Include="JitRealm.Tests" />
   </ItemGroup>
 
-  <!-- Note: World/std/*.cs base classes must remain compiled as driver references them -->
+  <!-- All world code, base classes in World/std/ included, is compiled at runtime -->
   <ItemGroup>
-    <Compile Remove="World/Rooms/**/*.cs" />
-    <Compile Remove="World/npcs/**/*.cs" />
-    <Compile Remove="World/Items/**/*.cs" />
+    <Compile Remove="World/**/*.cs" />
     <Compile Remove="JitRealm.Tests/**/*.cs" />
     <Compile Remove="tools/**/*.cs" />
   </ItemGroup>

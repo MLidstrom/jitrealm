@@ -134,6 +134,9 @@ public sealed class GameServer
         Console.WriteLine($"Players directory: {_accounts.PlayersDirectory}");
         Console.WriteLine("Press Ctrl+C to stop.");
 
+        // Edited world files take effect while the server runs
+        using var watcher = new WorldWatcher(_state.Objects!.WorldRoot);
+
         try
         {
             while (_running && !cancellationToken.IsCancellationRequested)
@@ -148,6 +151,8 @@ public sealed class GameServer
                     foreach (var login in _ssh.TakePendingLogins())
                         OnSshLogin(login);
                 }
+
+                await ApplyWorldChangesAsync(watcher);
 
                 // Process heartbeats (world-wide)
                 var hbStart = Stopwatch.GetTimestamp();
@@ -593,7 +598,7 @@ public sealed class GameServer
 
             // Set player name via context
             var ctx = CreateContextFor(player.Id);
-            if (player is PlayerBase playerBase)
+            if (player is IPlayer playerBase)
             {
                 playerBase.SetPlayerName(playerName, ctx);
             }
@@ -715,7 +720,7 @@ public sealed class GameServer
     /// </summary>
     private async Task DisplayMotdAsync(ISession session)
     {
-        var motdPath = Path.Combine(AppContext.BaseDirectory, _settings.Paths.WorldDirectory, "motd.txt");
+        var motdPath = Path.Combine(_state.Objects!.WorldRoot, "motd.txt");
         if (File.Exists(motdPath))
         {
             await session.WriteLineAsync("");
@@ -1085,7 +1090,7 @@ public sealed class GameServer
             {
                 objectNames.Add(item.ShortDescription);
             }
-            else if (obj is LivingBase living)
+            else if (obj is ILiving living)
             {
                 // Non-player living: show short room-facing description ("a shopkeeper")
                 objectNames.Add(living.ShortDescription);
@@ -1113,6 +1118,25 @@ public sealed class GameServer
         {
             if (session == exclude) continue;
             _ = session.WriteLineAsync(message);
+        }
+    }
+
+    private async Task ApplyWorldChangesAsync(WorldWatcher watcher)
+    {
+        try
+        {
+            if (await watcher.ApplyAsync(_state) is not { } result)
+                return;
+
+            foreach (var session in _state.Sessions.GetAll().Where(s => s.IsWizard))
+            {
+                foreach (var line in WorldWatcher.Describe(result))
+                    await session.WriteLineAsync(line);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.For("World").LogError(ex, "Applying changed world files failed");
         }
     }
 
@@ -1215,7 +1239,7 @@ public sealed class GameServer
             return session.PlayerName;
 
         var obj = _state.Objects!.Get<IMudObject>(objectId);
-        if (obj is LivingBase living && obj is not IPlayer)
+        if (obj is ILiving living && obj is not IPlayer)
             return living.ShortDescription;
 
         return obj?.Name ?? objectId;

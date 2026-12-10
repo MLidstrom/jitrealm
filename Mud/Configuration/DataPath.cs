@@ -12,4 +12,18 @@ public static class DataPath
         Path.IsPathRooted(path)
             ? path
             : Path.GetFullPath(path, workingDirectory ?? Directory.GetCurrentDirectory());
+
+    /// <summary>
+    /// Where the world source is read and edited. The World folder in the working directory wins,
+    /// so what is changed at runtime is the original and not the copy a build puts in bin/. The copy
+    /// next to the executable is used only when the working directory has no such folder, as when a
+    /// published server is started from somewhere else.
+    /// </summary>
+    public static string ResolveWorld(string path, string? workingDirectory = null, string? baseDirectory = null)
+    {
+        var local = Resolve(path, workingDirectory);
+        return Directory.Exists(local)
+            ? local
+            : Path.GetFullPath(path, baseDirectory ?? AppContext.BaseDirectory);
+    }
 }

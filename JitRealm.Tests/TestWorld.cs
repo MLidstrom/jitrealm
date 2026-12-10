@@ -22,7 +22,9 @@ internal sealed class TestWorld : IDisposable
     private TestWorld()
     {
         var repoWorld = Path.Combine(FindRepoRoot(), "World");
-        foreach (var file in new[] { "Items/coin.cs", "Items/bread_loaf.cs", "Items/iron_sword.cs" })
+        var stdFiles = Directory.GetFiles(Path.Combine(repoWorld, "std"), "*.cs")
+            .Select(path => "std/" + Path.GetFileName(path));
+        foreach (var file in stdFiles.Concat(["Items/coin.cs", "Items/bread_loaf.cs", "Items/iron_sword.cs"]))
         {
             Write(file, File.ReadAllText(Path.Combine(repoWorld, file)));
         }

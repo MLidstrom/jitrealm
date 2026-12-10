@@ -1,12 +1,8 @@
 using JitRealm.Mud.Diagnostics;
 using Microsoft.Extensions.Logging;
 using System.Reflection;
-using System.Runtime.Loader;
 using System.Text.Json;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using JitRealm.Mud.Persistence;
-using JitRealm.Mud.Security;
 
 namespace JitRealm.Mud;
 
@@ -14,7 +10,7 @@ namespace JitRealm.Mud;
 /// Manages runtime compilation and loading of world objects.
 /// Separates blueprints (compiled code) from instances (runtime objects with state).
 /// </summary>
-public sealed class ObjectManager
+public sealed partial class ObjectManager
 {
     private readonly string _worldRoot;
     private readonly IClock _clock;
@@ -133,85 +129,6 @@ public sealed class ObjectManager
     }
 
     /// <summary>
-    /// Reload a blueprint, updating all instances that use it.
-    /// State is preserved via IStateStore.
-    /// </summary>
-    public async Task ReloadBlueprintAsync(string blueprintId, WorldState state)
-    {
-        blueprintId = ObjectId.Normalize(blueprintId);
-
-        if (!_blueprints.TryGetValue(blueprintId, out var oldBlueprint))
-        {
-            // Not loaded, nothing to reload
-            return;
-        }
-
-        // Collect instances using this blueprint
-        var affectedInstances = _instances.Values
-            .Where(i => i.Blueprint == oldBlueprint)
-            .ToList();
-
-        // Compile new blueprint
-        var newBlueprint = await CompileBlueprintAsync(blueprintId);
-        newBlueprint.InstanceCount = affectedInstances.Count;
-
-        // Swap each instance
-        foreach (var oldHandle in affectedInstances)
-        {
-            var instanceId = oldHandle.Id.ToString();
-            var newInstance = CreateObjectInstance(newBlueprint, instanceId);
-
-            // Build context with preserved state
-            var ctx = new MudContext(state, _clock)
-            {
-                State = oldHandle.State, // Preserve state!
-                CurrentObjectId = instanceId,
-                RoomId = instanceId // For rooms, their own ID is the room ID
-            };
-
-            // Call lifecycle hooks - prefer IOnReload during reload
-            var oldTypeName = oldHandle.Instance.GetType().FullName ?? "Unknown";
-            if (newInstance is IOnReload onReload)
-            {
-                onReload.OnReload(ctx, oldTypeName);
-            }
-            else if (newInstance is IOnLoad onLoad)
-            {
-                onLoad.OnLoad(ctx);
-            }
-            else
-            {
-                // Fall back to legacy Create
-                newInstance.Create(state);
-            }
-
-            // Update registry
-            _instances[instanceId] = new InstanceHandle
-            {
-                Id = oldHandle.Id,
-                Blueprint = newBlueprint,
-                Instance = newInstance,
-                State = oldHandle.State,
-                CreatedAt = oldHandle.CreatedAt // Preserve creation time
-            };
-
-            // Update heartbeat registration
-            state.Heartbeats.Unregister(instanceId);
-            if (newInstance is IHeartbeat heartbeat)
-            {
-                state.Heartbeats.Register(instanceId, heartbeat.HeartbeatInterval);
-            }
-        }
-
-        // Replace blueprint in registry
-        _blueprints[blueprintId] = newBlueprint;
-
-        // Unload old ALC
-        oldBlueprint.Alc.Unload();
-        MaybeTriggerGC();
-    }
-
-    /// <summary>
     /// Reload an object by its instance ID. For backward compatibility.
     /// </summary>
     public async Task<T> ReloadAsync<T>(string id, WorldState state) where T : class, IMudObject
@@ -308,7 +225,7 @@ public sealed class ObjectManager
 
         // Remove blueprint and unload ALC
         _blueprints.Remove(blueprintId);
-        blueprint.Alc.Unload();
+        blueprint.Alc?.Unload();
         MaybeTriggerGC();
 
         return Task.CompletedTask;
@@ -480,7 +397,7 @@ public sealed class ObjectManager
         // Unload all blueprints
         foreach (var bp in _blueprints.Values)
         {
-            bp.Alc.Unload();
+            bp.Alc?.Unload();
         }
         _blueprints.Clear();
 
@@ -494,69 +411,9 @@ public sealed class ObjectManager
         if (_blueprints.TryGetValue(blueprintId, out var existing))
             return existing;
 
-        var blueprint = await CompileBlueprintAsync(blueprintId);
+        var blueprint = await WorldCompiler.CompileBlueprintAsync(_worldRoot, blueprintId, await EnsureStdAsync());
         _blueprints[blueprintId] = blueprint;
         return blueprint;
-    }
-
-    private async Task<BlueprintHandle> CompileBlueprintAsync(string blueprintId)
-    {
-        // Normalize path separators for the current platform
-        var platformPath = blueprintId.Replace('/', Path.DirectorySeparatorChar)
-                                       .Replace('\\', Path.DirectorySeparatorChar);
-        var sourcePath = Path.Combine(_worldRoot, platformPath);
-        if (!File.Exists(sourcePath))
-            throw new FileNotFoundException($"Blueprint source not found: {sourcePath}");
-
-        var mtime = File.GetLastWriteTimeUtc(sourcePath);
-        var code = await File.ReadAllTextAsync(sourcePath);
-        var syntaxTree = CSharpSyntaxTree.ParseText(code, path: sourcePath);
-
-        var compilation = CSharpCompilation.Create(
-            assemblyName: $"JitRealmBP_{Guid.NewGuid():N}",
-            syntaxTrees: new[] { syntaxTree },
-            references: GetReferences(),
-            options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
-        );
-
-        // Security validation: check for forbidden namespaces and types
-        var validator = new ForbiddenSymbolValidator();
-        var validationResult = validator.Validate(compilation);
-        if (!validationResult.IsValid)
-        {
-            var securityErrors = string.Join(Environment.NewLine, validationResult.Errors);
-            throw new InvalidOperationException(
-                $"Security validation failed for {blueprintId}:{Environment.NewLine}{securityErrors}");
-        }
-
-        await using var peStream = new MemoryStream();
-        var emit = compilation.Emit(peStream);
-        if (!emit.Success)
-        {
-            var errors = string.Join(Environment.NewLine,
-                emit.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)
-                    .Select(d => d.ToString()));
-            throw new InvalidOperationException($"Compile failed for {blueprintId}:{Environment.NewLine}{errors}");
-        }
-
-        peStream.Position = 0;
-
-        var alc = new AssemblyLoadContext($"ALC_{blueprintId}_{Guid.NewGuid():N}", isCollectible: true);
-        var asm = alc.LoadFromStream(peStream);
-
-        var type = asm.GetTypes().FirstOrDefault(t =>
-            typeof(IMudObject).IsAssignableFrom(t) &&
-            t is { IsAbstract: false, IsInterface: false })
-            ?? throw new InvalidOperationException($"No IMudObject implementation in {blueprintId}");
-
-        return new BlueprintHandle
-        {
-            BlueprintId = blueprintId,
-            Alc = alc,
-            Assembly = asm,
-            ObjectType = type,
-            SourceMtime = mtime
-        };
     }
 
     private Task<InstanceHandle> CreateInstanceInternalAsync(
@@ -619,12 +476,6 @@ public sealed class ObjectManager
         // Otherwise, object defines its own ID (legacy)
 
         return obj;
-    }
-
-    private static IReadOnlyList<MetadataReference> GetReferences()
-    {
-        // Use safe references whitelist for security sandboxing
-        return SafeReferences.GetSafeReferences();
     }
 
     private void MaybeTriggerGC()

@@ -22,6 +22,16 @@ public interface IPlayer : ILiving, IHasInventory, IHasEquipment
     TimeSpan SessionTime { get; }
 
     /// <summary>
+    /// Total time played across all sessions.
+    /// </summary>
+    TimeSpan TotalPlaytime { get; }
+
+    /// <summary>
+    /// Set the player's name. Called at login.
+    /// </summary>
+    void SetPlayerName(string name, IMudContext ctx);
+
+    /// <summary>
     /// Current experience points.
     /// </summary>
     int Experience { get; }

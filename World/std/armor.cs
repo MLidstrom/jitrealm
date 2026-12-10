@@ -17,21 +17,6 @@ public class ArmorBase : ItemBase, IArmor
     public virtual int ArmorClass => Ctx?.State.Get<int>("armor_class") ?? 1;
     public virtual string ArmorType => Ctx?.State.Get<string>("armor_type") ?? "cloth";
 
-    public override void OnLoad(IMudContext ctx)
-    {
-        base.OnLoad(ctx);
-
-        // Initialize armor defaults if not set
-        if (!ctx.State.Has("armor_class"))
-        {
-            ctx.State.Set("armor_class", 1);
-        }
-        if (!ctx.State.Has("armor_type"))
-        {
-            ctx.State.Set("armor_type", "cloth");
-        }
-    }
-
     public virtual void OnEquip(string whoId, IMudContext ctx)
     {
         ctx.Say($"puts on {ShortDescription}.");

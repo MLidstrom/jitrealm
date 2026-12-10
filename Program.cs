@@ -58,7 +58,8 @@ if (setPasswordAt >= 0)
     return;
 }
 
-var worldDir = Path.Combine(baseDir, settings.Paths.WorldDirectory);
+var worldDir = DataPath.ResolveWorld(settings.Paths.WorldDirectory);
+Console.WriteLine($"[World] {worldDir}");
 var saveDir = DataPath.Resolve(settings.Paths.SaveDirectory);
 var savePath = Path.Combine(saveDir, settings.Paths.SaveFileName);
 
@@ -167,10 +168,6 @@ if (seedKbMode)
 
     // Try worldDir first (production), then current working directory (development)
     var seedFile = Path.Combine(worldDir, "data", "kb_seed.txt");
-    if (!File.Exists(seedFile))
-    {
-        seedFile = Path.Combine(Directory.GetCurrentDirectory(), "World", "data", "kb_seed.txt");
-    }
     await KbSeeder.SeedFromFileAsync(seedFile, memorySystem.WorldKnowledge);
 
     if (memorySystem is not null)
