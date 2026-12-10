@@ -19,8 +19,62 @@ public sealed class PostgresFactAttribute : FactAttribute
 }
 
 /// <summary>
-/// A database of its own on the test server, with the real schema, dropped afterwards. The database
+/// An empty database of its own on the test server, dropped afterwards. The database
 /// named in the variable (or in the server's own settings) is never used.
+/// </summary>
+internal sealed class PostgresTestDatabase : IAsyncDisposable
+{
+    private readonly string _name;
+
+    private PostgresTestDatabase(string name, NpgsqlDataSource dataSource)
+    {
+        _name = name;
+        DataSource = dataSource;
+    }
+
+    public NpgsqlDataSource DataSource { get; }
+
+    public static async Task<PostgresTestDatabase> CreateAsync()
+    {
+        var name = $"jitrealm_test_{Guid.NewGuid():N}";
+        await OnServerAsync($"CREATE DATABASE {name}");
+
+        var builder = new NpgsqlDataSourceBuilder(
+            new NpgsqlConnectionStringBuilder(PostgresFixture.ServerConnectionString) { Database = name }.ConnectionString);
+        builder.UseVector();
+        return new PostgresTestDatabase(name, builder.Build());
+    }
+
+    public async Task ExecuteAsync(string sql)
+    {
+        await using var command = DataSource.CreateCommand(sql);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    public async Task<T> ScalarAsync<T>(string sql)
+    {
+        await using var command = DataSource.CreateCommand(sql);
+        return (T)(await command.ExecuteScalarAsync())!;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await DataSource.DisposeAsync();
+        await OnServerAsync($"DROP DATABASE IF EXISTS {_name} WITH (FORCE)");
+    }
+
+    private static async Task OnServerAsync(string sql)
+    {
+        var connectionString = new NpgsqlConnectionStringBuilder(PostgresFixture.ServerConnectionString) { Database = "postgres" };
+        await using var connection = new NpgsqlConnection(connectionString.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+}
+
+/// <summary>
+/// One database with the real schema, shared by the tests of a class.
 /// </summary>
 public sealed class PostgresFixture : IAsyncLifetime
 {
@@ -30,10 +84,10 @@ public sealed class PostgresFixture : IAsyncLifetime
     public static string? ServerConnectionString =>
         Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } value ? value : null;
 
-    private readonly string _database = $"jitrealm_test_{Guid.NewGuid():N}";
-    private NpgsqlDataSource? _dataSource;
+    private PostgresTestDatabase? _database;
 
-    public NpgsqlDataSource DataSource => _dataSource ?? throw new InvalidOperationException($"{Variable} is not set.");
+    public NpgsqlDataSource DataSource =>
+        _database?.DataSource ?? throw new InvalidOperationException($"{Variable} is not set.");
 
     public MemorySettings Settings { get; } = new() { UsePgvector = true, EmbeddingDimensions = Dimensions };
 
@@ -43,33 +97,13 @@ public sealed class PostgresFixture : IAsyncLifetime
         if (ServerConnectionString is null)
             return;
 
-        await OnServerAsync($"CREATE DATABASE {_database}");
-
-        var builder = new NpgsqlDataSourceBuilder(
-            new NpgsqlConnectionStringBuilder(ServerConnectionString) { Database = _database }.ConnectionString);
-        builder.UseVector();
-        _dataSource = builder.Build();
-
-        await PostgresMemorySchema.EnsureAsync(_dataSource, Settings, CancellationToken.None);
-        // The vector type did not exist when the first connection read the type catalog
-        await _dataSource.ReloadTypesAsync();
+        _database = await PostgresTestDatabase.CreateAsync();
+        await PostgresMemorySchema.EnsureAsync(DataSource, Settings, CancellationToken.None);
     }
 
     public async Task DisposeAsync()
     {
-        if (_dataSource is null)
-            return;
-
-        await _dataSource.DisposeAsync();
-        await OnServerAsync($"DROP DATABASE IF EXISTS {_database} WITH (FORCE)");
-    }
-
-    private static async Task OnServerAsync(string sql)
-    {
-        var connectionString = new NpgsqlConnectionStringBuilder(ServerConnectionString) { Database = "postgres" };
-        await using var connection = new NpgsqlConnection(connectionString.ConnectionString);
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand(sql, connection);
-        await command.ExecuteNonQueryAsync();
+        if (_database is not null)
+            await _database.DisposeAsync();
     }
 }

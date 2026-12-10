@@ -7,220 +7,89 @@ namespace JitRealm.Mud.AI;
 
 internal static class PostgresMemorySchema
 {
+    // Any fixed number will do; it only has to be the same in every process using the database
+    private const long SchemaLock = 0x4A69745265616C6D;
+
+    /// <summary>
+    /// Bring the database up to date. Returns whether vector columns can be used.
+    /// Throws if a migration fails.
+    /// </summary>
     public static async Task<bool> EnsureAsync(NpgsqlDataSource dataSource, MemorySettings settings, CancellationToken cancellationToken)
     {
         await using var conn = await dataSource.OpenConnectionAsync(cancellationToken);
 
-        // pgvector extension may require elevated privileges; treat failure as non-fatal if UsePgvector is false.
-        var usePgvector = settings.UsePgvector;
-        if (usePgvector)
+        // The server and a tool such as --seed-kb may start at the same time
+        await using (var wait = new NpgsqlCommand($"SELECT pg_advisory_lock({SchemaLock});", conn) { CommandTimeout = 0 })
+            await wait.ExecuteNonQueryAsync(cancellationToken);
+
+        try
         {
-            try
+            // Not a migration: it may fail, and may succeed later when pgvector has been installed
+            var usePgvector = settings.UsePgvector && await TryCreateVectorExtensionAsync(conn, cancellationToken);
+
+            await PostgresMigrations.ApplyAsync(conn, PostgresMigrations.All(settings), cancellationToken);
+
+            if (usePgvector)
             {
-                await using var cmd = new NpgsqlCommand("CREATE EXTENSION IF NOT EXISTS vector;", conn);
-                await cmd.ExecuteNonQueryAsync(cancellationToken);
+                await EnsureVectorColumnsAsync(conn, settings, cancellationToken);
+                // Connections opened before the extension existed do not know the vector type
+                await dataSource.ReloadTypesAsync(cancellationToken);
             }
-            catch (Exception ex)
-            {
-                Log.For("Memory").LogWarning(ex, "Failed to create/verify pgvector extension");
-                Log.For("Memory").LogWarning("Continuing without vector support (set Memory.UsePgvector=false to silence)");
-                usePgvector = false;
-            }
+
+            return usePgvector;
         }
-
-        // Goals (stackable with importance-based priority)
-        // Create table first (without indexes that depend on new columns)
-        await ExecAsync(conn, @"
-CREATE TABLE IF NOT EXISTS npc_goals (
-  npc_id        text NOT NULL,
-  goal_type     text NOT NULL,
-  target_player text NULL,
-  params        jsonb NOT NULL DEFAULT '{}'::jsonb,
-  status        text NOT NULL DEFAULT 'active',
-  importance    int NOT NULL DEFAULT 50,
-  updated_at    timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (npc_id, goal_type)
-);
-", cancellationToken);
-
-        // Migration: Add importance column if table already exists without it
-        // Must run BEFORE creating indexes on importance
-        await ExecMigrationAsync(conn, @"
-ALTER TABLE npc_goals ADD COLUMN IF NOT EXISTS importance int NOT NULL DEFAULT 50;
-", cancellationToken);
-
-        // Migration: Add goal_type column if table has old schema
-        await ExecMigrationAsync(conn, @"
-ALTER TABLE npc_goals ADD COLUMN IF NOT EXISTS goal_type text NOT NULL DEFAULT 'default';
-", cancellationToken);
-
-        // Migration: Change primary key if old schema (npc_id only)
-        // This is a best-effort migration - may fail if duplicates exist
-        await ExecMigrationAsync(conn, @"
-DO $$
-BEGIN
-  IF EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conname = 'npc_goals_pkey'
-    AND conrelid = 'npc_goals'::regclass
-  ) THEN
-    -- Check if it's the old single-column key
-    IF (SELECT array_length(conkey, 1) FROM pg_constraint
-        WHERE conname = 'npc_goals_pkey' AND conrelid = 'npc_goals'::regclass) = 1 THEN
-      ALTER TABLE npc_goals DROP CONSTRAINT npc_goals_pkey;
-      ALTER TABLE npc_goals ADD PRIMARY KEY (npc_id, goal_type);
-    END IF;
-  END IF;
-END$$;
-", cancellationToken);
-
-        // Now create indexes (after migrations ensure columns exist)
-        await ExecAsync(conn, @"
-CREATE INDEX IF NOT EXISTS idx_npc_goals_target_player ON npc_goals (target_player);
-CREATE INDEX IF NOT EXISTS idx_npc_goals_npc_importance ON npc_goals (npc_id, importance ASC);
-", cancellationToken);
-
-        // Needs (drives): survive, hunger, rest, etc.
-        await ExecAsync(conn, @"
-CREATE TABLE IF NOT EXISTS npc_needs (
-  npc_id     text NOT NULL,
-  need_type  text NOT NULL,
-  level      int  NOT NULL DEFAULT 1,
-  params     jsonb NOT NULL DEFAULT '{}'::jsonb,
-  status     text NOT NULL DEFAULT 'active',
-  updated_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (npc_id, need_type)
-);
-CREATE INDEX IF NOT EXISTS idx_npc_needs_npc_level ON npc_needs (npc_id, level ASC);
-", cancellationToken);
-
-        // Working memory (ephemeral short-term context)
-        await ExecAsync(conn, @"
-CREATE TABLE IF NOT EXISTS npc_working_memory (
-  id         bigserial PRIMARY KEY,
-  npc_id     text NOT NULL,
-  event_type text NOT NULL,
-  content    text NOT NULL,
-  actor_name text NULL,
-  room_id    text NULL,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  expires_at timestamptz NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_npc_working_memory_npc_created ON npc_working_memory (npc_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_npc_working_memory_expires_at ON npc_working_memory (expires_at);
-", cancellationToken);
-
-        // Migration: move any legacy "survive" goals into npc_needs(level=1), then delete from npc_goals.
-        // This makes "survive" disappear completely from npc_goals going forward.
-        await ExecMigrationAsync(conn, @"
-INSERT INTO npc_needs (npc_id, need_type, level, params, status, updated_at)
-SELECT npc_id,
-       'survive' as need_type,
-       1 as level,
-       params,
-       status,
-       now()
-FROM npc_goals
-WHERE goal_type = 'survive'
-ON CONFLICT (npc_id, need_type) DO NOTHING;
-
-DELETE FROM npc_goals WHERE goal_type = 'survive';
-", cancellationToken);
-
-        // Memories
-        // Note: id generated by app (GUID) to avoid requiring pgcrypto/uuid-ossp.
-        await ExecAsync(conn, @"
-CREATE TABLE IF NOT EXISTS npc_memories (
-  id             uuid PRIMARY KEY,
-  npc_id         text NOT NULL,
-  subject_player text NULL,
-  room_id        text NULL,
-  area_id        text NULL,
-  kind           text NOT NULL,
-  importance     int  NOT NULL DEFAULT 50 CHECK (importance BETWEEN 0 AND 100),
-  tags           text[] NOT NULL DEFAULT ARRAY[]::text[],
-  content        text NOT NULL,
-  created_at     timestamptz NOT NULL DEFAULT now(),
-  expires_at     timestamptz NULL
-);
-", cancellationToken);
-
-        if (usePgvector)
+        finally
         {
-            await ExecAsync(conn,
-                $"ALTER TABLE npc_memories ADD COLUMN IF NOT EXISTS embedding vector({settings.EmbeddingDimensions}) NULL;",
-                cancellationToken);
+            if (conn.State == System.Data.ConnectionState.Open)
+                await PostgresMigrations.ExecAsync(conn, $"SELECT pg_advisory_unlock({SchemaLock});", CancellationToken.None);
         }
-
-        await ExecAsync(conn, @"
-CREATE INDEX IF NOT EXISTS idx_npc_memories_npc_created ON npc_memories (npc_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_npc_memories_npc_subject_created ON npc_memories (npc_id, subject_player, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_npc_memories_expires ON npc_memories (npc_id, expires_at);
-CREATE INDEX IF NOT EXISTS idx_npc_memories_expires_at ON npc_memories (expires_at) WHERE expires_at IS NOT NULL;
-CREATE INDEX IF NOT EXISTS idx_npc_memories_tags_gin ON npc_memories USING GIN (tags);
-", cancellationToken);
-
-        // Shared world KB
-        await ExecAsync(conn, @"
-CREATE TABLE IF NOT EXISTS world_kb (
-  key         text PRIMARY KEY,
-  value       jsonb NOT NULL,
-  tags        text[] NOT NULL DEFAULT ARRAY[]::text[],
-  visibility  text NOT NULL DEFAULT 'public',
-  updated_at  timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS idx_world_kb_tags_gin ON world_kb USING GIN (tags);
-", cancellationToken);
-
-        // Migration: Add NPC-specific knowledge and semantic search columns
-        await ExecMigrationAsync(conn, @"
-ALTER TABLE world_kb ADD COLUMN IF NOT EXISTS npc_ids text[] NULL;
-ALTER TABLE world_kb ADD COLUMN IF NOT EXISTS summary text NULL;
-", cancellationToken);
-
-        await ExecAsync(conn, @"
-CREATE INDEX IF NOT EXISTS idx_world_kb_npc_ids_gin ON world_kb USING GIN (npc_ids);
-", cancellationToken);
-
-        if (usePgvector)
-        {
-            await ExecAsync(conn,
-                $"ALTER TABLE world_kb ADD COLUMN IF NOT EXISTS embedding vector({settings.EmbeddingDimensions}) NULL;",
-                cancellationToken);
-
-            // IVFFlat index for semantic search - conditional creation
-            // Note: IVFFlat requires at least 1 row with embedding, so we use a partial index
-            await ExecMigrationAsync(conn, @"
-CREATE INDEX IF NOT EXISTS idx_world_kb_embedding_cosine ON world_kb
-  USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100)
-  WHERE embedding IS NOT NULL;
-", cancellationToken);
-        }
-
-        return usePgvector;
     }
 
-    private static async Task ExecAsync(NpgsqlConnection conn, string sql, CancellationToken cancellationToken)
-    {
-        await using var cmd = new NpgsqlCommand(sql, conn);
-        await cmd.ExecuteNonQueryAsync(cancellationToken);
-    }
-
-    /// <summary>
-    /// Execute migration SQL, silently ignoring errors (best-effort).
-    /// </summary>
-    private static async Task ExecMigrationAsync(NpgsqlConnection conn, string sql, CancellationToken cancellationToken)
+    private static async Task<bool> TryCreateVectorExtensionAsync(NpgsqlConnection conn, CancellationToken cancellationToken)
     {
         try
         {
-            await using var cmd = new NpgsqlCommand(sql, conn);
-            await cmd.ExecuteNonQueryAsync(cancellationToken);
+            await PostgresMigrations.ExecAsync(conn, "CREATE EXTENSION IF NOT EXISTS vector;", cancellationToken);
+            return true;
         }
-        catch
+        catch (PostgresException ex)
         {
-            // Migration errors are expected for fresh databases or already-migrated databases
+            // The extension may need elevated privileges or not be installed
+            Log.For("Memory").LogWarning(ex, "Failed to create/verify pgvector extension");
+            Log.For("Memory").LogWarning("Continuing without vector support (set Memory.UsePgvector=false to silence)");
+            return false;
+        }
+    }
+
+    private static async Task EnsureVectorColumnsAsync(NpgsqlConnection conn, MemorySettings settings, CancellationToken cancellationToken)
+    {
+        await PostgresMigrations.ExecAsync(conn, $@"
+ALTER TABLE npc_memories ADD COLUMN IF NOT EXISTS embedding vector({settings.EmbeddingDimensions}) NULL;
+ALTER TABLE world_kb ADD COLUMN IF NOT EXISTS embedding vector({settings.EmbeddingDimensions}) NULL;",
+            cancellationToken);
+
+        await TryCreateVectorIndexAsync(conn, @"
+CREATE INDEX IF NOT EXISTS idx_npc_memories_embedding_hnsw ON npc_memories
+  USING hnsw (embedding vector_cosine_ops);", cancellationToken);
+
+        await TryCreateVectorIndexAsync(conn, @"
+CREATE INDEX IF NOT EXISTS idx_world_kb_embedding_cosine ON world_kb
+  USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100)
+  WHERE embedding IS NOT NULL;", cancellationToken);
+    }
+
+    /// <summary>
+    /// Search works without these indexes, and some dimensions or pgvector versions do not allow them.
+    /// </summary>
+    private static async Task TryCreateVectorIndexAsync(NpgsqlConnection conn, string sql, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await PostgresMigrations.ExecAsync(conn, sql, cancellationToken);
+        }
+        catch (PostgresException ex)
+        {
+            Log.For("Memory").LogWarning(ex, "Could not create a vector index");
         }
     }
 }
-
-

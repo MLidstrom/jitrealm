@@ -14,7 +14,7 @@
 | 0 | Utgångsläge och säkerhetskopia | – | – | S | – | Klar 2026-12-10 |
 | 1 | Testmiljö för PostgreSQL | M9 (del 1) | P1 | M | 0 | Klar 2026-12-10 |
 | 2 | Rensning och retention av minnen | M3, M4 | P1 | M | 1 | Klar 2026-12-10 |
-| 3 | Versionshanterade migreringar | M7 | P2 | M | 1 | Ej påbörjad |
+| 3 | Versionshanterade migreringar | M7 | P2 | M | 1 | Klar 2026-12-10 |
 | 4 | Villkor i databasen och embedding-dimension | M5, M6, L9 | P2 | M | 3 | Ej påbörjad |
 | 5 | Atomiska filskrivningar | M8 | P2 | S | – | Ej påbörjad |
 | 6 | `JsonElement` i stället för `JsonDocument` | M2 | P2 | M | 1 | Ej påbörjad |
@@ -178,11 +178,23 @@ Kopia: `C:/Users/matsl/JitRealm_backups/jitrealm_before_plan_20261210_0924.dump`
 
 **Klart när:** inga tysta `catch` finns kvar i schemakoden.
 
+### Resultat 2026-12-10
+
+- `PostgresMigrations.cs`: migrering 1 är schemat, migrering 2 sätter utgångstid på gamla `combat`-, `witnessed_death`- och `gift_received`-rader (steg 2 punkt 8).
+- Ny kopia före körningen: `C:/Users/matsl/JitRealm_backups/jitrealm_before_migrations_20261210_1717.dump`, provåterställd.
+- Den riktiga databasen: version 1 och 2 körda, samma radantal före och efter (8 mål, 28 behov, 38 minnen, 32 fakta). Inga rader träffades av migrering 2.
+- Lokalt: 355/355 med databasen, 340 gröna och 15 överhoppade utan. Bygget utan varningar.
+
+**Avvikelser från genomförandet ovan**
+- Även `idx_npc_memories_embedding_hnsw` skapas utanför kedjan och är frivilligt, som ivfflat-indexet.
+- Typerna läses in på nytt efter att `vector`-tillägget skapats. Förut kunde en helt ny databas inte ta emot embeddings förrän servern startats om.
+- `idx_npc_memories_embedding_hnsw` har aldrig använts (`idx_scan` = 0): återsökningen väljer först de senaste raderna och sorterar sedan, så indexet kan inte användas. Att ta bort det är en senare fråga.
+
 ---
 
 ## 6. Steg 4 – Databasvillkor och embedding-dimension (M5, M6, L9)
 
-### Villkor (M5), som migrering 2
+### Villkor (M5), som migrering 3
 
 1. Rätta först eventuella rader som steg 0 hittade.
 2. `npc_needs.level BETWEEN 1 AND 5`
