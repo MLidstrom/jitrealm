@@ -46,7 +46,7 @@ public sealed record NpcGoal(
     string? TargetPlayer,
     JsonDocument Params,
     string Status,
-    int Importance,  // 1 = survival (highest), 10 = default, higher = lower priority
+    int Importance,  // 1 (highest priority) to 100; see GoalImportance
     DateTimeOffset UpdatedAt);
 
 /// <summary>
@@ -58,6 +58,10 @@ public static class GoalImportance
     public const int Urgent = 10;       // Urgent tasks
     public const int Default = 50;      // Normal priority
     public const int Background = 100;  // Low priority background tasks
+
+    /// <summary>The range the database accepts.</summary>
+    public const int Min = 1;
+    public const int Max = 100;
 }
 
 /// <summary>

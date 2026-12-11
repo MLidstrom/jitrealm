@@ -16,8 +16,7 @@ public sealed class NpcMemorySystem : IAsyncDisposable
 {
     private readonly MemorySettings _settings;
     private readonly NpgsqlDataSource? _dataSource;
-    private readonly bool _pgvectorEnabled;
-    private readonly ILlmService? _llmService;
+    private readonly MemoryEmbedder? _embedder;
 
     public INpcMemoryStore NpcMemory { get; }
     public IWorldKnowledgeBase WorldKnowledge { get; }
@@ -40,8 +39,7 @@ public sealed class NpcMemorySystem : IAsyncDisposable
     private NpcMemorySystem(
         MemorySettings settings,
         NpgsqlDataSource? dataSource,
-        bool pgvectorEnabled,
-        ILlmService? llmService,
+        MemoryEmbedder? embedder,
         INpcMemoryStore npcMemory,
         IWorldKnowledgeBase worldKnowledge,
         INpcGoalStore goals,
@@ -50,8 +48,7 @@ public sealed class NpcMemorySystem : IAsyncDisposable
     {
         _settings = settings;
         _dataSource = dataSource;
-        _pgvectorEnabled = pgvectorEnabled;
-        _llmService = llmService;
+        _embedder = embedder;
 
         NpcMemory = npcMemory;
         WorldKnowledge = worldKnowledge;
@@ -88,7 +85,7 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         INpcNeedStore needs,
         INpcWorkingMemoryStore workingMemory,
         MemorySettings? settings = null) =>
-        new(settings ?? new MemorySettings(), null, false, null, npcMemory, worldKnowledge, goals, needs, workingMemory);
+        new(settings ?? new MemorySettings(), null, null, npcMemory, worldKnowledge, goals, needs, workingMemory);
 
     public static async Task<NpcMemorySystem> CreateAsync(MemorySettings settings, ILlmService? llmService = null, CancellationToken cancellationToken = default)
     {
@@ -120,13 +117,16 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         var pgvectorEnabled = await PostgresMemorySchema.EnsureAsync(dataSource, settings, cancellationToken);
         Log.For("Memory").LogInformation("Schema ready (pgvector: {Pgvector})", pgvectorEnabled ? "enabled" : "disabled");
 
+        var embedder = pgvectorEnabled && llmService?.IsEmbeddingEnabled == true
+            ? new MemoryEmbedder(llmService, settings.EmbeddingDimensions)
+            : null;
+
         return new NpcMemorySystem(
             settings,
             dataSource,
-            pgvectorEnabled,
-            llmService,
+            embedder,
             new PostgresNpcMemoryStore(dataSource, settings, pgvectorEnabled),
-            new PostgresWorldKnowledgeBase(dataSource, pgvectorEnabled, llmService),
+            new PostgresWorldKnowledgeBase(dataSource, pgvectorEnabled, embedder),
             new PostgresNpcGoalStore(dataSource),
             new PostgresNpcNeedStore(dataSource),
             new PostgresNpcWorkingMemoryStore(dataSource));
@@ -205,22 +205,13 @@ public sealed class NpcMemorySystem : IAsyncDisposable
     /// Generate an embedding vector for query text (for semantic recall).
     /// Returns null if embeddings are not enabled/available.
     /// </summary>
-    public async Task<Vector?> EmbedQueryAsync(string text, CancellationToken cancellationToken = default)
-    {
-        if (!_pgvectorEnabled || _llmService?.IsEmbeddingEnabled != true)
-            return null;
-
-        var embedding = await _llmService.EmbedAsync(text, cancellationToken);
-        if (embedding is null)
-            return null;
-
-        return new Vector(embedding);
-    }
+    public Task<Vector?> EmbedQueryAsync(string text, CancellationToken cancellationToken = default) =>
+        _embedder?.EmbedAsync(text, cancellationToken) ?? Task.FromResult<Vector?>(null);
 
     /// <summary>
     /// Whether semantic embedding search is available.
     /// </summary>
-    public bool IsSemanticSearchEnabled => _pgvectorEnabled && _llmService?.IsEmbeddingEnabled == true;
+    public bool IsSemanticSearchEnabled => _embedder is not null;
 
     /// <summary>
     /// Remove expired and surplus memories now and then once per interval, until disposed.
@@ -323,16 +314,8 @@ public sealed class NpcMemorySystem : IAsyncDisposable
 
             try
             {
-                // Generate embedding if pgvector is enabled and LLM service supports embeddings
-                if (_pgvectorEnabled && _llmService?.IsEmbeddingEnabled == true && write.Embedding is null)
-                {
-                    var embedding = await _llmService.EmbedAsync(write.Content, cancellationToken);
-                    if (embedding is not null)
-                    {
-                        // Create new write record with embedding
-                        write = write with { Embedding = new Vector(embedding) };
-                    }
-                }
+                if (_embedder is not null && write.Embedding is null)
+                    write = write with { Embedding = await _embedder.EmbedAsync(write.Content, cancellationToken) };
 
                 await NpcMemory.AddAsync(write, cancellationToken);
             }

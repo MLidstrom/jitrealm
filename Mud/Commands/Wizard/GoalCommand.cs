@@ -194,6 +194,12 @@ public class GoalCommand : WizardCommandBase
         {
             if (int.TryParse(args[2], out var imp))
             {
+                if (imp is < GoalImportance.Min or > GoalImportance.Max)
+                {
+                    context.Output($"Importance must be between {GoalImportance.Min} and {GoalImportance.Max}.");
+                    return;
+                }
+
                 importance = imp;
                 // Target is everything after importance
                 if (args.Length > 3)

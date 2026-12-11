@@ -97,7 +97,7 @@ if (settings.Memory.Enabled)
         memorySystem = await NpcMemorySystem.CreateAsync(settings.Memory, state.LlmService);
         state.MemorySystem = memorySystem;
         Console.WriteLine("[Memory] Persistent NPC memory/goals enabled (PostgreSQL).");
-        if (state.LlmService?.IsEmbeddingEnabled == true)
+        if (memorySystem.IsSemanticSearchEnabled)
         {
             Console.WriteLine($"[Memory] Embeddings enabled: {settings.Llm.EmbeddingModel} ({settings.Memory.EmbeddingDimensions} dims)");
         }

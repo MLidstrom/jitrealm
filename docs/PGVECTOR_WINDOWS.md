@@ -96,4 +96,20 @@ SELECT * FROM items;
 - **Build errors**: confirm Visual Studio C++ build tools are installed (and your `make` toolchain works).
 - **Permissions**: run your terminal as Administrator if needed.
 
+## Changing the embedding model
 
+The `embedding` columns keep the size they were created with. If `Memory.EmbeddingDimensions` differs from it, the server logs an error and runs without semantic search; memories are still saved.
+
+To switch to a model with another size:
+
+1. Stop the server and back up the database (`pg_dump -Fc -d jitrealm -f before.dump`).
+2. Drop the columns. This throws away every stored embedding:
+   ```sql
+   ALTER TABLE npc_memories DROP COLUMN embedding;
+   ALTER TABLE world_kb DROP COLUMN embedding;
+   ```
+3. Set `Llm.EmbeddingModel` and `Memory.EmbeddingDimensions` in `appsettings.json`.
+4. Run `dotnet run -- --seed-kb`. It creates the new columns and embeds the facts in the seed file again.
+5. Start the server.
+
+Nothing else is embedded again. Facts added with `kb set` need to be set once more, and older NPC memories are not found by semantic search; they disappear as they expire.

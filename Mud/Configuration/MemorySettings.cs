@@ -47,7 +47,7 @@ public sealed class MemorySettings
     /// <summary>
     /// Embedding vector dimensions (must match the embedding model you use).
     /// </summary>
-    public int EmbeddingDimensions { get; set; } = 1536;
+    public int EmbeddingDimensions { get; set; } = 1024;
 
     /// <summary>
     /// Maximum items kept in the in-process write queue before backpressure/drops occur.

@@ -35,7 +35,8 @@ SET target_player = EXCLUDED.target_player,
         cmd.Parameters.Add(new NpgsqlParameter { Value = json, NpgsqlDbType = NpgsqlDbType.Jsonb });
 
         cmd.Parameters.AddWithValue(goal.Status);
-        cmd.Parameters.AddWithValue(goal.Importance);
+        cmd.Parameters.AddWithValue(MemoryRange.Limit(
+            goal.Importance, GoalImportance.Min, GoalImportance.Max, "Goal importance", goal.NpcId));
 
         await cmd.ExecuteNonQueryAsync(cancellationToken);
     }

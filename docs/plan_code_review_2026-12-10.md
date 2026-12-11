@@ -15,7 +15,7 @@
 | 1 | Testmiljö för PostgreSQL | M9 (del 1) | P1 | M | 0 | Klar 2026-12-10 |
 | 2 | Rensning och retention av minnen | M3, M4 | P1 | M | 1 | Klar 2026-12-10 |
 | 3 | Versionshanterade migreringar | M7 | P2 | M | 1 | Klar 2026-12-10 |
-| 4 | Villkor i databasen och embedding-dimension | M5, M6, L9 | P2 | M | 3 | Ej påbörjad |
+| 4 | Villkor i databasen och embedding-dimension | M5, M6, L9 | P2 | M | 3 | Klar 2026-12-11 |
 | 5 | Atomiska filskrivningar | M8 | P2 | S | – | Ej påbörjad |
 | 6 | `JsonElement` i stället för `JsonDocument` | M2 | P2 | M | 1 | Ej påbörjad |
 | 7 | Återstående tester | M9 (del 2), L13 | P2 | M | 5 | Ej påbörjad |
@@ -215,6 +215,17 @@ Kopia: `C:/Users/matsl/JitRealm_backups/jitrealm_before_plan_20261210_0924.dump`
 **Tester:** varje villkor avvisar ett ogiltigt värde; avvikande dimension stänger av vektorsökningen utan att skrivningar misslyckas.
 
 **Klart när:** databasen själv avvisar ogiltiga värden och ett byte av embedding-modell ger ett tydligt fel vid start.
+
+### Resultat 2026-12-11
+
+- Migrering 3 körd på den riktiga databasen: tre villkor, alla validerade, och samma radantal före och efter (8 mål, 28 behov, 6 minnen, 32 fakta).
+- Kopia före körningen: `C:/Users/matsl/JitRealm_backups/jitrealm_before_constraints_20261211_0748.dump`, provåterställd.
+- Lokalt: 365/365 med databasen, 344 gröna och 18 överhoppade utan. Bygget utan varningar.
+
+**Avvikelser från genomförandet ovan**
+- Intervallen kontrolleras i `PostgresNpcGoalStore` och `PostgresNpcNeedStore`, så att alla vägar in täcks: värdet flyttas till närmaste tillåtna och en varning loggas. `goal`-kommandot avvisar i stället med ett meddelande.
+- Villkoren läggs till direkt, utan `NOT VALID`: allt sker i en transaktion, så uppdelningen gav ingenting. Tal utanför intervallet rättas först; en okänd `visibility` stoppar migreringen.
+- Längden på embeddings kontrolleras i en gemensam klass, `MemoryEmbedder`.
 
 ---
 

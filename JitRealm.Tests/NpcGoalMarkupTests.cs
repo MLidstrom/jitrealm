@@ -39,6 +39,19 @@ public sealed class NpcGoalMarkupTests : IAsyncLifetime
         _world.Dispose();
     }
 
+    [Theory]
+    [InlineData("0")]
+    [InlineData("101")]
+    public async Task TheGoalCommandRefusesAnImportanceOutsideTheRange(string importance)
+    {
+        var wizard = await _world.SpawnLivingAsync();
+
+        await _world.RunAsync(new JitRealm.Mud.Commands.Wizard.GoalCommand(), wizard, $"goal trader patrol {importance}");
+
+        Assert.Empty(_memory.Goals);
+        Assert.Contains("Importance must be between 1 and 100.", _world.Output);
+    }
+
     private Task RespondAsync(string response) =>
         new NpcCommandExecutor(_world.State, new SystemClock())
             .ExecuteLlmResponseAsync(_npc, response, canSpeak: true, canEmote: true);

@@ -28,7 +28,8 @@ SET level = EXCLUDED.level,
 
         cmd.Parameters.AddWithValue(need.NpcId);
         cmd.Parameters.AddWithValue(need.NeedType);
-        cmd.Parameters.AddWithValue(Math.Max(1, need.Level));
+        cmd.Parameters.AddWithValue(MemoryRange.Limit(
+            need.Level, NeedLevel.Min, NeedLevel.Max, "Need level", need.NpcId));
 
         var json = need.Params.RootElement.GetRawText();
         cmd.Parameters.Add(new NpgsqlParameter { Value = json, NpgsqlDbType = NpgsqlDbType.Jsonb });

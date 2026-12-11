@@ -104,4 +104,19 @@ INSERT INTO npc_goals (npc_id) VALUES ('a');");
 
         Assert.Equal(AllVersions, await VersionsAsync(database));
     }
+
+    [PostgresFact]
+    public async Task AnotherEmbeddingSizeTurnsVectorsOffAndMemoriesAreStillSaved()
+    {
+        await using var database = await PostgresTestDatabase.CreateAsync();
+        await EnsureAsync(database);
+        var changed = new MemorySettings { UsePgvector = true, EmbeddingDimensions = PostgresFixture.Dimensions * 2 };
+
+        var usable = await PostgresMemorySchema.EnsureAsync(database.DataSource, changed, CancellationToken.None);
+
+        Assert.False(usable);
+        await new PostgresNpcMemoryStore(database.DataSource, changed, usable).AddAsync(
+            new NpcMemoryWrite(Guid.NewGuid(), "a", null, null, null, "conversation", 30, [], "hello", null, null));
+        Assert.Equal(1L, await database.ScalarAsync<long>("SELECT count(*) FROM npc_memories;"));
+    }
 }

@@ -13,7 +13,8 @@ internal static class PostgresMigrations
     public static IReadOnlyList<PostgresMigration> All(JitRealm.Mud.Configuration.MemorySettings settings) =>
     [
         new(1, BaseSchema),
-        new(2, ExpireOldMemories(settings.Retention))
+        new(2, ExpireOldMemories(settings.Retention)),
+        new(3, ValueConstraints)
     ];
 
     /// <summary>
@@ -67,6 +68,24 @@ CREATE TABLE IF NOT EXISTS schema_version (
         await using var cmd = new NpgsqlCommand(sql, conn);
         await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
+
+    /// <summary>
+    /// Let the database refuse values the game cannot use. Numbers outside the range are moved
+    /// into it first; an unknown visibility stops the migration, as changing it could reveal a fact.
+    /// </summary>
+    private const string ValueConstraints = @"
+UPDATE npc_needs SET level = least(greatest(level, 1), 5) WHERE level NOT BETWEEN 1 AND 5;
+UPDATE npc_goals SET importance = least(greatest(importance, 1), 100) WHERE importance NOT BETWEEN 1 AND 100;
+
+ALTER TABLE npc_needs DROP CONSTRAINT IF EXISTS ck_npc_needs_level;
+ALTER TABLE npc_needs ADD CONSTRAINT ck_npc_needs_level CHECK (level BETWEEN 1 AND 5);
+
+ALTER TABLE npc_goals DROP CONSTRAINT IF EXISTS ck_npc_goals_importance;
+ALTER TABLE npc_goals ADD CONSTRAINT ck_npc_goals_importance CHECK (importance BETWEEN 1 AND 100);
+
+ALTER TABLE world_kb DROP CONSTRAINT IF EXISTS ck_world_kb_visibility;
+ALTER TABLE world_kb ADD CONSTRAINT ck_world_kb_visibility CHECK (visibility IN ('public', 'system', 'npc'));
+";
 
     /// <summary>
     /// Memories written before their kind had a limit. Kinds set to 0 are kept forever.

@@ -187,4 +187,32 @@ SELECT $1, 'action', 'old', now(), now() - interval '1 minute' FROM generate_ser
         Assert.Equal(["attack", "new chat"], (await RecallAsync(npc)).Select(m => m.Content).Order());
         Assert.Equal(1, await CountAsync("npc_memories", other));
     }
+
+    [PostgresFact]
+    public async Task NumbersOutsideTheRangeAreStoredAsTheNearestAllowed()
+    {
+        var npc = NewNpc();
+        var goals = new PostgresNpcGoalStore(database.DataSource);
+        var needs = new PostgresNpcNeedStore(database.DataSource);
+        await goals.UpsertAsync(Goal(npc, "eager", 0));
+        await goals.UpsertAsync(Goal(npc, "lazy", 500));
+        await needs.UpsertAsync(new NpcNeed(npc, "hunt", 9, JsonDocument.Parse("{}"), "active", DateTimeOffset.UtcNow));
+
+        Assert.Equal([GoalImportance.Min, GoalImportance.Max], (await goals.GetAllAsync(npc)).Select(g => g.Importance));
+        Assert.Equal(NeedLevel.Max, Assert.Single(await needs.GetAllAsync(npc)).Level);
+    }
+
+    [PostgresTheory]
+    [InlineData("INSERT INTO npc_needs (npc_id, need_type, level) VALUES ('x', 'x', 0)", "ck_npc_needs_level")]
+    [InlineData("INSERT INTO npc_needs (npc_id, need_type, level) VALUES ('x', 'x', 6)", "ck_npc_needs_level")]
+    [InlineData("INSERT INTO npc_goals (npc_id, goal_type, importance) VALUES ('x', 'x', 101)", "ck_npc_goals_importance")]
+    [InlineData("INSERT INTO world_kb (key, value, visibility) VALUES ('x', '{}', 'secret')", "ck_world_kb_visibility")]
+    public async Task TheDatabaseRefusesValuesTheGameCannotUse(string sql, string constraint)
+    {
+        await using var cmd = database.DataSource.CreateCommand(sql);
+
+        var error = await Assert.ThrowsAsync<PostgresException>(() => cmd.ExecuteNonQueryAsync());
+
+        Assert.Equal(constraint, error.ConstraintName);
+    }
 }

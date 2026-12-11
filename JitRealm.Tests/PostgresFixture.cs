@@ -19,6 +19,18 @@ public sealed class PostgresFactAttribute : FactAttribute
 }
 
 /// <summary>
+/// <see cref="PostgresFactAttribute"/> for tests with several cases.
+/// </summary>
+public sealed class PostgresTheoryAttribute : TheoryAttribute
+{
+    public PostgresTheoryAttribute()
+    {
+        if (PostgresFixture.ServerConnectionString is null)
+            Skip = $"Set {PostgresFixture.Variable} to a PostgreSQL server to run this test.";
+    }
+}
+
+/// <summary>
 /// An empty database of its own on the test server, dropped afterwards. The database
 /// named in the variable (or in the server's own settings) is never used.
 /// </summary>

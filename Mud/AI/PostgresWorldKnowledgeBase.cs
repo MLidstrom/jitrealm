@@ -9,16 +9,16 @@ internal sealed class PostgresWorldKnowledgeBase : IWorldKnowledgeBase
 {
     private readonly NpgsqlDataSource _dataSource;
     private readonly bool _pgvectorEnabled;
-    private readonly ILlmService? _llmService;
+    private readonly MemoryEmbedder? _embedder;
 
     public PostgresWorldKnowledgeBase(
         NpgsqlDataSource dataSource,
         bool pgvectorEnabled = false,
-        ILlmService? llmService = null)
+        MemoryEmbedder? embedder = null)
     {
         _dataSource = dataSource;
         _pgvectorEnabled = pgvectorEnabled;
-        _llmService = llmService;
+        _embedder = embedder;
     }
 
     public async Task UpsertAsync(WorldKbEntry entry, CancellationToken cancellationToken = default)
@@ -27,16 +27,12 @@ internal sealed class PostgresWorldKnowledgeBase : IWorldKnowledgeBase
 
         // Auto-generate embedding if pgvector is enabled and no embedding provided
         Vector? embedding = entry.Embedding;
-        if (_pgvectorEnabled && embedding is null && _llmService?.IsEmbeddingEnabled == true)
+        if (_pgvectorEnabled && embedding is null && _embedder is not null)
         {
             // Embed summary if provided, otherwise embed JSON value
             var textToEmbed = entry.Summary ?? entry.Value.RootElement.ToString();
             if (!string.IsNullOrWhiteSpace(textToEmbed))
-            {
-                var floats = await _llmService.EmbedAsync(textToEmbed, cancellationToken);
-                if (floats is not null)
-                    embedding = new Vector(floats);
-            }
+                embedding = await _embedder.EmbedAsync(textToEmbed, cancellationToken);
         }
 
         string sql;
@@ -159,12 +155,10 @@ WHERE key = $1;
         Vector? queryEmbedding = query.QueryEmbedding;
         if (queryEmbedding is null &&
             _pgvectorEnabled &&
-            _llmService?.IsEmbeddingEnabled == true &&
+            _embedder is not null &&
             !string.IsNullOrWhiteSpace(query.QueryText))
         {
-            var floats = await _llmService.EmbedAsync(query.QueryText, cancellationToken);
-            if (floats is not null)
-                queryEmbedding = new Vector(floats);
+            queryEmbedding = await _embedder.EmbedAsync(query.QueryText, cancellationToken);
         }
 
         string sql;

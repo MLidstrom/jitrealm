@@ -25,6 +25,10 @@ public sealed record NpcNeed(
 /// </summary>
 public static class NeedLevel
 {
+    /// <summary>The range the database accepts.</summary>
+    public const int Min = 1;
+    public const int Max = 5;
+
     /// <summary>Level 1: Survival - stay alive (auto-applied to all living entities)</summary>
     public const int Survival = 1;
 
