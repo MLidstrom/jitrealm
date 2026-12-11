@@ -145,4 +145,87 @@ public sealed class WorldPersistenceTests : IAsyncLifetime
 
         Assert.NotNull(_world.State.Objects!.Get<IMudObject>(living));
     }
+
+    [Theory]
+    [InlineData("{ \"version\": 3, \"instan")]
+    [InlineData("")]
+    [InlineData("null")]
+    public async Task ADamagedSaveFileIsStillThereAfterTheNextSave(string damaged)
+    {
+        _world.Write("save/world.json", damaged);
+        var persistence = Persistence();
+
+        await Assert.ThrowsAnyAsync<Exception>(() => persistence.LoadAsync(_world.State));
+        await persistence.SaveAsync(_world.State);
+
+        Assert.Equal(damaged, File.ReadAllText(Assert.Single(KeptCopies())));
+    }
+
+    [Fact]
+    public async Task ASaveWithAnObjectThatCannotBeRestoredIsKept()
+    {
+        _world.Write("save/world.json", """
+            {
+              "version": 3,
+              "instances": [
+                { "instanceId": "Items/gone.cs#000001", "blueprintId": "Items/gone.cs", "createdAt": "2025-03-01T10:00:00Z" },
+                { "instanceId": "Items/bread_loaf.cs#000007", "blueprintId": "Items/bread_loaf.cs", "createdAt": "2025-03-01T10:00:00Z" }
+              ]
+            }
+            """);
+        var persistence = Persistence();
+
+        Assert.True(await persistence.LoadAsync(_world.State));
+        await persistence.SaveAsync(_world.State);
+
+        Assert.NotNull(_world.State.Objects!.Get<IMudObject>("Items/bread_loaf.cs#000007"));
+        Assert.Contains("Items/gone.cs#000001", File.ReadAllText(Assert.Single(KeptCopies())));
+    }
+
+    [Fact]
+    public async Task ASaveThatLoadsCompletelyLeavesNoCopy()
+    {
+        await _world.SpawnLivingAsync();
+        await Persistence().SaveAsync(_world.State);
+        var persistence = Persistence();
+
+        await persistence.LoadAsync(await StartAgainAsync());
+        await persistence.SaveAsync(_world.State);
+
+        Assert.Empty(KeptCopies());
+    }
+
+    [Fact]
+    public async Task WithoutACopyAnUnreadSaveFileIsNotOverwritten()
+    {
+        _world.Write("save/world.json", "damaged");
+        var persistence = new WorldStatePersistence(new CannotCopy(new JsonPersistenceProvider(_saveFile)));
+
+        await Assert.ThrowsAsync<JsonException>(() => persistence.LoadAsync(_world.State));
+        await Assert.ThrowsAsync<IOException>(() => persistence.SaveAsync(_world.State));
+
+        Assert.Equal("damaged", File.ReadAllText(_saveFile));
+    }
+
+    [Fact]
+    public async Task ADaemonIsStillThereWhenLoadingFailsHalfway()
+    {
+        _world.Write("save/world.json", "{ \"version\": 3, \"instances\": [ null ] }");
+        var state = await StartAgainAsync();
+
+        await Assert.ThrowsAnyAsync<Exception>(() => Persistence().LoadAsync(state));
+
+        Assert.NotNull(state.Daemons.Get<ITimeDaemon>("TIME_D"));
+    }
+
+    private string[] KeptCopies() => Directory.GetFiles(Path.GetDirectoryName(_saveFile)!, "*.kept");
+
+    private sealed class CannotCopy(IPersistenceProvider inner) : IPersistenceProvider
+    {
+        public Task SaveAsync(WorldSaveData data) => inner.SaveAsync(data);
+        public Task<WorldSaveData?> LoadAsync() => inner.LoadAsync();
+        public Task<bool> ExistsAsync() => inner.ExistsAsync();
+        public Task DeleteAsync() => inner.DeleteAsync();
+        public string KeepCopy() => throw new IOException("The disk is full.");
+    }
 }

@@ -30,12 +30,20 @@ public sealed class JsonPersistenceProvider : IPersistenceProvider
             return null;
 
         await using var stream = File.OpenRead(_filePath);
-        return await JsonSerializer.DeserializeAsync<WorldSaveData>(stream, _options);
+        return await JsonSerializer.DeserializeAsync<WorldSaveData>(stream, _options)
+            ?? throw new InvalidDataException($"The save file {_filePath} holds no world.");
     }
 
     public Task<bool> ExistsAsync()
     {
         return Task.FromResult(File.Exists(_filePath));
+    }
+
+    public string KeepCopy()
+    {
+        var copy = $"{_filePath}.{DateTime.Now:yyyyMMdd-HHmmss-fff}.kept";
+        File.Copy(_filePath, copy);
+        return copy;
     }
 
     public Task DeleteAsync()

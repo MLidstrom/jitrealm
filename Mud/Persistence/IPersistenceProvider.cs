@@ -23,6 +23,12 @@ public interface IPersistenceProvider
     Task<bool> ExistsAsync();
 
     /// <summary>
+    /// Keep a copy of the saved state as it is now, where later saves do not reach it.
+    /// Returns where the copy is.
+    /// </summary>
+    string KeepCopy();
+
+    /// <summary>
     /// Delete saved state.
     /// </summary>
     Task DeleteAsync();

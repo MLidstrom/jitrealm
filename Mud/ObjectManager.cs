@@ -317,12 +317,14 @@ public sealed partial class ObjectManager
     /// <summary>
     /// Restore instances from saved data.
     /// Re-compiles blueprints and re-creates instances with saved state.
+    /// Returns how many could not be restored.
     /// </summary>
-    public async Task RestoreInstancesAsync(List<InstanceSaveData>? instances, WorldState state)
+    public async Task<int> RestoreInstancesAsync(List<InstanceSaveData>? instances, WorldState state)
     {
         if (instances is null || instances.Count == 0)
-            return;
+            return 0;
 
+        var failed = 0;
         foreach (var saved in instances)
         {
             try
@@ -379,8 +381,11 @@ public sealed partial class ObjectManager
             {
                 // Log but continue with other instances
                 Log.For("Objects").LogError(ex, "Failed to restore {InstanceId}", saved.InstanceId);
+                failed++;
             }
         }
+
+        return failed;
     }
 
     /// <summary>

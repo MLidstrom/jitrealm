@@ -13,6 +13,9 @@ public sealed class WorldStatePersistence
     private readonly IPersistenceProvider _provider;
     private readonly IClock _clock;
 
+    // Set while the save file holds something that is not in the world and exists nowhere else
+    private bool _copyOwed;
+
     public WorldStatePersistence(IPersistenceProvider provider, IClock? clock = null)
     {
         _provider = provider;
@@ -53,6 +56,10 @@ public sealed class WorldStatePersistence
             }
         };
 
+        // Throws if the copy cannot be made, and then the file stays as it is
+        if (_copyOwed && await _provider.ExistsAsync())
+            KeepCopy();
+
         await _provider.SaveAsync(data);
     }
 
@@ -60,8 +67,22 @@ public sealed class WorldStatePersistence
     /// Load world state from storage.
     /// Returns true if state was loaded, false if no saved state exists.
     /// If session is provided, restores the player association.
+    /// A save file that cannot be read in full is copied aside before anything can overwrite it.
     /// </summary>
     public async Task<bool> LoadAsync(WorldState state, ISession? session = null)
+    {
+        try
+        {
+            return await RestoreAsync(state, session);
+        }
+        catch
+        {
+            KeepUnreadSave();
+            throw;
+        }
+    }
+
+    private async Task<bool> RestoreAsync(WorldState state, ISession? session)
     {
         if (state.Objects is null)
             throw new InvalidOperationException("ObjectManager not initialized");
@@ -90,18 +111,31 @@ public sealed class WorldStatePersistence
         state.Containers.FromSerializable(null);
         state.Equipment.FromSerializable(null);
 
-        // Restore instances (includes player world objects)
-        await state.Objects.RestoreInstancesAsync(data.Instances, state);
+        int lost;
+        try
+        {
+            // Restore instances (includes player world objects)
+            lost = await state.Objects.RestoreInstancesAsync(data.Instances, state);
 
-        // Restore container registry
-        state.Containers.FromSerializable(data.Containers?.Contents);
+            // Restore container registry
+            state.Containers.FromSerializable(data.Containers?.Contents);
 
-        // Restore equipment registry
-        state.Equipment.FromSerializable(data.Equipment?.Equipment);
+            // Restore equipment registry
+            state.Equipment.FromSerializable(data.Equipment?.Equipment);
+        }
+        finally
+        {
+            // Register the restored daemons, and load again any that the save does not have
+            foreach (var blueprintId in daemons)
+                await state.LoadDaemonAsync(blueprintId);
+        }
 
-        // Register the restored daemons, and load again any that the save does not have
-        foreach (var blueprintId in daemons)
-            await state.LoadDaemonAsync(blueprintId);
+        // The next save would be without them
+        if (lost > 0)
+        {
+            Log.For("Persistence").LogError("{Count} object(s) in the save file could not be restored", lost);
+            KeepUnreadSave();
+        }
 
         // Restore session data if session provided
         if (session is not null && data.Session is not null)
@@ -111,6 +145,26 @@ public sealed class WorldStatePersistence
         }
 
         return true;
+    }
+
+    private void KeepUnreadSave()
+    {
+        _copyOwed = true;
+        try
+        {
+            KeepCopy();
+        }
+        catch (Exception ex)
+        {
+            Log.For("Persistence").LogError(ex, "Could not copy the save file. It is not overwritten until a copy can be made.");
+        }
+    }
+
+    private void KeepCopy()
+    {
+        var copy = _provider.KeepCopy();
+        _copyOwed = false;
+        Log.For("Persistence").LogWarning("The save file was not loaded in full. A copy is kept as {Path}", copy);
     }
 
     /// <summary>
