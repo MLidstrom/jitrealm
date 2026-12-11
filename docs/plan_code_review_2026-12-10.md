@@ -302,8 +302,18 @@ Testerna hittade fel som nu är rättade:
 
 **Kvarstår (inte rättat, kräver beslut):**
 
-- Spelarens inventarium sparas bara som blueprint-id. Tillståndet går förlorat vid utloggning: en ny spelares 10 guld och 50 silver blir två mynt om 1 guld. Punkt 2 ovan kontrollerar därför att brödet finns kvar, inte antal eller material.
+- ~~Spelarens inventarium sparas bara som blueprint-id.~~ Rättat 2026-12-11, se nedan.
 - Om sparfilen inte går att läsa startar servern med en tom värld och skriver över filen vid nästa avstängning.
+
+### Tillägg 2026-12-11: spelarens inventarium
+
+- Spelarfilen (version 2) sparar varje föremåls tillstånd, plats i utrustningen och innehåll (`Items`). Filer i version 1 läses fortfarande. Det som redan gått förlorat går inte att återskapa.
+- En bruten anslutning sparar och loggar ut spelaren. Tidigare sparades inget och namnet förblev inloggat till omstart.
+- Avstängning av servern sparar inloggade spelare.
+- Konsolläget sparar även utan `quit` och skapar inte längre en extra kopia av utrustade föremål.
+- Ett föremål vars blueprint inte går att ladda ligger kvar i spelarfilen.
+- Startpengar ges bara innan inventariet sparats första gången, inte varje gång det är tomt.
+- Lokalt: 389/389 med databasen, 367 godkända och 19 överhoppade utan. Bygget utan varningar.
 
 ---
 

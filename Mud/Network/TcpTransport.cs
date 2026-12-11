@@ -16,7 +16,23 @@ public sealed class TcpTransport : ISessionTransport
         Stream = client.GetStream();
     }
 
-    public bool IsConnected => _client.Connected;
+    // Connected only tells how the last read or write went. A socket that is readable with
+    // nothing to read has been closed by the other end.
+    public bool IsConnected
+    {
+        get
+        {
+            try
+            {
+                return _client.Connected
+                    && !(_client.Client.Poll(0, SelectMode.SelectRead) && _client.Available == 0);
+            }
+            catch (Exception ex) when (ex is SocketException or ObjectDisposedException)
+            {
+                return false;
+            }
+        }
+    }
 
     public int Available => _client.Connected ? _client.Available : 0;
 

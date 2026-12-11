@@ -18,6 +18,7 @@ public sealed class CommandLoop
     private readonly DriverSettings _settings;
     private readonly IClock _clock;
     private readonly PlayerAccountService _accounts;
+    private readonly PlayerInventory _inventory;
     private string? _playerId;
     private readonly ConsoleSession _session;
     private readonly CommandRegistry _commandRegistry;
@@ -30,6 +31,7 @@ public sealed class CommandLoop
         string? autoPlayer = null, string? autoPassword = null)
     {
         _state = state;
+        _inventory = new PlayerInventory(state);
         _persistence = persistence;
         _settings = settings;
         _clock = state.Clock;
@@ -135,6 +137,9 @@ public sealed class CommandLoop
             {
                 // Expected on shutdown
             }
+
+            // Also when the input ends without a quit
+            await LogoutPlayerAsync();
         }
     }
 
@@ -229,7 +234,6 @@ public sealed class CommandLoop
                 // Special handling for quit/exit to terminate the game loop
                 if (cmd is "quit" or "exit" or "q")
                 {
-                    await LogoutPlayerAsync();
                     return;
                 }
 
@@ -509,47 +513,7 @@ public sealed class CommandLoop
         // Move player to start room
         _state.Containers.Add(startRoom.Id, _playerId);
 
-        // Restore inventory
-        if (accountData.Inventory is not null)
-        {
-            foreach (var savedId in accountData.Inventory)
-            {
-                try
-                {
-                    // Handle both old instance IDs and new blueprint IDs
-                    var blueprintId = savedId.Contains('#') ? savedId.Split('#')[0] : savedId;
-                    var item = await _state.Objects.CloneAsync<IItem>(blueprintId, _state);
-                    _state.Containers.Add(_playerId, item.Id);
-                }
-                catch
-                {
-                    // Skip items that fail to load
-                }
-            }
-        }
-
-        // Restore equipment
-        if (accountData.Equipment is not null)
-        {
-            foreach (var kvp in accountData.Equipment)
-            {
-                if (Enum.TryParse<EquipmentSlot>(kvp.Key, out var slot))
-                {
-                    try
-                    {
-                        // Handle both old instance IDs and new blueprint IDs
-                        var blueprintId = kvp.Value.Contains('#') ? kvp.Value.Split('#')[0] : kvp.Value;
-                        var item = await _state.Objects.CloneAsync<IEquippable>(blueprintId, _state);
-                        _state.Containers.Add(_playerId, item.Id);
-                        _state.Equipment.Equip(_playerId, slot, item.Id);
-                    }
-                    catch
-                    {
-                        // Skip equipment that fails to load
-                    }
-                }
-            }
-        }
+        await _inventory.RestoreAsync(_playerId, accountData);
 
         // Call login hook
         player.OnLogin(ctx);
@@ -632,24 +596,7 @@ public sealed class CommandLoop
                     }
                 }
 
-                // Update inventory (save blueprint IDs, not instance IDs)
-                accountData.Inventory.Clear();
-                foreach (var itemId in _state.Containers.GetContents(_playerId))
-                {
-                    // Extract blueprint ID from instance ID (e.g., "Items/sword.cs#000001" -> "Items/sword.cs")
-                    var blueprintId = itemId.Contains('#') ? itemId.Split('#')[0] : itemId;
-                    accountData.Inventory.Add(blueprintId);
-                }
-
-                // Update equipment (save blueprint IDs, not instance IDs)
-                accountData.Equipment.Clear();
-                var equipped = _state.Equipment.GetAllEquipped(_playerId);
-                foreach (var (slot, itemId) in equipped)
-                {
-                    // Extract blueprint ID from instance ID
-                    var blueprintId = itemId.Contains('#') ? itemId.Split('#')[0] : itemId;
-                    accountData.Equipment[slot.ToString()] = blueprintId;
-                }
+                _inventory.Save(_playerId, accountData);
 
                 // Save wizard's current working directory
                 if (accountData.IsWizard)
@@ -659,7 +606,13 @@ public sealed class CommandLoop
             });
 
             if (saved)
+            {
                 Console.WriteLine("Player data saved.");
+
+                // Or the world save would keep a second copy of everything
+                _inventory.Remove(_playerId);
+                _state.Containers.Remove(_playerId);
+            }
         }
         catch (Exception ex)
         {

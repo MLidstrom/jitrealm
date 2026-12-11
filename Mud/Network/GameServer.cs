@@ -41,9 +41,12 @@ public sealed class GameServer
     /// </summary>
     private readonly HashSet<string> _loggedInPlayers = new(StringComparer.OrdinalIgnoreCase);
 
+    private readonly PlayerInventory _inventory;
+
     public GameServer(WorldState state, WorldStatePersistence persistence, DriverSettings settings)
     {
         _state = state;
+        _inventory = new PlayerInventory(state);
         _persistence = persistence;
         _settings = settings;
         _clock = state.Clock;
@@ -179,8 +182,11 @@ public sealed class GameServer
                 DeliverMessages();
                 var deliverTicks = Stopwatch.GetTimestamp() - deliverStart;
 
-                // Prune disconnected sessions
-                _state.Sessions.PruneDisconnected();
+                // Log out players whose connection is gone
+                foreach (var session in _state.Sessions.GetAll().Where(s => !s.IsConnected).ToList())
+                {
+                    await LogOutAsync(session);
+                }
 
                 // Small delay to prevent busy-loop
                 var totalTicks = Stopwatch.GetTimestamp() - tickStart;
@@ -204,6 +210,10 @@ public sealed class GameServer
         finally
         {
             _running = false;
+            foreach (var session in _state.Sessions.GetAll().ToList())
+            {
+                await LogOutAsync(session);
+            }
             _telnet.Stop();
             _ssh?.Dispose();
             Console.WriteLine("Server stopped.");
@@ -606,17 +616,12 @@ public sealed class GameServer
             // Move player to room
             _state.Containers.Add(startRoom.Id, player.Id);
 
-            // Restore inventory items
-            await RestoreInventoryAsync(player.Id, accountData);
-
-            // Give starting coins to new players (no saved inventory)
-            if (accountData.Inventory.Count == 0)
+            // Restore what the player carries; a new player starts with some money instead
+            await _inventory.RestoreAsync(player.Id, accountData);
+            if (PlayerInventory.IsNew(accountData))
             {
                 await CreateStartingCoinsAsync(player.Id);
             }
-
-            // Restore equipment
-            RestoreEquipment(player.Id, accountData);
 
             // Register session
             _state.Sessions.Add(session);
@@ -754,30 +759,6 @@ public sealed class GameServer
         }
     }
 
-    private async Task RestoreInventoryAsync(string playerId, PlayerAccountData accountData)
-    {
-        foreach (var itemId in accountData.Inventory)
-        {
-            try
-            {
-                // Get the blueprint ID from the item ID (strip clone number)
-                var blueprintId = ObjectId.Parse(itemId).BlueprintPath;
-
-                // Clone a new instance of the item
-                var item = await _state.Objects!.CloneAsync<IItem>(blueprintId, _state);
-                if (item is not null)
-                {
-                    // Move item to player inventory
-                    _state.Containers.Add(playerId, item.Id);
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.For("Server").LogWarning(ex, "Failed to restore item {ItemId}", itemId);
-            }
-        }
-    }
-
     /// <summary>
     /// Create starting coins for a new player.
     /// Default: 10 GC + 50 SC (configurable via settings).
@@ -789,37 +770,6 @@ public sealed class GameServer
 
         // Create silver coins (50 SC)
         await CoinHelper.AddCoinsAsync(_state, playerId, 50, CoinMaterial.Silver);
-    }
-
-    private void RestoreEquipment(string playerId, PlayerAccountData accountData)
-    {
-        // Get player's inventory after restoration
-        var inventory = _state.Containers.GetContents(playerId);
-
-        foreach (var (slotName, savedItemId) in accountData.Equipment)
-        {
-            if (!Enum.TryParse<EquipmentSlot>(slotName, out var slot))
-                continue;
-
-            // Find matching item in inventory by blueprint
-            var savedBlueprint = ObjectId.Parse(savedItemId).BlueprintPath;
-            var matchingItemId = inventory.FirstOrDefault(id =>
-                ObjectId.Parse(id).BlueprintPath == savedBlueprint);
-
-            if (matchingItemId is not null)
-            {
-                var item = _state.Objects!.Get<IEquippable>(matchingItemId);
-                if (item is not null && item.Slot == slot
-                    && EquipmentRules.Check(_state, playerId, item, out var displacedOffHandId) is null && displacedOffHandId is null)
-                {
-                    _state.Equipment.Equip(playerId, slot, matchingItemId);
-
-                    // Call OnEquip hook
-                    var itemCtx = CreateContextFor(matchingItemId);
-                    item.OnEquip(playerId, itemCtx);
-                }
-            }
-        }
     }
 
     private async Task ProcessAllSessionsAsync()
@@ -928,30 +878,8 @@ public sealed class GameServer
             case "quit":
             case "exit":
             case "q":
-                Log.For("Server").LogInformation("[{SessionId}] {PlayerName} disconnected", session.SessionId, playerName);
-
-                // Save player data before disconnecting
-                await SavePlayerDataAsync(session, playerId);
-
-                // Call logout hook
-                var player = _state.Objects!.Get<IPlayer>(playerId);
-                if (player is not null)
-                {
-                    var ctx = CreateContextFor(playerId);
-                    player.OnLogout(ctx);
-                }
-
-                BroadcastToRoom(playerLocation!, $"{playerName} has left the realm.", session);
-
-                // Remove player from room and clean up inventory items
-                CleanupPlayerItems(playerId);
-                _state.Containers.Remove(playerId);
-
-                // Remove from logged-in players
-                _loggedInPlayers.Remove(playerName);
-
+                await LogOutAsync(session);
                 await session.CloseAsync();
-                _state.Sessions.Remove(session.SessionId);
                 break;
 
             default:
@@ -1297,6 +1225,41 @@ public sealed class GameServer
         }
     }
 
+    /// <summary>
+    /// Save a player and take them out of the world.
+    /// </summary>
+    private async Task LogOutAsync(ISession session)
+    {
+        var playerId = session.PlayerId;
+        var playerName = session.PlayerName;
+        _passwordChanges.Remove(session);
+
+        if (playerId is not null && playerName is not null)
+        {
+            Log.For("Server").LogInformation("[{SessionId}] {PlayerName} disconnected", session.SessionId, playerName);
+
+            await SavePlayerDataAsync(session, playerId);
+
+            var player = _state.Objects!.Get<IPlayer>(playerId);
+            if (player is not null)
+            {
+                var ctx = CreateContextFor(playerId);
+                SafeInvoker.TryInvokeHook(() => player.OnLogout(ctx), $"OnLogout in {playerId}");
+            }
+
+            var location = _state.Containers.GetContainer(playerId);
+            if (location is not null)
+                BroadcastToRoom(location, $"{playerName} has left the realm.", session);
+
+            _state.Combat.EndCombat(playerId);
+            _inventory.Remove(playerId);
+            _state.Containers.Remove(playerId);
+            _loggedInPlayers.Remove(playerName);
+        }
+
+        _state.Sessions.Remove(session.SessionId);
+    }
+
     private async Task SavePlayerDataAsync(ISession session, string playerId)
     {
         var playerName = session.PlayerName;
@@ -1326,25 +1289,7 @@ public sealed class GameServer
                     }
                 }
 
-                // Update inventory (save blueprint IDs, not instance IDs)
-                accountData.Inventory.Clear();
-                var inventory = _state.Containers.GetContents(playerId);
-                foreach (var itemId in inventory)
-                {
-                    // Extract blueprint ID from instance ID (e.g., "Items/sword.cs#000001" -> "Items/sword.cs")
-                    var blueprintId = itemId.Contains('#') ? itemId.Split('#')[0] : itemId;
-                    accountData.Inventory.Add(blueprintId);
-                }
-
-                // Update equipment (save blueprint IDs, not instance IDs)
-                accountData.Equipment.Clear();
-                var equipped = _state.Equipment.GetAllEquipped(playerId);
-                foreach (var (slot, itemId) in equipped)
-                {
-                    // Extract blueprint ID from instance ID
-                    var blueprintId = itemId.Contains('#') ? itemId.Split('#')[0] : itemId;
-                    accountData.Equipment[slot.ToString()] = blueprintId;
-                }
+                _inventory.Save(playerId, accountData);
 
                 // Save wizard's current working directory
                 if (accountData.IsWizard)
@@ -1359,27 +1304,6 @@ public sealed class GameServer
         catch (Exception ex)
         {
             Log.For("Server").LogError(ex, "[{SessionId}] Error saving player data", session.SessionId);
-        }
-    }
-
-    private void CleanupPlayerItems(string playerId)
-    {
-        // Get all items in player's inventory
-        var inventory = _state.Containers.GetContents(playerId).ToList();
-
-        // Remove equipment first
-        var equipped = _state.Equipment.GetAllEquipped(playerId);
-        foreach (var slot in equipped.Keys.ToList())
-        {
-            _state.Equipment.Unequip(playerId, slot);
-        }
-
-        // Destruct all inventory items (they're saved to player file)
-        foreach (var itemId in inventory)
-        {
-            _state.Containers.Remove(itemId);
-            // Don't destruct - just remove from containers
-            // Items will be re-created when player logs in
         }
     }
 }

@@ -60,12 +60,17 @@ public sealed class PlayerAccountData
     public string? Location { get; set; }
 
     /// <summary>
-    /// Item IDs in player inventory (object IDs with clone numbers).
+    /// What the player carries. Null until first saved in this format.
+    /// </summary>
+    public List<SavedItem>? Items { get; set; }
+
+    /// <summary>
+    /// Version 1 files only: item IDs without their state. Read, then replaced by <see cref="Items"/>.
     /// </summary>
     public List<string> Inventory { get; set; } = new();
 
     /// <summary>
-    /// Equipment by slot name -> item ID.
+    /// Version 1 files only: slot name to item ID.
     /// </summary>
     public Dictionary<string, string> Equipment { get; set; } = new();
 
