@@ -69,13 +69,16 @@ public sealed partial class GameServer
         switch (msg.Type)
         {
             case MessageType.Tell:
+            case MessageType.Notice:
                 // Direct message to a player
                 var targetSession = msg.ToId is not null
                     ? _state.Sessions.GetByPlayerId(msg.ToId)
                     : null;
                 if (targetSession is not null)
                 {
-                    var formatted = $"{GetObjectName(msg.FromId)} tells you: {msg.Content}";
+                    var formatted = msg.Type == MessageType.Notice
+                        ? msg.Content
+                        : $"{GetObjectName(msg.FromId)} tells you: {msg.Content}";
                     _ = targetSession.WriteLineAsync(formatted);
                     delivered = true;
                 }

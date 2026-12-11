@@ -29,6 +29,11 @@ public interface IMudContext
     void Tell(string targetId, string message);
 
     /// <summary>
+    /// Show a player a line of game text, without "X tells you".
+    /// </summary>
+    void Notify(string targetId, string message);
+
+    /// <summary>
     /// Broadcast a message to everyone in the current room.
     /// </summary>
     void Say(string message);
@@ -80,6 +85,19 @@ public interface IMudContext
     /// <param name="amount">Amount to heal</param>
     /// <returns>True if healed, false if target not found or not ILiving</returns>
     bool HealTarget(string targetId, int amount);
+
+    /// <summary>
+    /// Start fighting a living in the same room. The target fights back if it is not busy.
+    /// </summary>
+    /// <returns>True if a fight started. False if the current object is already fighting,
+    /// the target is gone or dead, or the target is a wizard.</returns>
+    bool Attack(string targetId);
+
+    /// <summary>
+    /// Create a new object from a blueprint and put it in a room or inventory.
+    /// </summary>
+    /// <returns>The new object's ID, or null if the blueprint could not be loaded.</returns>
+    Task<string?> SpawnAsync(string blueprintId, string containerId);
 
     // Item and inventory methods (Phase 10)
 

@@ -45,17 +45,8 @@ public sealed class Cat : MonsterBase, IOnDamage
         return amount;
     }
 
-    public override void OnDeath(string? killerId, IMudContext ctx)
-    {
-        ctx.Emote("lets out a final pitiful mew and goes limp.");
-        ctx.CallOut(nameof(Respawn), TimeSpan.FromSeconds(RespawnDelaySeconds));
-    }
-
-    public override void Respawn(IMudContext ctx)
-    {
-        FullHeal(ctx);
-        ctx.Emote("stretches and yawns, fully recovered.");
-    }
+    protected override string DeathCry => "lets out a final pitiful mew and goes limp.";
+    protected override string ReturnMessage => "strolls back as if nothing had happened. Eight lives to go.";
 
     public override void Heartbeat(IMudContext ctx)
     {

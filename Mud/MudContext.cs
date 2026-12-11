@@ -61,6 +61,12 @@ public sealed class MudContext : IMudContext
         _internalWorld.Messages.Enqueue(new MudMessage(fromId, targetId, MessageType.Tell, message, null));
     }
 
+    public void Notify(string targetId, string message)
+    {
+        var fromId = CurrentObjectId ?? "unknown";
+        _internalWorld.Messages.Enqueue(new MudMessage(fromId, targetId, MessageType.Notice, message, null));
+    }
+
     public void Say(string message)
     {
         var fromId = CurrentObjectId ?? "unknown";
@@ -104,10 +110,55 @@ public sealed class MudContext : IMudContext
             return false;
 
         // Create a context for the target object
-        var targetCtx = _internalWorld.CreateContext(targetId, Clock, _internalWorld.Containers.GetContainer(targetId));
+        var roomId = _internalWorld.Containers.GetContainer(targetId);
+        var targetCtx = _internalWorld.CreateContext(targetId, Clock, roomId);
 
+        var wasAlive = target.IsAlive;
         target.TakeDamage(amount, CurrentObjectId, targetCtx);
+
+        // A kill by a spell or a trap counts like a kill in a fight
+        if (wasAlive && !target.IsAlive)
+            CombatRewards.HandleDeath(_internalWorld, Clock, CurrentObjectId, targetId, roomId);
+
         return true;
+    }
+
+    public bool Attack(string targetId)
+    {
+        if (CurrentObjectId is not { } attackerId || attackerId == targetId)
+            return false;
+
+        var attacker = _internalWorld.Objects?.Get<ILiving>(attackerId);
+        var target = _internalWorld.Objects?.Get<ILiving>(targetId);
+        if (attacker is not { IsAlive: true } || target is not { IsAlive: true })
+            return false;
+
+        var roomId = _internalWorld.Containers.GetContainer(attackerId);
+        if (roomId is null || roomId != _internalWorld.Containers.GetContainer(targetId))
+            return false;
+
+        if (_internalWorld.Sessions.GetByPlayerId(targetId)?.IsWizard == true)
+            return false;
+
+        return _internalWorld.Combat.Engage(attackerId, targetId, Clock.Now);
+    }
+
+    public async Task<string?> SpawnAsync(string blueprintId, string containerId)
+    {
+        if (_internalWorld.Objects is null)
+            return null;
+
+        try
+        {
+            var obj = await _internalWorld.Objects.CloneAsync<IMudObject>(blueprintId, _internalWorld);
+            _internalWorld.Containers.Add(containerId, obj.Id);
+            return obj.Id;
+        }
+        catch (Exception ex)
+        {
+            Log.For("World").LogError(ex, "Failed to spawn {BlueprintId} in {ContainerId}", blueprintId, containerId);
+            return null;
+        }
     }
 
     public bool HealTarget(string targetId, int amount)

@@ -28,10 +28,11 @@ public sealed class {{CLASS_NAME}} : MonsterBase
     // === Optional: Wandering ===
     // public override int WanderChance => 15; // 15% chance per heartbeat
 
-    // === Optional: Custom death behavior ===
-    // public override void OnDeath(string? killerId, IMudContext ctx)
-    // {
-    //     ctx.Emote("lets out a dying shriek!");
-    //     ctx.CallOut(nameof(Respawn), TimeSpan.FromSeconds(RespawnDelaySeconds));
-    // }
+    // === Optional: What is left behind ===
+    // public override int LootCopper => 100;
+    // public override IReadOnlyList<(string Blueprint, int Chance)> Loot => new[] { ("Items/health_potion.cs", 25) };
+
+    // === Optional: Death and return ===
+    // protected override string DeathCry => "lets out a dying shriek!";
+    // protected override string ReturnMessage => "emerges from the shadows.";
 }

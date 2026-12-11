@@ -44,6 +44,21 @@ public abstract partial class LivingBase
     /// </summary>
     protected virtual string? NpcExtraRules => null;
 
+    private void AppendGossip(System.Text.StringBuilder sb, NpcCapabilities capabilities)
+    {
+        if (!capabilities.HasFlag(NpcCapabilities.CanSpeak))
+            return;
+
+        var heard = Ctx?.World.GetDaemon<IRumourDaemon>("RUMOUR_D")?.Heard(3);
+        if (heard is null || heard.Count == 0)
+            return;
+
+        sb.AppendLine();
+        sb.AppendLine("Gossip going round the village (you believe it; mention it only when it fits):");
+        foreach (var story in heard)
+            sb.AppendLine($"- {story}");
+    }
+
     /// <summary>
     /// Build a complete system prompt for this NPC.
     /// Uses the virtual properties to construct a consistent prompt.
@@ -74,6 +89,7 @@ public abstract partial class LivingBase
         AppendCommandHelp(sb, capabilities);
         AppendGoalAndPlanHelp(sb);
         AppendRules(sb, capabilities);
+        AppendGossip(sb, capabilities);
 
         return sb.ToString().TrimEnd();
     }

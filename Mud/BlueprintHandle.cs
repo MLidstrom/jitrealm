@@ -22,7 +22,7 @@ public sealed class BlueprintHandle
     /// <summary>
     /// Gets the next unique clone number for this blueprint.
     /// </summary>
-    public int GetNextCloneNumber() => _nextCloneNumber++;
+    public int GetNextCloneNumber() => Interlocked.Increment(ref _nextCloneNumber) - 1;
 
     /// <summary>
     /// Mark a clone number as taken, for an instance restored with its old ID.

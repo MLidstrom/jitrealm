@@ -88,6 +88,14 @@ public class LocalCommandDispatcher
             }
         }
 
+        // Last, what the player can do anywhere (the player object's own commands)
+        if (_state.Objects?.Get<IMudObject>(playerId) is IHasCommands self
+            && FindCommand(self.LocalCommands, command) is { } own)
+        {
+            await ExecuteWithTimeoutAsync(self, own.Name, args, playerId, createContext(playerId));
+            return true;
+        }
+
         return false;
     }
 
@@ -135,6 +143,13 @@ public class LocalCommandDispatcher
                 foreach (var localCmd in equippedWithCommands.LocalCommands)
                     yield return ($"{equippedItem.ShortDescription} (equipped)", localCmd);
             }
+        }
+
+        // The player's own commands
+        if (_state.Objects?.Get<IMudObject>(playerId) is IHasCommands self)
+        {
+            foreach (var cmd in self.LocalCommands)
+                yield return ("you", cmd);
         }
     }
 

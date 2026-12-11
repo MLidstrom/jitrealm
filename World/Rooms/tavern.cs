@@ -71,6 +71,7 @@ public sealed class Tavern : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedR
     {
         new("buy", new[] { "purchase", "order" }, "buy <item>", "Purchase food or drinks from the tavern"),
         new("sell", Array.Empty<string>(), "sell <item>", "Sell an item from your inventory"),
+        new("gossip", new[] { "rumours", "rumors", "listen" }, "gossip", "Hear what people are saying"),
     };
 
     public async Task HandleLocalCommandAsync(string command, string[] args, string playerId, IMudContext ctx)
@@ -82,6 +83,12 @@ public sealed class Tavern : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedR
                 break;
             case "sell":
                 await HandleSellAsync(args, playerId, ctx);
+                break;
+            case "gossip":
+                var story = ctx.World.GetDaemon<IRumourDaemon>("RUMOUR_D")?.Tell();
+                ctx.Notify(playerId, story is null
+                    ? "Nothing worth repeating. Go and do something."
+                    : $"A regular leans over: \"Did you hear? {story}\"");
                 break;
         }
     }

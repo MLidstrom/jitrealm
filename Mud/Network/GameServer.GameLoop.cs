@@ -79,13 +79,16 @@ public sealed partial class GameServer
             switch (msg.Type)
             {
                 case MessageType.Tell:
+                case MessageType.Notice:
                     // Direct message to a player
                     var targetSession = msg.ToId is not null
                         ? _state.Sessions.GetByPlayerId(msg.ToId)
                         : null;
                     if (targetSession is not null)
                     {
-                        var formatted = $"{GetObjectName(msg.FromId)} tells you: {msg.Content}";
+                        var formatted = msg.Type == MessageType.Notice
+                            ? msg.Content
+                            : $"{GetObjectName(msg.FromId)} tells you: {msg.Content}";
                         _ = targetSession.WriteLineAsync(formatted);
                     }
                     break;
@@ -125,42 +128,9 @@ public sealed partial class GameServer
 
         var deaths = _state.Combat.ProcessCombatRounds(_state, _clock, SendMessage);
 
-        // Handle deaths - award experience, trigger hooks
         foreach (var (killerId, victimId) in deaths)
         {
-            // Get victim for experience value
-            var victim = _state.Objects!.Get<ILiving>(victimId);
-            var victimName = victim?.Name ?? victimId;
-
-            // Notify the room about the death
-            var victimRoom = _state.Containers.GetContainer(victimId);
-            if (victimRoom is not null)
-            {
-                BroadcastToRoom(victimRoom, $"{victimName} has been slain!");
-            }
-
-            // Award experience if killer is a player
-            var killerSession = _state.Sessions.GetByPlayerId(killerId);
-            if (killerSession is not null)
-            {
-                var player = _state.Objects.Get<IPlayer>(killerId);
-                if (player is not null)
-                {
-                    // Base XP is victim's MaxHP
-                    int xpValue = victim?.MaxHP ?? 10;
-                    var ctx = CreateContextFor(killerId);
-                    player.AwardExperience(xpValue, ctx);
-                    _ = killerSession.WriteLineAsync($"You gain {xpValue} experience points!");
-                }
-
-                // Call OnKill hook
-                var killerObj = _state.Objects.Get<IMudObject>(killerId);
-                if (killerObj is IOnKill onKill)
-                {
-                    var ctx = CreateContextFor(killerId);
-                    SafeInvoker.TryInvokeHook(() => onKill.OnKill(victimId, ctx), $"OnKill in {killerId}");
-                }
-            }
+            CombatRewards.HandleDeath(_state, _clock, killerId, victimId, _state.Containers.GetContainer(victimId));
         }
     }
 }

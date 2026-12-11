@@ -19,6 +19,7 @@ public sealed partial class ObjectManager
     private int _unloadCounter;
 
     // Blueprint cache: blueprintPath -> handle
+    private readonly SemaphoreSlim _compileGate = new(1, 1);
     private readonly Dictionary<string, BlueprintHandle> _blueprints =
         new(StringComparer.OrdinalIgnoreCase);
 
@@ -419,9 +420,22 @@ public sealed partial class ObjectManager
         if (_blueprints.TryGetValue(blueprintId, out var existing))
             return existing;
 
-        var blueprint = await WorldCompiler.CompileBlueprintAsync(_worldRoot, blueprintId, await EnsureStdAsync());
-        _blueprints[blueprintId] = blueprint;
-        return blueprint;
+        // World code can ask for a blueprint twice before the first compile is done. Two handles
+        // would count clones separately and hand out the same instance ID.
+        await _compileGate.WaitAsync();
+        try
+        {
+            if (_blueprints.TryGetValue(blueprintId, out existing))
+                return existing;
+
+            var blueprint = await WorldCompiler.CompileBlueprintAsync(_worldRoot, blueprintId, await EnsureStdAsync());
+            _blueprints[blueprintId] = blueprint;
+            return blueprint;
+        }
+        finally
+        {
+            _compileGate.Release();
+        }
     }
 
     private Task<InstanceHandle> CreateInstanceInternalAsync(

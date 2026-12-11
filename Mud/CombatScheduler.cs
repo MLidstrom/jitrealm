@@ -46,6 +46,22 @@ public sealed class CombatScheduler
     }
 
     /// <summary>
+    /// Make the attacker fight the defender, and the defender fight back if it has no target.
+    /// </summary>
+    /// <returns>False if the attacker already has a target; the fight is left as it is.</returns>
+    public bool Engage(string attackerId, string defenderId, DateTimeOffset now)
+    {
+        if (_combats.ContainsKey(attackerId))
+            return false;
+
+        StartCombat(attackerId, defenderId, now);
+        if (!_combats.ContainsKey(defenderId))
+            StartCombat(defenderId, attackerId, now);
+
+        return true;
+    }
+
+    /// <summary>
     /// End combat for a specific combatant.
     /// </summary>
     /// <param name="combatantId">The combatant to remove from combat</param>

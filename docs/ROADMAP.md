@@ -491,9 +491,12 @@ That plan is older than the current login: its `Auth_Login` takes only a player 
 
 ### Ideas
 
-- Spell/magic system
-- Quest system
-- Crafting
-- Guilds/classes
+- Corpses, and a way to recover from death that costs something
+- More spells and bounties (there are three of each, in `World/std/adventure.cs`)
+- Crafting (wolf pelts have no use yet beyond selling)
+- Guilds/classes and skills
+- Rest, bank, mail, chat channels, groups, achievements
+- Darkness and light sources (`DarkRoomBase`/`IsLit` exist but nothing uses them)
+- A map of visited rooms
 - Visual room/map editor
 - GraphRAG for NPC memory (knowledge graph + vector search)

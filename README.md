@@ -36,6 +36,7 @@ that are compiled and loaded **at runtime**, and can be **unloaded/reloaded** wi
 - **Command Shortcuts**: `l` for look, `n/s/e/w/u/d` for directions
 - **Local Commands**: Context-sensitive commands from rooms/items (e.g., `buy`/`sell` in shops)
 - **Coin System**: Stackable coin objects (GC/SC/CC) with auto-merge, shop transactions, `exchange` command
+- **Adventure**: bounties, loot, spells that follow the time of day and the weather, weapons that earn a name from what they kill, village rumours that grow as they are retold (and reach the LLM NPCs), and the Whisperwood area north of the meadow
 
 ## Requirements
 
@@ -143,6 +144,14 @@ Key exchange prefers the post-quantum hybrid `mlkem768x25519-sha256` when both s
 - `kill <target>` / `attack` — start combat with a target
 - `flee` / `retreat` — attempt to escape combat (50% chance)
 - `consider <target>` / `con` — estimate target difficulty
+- A player who dies wakes in the village square with half HP
+
+### Adventure
+- `quest` / `bounties` — list your bounties; `quest take <name>` at the notice board in the village square, `quest drop <name>` anywhere
+- `spells` — your focus, and how strong each spell is right now
+- `cast spark|moonfire <target>` / `cast mend` — spark likes rain and storms, moonfire likes the night, mend likes the sun; all are weaker indoors
+- `gossip` / `rumours` — listen to what is said about people, in the tavern
+- Three kills of one kind give your weapon a name ("a rusty sword called Wolfbane") and extra damage
 
 ### Social
 - `say <message>` — speak to the room

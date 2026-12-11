@@ -13,7 +13,7 @@ using JitRealm.Mud;
 /// - experience: Current XP
 /// - level: Current level
 /// </summary>
-public class PlayerBase : LivingBase, IPlayer, IOnLoad
+public partial class PlayerBase : LivingBase, IAdventurer, IOnLoad, IHasCommands
 {
     // Constants for leveling
     private const int BaseXpPerLevel = 100;
@@ -153,8 +153,9 @@ public class PlayerBase : LivingBase, IPlayer, IOnLoad
                 var weapon = Ctx.World.GetObject<IWeapon>(kvp.Value);
                 if (weapon is not null)
                 {
-                    minDmg += weapon.MinDamage;
-                    maxDmg += weapon.MaxDamage;
+                    var earned = (weapon as IRemembersKills)?.Bonus ?? 0;
+                    minDmg += weapon.MinDamage + earned;
+                    maxDmg += weapon.MaxDamage + earned;
                 }
             }
 
@@ -229,8 +230,6 @@ public class PlayerBase : LivingBase, IPlayer, IOnLoad
         currentXp += amount;
         ctx.State.Set("experience", currentXp);
 
-        ctx.Say($"You gain {amount} experience!");
-
         // Check for level up
         var xpForNextLevel = CalculateXpForLevel(currentLevel + 1);
         while (currentXp >= xpForNextLevel)
@@ -246,29 +245,52 @@ public class PlayerBase : LivingBase, IPlayer, IOnLoad
             var currentHp = ctx.State.Get<int>("hp");
             ctx.State.Set("hp", Math.Min(currentHp + hpGain, newMaxHp));
 
-            ctx.Say($"LEVEL UP! You are now level {currentLevel}!");
+            ctx.Notify(Id, $"LEVEL UP! You are now level {currentLevel}!");
             ctx.Emote("glows briefly as they gain a level!");
 
             xpForNextLevel = CalculateXpForLevel(currentLevel + 1);
         }
     }
 
+    /// <summary>Where players wake up after dying.</summary>
+    private const string WakeRoom = "Rooms/village_square.cs";
+
     /// <summary>
     /// Handle player death - different from NPC death.
-    /// Players respawn rather than being destructed.
+    /// Players wake up in the village rather than being destructed.
     /// </summary>
     public override void Die(string? killerId, IMudContext ctx)
     {
+        ctx.State.Set("hp", 0);
+        // State, and acted on by the heartbeat, so that quitting while dead does not strand anyone
+        ctx.State.Set("died_at", ctx.Clock.Now.UtcTicks);
+
         ctx.Emote("collapses to the ground!");
+        ctx.Notify(Id, "Everything goes dark...");
+
+        var killer = killerId is null ? null : ctx.World.GetObject<IFoe>(killerId);
+        if (killer is not null)
+            ctx.World.GetDaemon<IRumourDaemon>("RUMOUR_D")?.Record(PlayerName, "died", killer.Name);
 
         // Notify via hook
         if (this is IOnDeath onDeath)
         {
             onDeath.OnDeath(killerId, ctx);
         }
+    }
 
-        // Players automatically resurrect after a short delay
-        ctx.CallOut(nameof(Resurrect), TimeSpan.FromSeconds(5));
+    public override void Heartbeat(IMudContext ctx)
+    {
+        base.Heartbeat(ctx);
+
+        if (!IsAlive)
+        {
+            if (ctx.Clock.Now.UtcTicks - ctx.State.Get<long>("died_at") >= TimeSpan.FromSeconds(5).Ticks)
+                Resurrect(ctx);
+            return;
+        }
+
+        RecoverFocus(ctx);
     }
 
     /// <summary>
@@ -279,9 +301,10 @@ public class PlayerBase : LivingBase, IPlayer, IOnLoad
         // Restore to half health
         var halfHp = MaxHP / 2;
         ctx.State.Set("hp", halfHp);
+        ctx.State.Remove("died_at");
+        ctx.Move(Id, WakeRoom);
 
-        ctx.Emote("gasps and returns to life!");
-        ctx.Say($"You have been resurrected with {halfHp}/{MaxHP} HP.");
+        ctx.Notify(Id, $"You wake on a bench in the village square with {halfHp}/{MaxHP} HP. (look)");
     }
 
     /// <summary>

@@ -64,6 +64,14 @@ public interface ILiving : IMudObject
 }
 
 /// <summary>
+/// A living that is worth a set amount of experience. Others are worth their MaxHP.
+/// </summary>
+public interface IHasExperienceValue : ILiving
+{
+    int ExperienceValue { get; }
+}
+
+/// <summary>
 /// Optional interface for living objects with detailed stats.
 /// </summary>
 public interface IHasStats : ILiving

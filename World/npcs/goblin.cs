@@ -32,7 +32,11 @@ public sealed class Goblin : MonsterBase, IOnDamage
 
     public override int TotalArmorClass => 1;
     public override (int min, int max) WeaponDamage => (2, 4);
-    public override int WanderChance => 5;
+
+    public override int LootCopper => 150;
+    public override IReadOnlyList<(string Blueprint, int Chance)> Loot => new[] { ("Items/health_potion.cs", 25) };
+    protected override string DeathCry => "shrieks \"Skrix's shinies!\" as he collapses!";
+    protected override string ReturnMessage => "scurries back from the shadows, clutching his rusty dagger.";
 
     public override void OnLoad(IMudContext ctx)
     {
@@ -45,18 +49,6 @@ public sealed class Goblin : MonsterBase, IOnDamage
         if (amount > 5)
             ctx.Emote("hisses and clutches his rat-tooth necklace!");
         return amount;
-    }
-
-    public override void OnDeath(string? killerId, IMudContext ctx)
-    {
-        ctx.Emote("shrieks \"Skrix's shinies!\" as he collapses!");
-        ctx.CallOut(nameof(Respawn), TimeSpan.FromSeconds(RespawnDelaySeconds));
-    }
-
-    public override void Respawn(IMudContext ctx)
-    {
-        FullHeal(ctx);
-        ctx.Emote("scurries back from the shadows, clutching his rusty dagger!");
     }
 
     public override void Heartbeat(IMudContext ctx)

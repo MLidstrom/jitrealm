@@ -7,7 +7,8 @@ public enum MessageType
 {
     Tell,   // Private message: "X tells you: ..."
     Say,    // Room message: "X says: ..."
-    Emote   // Action: "X smiles."
+    Emote,  // Action: "X smiles."
+    Notice  // Game text to one player, shown as it is
 }
 
 /// <summary>

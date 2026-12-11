@@ -17,11 +17,10 @@ public class KillCommand : CommandBase
 
         var targetName = JoinArgs(args);
 
-        // Check if already in combat
-        if (context.State.Combat.IsInCombat(context.PlayerId))
+        // Check if already fighting someone (being attacked alone does not count)
+        if (context.State.Combat.GetCombatTarget(context.PlayerId) is { } currentTarget)
         {
-            var currentTarget = context.State.Combat.GetCombatTarget(context.PlayerId);
-            var currentTargetObj = context.State.Objects!.Get<IMudObject>(currentTarget!);
+            var currentTargetObj = context.State.Objects!.Get<IMudObject>(currentTarget);
             context.Output($"You are already fighting {currentTargetObj?.Name ?? currentTarget}!");
             return Task.CompletedTask;
         }
@@ -33,8 +32,8 @@ public class KillCommand : CommandBase
             return Task.CompletedTask;
         }
 
-        // Find target in room
-        var targetId = FindTargetInRoom(context, targetName, roomId);
+        // Find target in room, by name or alias
+        var targetId = LivingFinder.InRoom(context.State, roomId, targetName, excludeId: context.PlayerId);
         if (targetId is null)
         {
             context.Output($"You don't see '{targetName}' here.");
@@ -62,37 +61,10 @@ public class KillCommand : CommandBase
             return Task.CompletedTask;
         }
 
-        // Start combat
-        context.State.Combat.StartCombat(context.PlayerId, targetId, context.State.Clock.Now);
+        // Start combat; the target fights back
+        context.State.Combat.Engage(context.PlayerId, targetId, context.State.Clock.Now);
         context.Output($"You attack {target.Name}!");
 
-        // If target is not already in combat, they fight back
-        if (!context.State.Combat.IsInCombat(targetId))
-        {
-            context.State.Combat.StartCombat(targetId, context.PlayerId, context.State.Clock.Now);
-        }
-
         return Task.CompletedTask;
-    }
-
-    private static string? FindTargetInRoom(CommandContext context, string name, string roomId)
-    {
-        if (context.State.Objects is null) return null;
-
-        var normalizedName = name.ToLowerInvariant();
-        var contents = context.State.Containers.GetContents(roomId);
-
-        foreach (var objId in contents)
-        {
-            if (objId == context.PlayerId) continue;  // Skip self
-
-            var obj = context.State.Objects.Get<IMudObject>(objId);
-            if (obj is null) continue;
-
-            if (obj.Name.ToLowerInvariant().Contains(normalizedName))
-                return objId;
-        }
-
-        return null;
     }
 }

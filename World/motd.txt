@@ -1,2 +1,3 @@
 Welcome to JitRealm!
 Type 'help' for a list of commands.
+New here? Read the bounties with 'quest' and see what the sky offers with 'spells'.

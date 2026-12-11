@@ -13,7 +13,7 @@ public sealed class Meadow : OutdoorRoomBase, ISpawner
 
     protected override string GetDefaultDescription() => "Soft grass sways in a gentle breeze. The sky is a perfect ASCII-blue. " +
                                   "Wildflowers dot the meadow in patches of color. A modest farmhouse with a thatched roof " +
-                                  "sits at the western edge of the meadow.";
+                                  "sits at the western edge of the meadow. To the north the dark line of Whisperwood begins.";
 
     public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
     {
@@ -37,7 +37,8 @@ public sealed class Meadow : OutdoorRoomBase, ISpawner
     public override IReadOnlyDictionary<string, string> Exits => new Dictionary<string, string>
     {
         ["south"] = "Rooms/start.cs",
-        ["west"] = "Rooms/farmhouse.cs"
+        ["west"] = "Rooms/farmhouse.cs",
+        ["north"] = "Rooms/whisperwood_edge.cs"
     };
 
     // ISpawner implementation - spawn one goblin in this room
