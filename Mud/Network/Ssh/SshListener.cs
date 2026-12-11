@@ -134,6 +134,7 @@ public sealed class SshListener : IDisposable
                 return;
             }
 
+            // FxSsh reads e.Result as soon as this handler returns, so the check cannot be awaited
             var keyResult = _authenticator.AuthenticateKeyAsync(e.Username ?? "", e.Key, address).GetAwaiter().GetResult();
             e.Result = keyResult == LoginResult.Success;
             if (e.Result)
@@ -166,7 +167,8 @@ public sealed class SshListener : IDisposable
         }
 
         // The login check reads the account file and hashes the password; this runs on a worker
-        // thread of the SSH server, not on the game loop.
+        // thread of the SSH server, not on the game loop. It cannot be awaited: FxSsh reads
+        // e.Result as soon as this handler returns.
         var result = _authenticator.AuthenticateAsync(e.Username ?? "", e.Password, address).GetAwaiter().GetResult();
         e.Result = result == LoginResult.Success;
 

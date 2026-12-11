@@ -5,6 +5,7 @@ using JitRealm.Mud.Diagnostics;
 using JitRealm.Mud.Network;
 using JitRealm.Mud.Persistence;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 // Load .env file if present (check project root and bin directory)
 var envPaths = new[]
@@ -33,8 +34,8 @@ var configuration = new ConfigurationBuilder()
 
 var settings = new DriverSettings();
 configuration.Bind(settings);
-using var loggerFactory = JitRealm.Mud.Diagnostics.Log.CreateFactory(configuration);
-JitRealm.Mud.Diagnostics.Log.Use(loggerFactory);
+using var loggerFactory = Log.CreateFactory(configuration);
+Log.Use(loggerFactory);
 JitRealm.Mud.Security.SafeInvoker.Policy = JitRealm.Mud.Security.SecurityPolicy.From(settings.Security);
 
 // Parse command-line arguments (override settings)
@@ -59,7 +60,7 @@ if (setPasswordAt >= 0)
 }
 
 var worldDir = DataPath.ResolveWorld(settings.Paths.WorldDirectory);
-Console.WriteLine($"[World] {worldDir}");
+Log.For("World").LogInformation("World directory: {Directory}", worldDir);
 var saveDir = DataPath.Resolve(settings.Paths.SaveDirectory);
 var savePath = Path.Combine(saveDir, settings.Paths.SaveFileName);
 
@@ -78,13 +79,13 @@ if (settings.Llm.Enabled)
     var llmService = new OllamaLlmService(settings.Llm);
     state.LlmService = llmService;
     state.PauseLlmWithoutPlayers = settings.Llm.PauseWithoutPlayers;
-    Console.WriteLine($"LLM service enabled: {settings.Llm.Provider} ({settings.Llm.Model})");
+    Log.For("Llm").LogInformation("LLM service enabled: {Provider} ({Model})", settings.Llm.Provider, settings.Llm.Model);
 
     // Set up debug logging if enabled
     if (settings.Llm.DebugEnabled)
     {
         state.LlmDebugger = new LlmDebugLogger(settings.Llm);
-        Console.WriteLine($"LLM debug logging enabled: {settings.Llm.DebugLogPath}");
+        Log.For("Llm").LogInformation("LLM debug logging enabled: {Path}", settings.Llm.DebugLogPath);
     }
 }
 
@@ -96,16 +97,15 @@ if (settings.Memory.Enabled)
     {
         memorySystem = await NpcMemorySystem.CreateAsync(settings.Memory, state.LlmService);
         state.MemorySystem = memorySystem;
-        Console.WriteLine("[Memory] Persistent NPC memory/goals enabled (PostgreSQL).");
+        Log.For("Memory").LogInformation("Persistent NPC memory/goals enabled (PostgreSQL).");
         if (memorySystem.IsSemanticSearchEnabled)
         {
-            Console.WriteLine($"[Memory] Embeddings enabled: {settings.Llm.EmbeddingModel} ({settings.Memory.EmbeddingDimensions} dims)");
+            Log.For("Memory").LogInformation("Embeddings enabled: {Model} ({Dimensions} dims)", settings.Llm.EmbeddingModel, settings.Memory.EmbeddingDimensions);
         }
     }
     catch (Exception ex)
     {
-        Console.WriteLine($"[Memory] Failed to initialize memory system: {ex.Message}");
-        Console.WriteLine("[Memory] Continuing without persistent NPC memory/goals.");
+        Log.For("Memory").LogError(ex, "Failed to initialize the memory system. Continuing without persistent NPC memory/goals.");
         memorySystem = null;
         state.MemorySystem = null;
     }
@@ -113,7 +113,7 @@ if (settings.Memory.Enabled)
 
 // Set up ban manager
 state.BanManager = new BanManager(saveDir);
-Console.WriteLine("[BanManager] Player ban system initialized.");
+Log.For("Bans").LogInformation("Player ban system initialized.");
 
 // Set up persistence
 var provider = new JsonPersistenceProvider(savePath);
@@ -124,7 +124,7 @@ state.Persistence = persistence;
 var daemonCount = await state.LoadDaemonsAsync(worldDir);
 if (daemonCount > 0)
 {
-    Console.WriteLine($"[Daemons] Loaded {daemonCount} daemon(s)");
+    Log.For("Daemons").LogInformation("Loaded {Count} daemon(s)", daemonCount);
 }
 
 // Auto-load world state if a save file exists
@@ -135,13 +135,12 @@ if (await persistence.ExistsAsync())
         var loaded = await persistence.LoadAsync(state);
         if (loaded)
         {
-            Console.WriteLine("[Persistence] World state restored from save file.");
+            Log.For("Persistence").LogInformation("World state restored from save file.");
         }
     }
     catch (Exception ex)
     {
-        Console.WriteLine($"[Persistence] Failed to load world state: {ex.Message}");
-        Console.WriteLine("[Persistence] Starting with fresh world state.");
+        Log.For("Persistence").LogError(ex, "Failed to load world state. Starting with fresh world state.");
     }
 }
 
@@ -221,11 +220,11 @@ else
 try
 {
     await persistence.SaveAsync(state);
-    Console.WriteLine("[Persistence] World state saved.");
+    Log.For("Persistence").LogInformation("World state saved.");
 }
 catch (Exception ex)
 {
-    Console.WriteLine($"[Persistence] Failed to save world state: {ex.Message}");
+    Log.For("Persistence").LogError(ex, "Failed to save world state.");
 }
 
 // Shutdown daemons

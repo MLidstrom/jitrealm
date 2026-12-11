@@ -55,10 +55,7 @@ public sealed class SshListenerTests : IAsyncLifetime
     {
         _listener?.Dispose();
 
-        var probe = new TcpListener(IPAddress.Loopback, 0);
-        probe.Start();
-        _port = ((IPEndPoint)probe.LocalEndpoint).Port;
-        probe.Stop();
+        _port = TestPlayer.FreePort();
 
         settings.Port = _port;
         settings.BindAddress = "127.0.0.1";

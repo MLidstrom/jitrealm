@@ -1,6 +1,3 @@
-using System.Net.Sockets;
-using System.Text;
-using System.Text.RegularExpressions;
 using JitRealm.Mud;
 using JitRealm.Mud.Configuration;
 using JitRealm.Mud.Network;
@@ -92,11 +89,11 @@ public sealed class GameServerTests : IAsyncLifetime
         Assert.Contains("Items/bread_loaf.cs", account);
     }
 
-    private async Task<TelnetPlayer> CreatePlayerWithBreadAsync()
+    private async Task<TestPlayer> CreatePlayerWithBreadAsync()
     {
         await _world.SpawnAsync("Items/bread_loaf.cs", TestWorld.Hub);
 
-        var player = await TelnetPlayer.ConnectAsync(_server.Port);
+        var player = await TestPlayer.TelnetAsync(_server.Port);
         await player.SendAfterAsync("(C)reate new player?", "c");
         await player.SendAfterAsync("Enter player name:", "Tester");
         await player.SendAfterAsync("Enter password:", "secret-pw");
@@ -109,7 +106,7 @@ public sealed class GameServerTests : IAsyncLifetime
     /// <summary>The starting money and the bread, in the amounts they had.</summary>
     private async Task AssertStillCarriedAsync()
     {
-        using var player = await TelnetPlayer.ConnectAsync(_server.Port);
+        using var player = await TestPlayer.TelnetAsync(_server.Port);
         await player.SendAfterAsync("(C)reate new player?", "l");
         await player.SendAfterAsync("Enter player name:", "Tester");
         await player.SendAfterAsync("Enter password:", "secret-pw");
@@ -120,90 +117,5 @@ public sealed class GameServerTests : IAsyncLifetime
         Assert.Contains("10 gold coins", carried);
         Assert.Contains("50 silver coins", carried);
         Assert.Contains("bread", carried);
-    }
-
-    /// <summary>
-    /// Waits for text rather than for time, so a slow machine only makes the test slower.
-    /// </summary>
-    private sealed class TelnetPlayer : IDisposable
-    {
-        private static readonly TimeSpan GiveUp = TimeSpan.FromSeconds(60);
-        private static readonly Regex Ansi = new("\x1B\\[[0-9;?]*[A-Za-z]");
-
-        private readonly TcpClient _client;
-        private readonly StringBuilder _received = new();
-        private int _read;
-
-        private readonly NetworkStream _stream;
-
-        private TelnetPlayer(TcpClient client)
-        {
-            _client = client;
-            _stream = client.GetStream();
-        }
-
-        public static async Task<TelnetPlayer> ConnectAsync(int port)
-        {
-            var client = new TcpClient();
-            await client.ConnectAsync("127.0.0.1", port);
-            return new TelnetPlayer(client);
-        }
-
-        /// <summary>Wait until the text appears after what has been seen before, then type a line.</summary>
-        public async Task SendAfterAsync(string text, string line)
-        {
-            await ExpectAsync(text);
-            await _stream.WriteAsync(Encoding.UTF8.GetBytes(line + "\r\n"));
-        }
-
-        public async Task ExpectAsync(string text)
-        {
-            int at;
-            while ((at = Ansi.Replace(_received.ToString(), "").IndexOf(text, _read, StringComparison.Ordinal)) < 0)
-            {
-                if (!await ReceiveAsync())
-                    Assert.Fail($"Disconnected while waiting for '{text}'. Received:\n{_received}");
-            }
-
-            _read = at + text.Length;
-        }
-
-        /// <summary>The text from what has been seen before up to the next occurrence.</summary>
-        public async Task<string> ReadUntilAsync(string text)
-        {
-            var from = _read;
-            await ExpectAsync(text);
-            return Ansi.Replace(_received.ToString(), "")[from.._read];
-        }
-
-        /// <summary>End our half of the connection, but keep listening.</summary>
-        public void StopSending() => _client.Client.Shutdown(SocketShutdown.Send);
-
-        public async Task WaitForCloseAsync()
-        {
-            while (await ReceiveAsync()) { }
-        }
-
-        private async Task<bool> ReceiveAsync()
-        {
-            var buffer = new byte[4096];
-            using var timeout = new CancellationTokenSource(GiveUp);
-            try
-            {
-                var count = await _stream.ReadAsync(buffer, timeout.Token);
-                _received.Append(Encoding.UTF8.GetString(buffer, 0, count));
-                return count > 0;
-            }
-            catch (OperationCanceledException)
-            {
-                throw new TimeoutException($"Nothing more from the server. Received:\n{_received}");
-            }
-            catch (IOException)
-            {
-                return false;
-            }
-        }
-
-        public void Dispose() => _client.Dispose();
     }
 }

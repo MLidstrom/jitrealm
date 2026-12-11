@@ -40,6 +40,33 @@ public sealed class MemoryConnectionStringTests : IDisposable
         Assert.Contains("db.example", logged);
     }
 
+    [Fact]
+    public void TheSslModeCanBeSetWithItsOwnVariable()
+    {
+        Set("JITREALM_PG_USER", "mud");
+        Set("JITREALM_PG_PASSWORD", "secret");
+        Set("JITREALM_PG_SSLMODE", "VerifyFull");
+
+        var read = new NpgsqlConnectionStringBuilder(new MemorySettings().GetEffectiveConnectionString());
+
+        Assert.Equal(SslMode.VerifyFull, read.SslMode);
+    }
+
+    [Theory]
+    [InlineData("Host=db.example", true)]
+    [InlineData("Host=db.example;SSL Mode=Require", true)]
+    [InlineData("Host=localhost,db.example", true)]
+    [InlineData("Host=db.example;SSL Mode=VerifyFull", false)]
+    [InlineData("Host=localhost", false)]
+    [InlineData("Host=localhost:5433", false)]
+    [InlineData("Host=127.0.0.1", false)]
+    [InlineData("Host=::1", false)]
+    [InlineData("Host=/var/run/postgresql", false)]
+    public void AnUnverifiedConnectionToAnotherMachineIsWarnedAbout(string connectionString, bool warned)
+    {
+        Assert.Equal(warned, NpcMemorySystem.UnverifiedConnectionWarning(connectionString) is not null);
+    }
+
     public void Dispose()
     {
         foreach (var (name, value) in _before)

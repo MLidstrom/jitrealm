@@ -47,6 +47,12 @@ public sealed class MemorySettings
             Password = password
         };
         builder["Port"] = port;
+
+        // A database on another machine should be reached with VerifyFull
+        var sslMode = Environment.GetEnvironmentVariable("JITREALM_PG_SSLMODE");
+        if (!string.IsNullOrWhiteSpace(sslMode))
+            builder["SSL Mode"] = sslMode;
+
         return builder.ToString();
     }
 

@@ -55,7 +55,7 @@ public sealed class GameServer
         _localCommands = new LocalCommandDispatcher(state);
         _commandRegistry = CommandFactory.CreateRegistry();
         _commandDispatcher = new TelnetCommandDispatcher(state, _commandRegistry, CreateContextFor);
-        _telnet = new TelnetServer(settings.Server.Port, TelnetServer.ParseBindAddress(settings.Server.BindAddress, Console.WriteLine));
+        _telnet = new TelnetServer(settings.Server.Port, TelnetServer.ParseBindAddress(settings.Server.BindAddress, warning => Log.For("Server").LogWarning("{Warning}", warning)));
 
         _telnet.OnClientConnected += OnClientConnected;
 
@@ -123,19 +123,19 @@ public sealed class GameServer
         _cancellationToken = cancellationToken;
         StartSsh();
 
-        Console.WriteLine($"{_settings.Server.MudName} v{_settings.Server.Version} - Multi-user server");
+        Log.For("Server").LogInformation("{MudName} v{Version} - Multi-user server", _settings.Server.MudName, _settings.Server.Version);
         if (_settings.Server.TelnetEnabled)
         {
-            Console.WriteLine($"Listening on {_telnet.Address}:{_telnet.Port}...");
+            Log.For("Server").LogInformation("Listening on {Address}:{Port}...", _telnet.Address, _telnet.Port);
             if (TelnetServer.PlaintextWarning(_telnet.Address) is { } plaintextWarning)
-                Console.WriteLine(plaintextWarning);
+                Log.For("Server").LogWarning("{Warning}", plaintextWarning);
         }
         else
         {
-            Console.WriteLine("Telnet is disabled (Server.TelnetEnabled=false).");
+            Log.For("Server").LogInformation("Telnet is disabled (Server.TelnetEnabled=false).");
         }
-        Console.WriteLine($"Players directory: {_accounts.PlayersDirectory}");
-        Console.WriteLine("Press Ctrl+C to stop.");
+        Log.For("Server").LogInformation("Players directory: {Directory}", _accounts.PlayersDirectory);
+        Log.For("Server").LogInformation("Press Ctrl+C to stop.");
 
         // Edited world files take effect while the server runs
         using var watcher = new WorldWatcher(_state.Objects!.WorldRoot);
@@ -216,7 +216,7 @@ public sealed class GameServer
             }
             _telnet.Stop();
             _ssh?.Dispose();
-            Console.WriteLine("Server stopped.");
+            Log.For("Server").LogInformation("Server stopped.");
         }
     }
 
@@ -235,11 +235,12 @@ public sealed class GameServer
         _ssh = new SshListener(_settings.Ssh, hostKey, _authenticator);
         _ssh.Start();
 
-        Console.WriteLine($"SSH listening on {_ssh.Address}:{_ssh.Port}");
-        Console.WriteLine($"SSH host key: {hostKey.Fingerprint} ({SshHostKey.Algorithm})");
-        Console.WriteLine(System.Security.Cryptography.MLKem.IsSupported
-            ? "SSH key exchange: post-quantum hybrid (mlkem768x25519-sha256) available."
-            : "SSH key exchange: post-quantum hybrid NOT available on this system (ML-KEM needs OpenSSL 3.5 or newer on Linux); clients fall back to classical key exchange.");
+        Log.For("Ssh").LogInformation("SSH listening on {Address}:{Port}", _ssh.Address, _ssh.Port);
+        Log.For("Ssh").LogInformation("SSH host key: {Fingerprint} ({Algorithm})", hostKey.Fingerprint, SshHostKey.Algorithm);
+        if (System.Security.Cryptography.MLKem.IsSupported)
+            Log.For("Ssh").LogInformation("SSH key exchange: post-quantum hybrid (mlkem768x25519-sha256) available.");
+        else
+            Log.For("Ssh").LogWarning("SSH key exchange: post-quantum hybrid NOT available on this system (ML-KEM needs OpenSSL 3.5 or newer on Linux); clients fall back to classical key exchange.");
     }
 
     /// <summary>

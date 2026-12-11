@@ -99,6 +99,8 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         // Log connection info (masked password)
         var maskedConnStr = MaskPassword(connectionString);
         Log.For("Memory").LogInformation("Connecting to: {ConnectionString}", maskedConnStr);
+        if (UnverifiedConnectionWarning(connectionString) is { } warning)
+            Log.For("Memory").LogWarning("{Warning}", warning);
 
         // Try to create database if it doesn't exist
         await EnsureDatabaseExistsAsync(connectionString, cancellationToken);
@@ -140,6 +142,27 @@ public sealed class NpcMemorySystem : IAsyncDisposable
             builder.Password = "***";
         return builder.ToString();
     }
+
+    /// <summary>
+    /// A warning when the database is on another machine and the connection does not check who
+    /// answers. Below VerifyFull, Npgsql accepts any certificate or none.
+    /// </summary>
+    internal static string? UnverifiedConnectionWarning(string connectionString)
+    {
+        var builder = new NpgsqlConnectionStringBuilder(connectionString);
+        var hosts = (builder.Host ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (builder.SslMode == SslMode.VerifyFull || hosts.All(IsThisMachine))
+            return null;
+
+        return $"The database is not on this machine and SSL Mode is {builder.SslMode}, which does not verify the server. " +
+               "Set JITREALM_PG_SSLMODE=VerifyFull (or SSL Mode in Memory.ConnectionString).";
+    }
+
+    // A path is a Unix socket
+    private static bool IsThisMachine(string host) =>
+        host.StartsWith('/')
+        || host.Split(':')[0].Equals("localhost", StringComparison.OrdinalIgnoreCase)
+        || System.Net.IPAddress.TryParse(host, out var address) && System.Net.IPAddress.IsLoopback(address);
 
     private static async Task EnsureDatabaseExistsAsync(string connectionString, CancellationToken cancellationToken)
     {

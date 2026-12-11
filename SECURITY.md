@@ -44,3 +44,5 @@ The stunnel settings above follow its documentation but have not been run agains
 Keep API keys and database passwords in `.env` (gitignored) or in environment variables.
 Never put them in `appsettings.json`, source code or other tracked files.
 If a key has been exposed, revoke it with the provider and issue a new one.
+
+If PostgreSQL runs on another machine, set `JITREALM_PG_SSLMODE=VerifyFull`. Npgsql's default (`Prefer`) falls back to an unencrypted connection and does not verify the server. The server warns at startup when this applies.
