@@ -480,3 +480,20 @@
   - Material preserved for coins via `initialState` parameter in StackHelper
   - `AddStackToContainerAsync()` accepts optional `initialState` dictionary
   - Same fix applied to GetCommand, GiveCommand, TransferStackAsync
+
+## Not built yet
+
+### Web frontend
+
+A browser client over WebSocket, with editing tools for wizards. See [WEB_FRONTEND_PLAN.md](WEB_FRONTEND_PLAN.md).
+
+That plan is older than the current login: its `Auth_Login` takes only a player name. Log in with the password through `PlayerAuthenticator` (bans, throttle), as telnet and SSH do.
+
+### Ideas
+
+- Spell/magic system
+- Quest system
+- Crafting
+- Guilds/classes
+- Visual room/map editor
+- GraphRAG for NPC memory (knowledge graph + vector search)

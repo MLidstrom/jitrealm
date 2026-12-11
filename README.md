@@ -406,10 +406,9 @@ dotnet test JitRealm.Tests
 
 The database tests are skipped unless `JITREALM_TEST_PG` names a PostgreSQL server with pgvector and a user that may create databases, for example `Host=localhost;Port=5432;Username=postgres;Password=...`. They create a database of their own and drop it afterwards.
 
-## Roadmap & driver plan
+## Roadmap
 
-- High-level roadmap: [docs/ROADMAP.md](docs/ROADMAP.md)
-- Detailed implementation plan: [docs/DRIVER_PLAN.md](docs/DRIVER_PLAN.md)
+Earlier milestones and what is not built yet: [docs/ROADMAP.md](docs/ROADMAP.md)
 
 ## License
 
