@@ -29,6 +29,13 @@ public sealed class OllamaLlmServiceTests
         Assert.Equal(expected, OllamaLlmService.ParseThink(value));
     }
 
+    // A busy build machine can be seconds late, so no test depends on how long something takes:
+    // a limit that should apply is short, one that should not is far longer than the test waits.
+    private const int Short = 100;
+    private const int Long = 600_000;
+    private static readonly TimeSpan Never = Timeout.InfiniteTimeSpan;
+    private static readonly TimeSpan GiveUp = TimeSpan.FromSeconds(60);
+
     /// <summary>
     /// Answers every request after a delay, as a slow model would.
     /// </summary>
@@ -51,47 +58,42 @@ public sealed class OllamaLlmServiceTests
     [Fact]
     public async Task AnNpcReplyThatTakesLongerThanTimeoutMsIsGivenUp()
     {
-        using var service = Service(timeoutMs: 100, storyTimeoutMs: 5000, delay: TimeSpan.FromMilliseconds(1500));
+        using var service = Service(timeoutMs: Short, storyTimeoutMs: Long, delay: Never);
 
-        var started = DateTime.UtcNow;
-        var reply = await service.CompleteAsync("system", "hi");
-
-        Assert.Null(reply);
-        Assert.True(DateTime.UtcNow - started < TimeSpan.FromMilliseconds(1000), "The call waited for the story limit.");
+        // Fails with a TimeoutException if the story limit is used
+        Assert.Null(await service.CompleteAsync("system", "hi").WaitAsync(GiveUp));
     }
 
     [Fact]
     public async Task StoryGenerationMayUseTheLongerStoryLimit()
     {
-        using var service = Service(timeoutMs: 100, storyTimeoutMs: 5000, delay: TimeSpan.FromMilliseconds(400));
+        using var service = Service(timeoutMs: Short, storyTimeoutMs: Long, delay: TimeSpan.FromMilliseconds(Short * 4));
 
-        Assert.Equal("hello", await service.CompleteAsync("system", "hi", LlmProfile.Story));
+        Assert.Equal("hello", await service.CompleteAsync("system", "hi", LlmProfile.Story).WaitAsync(GiveUp));
     }
 
     [Fact]
     public async Task AnEmbeddingThatTakesLongerThanTimeoutMsIsGivenUp()
     {
-        using var service = Service(timeoutMs: 100, storyTimeoutMs: 5000, delay: TimeSpan.FromMilliseconds(1500));
+        using var service = Service(timeoutMs: Short, storyTimeoutMs: Long, delay: Never);
 
-        Assert.Null(await service.EmbedAsync("text"));
+        Assert.Null(await service.EmbedAsync("text").WaitAsync(GiveUp));
     }
 
     [Fact]
     public async Task AReplyInsideTheLimitIsReturned()
     {
-        using var service = Service(timeoutMs: 3000, storyTimeoutMs: 5000, delay: TimeSpan.FromMilliseconds(50));
+        using var service = Service(timeoutMs: Long, storyTimeoutMs: Long, delay: TimeSpan.FromMilliseconds(50));
 
-        Assert.Equal("hello", await service.CompleteAsync("system", "hi"));
+        Assert.Equal("hello", await service.CompleteAsync("system", "hi").WaitAsync(GiveUp));
     }
 
     [Fact]
     public async Task TheCallerCanStillCancel()
     {
-        using var service = Service(timeoutMs: 5000, storyTimeoutMs: 5000, delay: TimeSpan.FromMilliseconds(3000));
-        using var cts = new CancellationTokenSource(100);
+        using var service = Service(timeoutMs: Long, storyTimeoutMs: Long, delay: Never);
+        using var cts = new CancellationTokenSource(Short);
 
-        var started = DateTime.UtcNow;
-        Assert.Null(await service.CompleteAsync("system", "hi", cts.Token));
-        Assert.True(DateTime.UtcNow - started < TimeSpan.FromMilliseconds(1500));
+        Assert.Null(await service.CompleteAsync("system", "hi", cts.Token).WaitAsync(GiveUp));
     }
 }
