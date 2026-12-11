@@ -463,7 +463,7 @@ public sealed class MudContext : IMudContext
                 if (goals.Count == 0 && npc is IHasDefaultGoal hasDefaultGoal && !string.IsNullOrWhiteSpace(hasDefaultGoal.DefaultGoalType))
                 {
                     // Build goal params - include plan from template if available
-                    System.Text.Json.JsonDocument goalParams;
+                    System.Text.Json.JsonElement goalParams;
                     var planTemplate = hasDefaultGoal.DefaultPlanTemplate;
                     if (!string.IsNullOrWhiteSpace(planTemplate))
                     {
@@ -472,7 +472,7 @@ public sealed class MudContext : IMudContext
                     }
                     else
                     {
-                        goalParams = System.Text.Json.JsonDocument.Parse("{}");
+                        goalParams = System.Text.Json.JsonElement.Parse("{}");
                     }
 
                     var defaultGoal = new NpcGoal(
@@ -577,7 +577,7 @@ public sealed class MudContext : IMudContext
                 if (kb.Count > 0)
                 {
                     worldFacts = kb
-                        .Select(e => $"{e.Key}: {e.Value.RootElement.ToString()}")
+                        .Select(e => $"{e.Key}: {e.Value.ToString()}")
                         .ToArray();
                 }
             }
@@ -795,7 +795,7 @@ public sealed class MudContext : IMudContext
             NpcId: CurrentObjectId,
             GoalType: goalType,
             TargetPlayer: targetPlayer,
-            Params: System.Text.Json.JsonDocument.Parse("{}"),
+            Params: System.Text.Json.JsonElement.Parse("{}"),
             Status: status,
             Importance: importance,
             UpdatedAt: DateTimeOffset.UtcNow);
@@ -951,7 +951,7 @@ public sealed class MudContext : IMudContext
             NpcId: CurrentObjectId,
             NeedType: needType,
             Level: Math.Max(1, level),
-            Params: System.Text.Json.JsonDocument.Parse("{}"),
+            Params: System.Text.Json.JsonElement.Parse("{}"),
             Status: status,
             UpdatedAt: DateTimeOffset.UtcNow);
 

@@ -98,17 +98,16 @@ public sealed class GoalPlan
     }
 
     /// <summary>
-    /// Parse a GoalPlan from a goal's Params JsonDocument.
+    /// Parse a GoalPlan from a goal's Params.
     /// Returns an empty plan if no plan data exists.
     /// </summary>
-    public static GoalPlan FromParams(JsonDocument? paramsDoc)
+    public static GoalPlan FromParams(JsonElement? goalParams)
     {
-        if (paramsDoc is null)
+        if (goalParams is not { } root)
             return new GoalPlan();
 
         try
         {
-            var root = paramsDoc.RootElement;
             if (!root.TryGetProperty("plan", out var planElement))
                 return new GoalPlan();
 
@@ -161,17 +160,17 @@ public sealed class GoalPlan
     }
 
     /// <summary>
-    /// Convert this plan to a JsonDocument for storage in goal Params.
+    /// Convert this plan to JSON for storage in goal Params.
     /// Merges with existing params if provided.
     /// </summary>
-    public JsonDocument ToParams(JsonDocument? existingParams = null)
+    public JsonElement ToParams(JsonElement? existingParams = null)
     {
         var obj = new JsonObject();
 
         // Copy existing params (except plan which we'll replace)
-        if (existingParams is not null)
+        if (existingParams is { } existing)
         {
-            foreach (var prop in existingParams.RootElement.EnumerateObject())
+            foreach (var prop in existing.EnumerateObject())
             {
                 if (prop.Name != "plan")
                 {
@@ -189,7 +188,7 @@ public sealed class GoalPlan
         };
         obj["plan"] = planObj;
 
-        return JsonDocument.Parse(obj.ToJsonString());
+        return JsonElement.Parse(obj.ToJsonString());
     }
 
     /// <summary>

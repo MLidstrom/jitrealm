@@ -30,7 +30,7 @@ internal sealed class PostgresWorldKnowledgeBase : IWorldKnowledgeBase
         if (_pgvectorEnabled && embedding is null && _embedder is not null)
         {
             // Embed summary if provided, otherwise embed JSON value
-            var textToEmbed = entry.Summary ?? entry.Value.RootElement.ToString();
+            var textToEmbed = entry.Summary ?? entry.Value.ToString();
             if (!string.IsNullOrWhiteSpace(textToEmbed))
                 embedding = await _embedder.EmbedAsync(textToEmbed, cancellationToken);
         }
@@ -66,7 +66,7 @@ SET value = EXCLUDED.value,
 
         await using var cmd = new NpgsqlCommand(sql, conn);
         cmd.Parameters.AddWithValue(entry.Key);
-        cmd.Parameters.Add(new NpgsqlParameter { Value = entry.Value.RootElement.GetRawText(), NpgsqlDbType = NpgsqlDbType.Jsonb });
+        cmd.Parameters.Add(new NpgsqlParameter { Value = entry.Value.GetRawText(), NpgsqlDbType = NpgsqlDbType.Jsonb });
         cmd.Parameters.AddWithValue(entry.Tags.ToArray());
         cmd.Parameters.AddWithValue(entry.Visibility);
         cmd.Parameters.AddWithValue((object?)entry.NpcIds?.ToArray() ?? DBNull.Value);
@@ -213,7 +213,7 @@ LIMIT {topK};";
     {
         return new WorldKbEntry(
             Key: reader.GetString(0),
-            Value: JsonDocument.Parse(reader.GetString(1)),
+            Value: JsonElement.Parse(reader.GetString(1)),
             Tags: reader.IsDBNull(2) ? Array.Empty<string>() : reader.GetFieldValue<string[]>(2),
             Visibility: reader.GetString(3),
             UpdatedAt: reader.GetFieldValue<DateTimeOffset>(4),

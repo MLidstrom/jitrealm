@@ -90,7 +90,7 @@ public sealed partial class NpcCommandExecutor
             NpcId: npcId,
             GoalType: goalType,
             TargetPlayer: targetPlayer,
-            Params: System.Text.Json.JsonDocument.Parse("{}"),
+            Params: System.Text.Json.JsonElement.Parse("{}"),
             Status: "active",
             Importance: GoalImportance.Default,  // LLM-set goals use default importance
             UpdatedAt: DateTimeOffset.UtcNow));
@@ -132,7 +132,7 @@ public sealed partial class NpcCommandExecutor
         }
 
         // Build goal params - include plan from template if available
-        System.Text.Json.JsonDocument goalParams;
+        System.Text.Json.JsonElement goalParams;
         var planTemplate = hasDefaultGoal.DefaultPlanTemplate;
         if (!string.IsNullOrWhiteSpace(planTemplate))
         {
@@ -141,7 +141,7 @@ public sealed partial class NpcCommandExecutor
         }
         else
         {
-            goalParams = System.Text.Json.JsonDocument.Parse("{}");
+            goalParams = System.Text.Json.JsonElement.Parse("{}");
         }
 
         // Restore the default goal

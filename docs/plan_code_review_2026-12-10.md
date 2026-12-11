@@ -17,7 +17,7 @@
 | 3 | Versionshanterade migreringar | M7 | P2 | M | 1 | Klar 2026-12-10 |
 | 4 | Villkor i databasen och embedding-dimension | M5, M6, L9 | P2 | M | 3 | Klar 2026-12-11 |
 | 5 | Atomiska filskrivningar | M8 | P2 | S | – | Klar 2026-12-11 |
-| 6 | `JsonElement` i stället för `JsonDocument` | M2 | P2 | M | 1 | Ej påbörjad |
+| 6 | `JsonElement` i stället för `JsonDocument` | M2 | P2 | M | 1 | Klar 2026-12-11 |
 | 7 | Återstående tester | M9 (del 2), L13 | P2 | M | 5 | Ej påbörjad |
 | 8 | Mindre rättningar | L4, L6, L7, L8, L11 | P3 | S | – | Ej påbörjad |
 | 9 | Kodstruktur och beslut utan akut åtgärd | M1, L1, L2, L3, L5 | P3 | M | 7 | Ej påbörjad |
@@ -268,6 +268,13 @@ Kopia: `C:/Users/matsl/JitRealm_backups/jitrealm_before_plan_20261210_0924.dump`
 **Tester:** befintliga mål- och plantester, plus att parametrar överlever en tur till databasen.
 
 **Klart när:** `JsonDocument` bara förekommer som kortlivad lokal variabel med `using`.
+
+### Resultat 2026-12-11
+
+- Alla typer är `JsonElement`. `JsonDocument` förekommer inte längre i drivrutin, världskod eller tester.
+- .NET:s `JsonElement.Parse` ger ett fristående värde, så ingen egen hjälpmetod behövdes (punkt 2).
+- Ingen världsfil behövde ändras; `RealWorldCompileTests` går igenom, även med filer som inte ligger i git.
+- Lokalt: 372/372 med databasen. Bygget utan varningar.
 
 ---
 

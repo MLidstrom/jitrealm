@@ -45,7 +45,7 @@ internal sealed class InMemoryNpcMemory :
     Task<IReadOnlyList<NpcGoal>> INpcGoalStore.GetAllAsync(string npcId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<NpcGoal>>(GoalsFor(npcId).ToList());
 
-    public Task UpdateParamsAsync(string npcId, string goalType, JsonDocument newParams, CancellationToken cancellationToken = default)
+    public Task UpdateParamsAsync(string npcId, string goalType, JsonElement newParams, CancellationToken cancellationToken = default)
     {
         var index = Goals.FindIndex(g => g.NpcId == npcId && g.GoalType == goalType);
         if (index >= 0)

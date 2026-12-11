@@ -88,7 +88,7 @@ public sealed class NpcHeartbeatTests : IAsyncLifetime
         var npc = await _world.SpawnAsync("npcs/seeker.cs", TestWorld.Hub);
         _memory.Goals.Clear();
         _memory.Needs.Clear();
-        _memory.Needs.Add(new NpcNeed(npc, "hunt", NeedLevel.Primary, JsonDocument.Parse("{}"), "active", DateTimeOffset.UtcNow));
+        _memory.Needs.Add(new NpcNeed(npc, "hunt", NeedLevel.Primary, JsonElement.Parse("{}"), "active", DateTimeOffset.UtcNow));
 
         Heartbeat(npc);
 

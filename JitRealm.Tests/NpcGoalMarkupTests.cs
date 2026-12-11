@@ -59,7 +59,7 @@ public sealed class NpcGoalMarkupTests : IAsyncLifetime
     private void AddGoal(string type, string? plan = null, int importance = GoalImportance.Default) =>
         _memory.Goals.Add(new NpcGoal(
             _npc, type, null,
-            plan is null ? JsonDocument.Parse("{}") : GoalPlan.FromSteps(plan).ToParams(),
+            plan is null ? JsonElement.Parse("{}") : GoalPlan.FromSteps(plan).ToParams(),
             "active", importance, DateTimeOffset.UtcNow));
 
     private GoalPlan PlanOf(string type) => GoalPlan.FromParams(_memory.Goals.Single(g => g.GoalType == type).Params);

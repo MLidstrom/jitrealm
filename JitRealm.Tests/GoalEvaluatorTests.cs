@@ -8,7 +8,7 @@ namespace JitRealm.Tests;
 public sealed class GoalEvaluatorTests
 {
     private static NpcGoal Goal(string type) =>
-        new("npc", type, null, JsonDocument.Parse("{}"), "active", GoalImportance.Default, DateTimeOffset.UtcNow);
+        new("npc", type, null, JsonElement.Parse("{}"), "active", GoalImportance.Default, DateTimeOffset.UtcNow);
 
     [Fact]
     public async Task ReachRoom_IsCompleteWhenNpcIsInTargetRoom()

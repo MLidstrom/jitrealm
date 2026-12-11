@@ -31,7 +31,7 @@ SET level = EXCLUDED.level,
         cmd.Parameters.AddWithValue(MemoryRange.Limit(
             need.Level, NeedLevel.Min, NeedLevel.Max, "Need level", need.NpcId));
 
-        var json = need.Params.RootElement.GetRawText();
+        var json = need.Params.GetRawText();
         cmd.Parameters.Add(new NpgsqlParameter { Value = json, NpgsqlDbType = NpgsqlDbType.Jsonb });
 
         cmd.Parameters.AddWithValue(need.Status);
@@ -58,7 +58,7 @@ ORDER BY level ASC;
                 NpcId: reader.GetString(0),
                 NeedType: reader.GetString(1),
                 Level: reader.GetInt32(2),
-                Params: JsonDocument.Parse(reader.GetString(3)),
+                Params: JsonElement.Parse(reader.GetString(3)),
                 Status: reader.GetString(4),
                 UpdatedAt: reader.GetFieldValue<DateTimeOffset>(5)));
         }

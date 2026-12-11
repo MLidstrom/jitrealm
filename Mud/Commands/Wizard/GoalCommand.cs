@@ -154,7 +154,7 @@ public class GoalCommand : WizardCommandBase
             if (planContent.Equals("clear", StringComparison.OrdinalIgnoreCase))
             {
                 // Clear the plan by setting empty params
-                await memorySystem.Goals.UpdateParamsAsync(npcId, targetGoal.GoalType, JsonDocument.Parse("{}"));
+                await memorySystem.Goals.UpdateParamsAsync(npcId, targetGoal.GoalType, JsonElement.Parse("{}"));
                 context.Output($"Cleared plan for goal '{planGoalType}'");
                 return;
             }
@@ -216,7 +216,7 @@ public class GoalCommand : WizardCommandBase
             NpcId: npcId,
             GoalType: goalType,
             TargetPlayer: targetPlayer,
-            Params: JsonDocument.Parse("{}"),
+            Params: JsonElement.Parse("{}"),
             Status: "active",
             Importance: importance,
             UpdatedAt: DateTimeOffset.UtcNow);

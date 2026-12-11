@@ -99,7 +99,7 @@ public class KbCommand : WizardCommandBase
         }
 
         context.Output($"=== KB Entry: {entry.Key} ===");
-        context.Output($"  Value: {entry.Value.RootElement}");
+        context.Output($"  Value: {entry.Value}");
         context.Output($"  Tags: [{string.Join(", ", entry.Tags)}]");
         context.Output($"  Visibility: {entry.Visibility}");
         if (entry.NpcIds is { Count: > 0 })
@@ -124,10 +124,10 @@ public class KbCommand : WizardCommandBase
         var jsonStr = args[2];
 
         // Validate JSON
-        JsonDocument json;
+        JsonElement json;
         try
         {
-            json = JsonDocument.Parse(jsonStr);
+            json = JsonElement.Parse(jsonStr);
         }
         catch (JsonException ex)
         {
@@ -171,7 +171,7 @@ public class KbCommand : WizardCommandBase
         await memorySystem.WorldKnowledge.UpsertAsync(entry);
 
         context.Output($"Set KB entry: {key}");
-        context.Output($"  Value: {json.RootElement}");
+        context.Output($"  Value: {json}");
         if (tags.Count > 0)
             context.Output($"  Tags: [{string.Join(", ", tags)}]");
         if (npcIds is { Length: > 0 })
@@ -232,7 +232,7 @@ public class KbCommand : WizardCommandBase
         foreach (var entry in entries)
         {
             context.Output($"\n  {entry.Key}");
-            context.Output($"    Value: {entry.Value.RootElement}");
+            context.Output($"    Value: {entry.Value}");
             context.Output($"    Tags: [{string.Join(", ", entry.Tags)}]");
             if (entry.NpcIds is { Count: > 0 })
                 context.Output($"    NPCs: [{string.Join(", ", entry.NpcIds)}] (restricted)");

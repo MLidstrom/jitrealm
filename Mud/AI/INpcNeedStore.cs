@@ -16,7 +16,7 @@ public sealed record NpcNeed(
     string NpcId,
     string NeedType,
     int Level,
-    JsonDocument Params,
+    JsonElement Params,
     string Status,
     DateTimeOffset UpdatedAt);
 

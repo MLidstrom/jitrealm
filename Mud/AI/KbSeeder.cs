@@ -115,10 +115,10 @@ public static class KbSeeder
         }
 
         var jsonStr = content.Substring(jsonStart, jsonEnd - jsonStart + 1);
-        JsonDocument json;
+        JsonElement json;
         try
         {
-            json = JsonDocument.Parse(jsonStr);
+            json = JsonElement.Parse(jsonStr);
         }
         catch (JsonException ex)
         {

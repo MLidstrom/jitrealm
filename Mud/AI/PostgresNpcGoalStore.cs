@@ -31,7 +31,7 @@ SET target_player = EXCLUDED.target_player,
         cmd.Parameters.AddWithValue(goal.GoalType);
         cmd.Parameters.AddWithValue((object?)NormalizePlayer(goal.TargetPlayer) ?? DBNull.Value);
 
-        var json = goal.Params.RootElement.GetRawText();
+        var json = goal.Params.GetRawText();
         cmd.Parameters.Add(new NpgsqlParameter { Value = json, NpgsqlDbType = NpgsqlDbType.Jsonb });
 
         cmd.Parameters.AddWithValue(goal.Status);
@@ -83,7 +83,7 @@ ORDER BY importance ASC;
         return results;
     }
 
-    public async Task UpdateParamsAsync(string npcId, string goalType, JsonDocument newParams, CancellationToken cancellationToken = default)
+    public async Task UpdateParamsAsync(string npcId, string goalType, JsonElement newParams, CancellationToken cancellationToken = default)
     {
         await using var conn = await _dataSource.OpenConnectionAsync(cancellationToken);
         await using var cmd = new NpgsqlCommand(@"
@@ -94,7 +94,7 @@ WHERE npc_id = $1 AND goal_type = $2;
         cmd.Parameters.AddWithValue(npcId);
         cmd.Parameters.AddWithValue(goalType);
 
-        var json = newParams.RootElement.GetRawText();
+        var json = newParams.GetRawText();
         cmd.Parameters.Add(new NpgsqlParameter { Value = json, NpgsqlDbType = NpgsqlDbType.Jsonb });
 
         await cmd.ExecuteNonQueryAsync(cancellationToken);
@@ -137,7 +137,7 @@ WHERE npc_id = $1 AND goal_type = $2;
             NpcId: id,
             GoalType: goalType,
             TargetPlayer: targetPlayer,
-            Params: JsonDocument.Parse(paramsJson),
+            Params: JsonElement.Parse(paramsJson),
             Status: status,
             Importance: importance,
             UpdatedAt: updatedAt);

@@ -22,7 +22,7 @@ public interface INpcGoalStore
     /// <summary>
     /// Update just the params (plan data) for a specific goal.
     /// </summary>
-    Task UpdateParamsAsync(string npcId, string goalType, JsonDocument newParams, CancellationToken cancellationToken = default);
+    Task UpdateParamsAsync(string npcId, string goalType, JsonElement newParams, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Clear a specific goal type for an NPC.
@@ -44,7 +44,7 @@ public sealed record NpcGoal(
     string NpcId,
     string GoalType,
     string? TargetPlayer,
-    JsonDocument Params,
+    JsonElement Params,
     string Status,
     int Importance,  // 1 (highest priority) to 100; see GoalImportance
     DateTimeOffset UpdatedAt);

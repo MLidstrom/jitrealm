@@ -38,7 +38,7 @@ public interface IWorldKnowledgeBase
 /// <param name="Embedding">Pre-computed embedding vector (optional, auto-generated on upsert if null).</param>
 public sealed record WorldKbEntry(
     string Key,
-    JsonDocument Value,
+    JsonElement Value,
     IReadOnlyList<string> Tags,
     string Visibility,
     DateTimeOffset UpdatedAt,

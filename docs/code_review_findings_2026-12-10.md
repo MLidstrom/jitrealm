@@ -225,6 +225,8 @@ M5, M6 och L9 rättades 2026-12-11 (steg 4): villkor för `level`, `importance` 
 
 M8 rättades 2026-12-11 (steg 5): konton, bannlista och sparfil skrivs via temporärfil och byte, och kontoändringar låses per fil.
 
+M2 rättades 2026-12-11 (steg 6): `JsonElement` i stället för `JsonDocument`, så det finns inget att disposa.
+
 ---
 
 ## 6. Prioriterad åtgärdsordning

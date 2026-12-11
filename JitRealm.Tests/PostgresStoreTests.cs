@@ -25,7 +25,7 @@ public sealed class PostgresStoreTests(PostgresFixture database) : IClassFixture
         MemoryStore().RecallAsync(new NpcMemoryRecallQuery(npc, null, [], 10, 100, query));
 
     private static NpcGoal Goal(string npc, string type, int importance = GoalImportance.Default) =>
-        new(npc, type, null, JsonDocument.Parse("""{"steps":1}"""), "active", importance, DateTimeOffset.UtcNow);
+        new(npc, type, null, JsonElement.Parse("""{"steps":1}"""), "active", importance, DateTimeOffset.UtcNow);
 
     [PostgresFact]
     public async Task TheSchemaCanBeAppliedAgain()
@@ -83,12 +83,12 @@ public sealed class PostgresStoreTests(PostgresFixture database) : IClassFixture
         var store = new PostgresNpcGoalStore(database.DataSource);
         await store.UpsertAsync(Goal(npc, "patrol", GoalImportance.Background));
         await store.UpsertAsync(Goal(npc, "fight", GoalImportance.Combat));
-        await store.UpdateParamsAsync(npc, "fight", JsonDocument.Parse("""{"steps":2}"""));
+        await store.UpdateParamsAsync(npc, "fight", JsonElement.Parse("""{"steps":2}"""));
 
         var goals = await store.GetAllAsync(npc);
 
         Assert.Equal(["fight", "patrol"], goals.Select(g => g.GoalType));
-        Assert.Equal(2, goals[0].Params.RootElement.GetProperty("steps").GetInt32());
+        Assert.Equal(2, goals[0].Params.GetProperty("steps").GetInt32());
 
         await store.ClearAsync(npc, "fight");
         Assert.Equal("patrol", (await store.GetAsync(npc))!.GoalType);
@@ -99,7 +99,7 @@ public sealed class PostgresStoreTests(PostgresFixture database) : IClassFixture
     {
         var npc = NewNpc();
         var store = new PostgresNpcNeedStore(database.DataSource);
-        var need = new NpcNeed(npc, "hunt", NeedLevel.Primary, JsonDocument.Parse("{}"), "active", DateTimeOffset.UtcNow);
+        var need = new NpcNeed(npc, "hunt", NeedLevel.Primary, JsonElement.Parse("{}"), "active", DateTimeOffset.UtcNow);
         await store.UpsertAsync(need);
         await store.UpsertAsync(need with { Level = NeedLevel.Secondary });
 
@@ -115,11 +115,11 @@ public sealed class PostgresStoreTests(PostgresFixture database) : IClassFixture
         var key = $"place:{Guid.NewGuid():N}";
         var tag = Guid.NewGuid().ToString("N");
         var store = new PostgresWorldKnowledgeBase(database.DataSource, true, null);
-        await store.UpsertAsync(new WorldKbEntry(key, JsonDocument.Parse("""{"north":"inn"}"""), [tag], "public", DateTimeOffset.UtcNow));
+        await store.UpsertAsync(new WorldKbEntry(key, JsonElement.Parse("""{"north":"inn"}"""), [tag], "public", DateTimeOffset.UtcNow));
 
         var read = await store.GetAsync(key);
 
-        Assert.Equal("inn", read!.Value.RootElement.GetProperty("north").GetString());
+        Assert.Equal("inn", read!.Value.GetProperty("north").GetString());
         Assert.Equal(key, Assert.Single(await store.SearchByTagsAsync([tag], 5)).Key);
 
         await store.DeleteAsync(key);
@@ -196,7 +196,7 @@ SELECT $1, 'action', 'old', now(), now() - interval '1 minute' FROM generate_ser
         var needs = new PostgresNpcNeedStore(database.DataSource);
         await goals.UpsertAsync(Goal(npc, "eager", 0));
         await goals.UpsertAsync(Goal(npc, "lazy", 500));
-        await needs.UpsertAsync(new NpcNeed(npc, "hunt", 9, JsonDocument.Parse("{}"), "active", DateTimeOffset.UtcNow));
+        await needs.UpsertAsync(new NpcNeed(npc, "hunt", 9, JsonElement.Parse("{}"), "active", DateTimeOffset.UtcNow));
 
         Assert.Equal([GoalImportance.Min, GoalImportance.Max], (await goals.GetAllAsync(npc)).Select(g => g.Importance));
         Assert.Equal(NeedLevel.Max, Assert.Single(await needs.GetAllAsync(npc)).Level);
@@ -214,5 +214,19 @@ SELECT $1, 'action', 'old', now(), now() - interval '1 minute' FROM generate_ser
         var error = await Assert.ThrowsAsync<PostgresException>(() => cmd.ExecuteNonQueryAsync());
 
         Assert.Equal(constraint, error.ConstraintName);
+    }
+
+    [PostgresFact]
+    public async Task APlanSurvivesTheDatabaseTogetherWithOtherParams()
+    {
+        var npc = NewNpc();
+        var store = new PostgresNpcGoalStore(database.DataSource);
+        var plan = GoalPlan.FromSteps("greet|sell");
+        await store.UpsertAsync(Goal(npc, "trade") with { Params = plan.ToParams(JsonElement.Parse("""{"shop":"inn"}""")) });
+
+        var read = (await store.GetAsync(npc))!.Params;
+
+        Assert.Equal(["greet", "sell"], GoalPlan.FromParams(read).Steps);
+        Assert.Equal("inn", read.GetProperty("shop").GetString());
     }
 }
