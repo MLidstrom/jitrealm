@@ -248,12 +248,35 @@ public sealed partial class GameServer
             _inventory.Remove(playerId);
             _state.Containers.Remove(playerId);
             _loggedInPlayers.Remove(playerName);
+
+            // The player file has just changed; the world on disk should agree with it
+            _autoSave.SaveSoon();
         }
 
         _state.Sessions.Remove(session.SessionId);
 
         // Also for a connection that is already gone: the socket or SSH channel is still ours to close
         await session.CloseAsync();
+    }
+
+    // Players and world in the same tick, so that after a crash they agree on who has what
+    private async Task AutoSaveAsync()
+    {
+        foreach (var session in _state.Sessions.GetAll().ToList())
+        {
+            if (session.PlayerId is { } playerId)
+                await SavePlayerDataAsync(session, playerId);
+        }
+
+        try
+        {
+            await _persistence.SaveAsync(_state);
+            Log.For("Persistence").LogInformation("World state saved.");
+        }
+        catch (Exception ex)
+        {
+            Log.For("Persistence").LogError(ex, "Failed to save world state.");
+        }
     }
 
     private async Task SavePlayerDataAsync(ISession session, string playerId)

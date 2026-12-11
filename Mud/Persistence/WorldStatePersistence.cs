@@ -1,6 +1,7 @@
 using JitRealm.Mud.Diagnostics;
 using Microsoft.Extensions.Logging;
 using JitRealm.Mud.Network;
+using JitRealm.Mud.Players;
 
 namespace JitRealm.Mud.Persistence;
 
@@ -130,6 +131,8 @@ public sealed class WorldStatePersistence
                 await state.LoadDaemonAsync(blueprintId);
         }
 
+        RemoveAbsentPlayers(state);
+
         // The next save would be without them
         if (lost > 0)
         {
@@ -145,6 +148,23 @@ public sealed class WorldStatePersistence
         }
 
         return true;
+    }
+
+    // Players come back from their own files when they log in. One who was in when the world was
+    // saved would otherwise be left standing there with a second copy of everything they carried.
+    private static void RemoveAbsentPlayers(WorldState state)
+    {
+        var absent = state.Objects!.ListInstanceIds()
+            .Where(id => state.Objects.Get<IPlayer>(id) is not null && state.Sessions.GetByPlayerId(id) is null)
+            .ToList();
+
+        var inventory = new PlayerInventory(state);
+        foreach (var playerId in absent)
+        {
+            inventory.Remove(playerId);
+            state.Containers.Remove(playerId);
+            state.Objects.Destruct(playerId, state);
+        }
     }
 
     private void KeepUnreadSave()

@@ -35,6 +35,7 @@ public sealed partial class GameServer
     private readonly HashSet<string> _loggedInPlayers = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly PlayerInventory _inventory;
+    private readonly AutoSaveSchedule _autoSave;
 
     public GameServer(WorldState state, WorldStatePersistence persistence, DriverSettings settings)
     {
@@ -43,6 +44,7 @@ public sealed partial class GameServer
         _persistence = persistence;
         _settings = settings;
         _clock = state.Clock;
+        _autoSave = new AutoSaveSchedule(settings.GameLoop, _clock);
         _accounts = new PlayerAccountService(settings);
         _authenticator = new PlayerAuthenticator(_accounts, () => state.BanManager, new LoginThrottle());
         _localCommands = new LocalCommandDispatcher(state);
@@ -180,6 +182,9 @@ public sealed partial class GameServer
                 {
                     await LogOutAsync(session);
                 }
+
+                if (_autoSave.TakeDue())
+                    await AutoSaveAsync();
 
                 // Small delay to prevent busy-loop
                 var totalTicks = Stopwatch.GetTimestamp() - tickStart;

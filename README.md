@@ -194,7 +194,7 @@ These commands are visible in `help` and executable only for wizard users:
 - `link <dir> <room> [--oneway] [--hidden]` — link current room to an existing room
 - `unlink <dir> [--both]` — remove an exit from the current room
 - `dig <dir> <room> [outdoor] [--oneway]` — create a new room and link it
-- `save` — save world state to `save/world.json` in the directory you start the server from, next to `players/` (also auto-saves on shutdown). A save file that cannot be loaded in full is first copied to `world.json.<time>.kept`; rename it back to `world.json` once the cause is fixed
+- `save` — save world state to `save/world.json` in the directory you start the server from, next to `players/` (also auto-saves on shutdown, and the world and the players who are in are saved every 5 minutes while the game runs; see `GameLoop.AutoSaveIntervalMinutes`). A save file that cannot be loaded in full is first copied to `world.json.<time>.kept`; rename it back to `world.json` once the cause is fixed
 - `load` — restore world state from save file (also auto-loads on startup)
 - `goal <npc> [type [importance] [target]]` — view or set NPC goals
 - `kb <get|set|search|delete> ...` — manage world knowledge base
@@ -316,8 +316,8 @@ Edit `appsettings.json` to customize driver settings:
   "GameLoop": {
     "LoopDelayMs": 50,
     "DefaultHeartbeatSeconds": 2,
-    "AutoSaveEnabled": false,
-    "AutoSaveIntervalMinutes": 15
+    "AutoSaveEnabled": true,
+    "AutoSaveIntervalMinutes": 5
   },
   "Combat": {
     "RoundIntervalSeconds": 3,

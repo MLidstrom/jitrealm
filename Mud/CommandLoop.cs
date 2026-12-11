@@ -19,6 +19,7 @@ public sealed class CommandLoop
     private readonly IClock _clock;
     private readonly PlayerAccountService _accounts;
     private readonly PlayerInventory _inventory;
+    private readonly AutoSaveSchedule _autoSave;
     private string? _playerId;
     private readonly ConsoleSession _session;
     private readonly CommandRegistry _commandRegistry;
@@ -35,6 +36,7 @@ public sealed class CommandLoop
         _persistence = persistence;
         _settings = settings;
         _clock = state.Clock;
+        _autoSave = new AutoSaveSchedule(settings.GameLoop, _clock);
         _accounts = new PlayerAccountService(settings);
         _session = new ConsoleSession();
         _commandRegistry = CommandFactory.CreateRegistry();
@@ -175,6 +177,9 @@ public sealed class CommandLoop
 
                 // Display any pending messages
                 DisplayMessages();
+
+                if (_autoSave.TakeDue())
+                    await AutoSaveAsync();
 
                 // Wait before next tick (same interval as server mode)
                 await Task.Delay(loopDelay, cancellationToken);
@@ -572,6 +577,33 @@ public sealed class CommandLoop
             DisplayMessages();
         }
 
+        if (await SavePlayerAsync())
+        {
+            Console.WriteLine("Player data saved.");
+
+            // Or the world save would keep a second copy of everything
+            _inventory.Remove(_playerId);
+            _state.Containers.Remove(_playerId);
+        }
+    }
+
+    private async Task AutoSaveAsync()
+    {
+        await SavePlayerAsync();
+        try
+        {
+            await _persistence.SaveAsync(_state);
+        }
+        catch (Exception ex)
+        {
+            Log.For("Persistence").LogError(ex, "Failed to save world state.");
+        }
+    }
+
+    private async Task<bool> SavePlayerAsync()
+    {
+        if (_playerId is null || _session.PlayerName is null) return false;
+
         try
         {
             var saved = await _accounts.UpdateAsync(_session.PlayerName, accountData =>
@@ -580,7 +612,7 @@ public sealed class CommandLoop
                 accountData.Location = GetPlayerLocation();
 
                 // Update state from IStateStore
-                var stateStore = _state.Objects.GetStateStore(_playerId);
+                var stateStore = _state.Objects!.GetStateStore(_playerId);
                 if (stateStore is not null)
                 {
                     accountData.State.Clear();
@@ -605,18 +637,12 @@ public sealed class CommandLoop
                 }
             });
 
-            if (saved)
-            {
-                Console.WriteLine("Player data saved.");
-
-                // Or the world save would keep a second copy of everything
-                _inventory.Remove(_playerId);
-                _state.Containers.Remove(_playerId);
-            }
+            return saved;
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Error saving player data: {ex.Message}");
+            return false;
         }
     }
 

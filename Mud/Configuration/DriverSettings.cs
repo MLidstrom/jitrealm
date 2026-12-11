@@ -224,14 +224,15 @@ public sealed class GameLoopSettings
     public int DefaultHeartbeatSeconds { get; set; } = 2;
 
     /// <summary>
-    /// Enable auto-save on a timer.
+    /// Save the world and the players who are in at regular intervals, so that a crash does not
+    /// lose everything since the last shutdown.
     /// </summary>
-    public bool AutoSaveEnabled { get; set; } = false;
+    public bool AutoSaveEnabled { get; set; } = true;
 
     /// <summary>
     /// Auto-save interval in minutes (if enabled).
     /// </summary>
-    public int AutoSaveIntervalMinutes { get; set; } = 15;
+    public double AutoSaveIntervalMinutes { get; set; } = 5;
 }
 
 /// <summary>

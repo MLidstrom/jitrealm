@@ -1,5 +1,6 @@
 using System.Text.Json;
 using JitRealm.Mud;
+using JitRealm.Mud.Network;
 using JitRealm.Mud.Persistence;
 using Xunit;
 
@@ -216,6 +217,40 @@ public sealed class WorldPersistenceTests : IAsyncLifetime
         await Assert.ThrowsAnyAsync<Exception>(() => Persistence().LoadAsync(state));
 
         Assert.NotNull(state.Daemons.Get<ITimeDaemon>("TIME_D"));
+    }
+
+    [Fact]
+    public async Task APlayerWhoWasInWhenTheWorldWasSavedIsNotLeftBehind()
+    {
+        var (player, bread) = await SpawnPlayerWithBreadAsync();
+        var sword = await _world.SpawnAsync("Items/iron_sword.cs", TestWorld.Hub);
+        await Persistence().SaveAsync(_world.State);
+
+        var state = await StartAgainAsync();
+        await Persistence().LoadAsync(state);
+
+        Assert.Null(state.Objects!.Get<IMudObject>(player));
+        Assert.Null(state.Objects.Get<IMudObject>(bread));
+        Assert.Equal([sword], state.Containers.GetContents(TestWorld.Hub));
+    }
+
+    [Fact]
+    public async Task APlayerWhoIsConnectedSurvivesALoad()
+    {
+        var (player, bread) = await SpawnPlayerWithBreadAsync();
+        _world.State.Sessions.Add(new ConsoleSession { PlayerId = player, PlayerName = "tester" });
+        await Persistence().SaveAsync(_world.State);
+
+        await Persistence().LoadAsync(_world.State);
+
+        Assert.NotNull(_world.State.Objects!.Get<IPlayer>(player));
+        Assert.Equal([bread], _world.State.Containers.GetContents(player));
+    }
+
+    private async Task<(string Player, string Bread)> SpawnPlayerWithBreadAsync()
+    {
+        var player = await _world.SpawnAsync("std/player.cs", TestWorld.Hub);
+        return (player, await _world.SpawnAsync("Items/bread_loaf.cs", player));
     }
 
     private string[] KeptCopies() => Directory.GetFiles(Path.GetDirectoryName(_saveFile)!, "*.kept");

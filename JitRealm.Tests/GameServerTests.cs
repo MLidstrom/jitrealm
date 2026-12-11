@@ -24,6 +24,7 @@ public sealed class GameServerTests : IAsyncLifetime
         settings.Paths.PlayersDirectory = Path.Combine(_world.Root, "players");
         settings.Paths.StartRoom = TestWorld.Hub;
         settings.GameLoop.LoopDelayMs = 10;
+        settings.GameLoop.AutoSaveIntervalMinutes = 0.005;
 
         var persistence = new WorldStatePersistence(new JsonPersistenceProvider(Path.Combine(_world.Root, "world.json")));
         _server = new GameServer(_world.State, persistence, settings);
@@ -87,6 +88,31 @@ public sealed class GameServerTests : IAsyncLifetime
 
         var account = File.ReadAllText(Directory.GetFiles(_world.Root, "tester.json", SearchOption.AllDirectories).Single());
         Assert.Contains("Items/bread_loaf.cs", account);
+    }
+
+    [Fact]
+    public async Task APlayerAndTheWorldAreSavedWhileTheServerRuns()
+    {
+        using var player = await CreatePlayerWithBreadAsync();
+        await player.ExpectAsync("You pick up");
+
+        // Nothing has logged out or stopped: this is what a crash would leave behind
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        while (!SavedWithBread("tester.json") || !SavedWithBread("world.json"))
+            await Task.Delay(50, timeout.Token);
+    }
+
+    private bool SavedWithBread(string fileName)
+    {
+        try
+        {
+            var file = Directory.GetFiles(_world.Root, fileName, SearchOption.AllDirectories).SingleOrDefault();
+            return file is not null && File.ReadAllText(file).Contains("Items/bread_loaf.cs");
+        }
+        catch (IOException)
+        {
+            return false; // Being replaced just now
+        }
     }
 
     private async Task<TestPlayer> CreatePlayerWithBreadAsync()
