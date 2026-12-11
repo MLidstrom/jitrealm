@@ -21,25 +21,8 @@ public sealed class JsonPersistenceProvider : IPersistenceProvider
         };
     }
 
-    public async Task SaveAsync(WorldSaveData data)
-    {
-        // Ensure directory exists
-        var dir = Path.GetDirectoryName(_filePath);
-        if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
-        {
-            Directory.CreateDirectory(dir);
-        }
-
-        // Write to temp file first, then rename for atomicity
-        var tempPath = _filePath + ".tmp";
-        await using (var stream = File.Create(tempPath))
-        {
-            await JsonSerializer.SerializeAsync(stream, data, _options);
-        }
-
-        // Atomic replace
-        File.Move(tempPath, _filePath, overwrite: true);
-    }
+    public Task SaveAsync(WorldSaveData data) =>
+        AtomicFile.WriteAsync(_filePath, stream => JsonSerializer.SerializeAsync(stream, data, _options));
 
     public async Task<WorldSaveData?> LoadAsync()
     {

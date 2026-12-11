@@ -154,4 +154,21 @@ public sealed class PlayerAccountServiceTests : IDisposable
     {
         Assert.Equal(valid, PlayerAccountService.ValidatePassword(password) is null);
     }
+
+    [Fact]
+    public async Task ChangesMadeAtTheSameTimeAreAllKept()
+    {
+        await _service.CreateAccountAsync("alice", "secret");
+
+        await Task.WhenAll(Enumerable.Range(0, 20).Select(i => Task.Run(() =>
+            _service.UpdateAsync("alice", account => account.Inventory.Add($"item{i}")))));
+
+        Assert.Equal(20, (await _service.LoadPlayerDataAsync("alice"))!.Inventory.Count);
+    }
+
+    [Fact]
+    public async Task UpdatingAMissingAccountSaysSo()
+    {
+        Assert.False(await _service.UpdateAsync("nobody", _ => { }));
+    }
 }

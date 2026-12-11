@@ -1,4 +1,7 @@
 using System.Text.Json;
+using JitRealm.Mud.Diagnostics;
+using JitRealm.Mud.Persistence;
+using Microsoft.Extensions.Logging;
 
 namespace JitRealm.Mud;
 
@@ -98,9 +101,10 @@ public sealed class BanManager
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
             // If we can't load, start fresh
+            Log.For("Bans").LogError(ex, "Could not read {Path}; starting with no bans", _banFilePath);
             _bans = new Dictionary<string, BanRecord>(StringComparer.OrdinalIgnoreCase);
         }
     }
@@ -109,21 +113,15 @@ public sealed class BanManager
     {
         try
         {
-            var directory = Path.GetDirectoryName(_banFilePath);
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
             var json = JsonSerializer.Serialize(_bans.Values.ToList(), new JsonSerializerOptions
             {
                 WriteIndented = true
             });
-            File.WriteAllText(_banFilePath, json);
+            AtomicFile.WriteText(_banFilePath, json);
         }
-        catch
+        catch (Exception ex)
         {
-            // Log error but don't crash
+            Log.For("Bans").LogError(ex, "Could not save {Path}", _banFilePath);
         }
     }
 }

@@ -223,6 +223,8 @@ M7 rättades 2026-12-10 (steg 3): numrerade migreringar i `schema_version`, och 
 
 M5, M6 och L9 rättades 2026-12-11 (steg 4): villkor för `level`, `importance` och `visibility`, kontroll av embedding-dimensionen och standardvärdet 1 024. `status` är fortfarande fri text (beslut D2).
 
+M8 rättades 2026-12-11 (steg 5): konton, bannlista och sparfil skrivs via temporärfil och byte, och kontoändringar låses per fil.
+
 ---
 
 ## 6. Prioriterad åtgärdsordning

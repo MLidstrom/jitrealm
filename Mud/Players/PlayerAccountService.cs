@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using JitRealm.Mud.Diagnostics;
+using JitRealm.Mud.Persistence;
 using Microsoft.Extensions.Logging;
 using System.Security.Cryptography;
 using System.Text;
@@ -14,6 +16,10 @@ namespace JitRealm.Mud.Players;
 /// </summary>
 public sealed class PlayerAccountService
 {
+    // One per account file, shared by all instances: whoever changes an account must see
+    // the changes made before, or they are lost when the file is written
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Locks = new(StringComparer.OrdinalIgnoreCase);
+
     private readonly string _playersDirectory;
     private readonly JsonSerializerOptions _jsonOptions;
 
@@ -151,12 +157,14 @@ public sealed class PlayerAccountService
     /// </summary>
     public async Task SetPasswordAsync(string name, string password)
     {
-        var account = await LoadPlayerDataAsync(name)
-            ?? throw new InvalidOperationException($"No player named '{name}'.");
+        var found = await UpdateAsync(name, account =>
+        {
+            account.PasswordSalt = GenerateSalt();
+            account.PasswordHash = HashPassword(password, account.PasswordSalt);
+        });
 
-        account.PasswordSalt = GenerateSalt();
-        account.PasswordHash = HashPassword(password, account.PasswordSalt);
-        await SavePlayerDataAsync(name, account);
+        if (!found)
+            throw new InvalidOperationException($"No player named '{name}'.");
     }
 
     /// <summary>
@@ -169,9 +177,11 @@ public sealed class PlayerAccountService
     /// <summary>
     /// The player's authorized SSH keys. Lines that no longer parse are skipped.
     /// </summary>
-    public async Task<IReadOnlyList<SshPublicKey>> GetSshKeysAsync(string name)
+    public async Task<IReadOnlyList<SshPublicKey>> GetSshKeysAsync(string name) =>
+        KeysOf(await LoadPlayerDataAsync(name));
+
+    private static List<SshPublicKey> KeysOf(PlayerAccountData? account)
     {
-        var account = await LoadPlayerDataAsync(name);
         var keys = new List<SshPublicKey>();
         foreach (var line in account?.SshPublicKeys ?? new List<string>())
             if (SshPublicKey.TryParse(line, out var key) is null)
@@ -187,34 +197,38 @@ public sealed class PlayerAccountService
         if (SshPublicKey.TryParse(line, out var key) is { } error)
             return error;
 
-        var account = await LoadPlayerDataAsync(name);
-        if (account is null)
-            return "No such player.";
+        return await LockedAsync(name, async () =>
+        {
+            var account = await ReadAsync(name);
+            if (account is null)
+                return "No such player.";
 
-        var keys = await GetSshKeysAsync(name);
-        if (keys.Any(k => k.Matches(key.Blob)))
+            var keys = KeysOf(account);
+            if (keys.Any(k => k.Matches(key.Blob)))
+                return null;
+            if (keys.Count >= MaxSshKeys)
+                return $"At most {MaxSshKeys} keys; remove one first.";
+
+            account.SshPublicKeys.Add(key.ToLine());
+            await WriteAsync(name, account);
             return null;
-        if (keys.Count >= MaxSshKeys)
-            return $"At most {MaxSshKeys} keys; remove one first.";
-
-        account.SshPublicKeys.Add(key.ToLine());
-        await SavePlayerDataAsync(name, account);
-        return null;
+        });
     }
 
     /// <summary>
     /// Removes the key at the 1-based position shown by the key list. Returns false if there is none.
     /// </summary>
-    public async Task<bool> RemoveSshKeyAsync(string name, int number)
-    {
-        var account = await LoadPlayerDataAsync(name);
-        if (account is null || number < 1 || number > account.SshPublicKeys.Count)
-            return false;
+    public Task<bool> RemoveSshKeyAsync(string name, int number) =>
+        LockedAsync(name, async () =>
+        {
+            var account = await ReadAsync(name);
+            if (account is null || number < 1 || number > account.SshPublicKeys.Count)
+                return false;
 
-        account.SshPublicKeys.RemoveAt(number - 1);
-        await SavePlayerDataAsync(name, account);
-        return true;
-    }
+            account.SshPublicKeys.RemoveAt(number - 1);
+            await WriteAsync(name, account);
+            return true;
+        });
 
     /// <summary>
     /// Validate player credentials.
@@ -233,9 +247,16 @@ public sealed class PlayerAccountService
         {
             try
             {
-                account.PasswordSalt = GenerateSalt();
-                account.PasswordHash = HashPassword(password, account.PasswordSalt);
-                await SavePlayerDataAsync(name, account);
+                var checkedHash = account.PasswordHash;
+                await UpdateAsync(name, current =>
+                {
+                    // Not if the password was changed since it was checked
+                    if (current.PasswordHash != checkedHash)
+                        return;
+
+                    current.PasswordSalt = GenerateSalt();
+                    current.PasswordHash = HashPassword(password, current.PasswordSalt);
+                });
             }
             catch (Exception ex)
             {
@@ -250,7 +271,10 @@ public sealed class PlayerAccountService
     /// <summary>
     /// Load player data from file.
     /// </summary>
-    public async Task<PlayerAccountData?> LoadPlayerDataAsync(string name)
+    public Task<PlayerAccountData?> LoadPlayerDataAsync(string name) =>
+        LockedAsync(name, () => ReadAsync(name));
+
+    private async Task<PlayerAccountData?> ReadAsync(string name)
     {
         var filePath = GetPlayerFilePath(name);
         if (!File.Exists(filePath))
@@ -271,30 +295,51 @@ public sealed class PlayerAccountService
     /// <summary>
     /// Save player data to file.
     /// </summary>
-    public async Task SavePlayerDataAsync(string name, PlayerAccountData data)
+    public Task SavePlayerDataAsync(string name, PlayerAccountData data) =>
+        LockedAsync(name, async () =>
+        {
+            await WriteAsync(name, data);
+            return true;
+        });
+
+    /// <summary>
+    /// Change an account. Use this rather than loading and saving, so that two changes made
+    /// at the same time are both kept. Returns false if there is no such account.
+    /// </summary>
+    public Task<bool> UpdateAsync(string name, Action<PlayerAccountData> change) =>
+        LockedAsync(name, async () =>
+        {
+            var account = await ReadAsync(name);
+            if (account is null)
+                return false;
+
+            change(account);
+            await WriteAsync(name, account);
+            return true;
+        });
+
+    private Task WriteAsync(string name, PlayerAccountData data) =>
+        AtomicFile.WriteTextAsync(GetPlayerFilePath(name), JsonSerializer.Serialize(data, _jsonOptions));
+
+    private async Task<T> LockedAsync<T>(string name, Func<Task<T>> work)
     {
-        var filePath = GetPlayerFilePath(name);
-        var directory = Path.GetDirectoryName(filePath);
-
-        if (directory is not null)
-            Directory.CreateDirectory(directory);
-
-        var json = JsonSerializer.Serialize(data, _jsonOptions);
-        await File.WriteAllTextAsync(filePath, json);
+        var gate = Locks.GetOrAdd(GetPlayerFilePath(name), _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync();
+        try
+        {
+            return await work();
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 
     /// <summary>
     /// Update last login timestamp.
     /// </summary>
-    public async Task UpdateLastLoginAsync(string name)
-    {
-        var account = await LoadPlayerDataAsync(name);
-        if (account is not null)
-        {
-            account.LastLogin = DateTime.UtcNow;
-            await SavePlayerDataAsync(name, account);
-        }
-    }
+    public Task UpdateLastLoginAsync(string name) =>
+        UpdateAsync(name, account => account.LastLogin = DateTime.UtcNow);
 
     /// <summary>
     /// Get the directory path for a player's data.

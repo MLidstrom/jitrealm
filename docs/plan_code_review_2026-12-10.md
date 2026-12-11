@@ -16,7 +16,7 @@
 | 2 | Rensning och retention av minnen | M3, M4 | P1 | M | 1 | Klar 2026-12-10 |
 | 3 | Versionshanterade migreringar | M7 | P2 | M | 1 | Klar 2026-12-10 |
 | 4 | Villkor i databasen och embedding-dimension | M5, M6, L9 | P2 | M | 3 | Klar 2026-12-11 |
-| 5 | Atomiska filskrivningar | M8 | P2 | S | – | Ej påbörjad |
+| 5 | Atomiska filskrivningar | M8 | P2 | S | – | Klar 2026-12-11 |
 | 6 | `JsonElement` i stället för `JsonDocument` | M2 | P2 | M | 1 | Ej påbörjad |
 | 7 | Återstående tester | M9 (del 2), L13 | P2 | M | 5 | Ej påbörjad |
 | 8 | Mindre rättningar | L4, L6, L7, L8, L11 | P3 | S | – | Ej påbörjad |
@@ -239,6 +239,19 @@ Kopia: `C:/Users/matsl/JitRealm_backups/jitrealm_before_plan_20261210_0924.dump`
 **Tester:** avbruten skrivning lämnar den gamla filen orörd; samtidiga uppdateringar av samma konto behåller båda ändringarna; inga `.tmp`-filer blir kvar.
 
 **Klart när:** alla filer med spel- eller kontodata skrivs via `AtomicFile`.
+
+### Resultat 2026-12-11
+
+- `AtomicFile` används för spelarkonton, bannlistan och sparfilen. Innehållet skrivs till disk innan det byter plats med den gamla filen.
+- Kontoändringar går genom `PlayerAccountService.UpdateAsync`, med ett lås per kontofil som delas av alla instanser.
+- Prov mot en separat server (port 4999, tillfälliga mappar): nytt konto, utloggning och ny inloggning; kontot sparades och inga `.tmp`-filer blev kvar.
+- Kopia av `players/` före ändringen: `C:/Users/matsl/JitRealm_backups/files_before_atomic_20261211_0753/`.
+- Lokalt: 371/371 med databasen. Bygget utan varningar.
+
+**Avvikelser från genomförandet ovan**
+- Även spelets egen sparning av spelaren (`GameServer` och `CommandLoop`) går genom låset. Den kunde annars skriva över en ändring som gjorts under tiden, till exempel en ny SSH-nyckel.
+- Bytet försöker igen en kort stund om Windows har filen öppen.
+- `BanManager` loggar nu läs- och skrivfel i stället för att svälja dem.
 
 ---
 

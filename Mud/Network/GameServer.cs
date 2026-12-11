@@ -1304,59 +1304,57 @@ public sealed class GameServer
 
         try
         {
-            // Load existing account data
-            var accountData = await _accounts.LoadPlayerDataAsync(playerName);
-            if (accountData is null) return;
-
-            // Update location
-            accountData.Location = _state.Containers.GetContainer(playerId);
-
-            // Update state from IStateStore
-            var stateStore = _state.Objects!.GetStateStore(playerId);
-            if (stateStore is not null)
+            var saved = await _accounts.UpdateAsync(playerName, accountData =>
             {
-                accountData.State.Clear();
-                foreach (var key in stateStore.Keys)
+                // Update location
+                accountData.Location = _state.Containers.GetContainer(playerId);
+
+                // Update state from IStateStore
+                var stateStore = _state.Objects!.GetStateStore(playerId);
+                if (stateStore is not null)
                 {
-                    var value = stateStore.Get<object>(key);
-                    if (value is not null)
+                    accountData.State.Clear();
+                    foreach (var key in stateStore.Keys)
                     {
-                        // Convert to JsonElement for storage
-                        var json = JsonSerializer.Serialize(value);
-                        accountData.State[key] = JsonSerializer.Deserialize<JsonElement>(json);
+                        var value = stateStore.Get<object>(key);
+                        if (value is not null)
+                        {
+                            // Convert to JsonElement for storage
+                            var json = JsonSerializer.Serialize(value);
+                            accountData.State[key] = JsonSerializer.Deserialize<JsonElement>(json);
+                        }
                     }
                 }
-            }
 
-            // Update inventory (save blueprint IDs, not instance IDs)
-            accountData.Inventory.Clear();
-            var inventory = _state.Containers.GetContents(playerId);
-            foreach (var itemId in inventory)
-            {
-                // Extract blueprint ID from instance ID (e.g., "Items/sword.cs#000001" -> "Items/sword.cs")
-                var blueprintId = itemId.Contains('#') ? itemId.Split('#')[0] : itemId;
-                accountData.Inventory.Add(blueprintId);
-            }
+                // Update inventory (save blueprint IDs, not instance IDs)
+                accountData.Inventory.Clear();
+                var inventory = _state.Containers.GetContents(playerId);
+                foreach (var itemId in inventory)
+                {
+                    // Extract blueprint ID from instance ID (e.g., "Items/sword.cs#000001" -> "Items/sword.cs")
+                    var blueprintId = itemId.Contains('#') ? itemId.Split('#')[0] : itemId;
+                    accountData.Inventory.Add(blueprintId);
+                }
 
-            // Update equipment (save blueprint IDs, not instance IDs)
-            accountData.Equipment.Clear();
-            var equipped = _state.Equipment.GetAllEquipped(playerId);
-            foreach (var (slot, itemId) in equipped)
-            {
-                // Extract blueprint ID from instance ID
-                var blueprintId = itemId.Contains('#') ? itemId.Split('#')[0] : itemId;
-                accountData.Equipment[slot.ToString()] = blueprintId;
-            }
+                // Update equipment (save blueprint IDs, not instance IDs)
+                accountData.Equipment.Clear();
+                var equipped = _state.Equipment.GetAllEquipped(playerId);
+                foreach (var (slot, itemId) in equipped)
+                {
+                    // Extract blueprint ID from instance ID
+                    var blueprintId = itemId.Contains('#') ? itemId.Split('#')[0] : itemId;
+                    accountData.Equipment[slot.ToString()] = blueprintId;
+                }
 
-            // Save wizard's current working directory
-            if (accountData.IsWizard)
-            {
-                accountData.Cwd = WizardFilesystem.GetWorkingDir(session.SessionId);
-            }
+                // Save wizard's current working directory
+                if (accountData.IsWizard)
+                {
+                    accountData.Cwd = WizardFilesystem.GetWorkingDir(session.SessionId);
+                }
+            });
 
-            // Save to file
-            await _accounts.SavePlayerDataAsync(playerName, accountData);
-            Log.For("Server").LogInformation("[{SessionId}] Saved player data for {PlayerName}", session.SessionId, playerName);
+            if (saved)
+                Log.For("Server").LogInformation("[{SessionId}] Saved player data for {PlayerName}", session.SessionId, playerName);
         }
         catch (Exception ex)
         {
