@@ -315,6 +315,13 @@ Testerna hittade fel som nu är rättade:
 - Startpengar ges bara innan inventariet sparats första gången, inte varje gång det är tomt.
 - Lokalt: 389/389 med databasen, 367 godkända och 19 överhoppade utan. Bygget utan varningar.
 
+### Tillägg 2026-12-11: hängningen i SSH-testet
+
+- `SshListenerTests.APlayerLogsInAndTalksToTheGameSession` hängde ibland på Ubuntu i CI (2026-12-09 och 2026-12-11). Återskapad lokalt i WSL och läst ur en minnesdump.
+- Orsak: ett dödläge i testklienten SSH.NET 2026.0.1. Servern stängde kanalen samtidigt som klienten stängde sin `ShellStream`, och de två trådarna tog klientens två lås i olika ordning. Serverkoden i JitRealm är inte inblandad.
+- Rättning: testsessionen hålls öppen tills klienten stängt sin ström.
+- Under utredningen visade det sig att `GameServer` aldrig stängde en förlorad anslutning (socket eller SSH-kanal). Det gör utloggningen nu.
+
 ---
 
 ## 10. Steg 8 – Mindre rättningar

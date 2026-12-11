@@ -879,7 +879,6 @@ public sealed class GameServer
             case "exit":
             case "q":
                 await LogOutAsync(session);
-                await session.CloseAsync();
                 break;
 
             default:
@@ -1226,7 +1225,7 @@ public sealed class GameServer
     }
 
     /// <summary>
-    /// Save a player and take them out of the world.
+    /// Save a player, take them out of the world and close the connection.
     /// </summary>
     private async Task LogOutAsync(ISession session)
     {
@@ -1258,6 +1257,9 @@ public sealed class GameServer
         }
 
         _state.Sessions.Remove(session.SessionId);
+
+        // Also for a connection that is already gone: the socket or SSH channel is still ours to close
+        await session.CloseAsync();
     }
 
     private async Task SavePlayerDataAsync(ISession session, string playerId)

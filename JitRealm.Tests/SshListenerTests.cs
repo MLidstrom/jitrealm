@@ -88,6 +88,18 @@ public sealed class SshListenerTests : IAsyncLifetime
         throw new TimeoutException("No SSH login arrived.");
     }
 
+    /// <summary>
+    /// A game session that stays open until the test is over, so that the client closes its shell
+    /// first. If the server closes the channel while the client is closing it, SSH.NET deadlocks
+    /// between the locks of its channel and its ShellStream.
+    /// </summary>
+    private TelnetSession OpenSession(SshLogin login)
+    {
+        var session = new TelnetSession(login.Transport, "ssh-test");
+        _disposables.Add(session);
+        return session;
+    }
+
     private static async Task<string?> NextLineAsync(TelnetSession session)
     {
         var end = DateTime.UtcNow.AddSeconds(5);
@@ -111,7 +123,7 @@ public sealed class SshListenerTests : IAsyncLifetime
         var login = await NextLoginAsync();
         Assert.Equal("alice", login.PlayerName);
 
-        using var session = new TelnetSession(login.Transport, "ssh-test");
+        var session = OpenSession(login);
         session.EnableLineEditMode();
 
         shell.Write("look\r");
@@ -385,7 +397,7 @@ public sealed class SshListenerTests : IAsyncLifetime
         var login = await NextLoginAsync();
         Assert.Equal((100, 30), login.Transport.WindowSize);
 
-        using var session = new TelnetSession(login.Transport, "ssh-test");
+        var session = OpenSession(login);
         shell.ChangeWindowSize(132, 50, 0, 0);
 
         var end = DateTime.UtcNow.AddSeconds(5);

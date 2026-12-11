@@ -68,6 +68,18 @@ public sealed class GameServerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ALostConnectionIsClosedOnTheServerSideToo()
+    {
+        using var player = await CreatePlayerWithBreadAsync();
+        await player.ExpectAsync("You pick up");
+
+        player.StopSending();
+
+        // Closed by the server, not whenever the socket happens to be collected
+        await player.WaitForCloseAsync().WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
     public async Task StoppingTheServerSavesThePlayersWhoAreIn()
     {
         using var player = await CreatePlayerWithBreadAsync();
@@ -122,7 +134,13 @@ public sealed class GameServerTests : IAsyncLifetime
         private readonly StringBuilder _received = new();
         private int _read;
 
-        private TelnetPlayer(TcpClient client) => _client = client;
+        private readonly NetworkStream _stream;
+
+        private TelnetPlayer(TcpClient client)
+        {
+            _client = client;
+            _stream = client.GetStream();
+        }
 
         public static async Task<TelnetPlayer> ConnectAsync(int port)
         {
@@ -135,7 +153,7 @@ public sealed class GameServerTests : IAsyncLifetime
         public async Task SendAfterAsync(string text, string line)
         {
             await ExpectAsync(text);
-            await _client.GetStream().WriteAsync(Encoding.UTF8.GetBytes(line + "\r\n"));
+            await _stream.WriteAsync(Encoding.UTF8.GetBytes(line + "\r\n"));
         }
 
         public async Task ExpectAsync(string text)
@@ -158,6 +176,9 @@ public sealed class GameServerTests : IAsyncLifetime
             return Ansi.Replace(_received.ToString(), "")[from.._read];
         }
 
+        /// <summary>End our half of the connection, but keep listening.</summary>
+        public void StopSending() => _client.Client.Shutdown(SocketShutdown.Send);
+
         public async Task WaitForCloseAsync()
         {
             while (await ReceiveAsync()) { }
@@ -169,7 +190,7 @@ public sealed class GameServerTests : IAsyncLifetime
             using var timeout = new CancellationTokenSource(GiveUp);
             try
             {
-                var count = await _client.GetStream().ReadAsync(buffer, timeout.Token);
+                var count = await _stream.ReadAsync(buffer, timeout.Token);
                 _received.Append(Encoding.UTF8.GetString(buffer, 0, count));
                 return count > 0;
             }
