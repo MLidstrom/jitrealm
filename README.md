@@ -24,7 +24,7 @@ that are compiled and loaded **at runtime**, and can be **unloaded/reloaded** wi
 - **NPCs & AI** (v0.13): MonsterBase/NPCBase classes, ISpawner interface, aggressive monsters, friendly NPCs
 - **Mudlib Polish** (v0.14): Command registry, social commands (shout/whisper/emotes), help system, RoomBase class
 - **Configuration** (v0.15): appsettings.json for driver settings (port, paths, combat, security, player defaults)
-- **Player Accounts** (v0.16): Login/registration with PBKDF2-SHA256 passwords, persistent player data (state, inventory, equipment, location)
+- **Player Accounts** (v0.16): Login/registration with PBKDF2-SHA256 passwords (new passwords 8-128 characters), persistent player data (state, inventory, equipment, location)
 - **Wizard Tools** (v0.17): Filesystem navigation (pwd, ls, cd, cat, more, edit), teleportation (goto), wizard homes, performance diagnostics (perf)
 - **Unified Commands** (v0.18): All commands use single CommandRegistry system, consistent behavior between console and telnet modes
 - **LLM-Powered NPCs**: AI-driven NPC behavior via Ollama, with local or cloud models, context-aware reactions to room events

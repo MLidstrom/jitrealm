@@ -120,6 +120,22 @@ public sealed class WorldPersistenceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ASaveFromAnOlderVersionIsLoaded()
+    {
+        _world.Write("save/world.json", """
+            {
+              "version": 2,
+              "instances": [ { "instanceId": "Items/bread_loaf.cs#000007", "blueprintId": "Items/bread_loaf.cs", "createdAt": "2025-03-01T10:00:00Z" } ],
+              "containers": { "contents": { "Rooms/hub.cs": [ "Items/bread_loaf.cs#000007" ] } }
+            }
+            """);
+
+        Assert.True(await Persistence().LoadAsync(_world.State));
+
+        Assert.Equal(["Items/bread_loaf.cs#000007"], _world.State.Containers.GetContents(TestWorld.Hub));
+    }
+
+    [Fact]
     public async Task ASaveFromANewerVersionIsRefused()
     {
         var living = await _world.SpawnLivingAsync();

@@ -745,7 +745,7 @@ On connect, players choose:
 ### Account Creation ✅
 
 - Name validation: 3-20 characters, alphanumeric, starts with letter
-- Password: minimum 4 characters
+- Password: 8-128 characters for new passwords (older, shorter ones still log in)
 - Password confirmation required
 - SHA256 hash with random 16-byte salt
 

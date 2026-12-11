@@ -1,3 +1,5 @@
+using Npgsql;
+
 namespace JitRealm.Mud.Configuration;
 
 /// <summary>
@@ -36,7 +38,16 @@ public sealed class MemorySettings
         if (string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(password))
             return ""; // Cannot build connection string without credentials
 
-        return $"Host={host};Port={port};Database={database};Username={user};Password={password}";
+        // The builder quotes values, so a password may hold ';' and quotes
+        var builder = new NpgsqlConnectionStringBuilder
+        {
+            Host = host,
+            Database = database,
+            Username = user,
+            Password = password
+        };
+        builder["Port"] = port;
+        return builder.ToString();
     }
 
     /// <summary>

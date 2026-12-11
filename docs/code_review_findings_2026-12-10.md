@@ -229,6 +229,8 @@ M2 rättades 2026-12-11 (steg 6): `JsonElement` i stället för `JsonDocument`, 
 
 M9 och L13 rättades 2026-12-11 (steg 7). Testerna hittade fel i omladdning från sparfil, defaultsökvägar och samtidig utdata till sessioner, som rättades i samma steg.
 
+L4, L6, L7, L8 och L11 rättades 2026-12-11 (steg 8).
+
 **Nytt fynd 2026-12-11 (rättat samma dag):** spelarens inventarium och utrustning sparades bara som blueprint-id, så mängd, material och annat tillstånd gick förlorat vid utloggning. En bruten anslutning och en avstängning sparade dessutom ingenting.
 
 ---

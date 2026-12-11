@@ -147,12 +147,33 @@ public sealed class PlayerAccountServiceTests : IDisposable
     }
 
     [Theory]
-    [InlineData("abcd", true)]
-    [InlineData("abc", false)]
-    [InlineData("    ", false)]
+    [InlineData("abcdefgh", true)]
+    [InlineData("abcdefg", false)]
+    [InlineData("        ", false)]
     public void ValidatePassword_EnforcesRules(string password, bool valid)
     {
         Assert.Equal(valid, PlayerAccountService.ValidatePassword(password) is null);
+    }
+
+    [Theory]
+    [InlineData(128, true)]
+    [InlineData(129, false)]
+    public void ValidatePassword_LimitsTheLength(int length, bool valid)
+    {
+        Assert.Equal(valid, PlayerAccountService.ValidatePassword(new string('a', length)) is null);
+    }
+
+    [Fact]
+    public async Task AnAccountFileWrittenWithUtcTimesIsStillRead()
+    {
+        await _service.CreateAccountAsync("alice", "secret");
+        var path = Directory.GetFiles(_directory, "alice.json", SearchOption.AllDirectories).Single();
+        File.WriteAllText(path, """{"name":"alice","createdAt":"2025-03-01T10:20:30.5Z","lastLogin":"2025-03-02T11:00:00Z"}""");
+
+        var account = (await _service.LoadPlayerDataAsync("alice"))!;
+
+        Assert.Equal(new DateTimeOffset(2025, 3, 1, 10, 20, 30, 500, TimeSpan.Zero), account.CreatedAt);
+        Assert.Equal(TimeSpan.Zero, account.LastLogin.Offset);
     }
 
     [Fact]

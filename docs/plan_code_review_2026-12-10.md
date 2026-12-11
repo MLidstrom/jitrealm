@@ -19,7 +19,7 @@
 | 5 | Atomiska filskrivningar | M8 | P2 | S | – | Klar 2026-12-11 |
 | 6 | `JsonElement` i stället för `JsonDocument` | M2 | P2 | M | 1 | Klar 2026-12-11 |
 | 7 | Återstående tester | M9 (del 2), L13 | P2 | M | 5 | Klar 2026-12-11 |
-| 8 | Mindre rättningar | L4, L6, L7, L8, L11 | P3 | S | – | Ej påbörjad |
+| 8 | Mindre rättningar | L4, L6, L7, L8, L11 | P3 | S | – | Klar 2026-12-11 |
 | 9 | Kodstruktur och beslut utan akut åtgärd | M1, L1, L2, L3, L5 | P3 | M | 7 | Ej påbörjad |
 
 Storlek: **S** = några filer, ett arbetspass. **M** = ny mekanism eller många filer.
@@ -320,6 +320,7 @@ Testerna hittade fel som nu är rättade:
 - `SshListenerTests.APlayerLogsInAndTalksToTheGameSession` hängde ibland på Ubuntu i CI (2026-12-09 och 2026-12-11). Återskapad lokalt i WSL och läst ur en minnesdump.
 - Orsak: ett dödläge i testklienten SSH.NET 2026.0.1. Servern stängde kanalen samtidigt som klienten stängde sin `ShellStream`, och de två trådarna tog klientens två lås i olika ordning. Serverkoden i JitRealm är inte inblandad.
 - Rättning: testsessionen hålls öppen tills klienten stängt sin ström.
+- Verifierat: hela sviten 50 gånger i rad på Linux med 4 kärnor utan hängning. Före rättningen hängde den på varv 25.
 - Under utredningen visade det sig att `GameServer` aldrig stängde en förlorad anslutning (socket eller SSH-kanal). Det gör utloggningen nu.
 
 ---
@@ -333,6 +334,12 @@ Testerna hittade fel som nu är rättade:
 | L7 | `DateTime` → `DateTimeOffset` | `PlayerAccountData`, `PlayerAccountService` | Test som läser en befintlig kontofil |
 | L8 | Bygg strängen med `NpgsqlConnectionStringBuilder` och maskera lösenordet via samma klass | `MemorySettings`, `NpcMemorySystem.MaskPassword` | Test med `;` och citattecken i lösenordet |
 | L11 | Inför ett uttryckligt steg för äldre sparfiler (`Version < CurrentVersion`), även om det i dag inte behöver ändra något | `WorldStatePersistence` | Test som laddar en version 2-fil |
+
+### Resultat 2026-12-11
+
+- L4, L7, L8 och L11 enligt tabellen. L6 med förslaget i D3: 8–128 tecken för nya lösenord, inloggning kontrollerar inte längden.
+- Nya tester: längdgränserna, en kontofil med UTC-tider, en connection string med `;` och citattecken i lösenordet, maskeringen av den och en sparfil i version 2.
+- Lokalt: 396/396 med databasen, 374 godkända och 19 överhoppade utan. Bygget utan varningar.
 
 ---
 

@@ -1,3 +1,5 @@
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
 using JitRealm.Mud.Network;
 
 namespace JitRealm.Mud.Persistence;
@@ -75,6 +77,8 @@ public sealed class WorldStatePersistence
                 $"Save file version {data.Version} is newer than supported version {WorldSaveData.CurrentVersion}");
         }
 
+        data = Upgrade(data);
+
         // The registry holds the objects that are about to be replaced
         var daemons = state.Daemons.ListDaemonIds()
             .Select(id => state.Daemons.GetInstanceId(id)!)
@@ -107,6 +111,22 @@ public sealed class WorldStatePersistence
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Bring a save file from an older version up to the current format.
+    /// </summary>
+    private static WorldSaveData Upgrade(WorldSaveData data)
+    {
+        if (data.Version < WorldSaveData.CurrentVersion)
+        {
+            Log.For("Persistence").LogInformation("Loading a version {Version} save file; it is written as version {Current} next time",
+                data.Version, WorldSaveData.CurrentVersion);
+        }
+
+        // A change of format that older files need converting for goes here, oldest first.
+        // So far none does: what newer versions added is optional.
+        return data;
     }
 
     /// <summary>

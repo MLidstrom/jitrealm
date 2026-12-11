@@ -1,3 +1,5 @@
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -141,8 +143,9 @@ public sealed class GoalPlan
 
             return plan;
         }
-        catch
+        catch (Exception ex)
         {
+            Log.For("Goals").LogDebug(ex, "Ignoring a plan that cannot be read: {Params}", root.GetRawText());
             return new GoalPlan();
         }
     }

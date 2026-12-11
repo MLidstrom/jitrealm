@@ -132,16 +132,13 @@ public sealed class NpcMemorySystem : IAsyncDisposable
             new PostgresNpcWorkingMemoryStore(dataSource));
     }
 
-    private static string MaskPassword(string connectionString)
+    /// <summary>The connection string as it may be logged.</summary>
+    internal static string MaskPassword(string connectionString)
     {
-        // Simple masking for logging
-        var parts = connectionString.Split(';');
-        for (int i = 0; i < parts.Length; i++)
-        {
-            if (parts[i].StartsWith("Password=", StringComparison.OrdinalIgnoreCase))
-                parts[i] = "Password=***";
-        }
-        return string.Join(";", parts);
+        var builder = new NpgsqlConnectionStringBuilder(connectionString);
+        if (!string.IsNullOrEmpty(builder.Password))
+            builder.Password = "***";
+        return builder.ToString();
     }
 
     private static async Task EnsureDatabaseExistsAsync(string connectionString, CancellationToken cancellationToken)

@@ -37,12 +37,12 @@ public sealed class PlayerAccountData
     /// <summary>
     /// When the account was created.
     /// </summary>
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     /// <summary>
     /// When the player last logged in.
     /// </summary>
-    public DateTime LastLogin { get; set; } = DateTime.UtcNow;
+    public DateTimeOffset LastLogin { get; set; } = DateTimeOffset.UtcNow;
 
     /// <summary>
     /// Whether this player has wizard privileges.

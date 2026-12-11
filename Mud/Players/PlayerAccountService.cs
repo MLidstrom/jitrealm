@@ -39,9 +39,10 @@ public sealed class PlayerAccountService
     public const int MaxNameLength = 20;
 
     /// <summary>
-    /// Minimum password length.
+    /// Shortest and longest new password. Logging in does not check, so older passwords keep working.
     /// </summary>
-    public const int MinPasswordLength = 4;
+    public const int MinPasswordLength = 8;
+    public const int MaxPasswordLength = 128;
 
     // Stored as "pbkdf2-sha256$<iterations>$<base64 hash>". Older accounts hold a bare
     // base64 SHA256 hash and are upgraded on their next successful login.
@@ -85,8 +86,9 @@ public sealed class PlayerAccountService
         {
             return Directory.EnumerateFiles(_playersDirectory, "*.json", SearchOption.AllDirectories).Any();
         }
-        catch
+        catch (Exception ex)
         {
+            Log.For("Players").LogDebug(ex, "Could not look for player files in {Directory}", _playersDirectory);
             return false;
         }
     }
@@ -127,6 +129,9 @@ public sealed class PlayerAccountService
         if (password.Length < MinPasswordLength)
             return $"Password must be at least {MinPasswordLength} characters.";
 
+        if (password.Length > MaxPasswordLength)
+            return $"Password cannot be longer than {MaxPasswordLength} characters.";
+
         return null;
     }
 
@@ -143,8 +148,8 @@ public sealed class PlayerAccountService
             Name = name,
             PasswordHash = hash,
             PasswordSalt = salt,
-            CreatedAt = DateTime.UtcNow,
-            LastLogin = DateTime.UtcNow,
+            CreatedAt = DateTimeOffset.UtcNow,
+            LastLogin = DateTimeOffset.UtcNow,
             IsWizard = false
         };
 
@@ -339,7 +344,7 @@ public sealed class PlayerAccountService
     /// Update last login timestamp.
     /// </summary>
     public Task UpdateLastLoginAsync(string name) =>
-        UpdateAsync(name, account => account.LastLogin = DateTime.UtcNow);
+        UpdateAsync(name, account => account.LastLogin = DateTimeOffset.UtcNow);
 
     /// <summary>
     /// Get the directory path for a player's data.
