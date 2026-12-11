@@ -20,7 +20,7 @@
 | 6 | `JsonElement` i stället för `JsonDocument` | M2 | P2 | M | 1 | Klar 2026-12-11 |
 | 7 | Återstående tester | M9 (del 2), L13 | P2 | M | 5 | Klar 2026-12-11 |
 | 8 | Mindre rättningar | L4, L6, L7, L8, L11 | P3 | S | – | Klar 2026-12-11 |
-| 9 | Kodstruktur och beslut utan akut åtgärd | M1, L1, L2, L3, L5 | P3 | M | 7 | Ej påbörjad |
+| 9 | Kodstruktur och beslut utan akut åtgärd | M1, L1, L2, L3, L5 | P3 | M | 7 | Klar 2026-12-11 |
 
 Storlek: **S** = några filer, ett arbetspass. **M** = ny mekanism eller många filer.
 
@@ -353,15 +353,24 @@ Testerna hittade fel som nu är rättade:
 | L3 | Byt `Console.WriteLine` till `Log` bara för drivrutinens status- och felmeddelanden i `GameServer` och `Program.cs`. Spelarutskrift och kommandoradsverktyg lämnas |
 | L5 | **Ingen kodändring.** Skriv en kommentar i `SshListener` om att FxSsh kräver synkront svar. Mät innan något byggs om |
 
+### Resultat 2026-12-11
+
+- M1 och L5: ingen kodändring utöver kommentarerna i `SshListener`. Inget är mätt för L5.
+- L1: `GameServer` är delad i `GameServer.cs` (uppstart och huvudslinga), `.Login.cs`, `.Players.cs`, `.Commands.cs` och `.GameLoop.cs`. Ren flytt; oanvända `using` är borttagna. `MudContext` (997 rader) och `CommandLoop` (805) är inte delade, eftersom inget just nu kräver det.
+- L2: alla nio `async void` har redan ett yttersta `try/catch` med loggning. Inget ändrat.
+- L3: status- och felmeddelanden i `GameServer` och `Program.cs` går via `Log`. Fel loggas nu med hela undantaget. Kommandoradsverktygens utskrifter och svaren på Ctrl+C skrivs direkt som förut.
+- De tre öppna punkterna i avsnitt 12, som inte blev gjorda i steg 7 och 8, är gjorda här.
+- Lokalt: 410/410 med databasen, 388 godkända och 19 överhoppade utan. Bygget utan varningar. De fyra nya servertesten över SSH kördes tillsammans med telnettesten 30 gånger i rad utan fel (Windows).
+
 ---
 
 ## 12. Överfört från den tidigare planen
 
 | Punkt | Läge | Hanteras |
 |---|---|---|
-| `password` och `quit` över SSH saknar automatiska tester | Öppen | Steg 7, tillsammans med GameServer-testet |
-| `Server.TelnetEnabled=false` saknar test | Öppen | Steg 7 |
-| `SslMode` för PostgreSQL när databasen inte är lokal | Öppen | Kontrolleras vid L8 i steg 8 |
+| `password` och `quit` över SSH saknar automatiska tester | Klar 2026-12-11 | `GameServerSshTests` (steg 9) |
+| `Server.TelnetEnabled=false` saknar test | Klar 2026-12-11 | `GameServerSshTests` (steg 9) |
+| `SslMode` för PostgreSQL när databasen inte är lokal | Klar 2026-12-11 | `JITREALM_PG_SSLMODE`, och en varning vid start när databasen ligger på en annan dator utan `VerifyFull` (steg 9) |
 | PuTTY med publik nyckel (`.ppk`) är inte provat | Öppen | Manuellt prov vid tillfälle |
 | FxSsh saknar ed25519 och kvantsäker värdnyckel; ML-KEM kräver OpenSSL 3.5+ på Linux | Begränsningar i biblioteket | Ingen åtgärd |
 
@@ -369,9 +378,9 @@ Testerna hittade fel som nu är rättade:
 
 ## 13. Klart för hela planen
 
-- [ ] Inga utgångna rader samlas i `npc_working_memory` eller `npc_memories`, och varje NPC har ett tak.
-- [ ] Schemat har ett versionsnummer och inga fel sväljs tyst.
-- [ ] Databasen avvisar ogiltiga nivåer, vikter och synligheter.
-- [ ] Konto-, spärr- och sparfiler kan inte bli halvskrivna.
-- [ ] Postgres- och persistenslagren har tester som körs i CI.
-- [ ] 0 varningar, alla tester gröna, och fyndlistan uppdaterad med status.
+- [x] Inga utgångna rader samlas i `npc_working_memory` eller `npc_memories`, och varje NPC har ett tak.
+- [x] Schemat har ett versionsnummer och inga fel sväljs tyst.
+- [x] Databasen avvisar ogiltiga nivåer, vikter och synligheter.
+- [x] Konto-, spärr- och sparfiler kan inte bli halvskrivna.
+- [x] Postgres- och persistenslagren har tester som körs i CI.
+- [x] 0 varningar, alla tester gröna, och fyndlistan uppdaterad med status.

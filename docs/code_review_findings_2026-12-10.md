@@ -231,6 +231,8 @@ M9 och L13 rättades 2026-12-11 (steg 7). Testerna hittade fel i omladdning frå
 
 L4, L6, L7, L8 och L11 rättades 2026-12-11 (steg 8).
 
+Steg 9 (2026-12-11): L1 delvis (`GameServer` delad i fem partial-filer; `MudContext` och `CommandLoop` är kvar), L3 rättad för drivrutinens status- och felmeddelanden. L2 kontrollerad: alla `async void` har `try/catch` med loggning. M1 och L5 lämnas medvetet oförändrade.
+
 **Nytt fynd 2026-12-11 (rättat samma dag):** spelarens inventarium och utrustning sparades bara som blueprint-id, så mängd, material och annat tillstånd gick förlorat vid utloggning. En bruten anslutning och en avstängning sparade dessutom ingenting.
 
 ---
