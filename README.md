@@ -118,6 +118,10 @@ Key exchange prefers the post-quantum hybrid `mlkem768x25519-sha256` when both s
 
 **Public-key login.** Log in once with your password and run `sshkey add <the line from your .pub file>` (also `sshkey list` and `sshkey remove <number>`; at most 10 keys). After that `ssh -i <key> -p 2222 yourname@host` logs in without a password. The server supports ECDSA (nistp256/384/521) and RSA keys, **not ed25519**, so create one with `ssh-keygen -t ecdsa`. Verified with OpenSSH 10.6; PuTTY needs the key converted to its own format, which is not tested here.
 
+### Let a language model play
+
+[tools/llmbot](tools/llmbot/README.md) is a small bot that connects as an ordinary player and plays with a model run by Ollama: `python tools/llmbot/bot.py`.
+
 ## Commands
 
 ### Navigation

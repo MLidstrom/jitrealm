@@ -29,7 +29,8 @@ public sealed class StartRoom : OutdoorRoomBase, ISpawner
     public override IReadOnlyDictionary<string, string> Exits => new Dictionary<string, string>
     {
         ["north"] = "Rooms/meadow.cs",
-        ["south"] = "Rooms/village_square.cs"
+        ["south"] = "Rooms/village_square.cs",
+        ["down"] = "Rooms/sandy_path.cs"
     };
 
     // ISpawner implementation - spawn the rusty sword

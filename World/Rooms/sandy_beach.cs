@@ -1,0 +1,22 @@
+using System.Collections.Generic;
+using JitRealm.Mud;
+public sealed class SandyBeach : OutdoorRoomBase, ISpawner
+{
+protected override string GetDefaultName() => "A Sandy Beach";
+protected override string GetDefaultDescription() => "A wide sweep of pale sand slopes gently into the sea. Small waves curl and hiss along the shoreline, and the air is thick with salt and the cry of gulls.";
+public override IReadOnlyList<string> Aliases => new[] { "beach", "sandy beach" };
+public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
+{
+["sand"] = "Fine and golden, dotted with tiny shells and the marks of footsteps.",
+["waves"] = "Gentle white-crested waves roll in and slide back over the wet sand.",
+["sea"] = "An endless grey-blue expanse stretching to the horizon.",
+["gulls"] = "They wheel overhead, crying sharply against the wind.",
+["shoreline"] = "The line where wet sand meets the water, strewn with seaweed and driftwood.",
+};
+public override IReadOnlyDictionary<string, string> Exits => new Dictionary<string, string>
+{
+["up"] = "Rooms/sandy_path.cs",
+};
+public IReadOnlyDictionary<string, int> Spawns => new Dictionary<string, int> { ["Items/driftwood_log.cs"] = 1, ["Items/seashell.cs"] = 1 };
+public void Respawn(IMudContext ctx) { }
+}
