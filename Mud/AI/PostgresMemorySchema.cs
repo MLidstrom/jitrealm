@@ -69,15 +69,6 @@ internal static class PostgresMemorySchema
 ALTER TABLE npc_memories ADD COLUMN IF NOT EXISTS embedding vector({settings.EmbeddingDimensions}) NULL;
 ALTER TABLE world_kb ADD COLUMN IF NOT EXISTS embedding vector({settings.EmbeddingDimensions}) NULL;",
             cancellationToken);
-
-        await TryCreateVectorIndexAsync(conn, @"
-CREATE INDEX IF NOT EXISTS idx_npc_memories_embedding_hnsw ON npc_memories
-  USING hnsw (embedding vector_cosine_ops);", cancellationToken);
-
-        await TryCreateVectorIndexAsync(conn, @"
-CREATE INDEX IF NOT EXISTS idx_world_kb_embedding_cosine ON world_kb
-  USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100)
-  WHERE embedding IS NOT NULL;", cancellationToken);
     }
 
     /// <summary>
@@ -108,20 +99,5 @@ WHERE attrelid IN ('npc_memories'::regclass, 'world_kb'::regclass) AND attname =
         }
 
         return match;
-    }
-
-    /// <summary>
-    /// Search works without these indexes, and some dimensions or pgvector versions do not allow them.
-    /// </summary>
-    private static async Task TryCreateVectorIndexAsync(NpgsqlConnection conn, string sql, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await PostgresMigrations.ExecAsync(conn, sql, cancellationToken);
-        }
-        catch (PostgresException ex)
-        {
-            Log.For("Memory").LogWarning(ex, "Could not create a vector index");
-        }
     }
 }

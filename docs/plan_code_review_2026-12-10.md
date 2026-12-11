@@ -189,6 +189,7 @@ Kopia: `C:/Users/matsl/JitRealm_backups/jitrealm_before_plan_20261210_0924.dump`
 - Även `idx_npc_memories_embedding_hnsw` skapas utanför kedjan och är frivilligt, som ivfflat-indexet.
 - Typerna läses in på nytt efter att `vector`-tillägget skapats. Förut kunde en helt ny databas inte ta emot embeddings förrän servern startats om.
 - `idx_npc_memories_embedding_hnsw` har aldrig använts (`idx_scan` = 0): återsökningen väljer först de senaste raderna och sorterar sedan, så indexet kan inte användas. Att ta bort det är en senare fråga.
+- Tillägg 2026-12-11: mätt och borttaget i migrering 4, tillsammans med ivfflat-indexet på `world_kb`. Det senare gav fel träffar (cirka 2 av 5 rätt vid 1 000 poster) när databasen valde det.
 
 ---
 

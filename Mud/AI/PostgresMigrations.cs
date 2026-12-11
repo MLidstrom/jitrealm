@@ -14,7 +14,8 @@ internal static class PostgresMigrations
     [
         new(1, BaseSchema),
         new(2, ExpireOldMemories(settings.Retention)),
-        new(3, ValueConstraints)
+        new(3, ValueConstraints),
+        new(4, DropVectorIndexes)
     ];
 
     /// <summary>
@@ -68,6 +69,17 @@ CREATE TABLE IF NOT EXISTS schema_version (
         await using var cmd = new NpgsqlCommand(sql, conn);
         await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
+
+    /// <summary>
+    /// Vector search is exact. The index on memories was never used, as they are picked by NPC and
+    /// age before being ranked, and made every new memory slower to save. The one on the knowledge
+    /// base was built on an empty table, and once the database chose it, searches missed most of the
+    /// nearest entries.
+    /// </summary>
+    private const string DropVectorIndexes = @"
+DROP INDEX IF EXISTS idx_npc_memories_embedding_hnsw;
+DROP INDEX IF EXISTS idx_world_kb_embedding_cosine;
+";
 
     /// <summary>
     /// Let the database refuse values the game cannot use. Numbers outside the range are moved

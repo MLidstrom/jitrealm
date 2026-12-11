@@ -119,4 +119,52 @@ INSERT INTO npc_goals (npc_id) VALUES ('a');");
             new NpcMemoryWrite(Guid.NewGuid(), "a", null, null, null, "conversation", 30, [], "hello", null, null));
         Assert.Equal(1L, await database.ScalarAsync<long>("SELECT count(*) FROM npc_memories;"));
     }
+
+    private const string VectorIndexes = "SELECT count(*) FROM pg_indexes WHERE indexdef ~ 'hnsw|ivfflat';";
+
+    [PostgresFact]
+    public async Task TheVectorIndexesOfAnExistingDatabaseAreDropped()
+    {
+        await using var database = await PostgresTestDatabase.CreateAsync();
+        await EnsureAsync(database);
+        Assert.Equal(0L, await database.ScalarAsync<long>(VectorIndexes));
+
+        // As the schema was before migration 4
+        await database.ExecuteAsync(@"
+CREATE INDEX idx_npc_memories_embedding_hnsw ON npc_memories USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX idx_world_kb_embedding_cosine ON world_kb USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100) WHERE embedding IS NOT NULL;
+DELETE FROM schema_version WHERE version >= 4;");
+
+        await EnsureAsync(database);
+
+        Assert.Equal(0L, await database.ScalarAsync<long>(VectorIndexes));
+    }
+
+    [PostgresFact]
+    public async Task AKnowledgeSearchFindsTheNearestAlsoAmongManyEntries()
+    {
+        await using var database = await PostgresTestDatabase.CreateAsync();
+        await EnsureAsync(database);
+        await database.ExecuteAsync($@"
+SELECT setseed(0.5);
+INSERT INTO world_kb (key, value, visibility, embedding)
+SELECT 'fact' || n, '{{}}', 'public',
+       (SELECT array_agg(random() - 0.5) FROM generate_series(1, {PostgresFixture.Dimensions}) WHERE n > 0)::vector
+FROM generate_series(1, 20000) n;
+ANALYZE world_kb;");
+        var store = new PostgresWorldKnowledgeBase(database.DataSource, true, null);
+
+        for (var i = 0; i < PostgresFixture.Dimensions; i++)
+        {
+            var query = new float[PostgresFixture.Dimensions];
+            query[i] = 1;
+            var nearest = await database.ScalarAsync<string>(
+                // Sorting on an expression keeps any index out of the reference answer
+                $"SELECT string_agg(key, ',') FROM (SELECT key FROM world_kb ORDER BY (embedding <=> '[{string.Join(",", query)}]') + 0 LIMIT 5) t;");
+
+            var found = await store.SearchAsync(new WorldKbSearchQuery(null, null, null, 5, new Pgvector.Vector(query)));
+
+            Assert.Equal(nearest, string.Join(",", found.Select(entry => entry.Key)));
+        }
+    }
 }
