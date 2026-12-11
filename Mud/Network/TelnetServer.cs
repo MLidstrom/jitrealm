@@ -23,7 +23,8 @@ public sealed class TelnetServer : IDisposable
         _listener = new TcpListener(Address, port);
     }
 
-    public int Port => _port;
+    /// <summary>The port listened on; with port 0 the system picks one when the server starts.</summary>
+    public int Port => _running ? ((IPEndPoint)_listener.LocalEndpoint).Port : _port;
 
     public IPAddress Address { get; }
 

@@ -11,6 +11,14 @@
     <ProjectReference Include="..\JitRealm.csproj" />
   </ItemGroup>
 
+  <!-- Tests read the real World/ files; the build knows where they are -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>RepositoryRoot</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)..</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
   <!-- The base classes are compiled at runtime by the server; the tests also call them directly -->
   <ItemGroup>
     <Compile Include="..\World\std\*.cs" LinkBase="WorldStd" />

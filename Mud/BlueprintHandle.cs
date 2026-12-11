@@ -25,6 +25,11 @@ public sealed class BlueprintHandle
     public int GetNextCloneNumber() => _nextCloneNumber++;
 
     /// <summary>
+    /// Mark a clone number as taken, for an instance restored with its old ID.
+    /// </summary>
+    public void Reserve(int cloneNumber) => _nextCloneNumber = Math.Max(_nextCloneNumber, cloneNumber + 1);
+
+    /// <summary>
     /// Take over the counters of the version being replaced, so new clones do not reuse IDs.
     /// </summary>
     public void ContinueFrom(BlueprintHandle previous)

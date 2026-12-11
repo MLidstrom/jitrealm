@@ -9,13 +9,20 @@ namespace JitRealm.Tests;
 /// </summary>
 public sealed class RealWorldCompileTests
 {
+    /// <summary>The defaults apply when appsettings.json does not name them.</summary>
+    [Fact]
+    public void TheDefaultBlueprintPathsNameRealFiles()
+    {
+        var paths = new JitRealm.Mud.Configuration.DriverSettings().Paths;
+
+        Assert.True(File.Exists(Path.Combine(Repository.Root, "World", paths.StartRoom)), paths.StartRoom);
+        Assert.True(File.Exists(Path.Combine(Repository.Root, "World", paths.PlayerBlueprint)), paths.PlayerBlueprint);
+    }
+
     [Fact]
     public async Task EveryWorldFileCompiles()
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!File.Exists(Path.Combine(dir.FullName, "JitRealm.csproj")))
-            dir = dir.Parent!;
-        var root = Path.Combine(dir.FullName, "World");
+        var root = Path.Combine(Repository.Root, "World");
 
         var state = new WorldState { Objects = new ObjectManager(root, new SystemClock()) };
         var failures = new List<string>();

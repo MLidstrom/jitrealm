@@ -21,7 +21,7 @@ internal sealed class TestWorld : IDisposable
 
     private TestWorld()
     {
-        var repoWorld = Path.Combine(FindRepoRoot(), "World");
+        var repoWorld = Path.Combine(Repository.Root, "World");
         var stdFiles = Directory.GetFiles(Path.Combine(repoWorld, "std"), "*.cs")
             .Select(path => "std/" + Path.GetFileName(path));
         foreach (var file in stdFiles.Concat(["Items/coin.cs", "Items/bread_loaf.cs", "Items/iron_sword.cs"]))
@@ -85,7 +85,7 @@ internal sealed class TestWorld : IDisposable
     public string Root => _root;
 
     public void CopyFromRepo(string file) =>
-        Write(file, File.ReadAllText(Path.Combine(FindRepoRoot(), "World", file)));
+        Write(file, File.ReadAllText(Path.Combine(Repository.Root, "World", file)));
 
     public static async Task<TestWorld> CreateAsync()
     {
@@ -148,17 +148,6 @@ internal sealed class TestWorld : IDisposable
         var path = Path.Combine(_root, relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, content);
-    }
-
-    private static string FindRepoRoot()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "JitRealm.csproj")))
-                return dir.FullName;
-        }
-
-        throw new InvalidOperationException("Could not find the repository root.");
     }
 
     private sealed class FakeSession : ISession

@@ -75,7 +75,13 @@ public sealed class WorldStatePersistence
                 $"Save file version {data.Version} is newer than supported version {WorldSaveData.CurrentVersion}");
         }
 
+        // The registry holds the objects that are about to be replaced
+        var daemons = state.Daemons.ListDaemonIds()
+            .Select(id => state.Daemons.GetInstanceId(id)!)
+            .ToList();
+
         // Clear existing state
+        state.Daemons.Clear();
         state.Objects.ClearAll(state);
         state.Containers.FromSerializable(null);
         state.Equipment.FromSerializable(null);
@@ -88,6 +94,10 @@ public sealed class WorldStatePersistence
 
         // Restore equipment registry
         state.Equipment.FromSerializable(data.Equipment?.Equipment);
+
+        // Register the restored daemons, and load again any that the save does not have
+        foreach (var blueprintId in daemons)
+            await state.LoadDaemonAsync(blueprintId);
 
         // Restore session data if session provided
         if (session is not null && data.Session is not null)

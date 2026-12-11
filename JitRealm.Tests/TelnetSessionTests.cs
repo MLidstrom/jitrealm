@@ -232,6 +232,25 @@ public sealed class TelnetSessionTests : IDisposable
         // Only the line break that ends the hidden input, then the text: no negotiation bytes.
         Assert.Equal("\r\nHi\r\n", transport.Sent());
     }
+
+    /// <summary>Game output is not awaited, so it overlaps other output and the echo of what is typed.</summary>
+    [Fact]
+    public async Task OutputAndEchoDuringASlowWriteAreAllSentInOrder()
+    {
+        var transport = new PlainTransport { Hold = new TaskCompletionSource() };
+        using var session = new TelnetSession(transport, "slow-test");
+        session.EnableLineEditMode();
+
+        var first = session.WriteLineAsync("one");
+        var second = session.WriteLineAsync("two");
+        transport.Receive("x");
+        await session.ReadLineAsync();
+        transport.Hold.SetResult();
+        await Task.WhenAll(first, second);
+        await session.WriteAsync("end");
+
+        Assert.Equal("one\r\ntwo\r\nxend", transport.Sent());
+    }
 }
 
 /// <summary>An in-memory transport that carries text only, like an SSH channel.</summary>
@@ -248,6 +267,9 @@ internal sealed class PlainTransport : ISessionTransport
     public string? RemoteAddress => null;
     public event Action<int, int>? WindowSizeChanged { add { } remove { } }
     public bool SpeaksTelnet => false;
+
+    /// <summary>While set and not completed, writes wait: a client that reads slowly.</summary>
+    public TaskCompletionSource? Hold { get; init; }
 
     public void Receive(string text)
     {
@@ -279,6 +301,14 @@ internal sealed class PlainTransport : ISessionTransport
         }
 
         public override void Write(byte[] buffer, int offset, int count) => owner._outgoing.Write(buffer, offset, count);
+
+        public override async Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+        {
+            if (owner.Hold is { } hold)
+                await hold.Task;
+            Write(buffer, offset, count);
+        }
+
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
         public override void SetLength(long value) => throw new NotSupportedException();
     }

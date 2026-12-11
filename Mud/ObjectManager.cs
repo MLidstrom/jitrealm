@@ -363,6 +363,9 @@ public sealed partial class ObjectManager
                     CreatedAt = saved.CreatedAt
                 };
 
+                if (handle.Id.CloneNumber is { } cloneNumber)
+                    blueprint.Reserve(cloneNumber);
+
                 blueprint.InstanceCount++;
                 _instances[saved.InstanceId] = handle;
 

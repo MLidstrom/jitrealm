@@ -18,7 +18,7 @@
 | 4 | Villkor i databasen och embedding-dimension | M5, M6, L9 | P2 | M | 3 | Klar 2026-12-11 |
 | 5 | Atomiska filskrivningar | M8 | P2 | S | – | Klar 2026-12-11 |
 | 6 | `JsonElement` i stället för `JsonDocument` | M2 | P2 | M | 1 | Klar 2026-12-11 |
-| 7 | Återstående tester | M9 (del 2), L13 | P2 | M | 5 | Ej påbörjad |
+| 7 | Återstående tester | M9 (del 2), L13 | P2 | M | 5 | Klar 2026-12-11 |
 | 8 | Mindre rättningar | L4, L6, L7, L8, L11 | P3 | S | – | Ej påbörjad |
 | 9 | Kodstruktur och beslut utan akut åtgärd | M1, L1, L2, L3, L5 | P3 | M | 7 | Ej påbörjad |
 
@@ -285,6 +285,25 @@ Kopia: `C:/Users/matsl/JitRealm_backups/jitrealm_before_plan_20261210_0924.dump`
 3. **Repo-roten (L13):** låt testprojektet skriva sökvägen som `AssemblyMetadata` från MSBuild (`$(MSBuildThisFileDirectory)..`) och använd en gemensam hjälpmetod i `TestWorld` och `RealWorldCompileTests`. Miljövariabeln `JITREALM_REPO_ROOT` får gå före.
 
 **Klart när:** testerna går även med `--artifacts-path` utanför repot.
+
+### Resultat 2026-12-11
+
+- Nya tester: `WorldPersistenceTests` (6), `GameServerTests` (1, riktig server över telnet), ett för samtidig utdata i `TelnetSessionTests` och ett för defaultsökvägarna i `RealWorldCompileTests`.
+- Repo-roten kommer från `AssemblyMetadata` (`Repository.Root`), med `JITREALM_REPO_ROOT` före.
+- Lokalt: 381/381 med databasen, 359 godkända och 19 överhoppade utan. Med `--artifacts-path` utanför repot: 359 godkända, 19 överhoppade. Telnet-, session- och persistenstesterna gick 30 gånger i rad. Bygget utan varningar.
+
+Testerna hittade fel som nu är rättade:
+
+1. Efter en omstart från sparfil fick en ny klon samma id som ett återställt objekt och skrev över det.
+2. Daemon-registret behöll objekten från före laddningen, så den sparade tiden och vädret syntes inte.
+3. En daemon som lagts till efter sparningen försvann ur registret vid laddning.
+4. `StartRoom` och `PlayerBlueprint` saknade `.cs` i kodens defaultvärden och gick inte att ladda utan `appsettings.json`.
+5. Samtidiga skrivningar till en telnet- eller SSH-session kastade `InvalidOperationException`, vilket kunde koppla ned spelaren eller tappa meddelanden. All utdata går nu genom en kö per session.
+
+**Kvarstår (inte rättat, kräver beslut):**
+
+- Spelarens inventarium sparas bara som blueprint-id. Tillståndet går förlorat vid utloggning: en ny spelares 10 guld och 50 silver blir två mynt om 1 guld. Punkt 2 ovan kontrollerar därför att brödet finns kvar, inte antal eller material.
+- Om sparfilen inte går att läsa startar servern med en tom värld och skriver över filen vid nästa avstängning.
 
 ---
 

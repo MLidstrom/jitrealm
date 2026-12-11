@@ -23,7 +23,8 @@ public sealed class TelnetSession : ISession, IDisposable
 
     private readonly ISessionTransport _transport;
     private readonly Stream _stream;
-    private readonly StreamWriter _writer;
+    private readonly object _sendLock = new();
+    private Task _lastSend = Task.CompletedTask;
     private readonly StringBuilder _currentLine = new();
     private readonly Queue<string> _completedLines = new();
     private readonly Queue<char> _pendingChars = new();
@@ -120,11 +121,6 @@ public sealed class TelnetSession : ISession, IDisposable
 
         _stream = transport.Stream;
         transport.WindowSizeChanged += ApplyTerminalSize;
-        // Use UTF-8 so Unicode box drawing (used by Spectre.Console tables/panels) renders correctly.
-        // Pure ANSI escape sequences are ASCII-compatible, so this is safe for color codes as well.
-        // No byte order mark: a StreamWriter on a network stream would send one before the first byte.
-        _writer = new StreamWriter(_stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)) { AutoFlush = true };
-
         // Request NAWS so we can react to terminal resizes.
         // Many clients will respond WILL NAWS + SB NAWS <w><h>.
         SendTelnetCommand(Do, Naws);
@@ -215,59 +211,51 @@ public sealed class TelnetSession : ISession, IDisposable
     }
 
     /// <summary>
+    /// Everything sent goes through here, one write at a time and in the order asked for. Game output
+    /// is not awaited, and a stream does not allow a new write while another is pending.
+    /// </summary>
+    private Task SendAsync(byte[] bytes)
+    {
+        lock (_sendLock)
+            return _lastSend = SendAfterAsync(_lastSend, bytes);
+    }
+
+    // UTF-8 so Unicode box drawing (used by Spectre.Console tables/panels) renders correctly.
+    private Task SendAsync(string text) => SendAsync(Encoding.UTF8.GetBytes(text));
+
+    private async Task SendAfterAsync(Task previous, byte[] bytes)
+    {
+        // A failure belongs to whoever asked for that write, not to the next one.
+        await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+        try
+        {
+            await _stream.WriteAsync(bytes);
+            await _stream.FlushAsync();
+        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException)
+        {
+            // Connection lost
+        }
+    }
+
+    /// <summary>
     /// Write raw text directly to the stream, bypassing terminal UI routing.
     /// Used by the terminal UI itself and for ANSI sequences.
     /// </summary>
-    public async Task WriteRawAsync(string text)
-    {
-        if (!IsConnected) return;
+    public Task WriteRawAsync(string text) => IsConnected ? SendAsync(text) : Task.CompletedTask;
 
-        try
-        {
-            await _writer.WriteAsync(text);
-        }
-        catch (IOException)
-        {
-            // Connection lost
-        }
+    public Task WriteLineAsync(string text)
+    {
+        if (!IsConnected) return Task.CompletedTask;
+
+        // Route through split-screen UI (handles scroll region); otherwise telnet line endings.
+        return _terminalUI?.SupportsSplitScreen == true
+            ? _terminalUI.WriteOutputAsync(text)
+            : SendAsync(text + "\r\n");
     }
 
-    public async Task WriteLineAsync(string text)
-    {
-        if (!IsConnected) return;
-
-        try
-        {
-            if (_terminalUI?.SupportsSplitScreen == true)
-            {
-                // Route through split-screen UI (handles scroll region)
-                await _terminalUI.WriteOutputAsync(text);
-            }
-            else
-            {
-                // Original behavior: telnet uses \r\n for line endings
-                await _writer.WriteAsync(text + "\r\n");
-            }
-        }
-        catch (IOException)
-        {
-            // Connection lost
-        }
-    }
-
-    public async Task WriteAsync(string text)
-    {
-        if (!IsConnected) return;
-
-        try
-        {
-            await _writer.WriteAsync(text);
-        }
-        catch (IOException)
-        {
-            // Connection lost
-        }
-    }
+    public Task WriteAsync(string text) => WriteRawAsync(text);
 
     /// <summary>
     /// Non-blocking read - returns null if no complete line available.
@@ -347,7 +335,8 @@ public sealed class TelnetSession : ISession, IDisposable
                 await _terminalUI.ResetTerminalAsync();
             }
 
-            await WriteRawAsync("Goodbye!\r\n");
+            // Not for ever: a client that has stopped reading must not hold up the game.
+            await WriteRawAsync("Goodbye!\r\n").WaitAsync(TimeSpan.FromSeconds(5));
         }
         catch
         {
@@ -362,7 +351,7 @@ public sealed class TelnetSession : ISession, IDisposable
         if (_disposed) return;
         _disposed = true;
 
-        _writer.Dispose();
+        _stream.Dispose();
         _transport.Dispose();
     }
 
@@ -584,16 +573,7 @@ public sealed class TelnetSession : ISession, IDisposable
     {
         // Echo feedback to the terminal
         if (!string.IsNullOrEmpty(result.Echo))
-        {
-            try
-            {
-                _writer.Write(result.Echo);
-            }
-            catch (IOException)
-            {
-                // Connection lost
-            }
-        }
+            _ = SendAsync(result.Echo);
 
         // If a line was completed, queue it
         if (result.CompletedLine is not null)
@@ -632,16 +612,7 @@ public sealed class TelnetSession : ISession, IDisposable
     {
         if (!_transport.SpeaksTelnet || !IsConnected) return;
 
-        try
-        {
-            // Avoid interleaving with UTF-8 output as much as possible.
-            _writer.Flush();
-            _stream.Write(new[] { Iac, verb, option }, 0, 3);
-        }
-        catch
-        {
-            // Ignore negotiation failures; client may not support it.
-        }
+        _ = SendAsync([Iac, verb, option]);
     }
 
     private void HandleTelnetNegotiation(byte verb, byte option)

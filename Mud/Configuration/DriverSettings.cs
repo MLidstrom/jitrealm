@@ -194,12 +194,12 @@ public sealed class PathSettings
     /// <summary>
     /// ID of the starting room for new players.
     /// </summary>
-    public string StartRoom { get; set; } = "Rooms/start";
+    public string StartRoom { get; set; } = "Rooms/start.cs";
 
     /// <summary>
     /// Blueprint ID for new player objects.
     /// </summary>
-    public string PlayerBlueprint { get; set; } = "std/player";
+    public string PlayerBlueprint { get; set; } = "std/player.cs";
 
     /// <summary>
     /// Directory for player account files (relative to base directory).
