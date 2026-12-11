@@ -33,12 +33,20 @@ public sealed class PlayerInventory(WorldState state)
     /// <summary>True for a player whose inventory has never been saved.</summary>
     public static bool IsNew(PlayerAccountData account) => account.Items is null && account.Inventory.Count == 0;
 
-    /// <summary>Create the saved items and put them on the player.</summary>
+    /// <summary>
+    /// Create the saved items and put them on the player. A new player gets starting money instead.
+    /// </summary>
     public async Task RestoreAsync(string playerId, PlayerAccountData account)
     {
         var notLoaded = new List<SavedItem>();
         foreach (var saved in account.Items ?? FromOldFormat(account))
             await RestoreItemAsync(saved, playerId, playerId, notLoaded);
+
+        if (IsNew(account))
+        {
+            await CoinHelper.AddCoinsAsync(state, playerId, 10, CoinMaterial.Gold);
+            await CoinHelper.AddCoinsAsync(state, playerId, 50, CoinMaterial.Silver);
+        }
 
         if (notLoaded.Count > 0)
             _notLoaded[playerId] = notLoaded;

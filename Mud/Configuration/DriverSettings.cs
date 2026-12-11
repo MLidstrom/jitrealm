@@ -323,7 +323,7 @@ public sealed class PlayerSettings
     /// Coins are now created as objects via CoinHelper. New players receive 10 GC + 50 SC.
     /// This property is retained for config file compatibility but is no longer used.
     /// </summary>
-    [Obsolete("Coins are now objects. New players receive starting coins via GameServer.CreateStartingCoinsAsync()")]
+    [Obsolete("Coins are now objects. New players receive starting coins in PlayerInventory.RestoreAsync()")]
     public int StartingGold { get; set; } = 100;
 }
 

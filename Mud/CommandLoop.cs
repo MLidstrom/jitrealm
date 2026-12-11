@@ -245,7 +245,7 @@ public sealed class CommandLoop
                 if (cmd == "password")
                 {
                     await ChangePasswordAsync();
-                    return;
+                    continue;
                 }
 
                 // All commands are handled through the registry
@@ -550,8 +550,7 @@ public sealed class CommandLoop
             return;
         }
 
-        var name = _state.Objects!.Get<IPlayer>(_playerId!)?.Name;
-        if (name is null)
+        if (_session.PlayerName is not { } name)
             return;
 
         var change = new PasswordChange(_accounts, name);

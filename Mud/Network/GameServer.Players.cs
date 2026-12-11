@@ -62,12 +62,8 @@ public sealed partial class GameServer
             // Move player to room
             _state.Containers.Add(startRoom.Id, player.Id);
 
-            // Restore what the player carries; a new player starts with some money instead
+            // Restore what the player carries
             await _inventory.RestoreAsync(player.Id, accountData);
-            if (PlayerInventory.IsNew(accountData))
-            {
-                await CreateStartingCoinsAsync(player.Id);
-            }
 
             // Register session
             _state.Sessions.Add(session);
@@ -203,19 +199,6 @@ public sealed partial class GameServer
                 stateStore.Set(key, converted);
             }
         }
-    }
-
-    /// <summary>
-    /// Create starting coins for a new player.
-    /// Default: 10 GC + 50 SC (configurable via settings).
-    /// </summary>
-    private async Task CreateStartingCoinsAsync(string playerId)
-    {
-        // Create gold coins (10 GC)
-        await CoinHelper.AddCoinsAsync(_state, playerId, 10, CoinMaterial.Gold);
-
-        // Create silver coins (50 SC)
-        await CoinHelper.AddCoinsAsync(_state, playerId, 50, CoinMaterial.Silver);
     }
 
     /// <summary>
