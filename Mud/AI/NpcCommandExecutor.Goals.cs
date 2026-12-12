@@ -218,7 +218,7 @@ public sealed partial class NpcCommandExecutor
             return;
         }
 
-        await _state.MemorySystem!.Goals.UpdateParamsAsync(npcId, targetGoal.GoalType, plan.ToParams(targetGoal.Params));
+        await _state.MemorySystem!.Goals.ModifyParamsAsync(npcId, targetGoal.GoalType, current => plan.ToParams(current));
         _state.LlmDebugger?.LogGoalChange(npcId, "plan_set", targetGoal.GoalType, $"{plan.Steps.Count} steps");
     }
 
@@ -238,30 +238,32 @@ public sealed partial class NpcCommandExecutor
         if (targetGoal is null)
             return;
 
-        var plan = GoalPlan.FromParams(targetGoal.Params);
-        if (!plan.HasPlan)
+        if (action is not ("done" or "complete" or "skip" or "next"))
             return;
 
-        string actionTaken;
-        switch (action)
-        {
-            case "done":
-            case "complete":
-                plan.CompleteCurrentStep();
-                actionTaken = "step_done";
-                break;
-            case "skip":
-            case "next":
-                plan.SkipCurrentStep();
-                actionTaken = "step_skip";
-                break;
-            default:
-                return;
-        }
-
         var goals = _state.MemorySystem!.Goals;
-        await goals.UpdateParamsAsync(npcId, targetGoal.GoalType, plan.ToParams(targetGoal.Params));
 
+        // The plan is read and saved as one step, so a step marked at the same time by something else is not lost
+        GoalPlan? plan = null;
+        await goals.ModifyParamsAsync(npcId, targetGoal.GoalType, current =>
+        {
+            var stored = GoalPlan.FromParams(current);
+            if (!stored.HasPlan)
+                return null;
+
+            if (action is "done" or "complete")
+                stored.CompleteCurrentStep();
+            else
+                stored.SkipCurrentStep();
+
+            plan = stored;
+            return stored.ToParams(current);
+        });
+
+        if (plan is null)
+            return;
+
+        var actionTaken = action is "done" or "complete" ? "step_done" : "step_skip";
         if (!plan.IsComplete)
         {
             _state.LlmDebugger?.LogGoalChange(npcId, actionTaken, targetGoal.GoalType, plan.CurrentStepText ?? "unknown");

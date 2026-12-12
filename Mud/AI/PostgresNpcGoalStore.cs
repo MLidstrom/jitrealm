@@ -100,6 +100,42 @@ WHERE npc_id = $1 AND goal_type = $2;
         await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
 
+    public async Task<JsonElement?> ModifyParamsAsync(
+        string npcId, string goalType, Func<JsonElement, JsonElement?> modify, CancellationToken cancellationToken = default)
+    {
+        await using var conn = await _dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await conn.BeginTransactionAsync(cancellationToken);
+
+        // The row stays locked until the change is saved, so another change waits and then sees this one
+        string? current;
+        await using (var select = new NpgsqlCommand(
+            "SELECT params::text FROM npc_goals WHERE npc_id = $1 AND goal_type = $2 FOR UPDATE;", conn, transaction))
+        {
+            select.Parameters.AddWithValue(npcId);
+            select.Parameters.AddWithValue(goalType);
+            current = (string?)await select.ExecuteScalarAsync(cancellationToken);
+        }
+
+        if (current is null)
+            return null;
+
+        var changed = modify(JsonElement.Parse(current));
+        if (changed is not { } newParams)
+            return null;
+
+        await using (var update = new NpgsqlCommand(
+            "UPDATE npc_goals SET params = $3::jsonb, updated_at = now() WHERE npc_id = $1 AND goal_type = $2;", conn, transaction))
+        {
+            update.Parameters.AddWithValue(npcId);
+            update.Parameters.AddWithValue(goalType);
+            update.Parameters.Add(new NpgsqlParameter { Value = newParams.GetRawText(), NpgsqlDbType = NpgsqlDbType.Jsonb });
+            await update.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return newParams;
+    }
+
     public async Task ClearAsync(string npcId, string goalType, CancellationToken cancellationToken = default)
     {
         await using var conn = await _dataSource.OpenConnectionAsync(cancellationToken);

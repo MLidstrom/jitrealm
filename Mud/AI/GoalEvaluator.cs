@@ -146,15 +146,9 @@ public class ReachRoomEvaluator : IGoalEvaluator
         if (room is null)
             return new StepEvaluation(StepEvaluationResult.NotApplicable);
 
-        var roomName = room.Name?.ToLowerInvariant() ?? "";
-        var targetLower = targetRoom.ToLowerInvariant();
-
-        // Check room name or room ID
-        if (roomName.Contains(targetLower) ||
-            currentRoomId.Contains(targetLower, StringComparison.OrdinalIgnoreCase))
-        {
+        // The room's name, an alias, its file name or its path
+        if (RoomMatching.Score(room, currentRoomId, targetRoom) > 0)
             return new StepEvaluation(StepEvaluationResult.Complete, $"Reached {room.Name}");
-        }
 
         // Try to find the target room by name and suggest a direction via pathing daemon
         var suggestedAction = TryGetPathingSuggestion(state, currentRoomId, targetRoom);
@@ -186,61 +180,60 @@ public class ReachRoomEvaluator : IGoalEvaluator
     }
 
     /// <summary>
-    /// Find a room by name (fuzzy match).
+    /// Find a loaded room that answers best to a place name: by name or alias first, then file name and path.
     /// </summary>
     private static string? FindRoomByName(WorldState state, string roomName)
     {
         if (state.Objects is null)
             return null;
 
-        var targetLower = roomName.ToLowerInvariant();
-
-        // Search loaded rooms for a match
+        string? best = null;
+        var bestScore = 0;
         foreach (var objId in state.Objects.ListInstanceIds())
         {
             var room = state.Objects.Get<IRoom>(objId);
             if (room is null)
                 continue;
 
-            var name = room.Name?.ToLowerInvariant() ?? "";
-            if (name.Contains(targetLower) ||
-                objId.Contains(targetLower, StringComparison.OrdinalIgnoreCase))
+            var score = RoomMatching.Score(room, objId, roomName);
+            if (score > bestScore)
             {
-                return objId;
+                best = objId;
+                bestScore = score;
             }
         }
 
-        return null;
+        return best;
     }
+
+    private static readonly string[] TargetPatterns =
+    {
+        "go to ", "visit ", "reach ", "travel to ", "head to ",
+        "walk to ", "return to ", "arrive at ", "get to "
+    };
 
     private static string? ExtractTargetRoom(string stepText)
     {
-        // Common patterns: "go to shop", "visit the tavern", "reach blacksmith"
-        var patterns = new[]
-        {
-            "go to ", "visit ", "reach ", "travel to ", "head to ",
-            "walk to ", "return to ", "arrive at ", "get to "
-        };
-
+        // Common patterns: "go to shop", "visit the tavern", "reach blacksmith".
+        // The one that comes first in the text counts, and of those at the same place the longest.
         var lower = stepText.ToLowerInvariant();
-        foreach (var pattern in patterns)
-        {
-            var idx = lower.IndexOf(pattern, StringComparison.OrdinalIgnoreCase);
-            if (idx >= 0)
-            {
-                var target = stepText.Substring(idx + pattern.Length).Trim();
-                // Remove a leading "the" and trailing punctuation
-                if (target.StartsWith("the ", StringComparison.OrdinalIgnoreCase))
-                    target = target.Substring(4);
-                return target.TrimEnd('.', ',', '!');
-            }
-        }
+        var found = TargetPatterns
+            .Select(pattern => (Pattern: pattern, Index: lower.IndexOf(pattern, StringComparison.Ordinal)))
+            .Where(m => m.Index >= 0)
+            .OrderBy(m => m.Index)
+            .ThenByDescending(m => m.Pattern.Length)
+            .Cast<(string Pattern, int Index)?>()
+            .FirstOrDefault();
 
-        // Fallback: if step is just a place name like "shop" or "tavern"
-        if (!stepText.Contains(' '))
-            return stepText;
+        if (found is not { } match)
+            return null;
 
-        return null;
+        var target = stepText.Substring(match.Index + match.Pattern.Length).Trim();
+        // Remove a leading "the" and trailing punctuation
+        if (target.StartsWith("the ", StringComparison.OrdinalIgnoreCase))
+            target = target.Substring(4);
+        target = target.TrimEnd('.', ',', '!');
+        return target.Length > 0 ? target : null;
     }
 }
 

@@ -918,7 +918,14 @@ public sealed class MudContext : IMudContext
         return _internalWorld.GoalEvaluators.TryEvaluate(CurrentObjectId, goal, stepText, _internalWorld);
     }
 
-    public async Task<bool> AdvanceGoalStepAsync(string goalType)
+    public async Task<bool> AdvanceGoalStepAsync(string goalType) =>
+        await ChangePlanAsync(goalType, plan => plan.CompleteCurrentStep(), "step_done_auto");
+
+    public async Task<bool> SkipGoalStepAsync(string goalType) =>
+        await ChangePlanAsync(goalType, plan => plan.SkipCurrentStep(), "step_skip_auto");
+
+    // Changes the plan of a goal as one step against the stored params; a finished plan clears the goal
+    private async Task<bool> ChangePlanAsync(string goalType, Action<GoalPlan> change, string logAction)
     {
         var memorySystem = _internalWorld.MemorySystem;
         if (memorySystem is null || CurrentObjectId is null)
@@ -930,56 +937,29 @@ public sealed class MudContext : IMudContext
         if (goal is null)
             return false;
 
-        var plan = GoalPlan.FromParams(goal.Params);
-        if (!plan.HasPlan || plan.IsComplete)
+        GoalPlan? changed = null;
+        await memorySystem.Goals.ModifyParamsAsync(CurrentObjectId, goal.GoalType, current =>
+        {
+            var plan = GoalPlan.FromParams(current);
+            if (!plan.HasPlan || plan.IsComplete)
+                return null;
+
+            change(plan);
+            changed = plan;
+            return plan.ToParams(current);
+        });
+
+        if (changed is null)
             return false;
 
-        plan.CompleteCurrentStep();
-        var newParams = plan.ToParams(goal.Params);
-        await memorySystem.Goals.UpdateParamsAsync(CurrentObjectId, goalType, newParams);
-
-        // If plan is complete, clear the goal
-        if (plan.IsComplete)
+        if (changed.IsComplete)
         {
-            await memorySystem.Goals.ClearAsync(CurrentObjectId, goalType);
-            _internalWorld.LlmDebugger?.LogGoalChange(CurrentObjectId, "plan_complete", goalType);
+            await memorySystem.Goals.ClearAsync(CurrentObjectId, goal.GoalType);
+            _internalWorld.LlmDebugger?.LogGoalChange(CurrentObjectId, "plan_complete", goal.GoalType);
         }
         else
         {
-            _internalWorld.LlmDebugger?.LogGoalChange(CurrentObjectId, "step_done_auto", goalType, plan.CurrentStepText ?? "next");
-        }
-
-        return true;
-    }
-
-    public async Task<bool> SkipGoalStepAsync(string goalType)
-    {
-        var memorySystem = _internalWorld.MemorySystem;
-        if (memorySystem is null || CurrentObjectId is null)
-            return false;
-
-        var goal = (await memorySystem.Goals.GetAllAsync(CurrentObjectId))
-            .FirstOrDefault(g => string.Equals(g.GoalType, goalType, StringComparison.OrdinalIgnoreCase));
-
-        if (goal is null)
-            return false;
-
-        var plan = GoalPlan.FromParams(goal.Params);
-        if (!plan.HasPlan || plan.IsComplete)
-            return false;
-
-        plan.SkipCurrentStep();
-        var newParams = plan.ToParams(goal.Params);
-        await memorySystem.Goals.UpdateParamsAsync(CurrentObjectId, goalType, newParams);
-
-        if (plan.IsComplete)
-        {
-            await memorySystem.Goals.ClearAsync(CurrentObjectId, goalType);
-            _internalWorld.LlmDebugger?.LogGoalChange(CurrentObjectId, "plan_complete", goalType);
-        }
-        else
-        {
-            _internalWorld.LlmDebugger?.LogGoalChange(CurrentObjectId, "step_skip_auto", goalType, plan.CurrentStepText ?? "next");
+            _internalWorld.LlmDebugger?.LogGoalChange(CurrentObjectId, logAction, goal.GoalType, changed.CurrentStepText ?? "next");
         }
 
         return true;
@@ -998,17 +978,19 @@ public sealed class MudContext : IMudContext
             return false;
 
         var plan = GoalPlan.FromSteps(planSteps);
-        var newParams = plan.ToParams(goal.Params);
-        await memorySystem.Goals.UpdateParamsAsync(CurrentObjectId, goalType, newParams);
+        var saved = await memorySystem.Goals.ModifyParamsAsync(
+            CurrentObjectId, goal.GoalType, current => plan.ToParams(current));
+        if (saved is null)
+            return false;
 
-        _internalWorld.LlmDebugger?.LogGoalChange(CurrentObjectId, "plan_set_template", goalType, $"{plan.Steps.Count} steps");
+        _internalWorld.LlmDebugger?.LogGoalChange(CurrentObjectId, "plan_set_template", goal.GoalType, $"{plan.Steps.Count} steps");
 
         return true;
     }
 
     // Need/drive methods
 
-    public async Task<bool> SetNeedAsync(string needType, int level = 1, string status = "active")
+    public async Task<bool> SetNeedAsync(string needType, int level = NeedLevel.Secondary, string status = "active")
     {
         var memorySystem = _internalWorld.MemorySystem;
         if (memorySystem is null || CurrentObjectId is null)
@@ -1017,7 +999,7 @@ public sealed class MudContext : IMudContext
         var need = new NpcNeed(
             NpcId: CurrentObjectId,
             NeedType: needType,
-            Level: Math.Max(1, level),
+            Level: Math.Clamp(level, NeedLevel.Min, NeedLevel.Max),
             Params: System.Text.Json.JsonElement.Parse("{}"),
             Status: status,
             UpdatedAt: DateTimeOffset.UtcNow);

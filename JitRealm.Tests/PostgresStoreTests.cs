@@ -28,6 +28,33 @@ public sealed class PostgresStoreTests(PostgresFixture database) : IClassFixture
         new(npc, type, null, JsonElement.Parse("""{"steps":1}"""), "active", importance, DateTimeOffset.UtcNow);
 
     [PostgresFact]
+    public async Task ChangesToTheSameGoalAtTheSameTimeAreAllKept()
+    {
+        var npc = NewNpc();
+        var goals = new PostgresNpcGoalStore(database.DataSource);
+        await goals.UpsertAsync(Goal(npc, "count") with { Params = JsonElement.Parse("""{"n":0}""") });
+
+        await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => goals.ModifyParamsAsync(npc, "count", current =>
+            JsonElement.Parse($$"""{"n":{{current.GetProperty("n").GetInt32() + 1}}}"""))));
+
+        var goal = Assert.Single(await goals.GetAllAsync(npc));
+        Assert.Equal(20, goal.Params.GetProperty("n").GetInt32());
+    }
+
+    [PostgresFact]
+    public async Task ChangingAGoalThatIsNotThereOrReturningNothingChangesNothing()
+    {
+        var npc = NewNpc();
+        var goals = new PostgresNpcGoalStore(database.DataSource);
+        await goals.UpsertAsync(Goal(npc, "keep"));
+
+        Assert.Null(await goals.ModifyParamsAsync(npc, "missing", _ => JsonElement.Parse("{}")));
+        Assert.Null(await goals.ModifyParamsAsync(npc, "keep", _ => null));
+
+        Assert.Equal(1, Assert.Single(await goals.GetAllAsync(npc)).Params.GetProperty("steps").GetInt32());
+    }
+
+    [PostgresFact]
     public async Task TheSchemaCanBeAppliedAgain()
     {
         var pgvector = await PostgresMemorySchema.EnsureAsync(database.DataSource, database.Settings, CancellationToken.None);

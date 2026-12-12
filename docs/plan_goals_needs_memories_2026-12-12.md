@@ -1,7 +1,7 @@
 # Plan: Granskning av goals, needs och memories
 
 Datum: 2026-12-12
-Status: 2026-12-12 12:59. A, B, C och E genomförda (ej committat; 516 tester gröna, inklusive Postgres-testerna, 0 hoppade över). Övriga åtgärder väntar på Mats godkännande.
+Status: 2026-12-12 13:10. A, B, C, E (committat i 53c9d24) samt H, J och L genomförda (ej committat; 524 tester gröna, inklusive Postgres-testerna, 0 hoppade över). `Status` på mål lämnas som det är och dokumenterades i CLAUDE.md. D, F, G väntar på beslut; I kräver först en räkning i databasen.
 Metod: kodläsning av `Mud/AI/` (lagring, minnessystem, kampanjregler, mål och planer, evaluatorer, kunskapsbas), `Mud/MudContext.cs` (goal-, need- och minnesmetoderna och `BuildNpcContextAsync`), `World/std/living.goals.cs`, `living.cs` och de tester som finns. De 24 Postgres-testerna kördes i dag mot egna tillfälliga databaser (de skapas och tas bort av `PostgresFixture`; databasen som servern använder rördes inte): alla gick igenom. Inget av felen nedan är provkört i spelet; varje punkt anger var i koden den syns. Där något bara är misstänkt står det "att verifiera".
 
 ## 1. Sammanfattning

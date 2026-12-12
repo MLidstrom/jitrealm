@@ -25,6 +25,14 @@ public interface INpcGoalStore
     Task UpdateParamsAsync(string npcId, string goalType, JsonElement newParams, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Change a goal's params in one step, so that two changes to the same goal cannot overwrite
+    /// each other: <paramref name="modify"/> is given the params as they are now and returns the new
+    /// ones, or null to leave them. Returns the params after the call, or null if the goal does not
+    /// exist or nothing was changed.
+    /// </summary>
+    Task<JsonElement?> ModifyParamsAsync(string npcId, string goalType, Func<JsonElement, JsonElement?> modify, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Clear a specific goal type for an NPC.
     /// </summary>
     Task ClearAsync(string npcId, string goalType, CancellationToken cancellationToken = default);

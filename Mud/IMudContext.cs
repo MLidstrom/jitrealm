@@ -289,9 +289,10 @@ public interface IMudContext
     // Need/drive methods (for NPC needs)
 
     /// <summary>
-    /// Set a need/drive for the current NPC. Level 1 is the top need (e.g., survive).
+    /// Set a need/drive for the current NPC. Level 1 is the top need (e.g., survive); without a level it is
+    /// a secondary need, and a level outside 1-5 is moved into that range.
     /// </summary>
-    Task<bool> SetNeedAsync(string needType, int level = 1, string status = "active");
+    Task<bool> SetNeedAsync(string needType, int level = NeedLevel.Secondary, string status = "active");
 
     /// <summary>
     /// Clear a need/drive for the current NPC.

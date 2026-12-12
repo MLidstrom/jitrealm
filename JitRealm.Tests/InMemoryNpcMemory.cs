@@ -53,6 +53,19 @@ internal class InMemoryNpcMemory :
         return Task.CompletedTask;
     }
 
+    public Task<JsonElement?> ModifyParamsAsync(
+        string npcId, string goalType, Func<JsonElement, JsonElement?> modify, CancellationToken cancellationToken = default)
+    {
+        var index = Goals.FindIndex(g => g.NpcId == npcId && g.GoalType == goalType);
+        if (index < 0)
+            return Task.FromResult<JsonElement?>(null);
+
+        var changed = modify(Goals[index].Params);
+        if (changed is { } newParams)
+            Goals[index] = Goals[index] with { Params = newParams };
+        return Task.FromResult(changed);
+    }
+
     Task INpcGoalStore.ClearAsync(string npcId, string goalType, CancellationToken cancellationToken)
     {
         Goals.RemoveAll(g => g.NpcId == npcId && g.GoalType == goalType);
