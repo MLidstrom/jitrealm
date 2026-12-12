@@ -18,7 +18,7 @@ public abstract partial class LivingBase
         if (!_engagedWith.TryGetValue(playerKey, out var lastInteraction))
             return false;
 
-        var elapsed = (DateTime.UtcNow - lastInteraction).TotalSeconds;
+        var elapsed = (GameNow - lastInteraction).TotalSeconds;
         if (elapsed > EngagementTimeoutSeconds)
         {
             _engagedWith.Remove(playerKey);
@@ -32,7 +32,7 @@ public abstract partial class LivingBase
     /// </summary>
     protected void EngageWith(string playerKey)
     {
-        _engagedWith[playerKey] = DateTime.UtcNow;
+        _engagedWith[playerKey] = GameNow;
     }
 
     /// <summary>

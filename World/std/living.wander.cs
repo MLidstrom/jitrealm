@@ -240,7 +240,7 @@ public abstract partial class LivingBase
     }
 
     private bool IsMovementPaused =>
-        (DateTime.UtcNow - _lastInteractionTime).TotalSeconds < WanderPauseAfterInteractionSeconds;
+        (GameNow - _lastInteractionTime).TotalSeconds < WanderPauseAfterInteractionSeconds;
 
     private async Task WanderAsync(IMudContext ctx)
     {

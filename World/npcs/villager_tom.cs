@@ -38,8 +38,8 @@ public sealed class VillagerTom : LivingBase, ILlmNpc, IHasDefaultGoal, IHasDefa
         _ => null // Use DefaultKeyLocations
     };
 
-    // Stay 10-30 seconds at each location (reduced for testing - normally 300, 600)
-    public (int MinSeconds, int MaxSeconds) DwellDuration => (10, 30);
+    // Stay 5-10 minutes at each location
+    public (int MinSeconds, int MaxSeconds) DwellDuration => (300, 600);
 
     // Visit locations randomly
     public bool RandomizeOrder => true;
@@ -51,7 +51,7 @@ public sealed class VillagerTom : LivingBase, ILlmNpc, IHasDefaultGoal, IHasDefa
         "the land his whole life. A small satchel hangs at his hip.";
 
     // === Wandering Behavior ===
-    public override int WanderChance => 50; // 50% chance to wander each heartbeat
+    public override int WanderChance => 3; // 3% chance each heartbeat to take a step (dwell time sets the pace)
     public override TimeSpan HeartbeatInterval => TimeSpan.FromSeconds(1);
 
     // === LLM Configuration ===
@@ -116,86 +116,26 @@ public sealed class VillagerTom : LivingBase, ILlmNpc, IHasDefaultGoal, IHasDefa
     public Task OnRoomEventAsync(RoomEvent @event, IMudContext ctx)
         => QueueLlmEvent(@event, ctx);
 
-    protected override string GetLlmReactionInstructions(RoomEvent @event)
-    {
-        if (@event.Type == RoomEventType.Speech)
+    private static readonly CharacterReactions Reactions = new(
+        Topics: new[]
         {
-            var msg = @event.Message?.ToLowerInvariant() ?? "";
+            Topic("Someone asked about farming! You MUST reply with SPEECH in quotes. Talk about your crops, the weather, or farming life. You're proud of your work.",
+                "farm", "farming", "crop", "crops", "harvest", "field", "fields"),
+            Topic("Someone asked about your family! You MUST reply with SPEECH in quotes. Speak warmly about Martha and your daughter Lily. Family means everything to you.",
+                "family", "wife", "martha", "daughter", "lily"),
+            Topic("Someone wants village news! You MUST reply with SPEECH in quotes. Share some local gossip - maybe about the weather, the inn, or village happenings.",
+                "news", "gossip", "village", "millbrook"),
+            Topic("Weather talk! You MUST reply with SPEECH in quotes. Farmers always have opinions about weather. Be superstitious about it.",
+                "weather", "rain", "sun", "sky"),
+        },
+        QuestionHint: "Introduce yourself as Tom Greenfield if asked who you are. Be friendly but use your rural dialect.",
+        ConversationHint: "Respond in your friendly, rural way. Use 'aye' and 'reckon'.",
+        ArrivalInstruction: "Someone just arrived. You might nod in greeting or glance up briefly. Use a short emote *nods* or brief speech \"Mornin'\" - keep it natural.",
+        ItemDroppedHint: "You might glance at it curiously or comment briefly. Don't pick it up unless it's valuable.",
+        ItemGivenHint: "React with surprise and gratitude. Say thank you with SPEECH in quotes.");
 
-            // Farming topics
-            if (msg.Contains("farm") || msg.Contains("crop") || msg.Contains("harvest") || msg.Contains("field"))
-            {
-                return "IMPORTANT: Someone asked about farming! You MUST reply with SPEECH in quotes. " +
-                       "Talk about your crops, the weather, or farming life. You're proud of your work.";
-            }
-
-            // Family topics
-            if (msg.Contains("family") || msg.Contains("wife") || msg.Contains("martha") || msg.Contains("daughter") || msg.Contains("lily"))
-            {
-                return "IMPORTANT: Someone asked about your family! You MUST reply with SPEECH in quotes. " +
-                       "Speak warmly about Martha and your daughter Lily. Family means everything to you.";
-            }
-
-            // Village gossip
-            if (msg.Contains("news") || msg.Contains("gossip") || msg.Contains("village") || msg.Contains("millbrook"))
-            {
-                return "IMPORTANT: Someone wants village news! You MUST reply with SPEECH in quotes. " +
-                       "Share some local gossip - maybe about the weather, the inn, or village happenings.";
-            }
-
-            // Weather (farmers love talking about weather)
-            if (msg.Contains("weather") || msg.Contains("rain") || msg.Contains("sun") || msg.Contains("sky"))
-            {
-                return "IMPORTANT: Weather talk! You MUST reply with SPEECH in quotes. " +
-                       "Farmers always have opinions about weather. Be superstitious about it.";
-            }
-
-            // Question detection
-            var isQuestion = msg.Contains("?") || msg.Contains("who") || msg.Contains("what") ||
-                            msg.Contains("where") || msg.Contains("why") || msg.Contains("how") ||
-                            msg.Contains("your name") || msg.Contains("are you");
-
-            if (isQuestion)
-            {
-                return $"QUESTION: \"{@event.Message}\" - You MUST ANSWER this question directly! " +
-                       "Reply with SPEECH in quotes. Introduce yourself as Tom Greenfield if asked who you are. " +
-                       "Be friendly but use your rural dialect.";
-            }
-
-            // General conversation
-            return $"Someone said: \"{@event.Message}\" - Reply with SPEECH in quotes. " +
-                   "Respond in your friendly, rural way. Use 'aye' and 'reckon'.";
-        }
-
-        // React to arrivals
-        if (@event.Type == RoomEventType.Arrival)
-        {
-            return "Someone just arrived. You might nod in greeting or glance up briefly. " +
-                   "Use a short emote *nods* or brief speech \"Mornin'\" - keep it natural.";
-        }
-
-        // React to items being dropped
-        if (@event.Type == RoomEventType.ItemDropped)
-        {
-            return $"Someone dropped something: {GetItemName(@event)}. " +
-                   "You might glance at it curiously or comment briefly. Don't pick it up unless it's valuable.";
-        }
-
-        // React to items being given to you
-        if (@event.Type == RoomEventType.ItemGiven)
-        {
-            return $"Someone gave you: {GetItemName(@event)}! " +
-                   "React with surprise and gratitude. Say thank you with SPEECH in quotes.";
-        }
-
-        return base.GetLlmReactionInstructions(@event);
-    }
-
-    private static string GetItemName(RoomEvent @event)
-    {
-        // Try to extract item name from message or use generic
-        return @event.Message ?? "an item";
-    }
+    protected override string GetLlmReactionInstructions(RoomEvent @event) =>
+        CharacterReaction(@event, Reactions) ?? base.GetLlmReactionInstructions(@event);
 
     // === Heartbeat Behavior ===
     public override void Heartbeat(IMudContext ctx)

@@ -74,6 +74,12 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IOnLoad, IHea
     protected IMudContext? Ctx { get; private set; }
 
     /// <summary>
+    /// The current time from the game's clock (UTC), for cooldowns and pauses.
+    /// Falls back to the system clock before the first hook has run.
+    /// </summary>
+    protected DateTime GameNow => Ctx?.World.Now.UtcDateTime ?? DateTime.UtcNow;
+
+    /// <summary>
     /// Current hit points. Stored in IStateStore for persistence.
     /// </summary>
     public int HP => Ctx?.State.Get<int>("hp") ?? 0;

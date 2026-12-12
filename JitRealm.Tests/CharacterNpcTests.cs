@@ -1,0 +1,210 @@
+using System.Reflection;
+using JitRealm.Mud;
+using JitRealm.Mud.AI;
+using Xunit;
+
+namespace JitRealm.Tests;
+
+/// <summary>
+/// The real Lily and Tom: where she lives, how they answer, and her small unprompted
+/// actions (whispers and ambient emotes), which only go to players.
+/// </summary>
+public sealed class CharacterNpcTests : IAsyncLifetime
+{
+    private readonly FakeLlm _llm = new();
+    private TestWorld _world = null!;
+    private string _lily = null!;
+
+    public async Task InitializeAsync()
+    {
+        _world = await TestWorld.CreateAsync();
+        _world.CopyFromRepo("std/player.cs");
+        _world.CopyFromRepo("npcs/lily.cs");
+        _world.CopyFromRepo("npcs/villager_tom.cs");
+        _world.State.LlmService = _llm;
+        _lily = await _world.SpawnAsync("npcs/lily.cs", TestWorld.Hub);
+    }
+
+    public Task DisposeAsync()
+    {
+        _world.Dispose();
+        return Task.CompletedTask;
+    }
+
+    private Task<string> SpawnPlayerAsync() => _world.SpawnAsync("std/player.cs", TestWorld.Hub);
+
+    private void Heartbeat(string npcId) =>
+        ((IHeartbeat)_world.State.Objects!.Get<IMudObject>(npcId)!).Heartbeat(_world.State.CreateContext(npcId));
+
+    private async Task SayToLilyAsync(string playerId, string message)
+    {
+        await ((ILlmNpc)_world.State.Objects!.Get<IMudObject>(_lily)!).OnRoomEventAsync(
+            new RoomEvent { Type = RoomEventType.Speech, ActorId = playerId, ActorName = "someone", Message = message },
+            _world.State.CreateContext(_lily));
+        Heartbeat(_lily);
+    }
+
+    // The private async void methods of Lily, run the way the heartbeat runs them
+    private async Task InvokeAsync(string method)
+    {
+        var lily = _world.State.Objects!.Get<IMudObject>(_lily)!;
+        lily.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(lily, new object[] { _world.State.CreateContext(_lily) });
+        await Task.Delay(100);
+    }
+
+    private IReadOnlyList<MudMessage> Messages() => _world.State.Messages.Drain();
+
+    [Fact]
+    public async Task TheFarmhouseSpawnsLily()
+    {
+        // Her own world: the shared one already has her
+        using var world = await TestWorld.CreateAsync();
+        world.CopyFromRepo("npcs/lily.cs");
+        world.CopyFromRepo("Rooms/farmhouse.cs");
+        await world.State.Objects!.LoadAsync<IRoom>("Rooms/farmhouse.cs", world.State);
+
+        var spawned = await world.State.ProcessSpawnsAsync("Rooms/farmhouse.cs", world.State.Clock);
+
+        Assert.Equal(1, spawned);
+        Assert.Contains(world.State.Containers.GetContents("Rooms/farmhouse.cs"), id => id.StartsWith("npcs/lily.cs"));
+    }
+
+    [Fact]
+    public async Task LilyAndTomCanFleeAndStayAtEachPlaceForMinutes()
+    {
+        var tom = await _world.SpawnAsync("npcs/villager_tom.cs", TestWorld.Hub);
+
+        foreach (var id in new[] { _lily, tom })
+        {
+            var npc = _world.State.Objects!.Get<IMudObject>(id)!;
+            Assert.True(((ILlmNpc)npc).Capabilities.HasFlag(NpcCapabilities.CanFlee));
+            Assert.True(((IHasKeyLocations)npc).DwellDuration.MinSeconds >= 300);
+            Assert.InRange(((ILiving)npc).GetType().GetProperty("WanderChance")!.GetValue(npc) as int? ?? 100, 1, 10);
+        }
+    }
+
+    [Theory]
+    [InlineData("tell me about your father", "your family")]
+    [InlineData("do you like music?", "music or art")]
+    [InlineData("who are you", "QUESTION")]
+    [InlineData("I was thinking of whom to ask", "Someone said")]
+    [InlineData("I bought a tomato", "Someone said")]
+    [InlineData("let us start", "Someone said")]
+    public async Task LilyAnswersTheSubjectNotTheSubstring(string said, string expected)
+    {
+        var player = await SpawnPlayerAsync();
+
+        await SayToLilyAsync(player, said);
+
+        Assert.Contains(expected, Assert.Single(_llm.Prompts));
+    }
+
+    [Fact]
+    public async Task TomAnswersInHisOwnWords()
+    {
+        var tom = await _world.SpawnAsync("npcs/villager_tom.cs", "Rooms/other.cs");
+        var player = await _world.SpawnAsync("std/player.cs", "Rooms/other.cs");
+
+        await ((ILlmNpc)_world.State.Objects!.Get<IMudObject>(tom)!).OnRoomEventAsync(
+            new RoomEvent { Type = RoomEventType.Speech, ActorId = player, ActorName = "someone", Message = "how is the harvest?" },
+            _world.State.CreateContext(tom));
+        ((IHeartbeat)_world.State.Objects.Get<IMudObject>(tom)!).Heartbeat(_world.State.CreateContext(tom));
+
+        Assert.Contains("asked about farming", Assert.Single(_llm.Prompts));
+    }
+
+    [Fact]
+    public async Task LilyWhispersToAPlayerInCharacterAndOnlyOnceInAWhile()
+    {
+        var player = await SpawnPlayerAsync();
+        _world.State.Objects!.GetStateStore(_lily)!.Set("hp", 100);
+
+        await InvokeAsync("TryWhisperToPlayer");
+
+        var whisper = Assert.Single(Messages(), m => m.Type == MessageType.Notice);
+        Assert.Equal(player, whisper.ToId);
+        Assert.Contains("Lily whispers to you", whisper.Content);
+        Assert.Contains("Reply number 1.", whisper.Content);
+        Assert.Contains("Never romantic", Assert.Single(_llm.Prompts));
+
+        // The same player is not whispered to again straight away
+        await InvokeAsync("TryWhisperToPlayer");
+        Assert.DoesNotContain(Messages(), m => m.Type == MessageType.Notice);
+    }
+
+    [Fact]
+    public async Task LilyDoesNotWhisperOrEmoteWithoutAPlayerThere()
+    {
+        await _world.SpawnLivingAsync();
+
+        await InvokeAsync("TryWhisperToPlayer");
+        await InvokeAsync("TryAmbientEmote");
+
+        Assert.Empty(Messages());
+        Assert.Empty(_llm.Prompts);
+    }
+
+    [Fact]
+    public async Task LilysAmbientEmoteGoesToPlayersAndUsesTheModelsWords()
+    {
+        await SpawnPlayerAsync();
+        _llm.Reply = "glances out of the window.";
+
+        await InvokeAsync("TryAmbientEmote");
+
+        var emote = Assert.Single(Messages(), m => m.Type == MessageType.Emote);
+        Assert.Equal("glances out of the window.", emote.Content);
+    }
+
+    [Theory]
+    [InlineData("walks out of the door.")]
+    [InlineData("picks up the book.")]
+    [InlineData("foods: none")]
+    public async Task AnAmbientEmoteThatMovesOrHandlesItemsIsReplacedByAFallback(string badReply)
+    {
+        await SpawnPlayerAsync();
+        _llm.Reply = badReply;
+
+        await InvokeAsync("TryAmbientEmote");
+
+        var emote = Assert.Single(Messages(), m => m.Type == MessageType.Emote);
+        Assert.NotEqual(badReply, emote.Content);
+    }
+
+    [Fact]
+    public async Task AnAmbientEmoteMayMentionAHeadWithoutBeingRefused()
+    {
+        await SpawnPlayerAsync();
+        _llm.Reply = "tilts her head and smiles.";
+
+        await InvokeAsync("TryAmbientEmote");
+
+        Assert.Equal("tilts her head and smiles.", Assert.Single(Messages(), m => m.Type == MessageType.Emote).Content);
+    }
+
+    private sealed class FakeLlm : ILlmService
+    {
+        public List<string> Prompts { get; } = new();
+        public string? Reply { get; set; }
+
+        public bool IsEnabled => true;
+        public bool IsEmbeddingEnabled => false;
+
+        private Task<string?> Answer(string prompt)
+        {
+            Prompts.Add(prompt);
+            return Task.FromResult<string?>(Reply ?? $"\"Reply number {Prompts.Count}.\"");
+        }
+
+        public Task<string?> CompleteAsync(string systemPrompt, string userMessage, CancellationToken cancellationToken = default) => Answer(userMessage);
+
+        public Task<string?> CompleteAsync(string systemPrompt, string userMessage, LlmProfile profile, CancellationToken cancellationToken = default) => Answer(userMessage);
+
+        public Task<string?> CompleteWithHistoryAsync(string systemPrompt, IReadOnlyList<(string role, string content)> messages, CancellationToken cancellationToken = default) => Answer(messages[^1].content);
+
+        public Task<string?> CompleteWithHistoryAsync(string systemPrompt, IReadOnlyList<(string role, string content)> messages, LlmProfile profile, CancellationToken cancellationToken = default) => Answer(messages[^1].content);
+
+        public Task<float[]?> EmbedAsync(string text, CancellationToken cancellationToken = default) => Task.FromResult<float[]?>(null);
+    }
+}

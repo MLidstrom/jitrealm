@@ -5,7 +5,7 @@ using JitRealm.Mud;
 /// Tom's farmhouse - a cozy cottage where Tom lives with his wife Martha and children.
 /// Connected to the meadow where he tends his crops.
 /// </summary>
-public sealed class Farmhouse : IndoorRoomBase
+public sealed class Farmhouse : IndoorRoomBase, ISpawner
 {
     protected override string GetDefaultName() => "Tom's Farmhouse";
 
@@ -44,4 +44,14 @@ public sealed class Farmhouse : IndoorRoomBase
     {
         ["east"] = "Rooms/meadow.cs"
     };
+
+    // Tom's daughter lives here
+    public IReadOnlyDictionary<string, int> Spawns => new Dictionary<string, int>
+    {
+        ["npcs/lily.cs"] = 1
+    };
+
+    public void Respawn(IMudContext ctx)
+    {
+    }
 }

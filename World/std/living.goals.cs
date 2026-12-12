@@ -36,7 +36,7 @@ public abstract partial class LivingBase
             return false;
 
         // Don't talk about chores or walk off in the middle of a conversation
-        if (!IsHurt && (DateTime.UtcNow - _lastPlayerConversationTime).TotalSeconds < GoalPauseAfterConversationSeconds)
+        if (!IsHurt && (GameNow - _lastPlayerConversationTime).TotalSeconds < GoalPauseAfterConversationSeconds)
             return false;
 
         // A wandering NPC that has to stay put would only pretend to carry out its plan
@@ -44,7 +44,7 @@ public abstract partial class LivingBase
             return false;
 
         // Rate-limit background thinking
-        return (DateTime.UtcNow - _lastGoalThinkTime).TotalSeconds >= GoalThinkIntervalSeconds;
+        return (GameNow - _lastGoalThinkTime).TotalSeconds >= GoalThinkIntervalSeconds;
     }
 
     // We can't query CombatScheduler from sandboxed world access, so "danger" means low HP
@@ -68,7 +68,7 @@ public abstract partial class LivingBase
                 return;
         }
 
-        _lastGoalThinkTime = DateTime.UtcNow;
+        _lastGoalThinkTime = GameNow;
 
         var goalText = isHurt
             ? "drive: survive"
@@ -306,7 +306,7 @@ public abstract partial class LivingBase
         ctx.Trace(TraceCategory.Llm, $"RESPONSE: {preview[..Math.Min(100, preview.Length)]}...");
 
         // Treat as a normal NPC response: bounded commands then optional speech/emote
-        _lastLlmResponseTime = DateTime.UtcNow;
+        _lastLlmResponseTime = GameNow;
         await ctx.ExecuteLlmResponseAsync(response,
             canSpeak: llmNpc.Capabilities.HasFlag(NpcCapabilities.CanSpeak),
             canEmote: llmNpc.Capabilities.HasFlag(NpcCapabilities.CanEmote),

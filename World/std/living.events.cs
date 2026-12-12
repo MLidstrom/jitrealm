@@ -63,7 +63,7 @@ public abstract partial class LivingBase
 
         if (fromPlayer && priority == EventPriority.Directed)
         {
-            _lastPlayerConversationTime = DateTime.UtcNow;
+            _lastPlayerConversationTime = GameNow;
             _playerConversationCount++;
         }
 
@@ -83,7 +83,7 @@ public abstract partial class LivingBase
     private bool HasTalkedEnoughWithNpcs()
     {
         // A quiet spell starts the count over
-        if ((DateTime.UtcNow - _lastReplyToNpcTime).TotalSeconds >= NpcReplyResetSeconds)
+        if ((GameNow - _lastReplyToNpcTime).TotalSeconds >= NpcReplyResetSeconds)
             _repliesToNpcs = 0;
 
         return _repliesToNpcs >= MaxRepliesToNpcs;
@@ -177,12 +177,9 @@ public abstract partial class LivingBase
         {
             var hasItems = npc.Capabilities.HasFlag(NpcCapabilities.CanManipulateItems);
             var speechContent = @event.Message ?? "";
-            var lower = speechContent.ToLowerInvariant();
 
             // Detect if this is a question
-            var isQuestion = lower.Contains("?") || lower.Contains("who") || lower.Contains("what") ||
-                            lower.Contains("where") || lower.Contains("why") || lower.Contains("how") ||
-                            lower.Contains("your name") || lower.Contains("are you");
+            var isQuestion = LooksLikeQuestion(speechContent);
 
             if (isQuestion)
             {
@@ -257,7 +254,7 @@ public abstract partial class LivingBase
             if (isArrival && !IsAloneInRoom(ctx))
             {
                 // Allow arrival greetings with cooldown
-                var timeSinceLastResponse = (DateTime.UtcNow - _lastLlmResponseTime).TotalSeconds;
+                var timeSinceLastResponse = (GameNow - _lastLlmResponseTime).TotalSeconds;
                 if (SpeechCooldownSeconds > 0 && timeSinceLastResponse < SpeechCooldownSeconds)
                 {
                     return;
@@ -276,7 +273,7 @@ public abstract partial class LivingBase
         // Directed events always process (short speech cooldown only)
         if (isDirected)
         {
-            var timeSinceLastResponse = (DateTime.UtcNow - _lastLlmResponseTime).TotalSeconds;
+            var timeSinceLastResponse = (GameNow - _lastLlmResponseTime).TotalSeconds;
             if (SpeechCooldownSeconds > 0 && timeSinceLastResponse < SpeechCooldownSeconds)
             {
                 return;
@@ -356,17 +353,17 @@ public abstract partial class LivingBase
                 ctx.Trace(TraceCategory.Llm, $"RESPONSE: {response.Replace("\n", " ").Substring(0, Math.Min(100, response.Length))}...");
 
                 // Update cooldown timestamp
-                _lastLlmResponseTime = DateTime.UtcNow;
+                _lastLlmResponseTime = GameNow;
 
                 if (ctx.World.GetObject<IPlayer>(eventToProcess.ActorId) is null)
                 {
                     _repliesToNpcs++;
-                    _lastReplyToNpcTime = DateTime.UtcNow;
+                    _lastReplyToNpcTime = GameNow;
                 }
                 else
                 {
                     // Pause wandering after interaction with a player
-                    _lastInteractionTime = DateTime.UtcNow;
+                    _lastInteractionTime = GameNow;
                 }
 
                 // Engage with the speaker for follow-up conversation
