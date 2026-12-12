@@ -59,6 +59,13 @@ internal sealed class TestPlayer : IDisposable
         await _stream.FlushAsync();
     }
 
+    /// <summary>Type a line at once.</summary>
+    public async Task SendAsync(string line)
+    {
+        await _stream.WriteAsync(Encoding.UTF8.GetBytes(line + _enter));
+        await _stream.FlushAsync();
+    }
+
     public async Task ExpectAsync(string text)
     {
         int at;

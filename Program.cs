@@ -206,14 +206,14 @@ if (serverMode)
         }
     };
 
-    await server.RunAsync(cts.Token);
+    GameLoopContext.Run(() => server.RunAsync(cts.Token), settings.GameLoop.ForceLoopThread);
 }
 else
 {
     // Single-player console mode
     // CommandLoop now handles player creation as a world object
     var loop = new CommandLoop(state, persistence, settings, autoPlayer, autoPassword);
-    await loop.RunAsync();
+    GameLoopContext.Run(() => loop.RunAsync(), settings.GameLoop.ForceLoopThread);
 }
 
 // Auto-save world state on shutdown

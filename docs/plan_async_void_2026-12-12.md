@@ -1,7 +1,7 @@
 # Plan: `async void` och trådsäkerhet i världskoden (S3)
 
 Datum: 2026-12-12
-Status: förslag, inget genomfört. Inget ändras innan Mats ger ok per steg.
+Status: alternativ B genomfört 2026-12-12 (ej committat): `Mud/GameLoopContext.cs`, inställningen `GameLoop.ForceLoopThread` (på som standard), `Program.cs` kör båda looparna i den, sex nya tester, CLAUDE.md uppdaterad. 443 tester gröna; provat live (login, Lily, Tom, `perf`). Nätverkshanterarna (`OnSshLogin`, `OnClientConnected`) startas från loopen och fortsätter därför i samma kontext; ingen särskild ändring behövdes.
 Bakgrund: punkt S3 i [plan_npc_review_2026-12-12.md](plan_npc_review_2026-12-12.md).
 Metod: enbart kodläsning och sökning i `World/` och `Mud/`. Inget av detta är provkört.
 

@@ -233,6 +233,13 @@ public sealed class GameLoopSettings
     /// Auto-save interval in minutes (if enabled).
     /// </summary>
     public double AutoSaveIntervalMinutes { get; set; } = 5;
+
+    /// <summary>
+    /// Run the game loop and everything that continues from it on one thread, so that NPC code
+    /// that waits for the LLM, the database or a command does not touch the world at the same
+    /// time as the loop. Turn off only to find out whether a problem comes from it.
+    /// </summary>
+    public bool ForceLoopThread { get; set; } = true;
 }
 
 /// <summary>
