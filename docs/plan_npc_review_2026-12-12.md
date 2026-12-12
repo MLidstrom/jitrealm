@@ -1,7 +1,7 @@
 # Plan: NPC-granskning och förbättringar
 
 Datum: 2026-12-12
-Status: A–I genomförda 2026-12-12 (ej committat, ej provkört i spelet; 431 tester gröna, 21 hoppade över). G krävde ingen ändring: `NpcCapabilities.Humanoid` innehåller redan `CanFlee`, som Lily och Tom använder.
+Status: 2026-12-12 12:45. A–I, J–L, S6 och S3 genomförda, committade och pushade; rummets händelser och personliga emotes (avsnitt 7) också. 476 tester gröna, 21 hoppade över (Postgres). Provat live med boten mot Lily och Tom. G krävde ingen ändring: `NpcCapabilities.Humanoid` innehåller redan `CanFlee`.
 Utgångspunkt: `World/Rooms/Homes/m/mats/lily.cs`, jämförd med `World/std/living*.cs`, `World/npcs/villager_tom.cs` och gränssnitten i `Mud/AI/INpcNeedStore.cs`, `INpcGoalStore.cs`.
 Metod: enbart kodläsning. Inga tester eller spelkörningar har gjorts.
 
@@ -85,8 +85,8 @@ Nya tester för: viskning (rätt mottagare), patrull (dwell, nästa plats), nyck
 Flytta delade reaktionsinstruktioner och nyckelordshjälpare från Lily/Tom till basklassen. Görs efter D–F så att samma kod inte flyttas två gånger.
 
 ### Övrigt (ingår inte i A–I)
-- S3 (`async void`): bör hanteras som egen uppgift tillsammans med övrig tråd-säkerhet i världskoden.
-- S6: logga ignorerade svar på Debug med orsak, och kräv ett tydligare "ingen reaktion"-märke än substring.
+- S3 (`async void`): genomförd som egen plan, se [plan_async_void_2026-12-12.md](plan_async_void_2026-12-12.md).
+- S6: genomförd. "Ingen reaktion" gäller bara när hela svaret säger det (`IsNoReaction`).
 
 ## 4. Ordning och beroenden
 
@@ -109,3 +109,31 @@ Flytta delade reaktionsinstruktioner och nyckelordshjälpare från Lily/Tom till
 - K: Tom använder AmbientEmoteAsync (1 % per sekund, modellen skriver, hans egna rader som reserv).
 - L: blacksmith granskad (samma idle-mönster, nu delad). barrow_wight och wolf är rena. Monster attackerar bara spelare, så punkt S5 var onödig.
 
+## 7. Rummets händelser och emotes (2026-12-12)
+
+Tillkom efter granskningen, på Mats begäran: allt en spelare gör "i spelet" ska ge livings i rummet en händelse så att de kan reagera.
+
+**Händelser (`Mud/AI/RoomEvents.cs`, `Mud/Commands/ObservedActions.cs`)**
+- `RoomEvents.BroadcastAsync` skickar en `RoomEvent` till alla `IRoomObserver` i rummet utom den som gjorde något. `ILlmNpc` ärver `IRoomObserver`; en non-LLM-living kan implementera det direkt men inget gör det än.
+- `ObservedActions` är en tillåtelselista med bara spelhandlingar: `look`, `examine`, `read`, `consider`, `inventory`, `equipment`, `equip`, `unequip`, `eat`, `drink`, `flee`, `exchange`, `whisper` (utan innehåll), samt lokala kommandon från rum och föremål (`buy`, `sell`, `quest`, `spells`, `cast`). Meta- och wizardkommandon (`save`, `load`, `goto`, `score`, `who`, `help`, `time`, `colors`, `password`) ger ingen händelse. Ett nytt kommando är tyst tills det läggs till i listan.
+- Ett kommando riktat mot något som inte finns (`examine dragon`) skickas inte. `look around` och `look at X` formuleras rätt.
+- Strid (`kill`, `attack`) ger en Combat-händelse och dödsfall en Death-händelse (`CombatRewards.HandleDeath`).
+- `say`, `go`, `get`, `drop` och `give` skickade redan egna händelser och dubbleras inte.
+
+**NPC:ernas reaktion (`World/std/living.events.cs`)**
+- En handling som inte riktas till NPC:n fångar dess uppmärksamhet med `AmbientReactionChance` (0,2) och minst `AmbientReactionCooldownSeconds` (30) mellan reaktionerna. Då behandlas den som en ankomst: svaras bara om NPC:n inte är ensam. `Speech` och `Departure` räknas inte.
+- Utlöses en sådan reaktion skrivs en `AMBIENT:`-rad i `llm_debug.log` (`WorldLog.Note`).
+- Death behandlas som riktad, som Combat och ItemGiven.
+
+**Emotes som nämner någon (`Mud/Commands/Social/Mentions.cs`)**
+- `emote` och de färdiga socialerna med mål (`smile Lily`) matchar namn och alias för spelare och livings i rummet, som hela ord, med eller utan "'s".
+- Den som nämns ser texten som riktad mot sig ("Mats pinches your butt."); alla andra ser den som skriven ("Mats pinches Lily's butt."). Spelare får egna `Notice`-rader; när ingen nämns går det som förut som en `Emote`-rad.
+- En NPC som nämns får "you"-versionen som riktad händelse (`Target` satt) och prompten kräver en reaktion: ett kort emote, och en kort replik om den vill ("Detta görs TILL DIG. Du MÅSTE reagera…").
+
+**Begränsningar**
+- Ersättningen är ren textersättning: "Lily" blir "you", "Lily's" blir "your". "Mats thinks Lily is fun" blir "thinks you is fun" och "tips a hat to Lily and wishes her well" blir "to you and wishes her".
+- Upprepningsspärren (`BLOCKED_EMOTE_REPEAT`) tystar en NPC:s emote när den liknar den förra; repliken kommer ändå fram.
+- Non-LLM-livings tar emot händelser via `IRoomObserver` men reagerar inte.
+- Siffrorna 20 % och 30 s är ett förslag, inte något Mats har fastställt.
+
+**Tester:** `RoomObservationTests` och två tester i `GameServerLoopThreadTests` (handlingar över telnet; emotes med tre spelare och en Lily-lik NPC).
