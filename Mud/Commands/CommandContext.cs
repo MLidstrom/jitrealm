@@ -187,42 +187,8 @@ public class CommandContext
     /// </summary>
     /// <param name="roomEvent">The event that occurred.</param>
     /// <param name="roomId">The room where the event occurred.</param>
-    public async Task TriggerRoomEventAsync(RoomEvent roomEvent, string roomId)
-    {
-        if (State.Objects is null) return;
-
-        var contents = State.Containers.GetContents(roomId);
-        foreach (var objId in contents)
-        {
-            // Don't notify the actor about their own action
-            if (objId == roomEvent.ActorId) continue;
-
-            var obj = State.Objects.Get<IMudObject>(objId);
-            if (obj is ILlmNpc llmNpc)
-            {
-                // Persistent per-NPC memory promotion (best-effort, non-blocking)
-                var memorySystem = State.MemorySystem;
-                if (memorySystem is not null)
-                {
-                    try
-                    {
-                        var write = MemoryPromotionRules.TryCreateObserverMemory(State, objId, obj, roomEvent, roomId, memorySystem.Retention);
-                        if (write is not null)
-                        {
-                            memorySystem.TryEnqueueMemoryWrite(write);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        Log.For("Memory").LogWarning(ex, "Promotion failed");
-                    }
-                }
-
-                var ctx = CreateContext(objId);
-                await llmNpc.OnRoomEventAsync(roomEvent, ctx);
-            }
-        }
-    }
+    public Task TriggerRoomEventAsync(RoomEvent roomEvent, string roomId) =>
+        RoomEvents.BroadcastAsync(State, CreateContext, roomEvent, roomId);
 
     /// <summary>
     /// Trigger a room event in the player's current room.

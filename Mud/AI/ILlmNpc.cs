@@ -54,7 +54,7 @@ public enum NpcCapabilities
 /// Interface for NPCs that use LLM for conversation and decision-making.
 /// NPCs observe room events just like players do and can react to anything.
 /// </summary>
-public interface ILlmNpc
+public interface ILlmNpc : IRoomObserver
 {
     /// <summary>
     /// The system prompt that defines this NPC's personality and behavior.
@@ -67,7 +67,13 @@ public interface ILlmNpc
     /// Defaults to Humanoid if not specified.
     /// </summary>
     NpcCapabilities Capabilities => NpcCapabilities.Humanoid;
+}
 
+/// <summary>
+/// Something in a room that is told what happens there, and can react to it.
+/// </summary>
+public interface IRoomObserver
+{
     /// <summary>
     /// Called when something happens in the room that the NPC observes.
     /// This includes speech, emotes, arrivals, departures, combat, items, etc.

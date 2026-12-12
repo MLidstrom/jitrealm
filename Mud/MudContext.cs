@@ -140,7 +140,18 @@ public sealed class MudContext : IMudContext
         if (_internalWorld.Sessions.GetByPlayerId(targetId)?.IsWizard == true)
             return false;
 
-        return _internalWorld.Combat.Engage(attackerId, targetId, Clock.Now);
+        if (!_internalWorld.Combat.Engage(attackerId, targetId, Clock.Now))
+            return false;
+
+        // Everyone in the room sees it start
+        RoomEvents.Announce(_internalWorld, new RoomEvent
+        {
+            Type = RoomEventType.Combat,
+            ActorId = attackerId,
+            ActorName = RoomEvents.NameOf(_internalWorld, attackerId),
+            Target = RoomEvents.NameOf(_internalWorld, targetId)
+        }, roomId);
+        return true;
     }
 
     public async Task<string?> SpawnAsync(string blueprintId, string containerId)

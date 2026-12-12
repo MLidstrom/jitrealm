@@ -315,23 +315,8 @@ public sealed partial class NpcCommandExecutor
         return _state.CreateContext(containerId, _clock).FindItem(name, containerId);
     }
 
-    private async Task TriggerRoomEventAsync(RoomEvent roomEvent, string roomId)
-    {
-        if (_state.Objects is null) return;
-
-        var contents = _state.Containers.GetContents(roomId);
-        foreach (var objId in contents)
-        {
-            if (objId == roomEvent.ActorId) continue;
-
-            var obj = _state.Objects.Get<IMudObject>(objId);
-            if (obj is ILlmNpc llmNpc)
-            {
-                var ctx = _state.CreateContext(objId, _clock);
-                await llmNpc.OnRoomEventAsync(roomEvent, ctx);
-            }
-        }
-    }
+    private Task TriggerRoomEventAsync(RoomEvent roomEvent, string roomId) =>
+        RoomEvents.BroadcastAsync(_state, id => _state.CreateContext(id, _clock), roomEvent, roomId);
 
     /// <summary>
     /// Execute a local room command (like "draw" for well).

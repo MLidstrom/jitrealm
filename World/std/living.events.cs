@@ -52,6 +52,14 @@ public abstract partial class LivingBase
                      : isArrival ? EventPriority.Arrival
                      : EventPriority.Normal;
 
+        // Something a player does that is not aimed at us may still catch our attention, now and then
+        var fromPlayerActor = ctx.World.GetObject<IPlayer>(@event.ActorId) is not null;
+        if (priority == EventPriority.Normal && fromPlayerActor && CatchesAttention(@event))
+        {
+            priority = EventPriority.Arrival; // answered like a greeting: only with someone there, at most one a while
+            _lastAmbientReactionTime = GameNow;
+        }
+
         // Record observed event into working memory
         await ctx.RecordWorkingMemoryAsync("observed", @event.Description, @event.ActorName);
 
@@ -79,6 +87,17 @@ public abstract partial class LivingBase
         _pendingLlmEvent = @event;
         _pendingEventPriority = priority;
         _pendingEventFromPlayer = fromPlayer;
+    }
+
+    // The NPC is not busy with the actor, rolls the dice and has not reacted to something lately
+    private bool CatchesAttention(RoomEvent @event)
+    {
+        if (AmbientReactionChance <= 0 || @event.Type is RoomEventType.Departure or RoomEventType.Speech)
+            return false;
+        if ((GameNow - _lastAmbientReactionTime).TotalSeconds < AmbientReactionCooldownSeconds)
+            return false;
+
+        return Random.Shared.NextDouble() < AmbientReactionChance;
     }
 
     private bool HasTalkedEnoughWithNpcs()
@@ -155,8 +174,8 @@ public abstract partial class LivingBase
             }
         }
 
-        // Combat and ItemGiven events with us as target are definitely directed
-        if (@event.Type == RoomEventType.Combat || @event.Type == RoomEventType.ItemGiven)
+        // Combat, deaths and gifts are noteworthy to everyone who sees them
+        if (@event.Type == RoomEventType.Combat || @event.Type == RoomEventType.ItemGiven || @event.Type == RoomEventType.Death)
         {
             // Already checked Target above, but these event types are inherently directed
             return true;

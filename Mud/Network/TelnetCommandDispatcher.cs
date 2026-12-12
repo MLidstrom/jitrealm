@@ -59,6 +59,7 @@ public sealed class TelnetCommandDispatcher
 
         // Execute the command
         await command.ExecuteAsync(context, args);
+        await ObservedActions.AnnounceAsync(context, command, args);
 
         // Flush queued output to session
         foreach (var line in outputQueue)

@@ -83,6 +83,42 @@ public sealed class GameServerLoopThreadTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task WhatAPlayerDoesIsToldToTheLivingsInTheRoom()
+    {
+        _world.Write("npcs/watcher.cs", """
+            using JitRealm.Mud;
+            using JitRealm.Mud.AI;
+
+            public sealed class Watcher : LivingBase, IRoomObserver
+            {
+                public override string Name => "watcher";
+                public System.Threading.Tasks.Task OnRoomEventAsync(RoomEvent e, IMudContext ctx)
+                {
+                    ctx.State.Set("seen", (ctx.State.Get<string>("seen") ?? "") + e.Description + "\n");
+                    return System.Threading.Tasks.Task.CompletedTask;
+                }
+            }
+            """);
+        var watcher = await _world.SpawnAsync("npcs/watcher.cs", TestWorld.Hub);
+
+        using var player = await JoinAsync("Alice");
+        await player.SendAsync("look");
+        await player.SendAsync("smile");
+        await player.SendAsync("inventory");
+        await player.SendAsync("score");
+        await player.SendAsync("help");
+        await player.SendAsync("quit");
+        await player.WaitForCloseAsync();
+
+        var seen = _world.State.Objects!.GetStateStore(watcher)!.Get<string>("seen") ?? "";
+        Assert.Contains("Alice looks around.", seen);
+        Assert.Contains("Alice smiles", seen);
+        Assert.Contains("Alice checks what they are carrying.", seen);
+        Assert.DoesNotContain("score", seen);
+        Assert.DoesNotContain("help", seen);
+    }
+
+    [Fact]
     public async Task APlayerWhoQuitsOrLosesTheConnectionLeavesTheOthersPlaying()
     {
         using var alice = await JoinAsync("Alice");

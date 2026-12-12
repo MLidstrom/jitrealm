@@ -1,3 +1,4 @@
+using JitRealm.Mud.AI;
 namespace JitRealm.Mud.Commands.Combat;
 
 /// <summary>
@@ -11,9 +12,9 @@ public class KillCommand : CommandBase
     public override string Description => "Attack a target";
     public override string Category => "Combat";
 
-    public override Task ExecuteAsync(CommandContext context, string[] args)
+    public override async Task ExecuteAsync(CommandContext context, string[] args)
     {
-        if (!RequireArgs(context, args, 1)) return Task.CompletedTask;
+        if (!RequireArgs(context, args, 1)) return;
 
         var targetName = JoinArgs(args);
 
@@ -22,14 +23,14 @@ public class KillCommand : CommandBase
         {
             var currentTargetObj = context.State.Objects!.Get<IMudObject>(currentTarget);
             context.Output($"You are already fighting {currentTargetObj?.Name ?? currentTarget}!");
-            return Task.CompletedTask;
+            return;
         }
 
         var roomId = context.GetPlayerLocation();
         if (roomId is null)
         {
             context.Output("You're not in a room.");
-            return Task.CompletedTask;
+            return;
         }
 
         // Find target in room, by name or alias
@@ -37,14 +38,14 @@ public class KillCommand : CommandBase
         if (targetId is null)
         {
             context.Output($"You don't see '{targetName}' here.");
-            return Task.CompletedTask;
+            return;
         }
 
         // Can't attack yourself
         if (targetId == context.PlayerId)
         {
             context.Output("You can't attack yourself!");
-            return Task.CompletedTask;
+            return;
         }
 
         // Check if target is a living thing
@@ -52,19 +53,25 @@ public class KillCommand : CommandBase
         if (target is null)
         {
             context.Output("You can't attack that.");
-            return Task.CompletedTask;
+            return;
         }
 
         if (!target.IsAlive)
         {
             context.Output($"{target.Name} is already dead.");
-            return Task.CompletedTask;
+            return;
         }
 
         // Start combat; the target fights back
         context.State.Combat.Engage(context.PlayerId, targetId, context.State.Clock.Now);
         context.Output($"You attack {target.Name}!");
 
-        return Task.CompletedTask;
+        await context.TriggerRoomEventAsync(new RoomEvent
+        {
+            Type = RoomEventType.Combat,
+            ActorId = context.PlayerId,
+            ActorName = context.Session.PlayerName ?? "Someone",
+            Target = target.ShortDescription
+        }, roomId);
     }
 }

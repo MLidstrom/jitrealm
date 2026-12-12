@@ -1,3 +1,4 @@
+using JitRealm.Mud.AI;
 using JitRealm.Mud.Diagnostics;
 using Microsoft.Extensions.Logging;
 using JitRealm.Mud.Security;
@@ -30,6 +31,28 @@ public class LocalCommandDispatcher
     /// <param name="createContext">Factory to create IMudContext for an object</param>
     /// <returns>True if command was found and executed</returns>
     public async Task<bool> TryExecuteAsync(
+        string playerId,
+        string command,
+        string[] args,
+        Func<string, IMudContext> createContext)
+    {
+        var handled = await TryExecuteCoreAsync(playerId, command, args, createContext);
+        if (handled && _state.Containers.GetContainer(playerId) is { } roomId)
+        {
+            // Everyone there sees that the player did something, such as "buys bread."
+            RoomEvents.Announce(_state, new RoomEvent
+            {
+                Type = RoomEventType.Emote,
+                ActorId = playerId,
+                ActorName = RoomEvents.NameOf(_state, playerId),
+                Message = Commands.ObservedActions.DescribeLocal(command, args)
+            }, roomId);
+        }
+
+        return handled;
+    }
+
+    private async Task<bool> TryExecuteCoreAsync(
         string playerId,
         string command,
         string[] args,

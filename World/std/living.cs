@@ -221,6 +221,20 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IOnLoad, IHea
     protected virtual double GoalThinkIntervalSeconds => 10.0;
 
     /// <summary>
+    /// The chance (0-1) that this NPC reacts to something a player does in the room that is not
+    /// aimed at it: eating, looking at something, an emote, picking something up.
+    /// 0 turns it off.
+    /// </summary>
+    protected virtual double AmbientReactionChance => 0.2;
+
+    /// <summary>
+    /// Least time (seconds) between two such reactions, so a busy room does not run up LLM calls.
+    /// </summary>
+    protected virtual double AmbientReactionCooldownSeconds => 30.0;
+
+    [KeepOnReload] private DateTime _lastAmbientReactionTime = DateTime.MinValue;
+
+    /// <summary>
     /// How long (seconds) goal pursuit waits after a player addressed this NPC,
     /// unless the NPC is hurt.
     /// </summary>

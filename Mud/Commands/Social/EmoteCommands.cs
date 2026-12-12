@@ -19,13 +19,13 @@ public abstract class PredefinedEmoteCommand : CommandBase
     /// </summary>
     protected virtual string? TargetedEmote => null;
 
-    public override Task ExecuteAsync(CommandContext context, string[] args)
+    public override async Task ExecuteAsync(CommandContext context, string[] args)
     {
         var roomId = context.GetPlayerLocation();
         if (roomId is null)
         {
             context.Output("You're not in a room.");
-            return Task.CompletedTask;
+            return;
         }
 
         string action;
@@ -49,7 +49,8 @@ public abstract class PredefinedEmoteCommand : CommandBase
             roomId
         ));
 
-        return Task.CompletedTask;
+        // The livings in the room can react to it
+        await ObservedActions.AnnounceAsync(context, action);
     }
 }
 

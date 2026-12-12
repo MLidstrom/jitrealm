@@ -1,3 +1,4 @@
+using JitRealm.Mud.AI;
 using JitRealm.Mud.Security;
 
 namespace JitRealm.Mud;
@@ -16,6 +17,14 @@ public static class CombatRewards
             var victimName = state.Sessions.GetByPlayerId(victimId)?.PlayerName ?? victim?.Name ?? victimId;
             foreach (var session in state.Sessions.GetSessionsInRoom(roomId, state.Containers.GetContainer))
                 state.Messages.Enqueue(new MudMessage(victimId, session.PlayerId, MessageType.Notice, $"{victimName} has been slain!", null));
+
+            // The livings in the room can react to the death too
+            RoomEvents.Announce(state, new RoomEvent
+            {
+                Type = RoomEventType.Death,
+                ActorId = victimId,
+                ActorName = RoomEvents.NameOf(state, victimId)
+            }, roomId);
         }
 
         if (killerId is null || state.Objects?.Get<IPlayer>(killerId) is not { } player)
