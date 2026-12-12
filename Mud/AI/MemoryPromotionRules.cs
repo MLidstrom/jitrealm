@@ -102,6 +102,31 @@ internal static class MemoryPromotionRules
     }
 
     /// <summary>
+    /// What a player did to an NPC that the NPC reacted to (a pat on the shoulder, a flower): the
+    /// NPC remembers it the next day. Null if the actor is not a player.
+    /// </summary>
+    public static NpcMemoryWrite? CreateInteractionMemory(
+        WorldState state, string npcId, RoomEvent roomEvent, string roomId, MemoryRetentionSettings retention)
+    {
+        var player = state.Sessions.GetByPlayerId(roomEvent.ActorId)?.PlayerName;
+        if (player is null || string.IsNullOrWhiteSpace(roomEvent.Description))
+            return null;
+
+        return new NpcMemoryWrite(
+            Id: Guid.NewGuid(),
+            NpcId: npcId,
+            SubjectPlayer: player,
+            RoomId: roomId,
+            AreaId: null,
+            Kind: "interaction",
+            Importance: 40,
+            Tags: new[] { $"room:{roomId}" },
+            Content: BoundContent(roomEvent.Description, 512),
+            ExpiresAt: retention.ExpiresAt("interaction", DateTimeOffset.UtcNow),
+            Embedding: null);
+    }
+
+    /// <summary>
     /// Whether the event is aimed at this observer. An id settles it; an event without one is matched
     /// on the name the actor used.
     /// </summary>

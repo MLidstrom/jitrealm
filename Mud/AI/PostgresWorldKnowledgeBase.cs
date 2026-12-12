@@ -10,12 +10,15 @@ internal sealed class PostgresWorldKnowledgeBase : IWorldKnowledgeBase
     private readonly NpgsqlDataSource _dataSource;
     private readonly bool _pgvectorEnabled;
     private readonly MemoryEmbedder? _embedder;
+    private readonly JitRealm.Mud.Configuration.RecallSettings _recall;
 
     public PostgresWorldKnowledgeBase(
         NpgsqlDataSource dataSource,
         bool pgvectorEnabled = false,
-        MemoryEmbedder? embedder = null)
+        MemoryEmbedder? embedder = null,
+        JitRealm.Mud.Configuration.RecallSettings? recall = null)
     {
+        _recall = recall ?? new JitRealm.Mud.Configuration.RecallSettings();
         _dataSource = dataSource;
         _pgvectorEnabled = pgvectorEnabled;
         _embedder = embedder;
@@ -122,19 +125,23 @@ WHERE key = $1;
 
         await using var conn = await _dataSource.OpenConnectionAsync(cancellationToken);
 
+        // Can we search by meaning?
+        Vector? queryEmbedding = query.QueryEmbedding;
+        if (queryEmbedding is null &&
+            _pgvectorEnabled &&
+            _embedder is not null &&
+            !string.IsNullOrWhiteSpace(query.QueryText))
+        {
+            queryEmbedding = await _embedder.EmbedAsync(query.QueryText, cancellationToken);
+        }
+        var semantic = queryEmbedding is not null && _pgvectorEnabled;
+
         // Build WHERE clause dynamically
         var whereClauses = new List<string> { "visibility IN ('public', 'system', 'npc')" };
         var parameters = new List<NpgsqlParameter>();
         int paramIndex = 1;
 
-        // Tag filtering (array overlap)
         var tags = query.Tags?.Where(t => !string.IsNullOrWhiteSpace(t)).ToArray() ?? Array.Empty<string>();
-        if (tags.Length > 0)
-        {
-            whereClauses.Add($"tags && ${paramIndex}");
-            parameters.Add(new NpgsqlParameter { Value = tags });
-            paramIndex++;
-        }
 
         // NPC filtering: include entries where npc_ids is NULL (common knowledge) OR contains this NPC
         if (!string.IsNullOrWhiteSpace(query.NpcId))
@@ -149,30 +156,48 @@ WHERE key = $1;
             whereClauses.Add("npc_ids IS NULL");
         }
 
-        var whereClause = string.Join(" AND ", whereClauses);
-
-        // Determine if we can do semantic search
-        Vector? queryEmbedding = query.QueryEmbedding;
-        if (queryEmbedding is null &&
-            _pgvectorEnabled &&
-            _embedder is not null &&
-            !string.IsNullOrWhiteSpace(query.QueryText))
+        // Without meaning to go by, the tags decide. With it they only add to the score, so that
+        // common knowledge without the room's tags can still be found.
+        var tagBoostSql = "";
+        if (tags.Length > 0 && !semantic)
         {
-            queryEmbedding = await _embedder.EmbedAsync(query.QueryText, cancellationToken);
+            whereClauses.Add($"tags && ${paramIndex}");
+            parameters.Add(new NpgsqlParameter { Value = tags });
+            paramIndex++;
         }
 
+        var whereClause = string.Join(" AND ", whereClauses);
+
         string sql;
-        if (queryEmbedding is not null && _pgvectorEnabled)
+        if (semantic)
         {
-            // Semantic search with vector similarity
+            var embeddingParam = paramIndex++;
+            parameters.Add(new NpgsqlParameter { Value = queryEmbedding });
+            if (tags.Length > 0)
+            {
+                tagBoostSql = $" + CASE WHEN tags && ${paramIndex} THEN {JitRealm.Mud.Configuration.RecallSettings.Num(_recall.TagBoost)} ELSE 0 END";
+                parameters.Add(new NpgsqlParameter { Value = tags });
+                paramIndex++;
+            }
+
+            var r = _recall;
+            string N(double v) => JitRealm.Mud.Configuration.RecallSettings.Num(v);
+
+            // Similarity, freshness and tags count together. An entry without an embedding is
+            // ranked on freshness and tags alone; one that is too far from the question is left out.
             sql = $@"
 SELECT key, value::text, tags, visibility, updated_at, npc_ids, summary
-FROM world_kb
-WHERE {whereClause}
-  AND embedding IS NOT NULL
-ORDER BY embedding <=> ${paramIndex}
+FROM (
+  SELECT *, CASE WHEN embedding IS NULL THEN NULL ELSE 1 - (embedding <=> ${embeddingParam}) END AS sim
+  FROM world_kb
+  WHERE {whereClause}
+) s
+WHERE sim IS NULL OR sim >= {N(r.MinSimilarity)}
+ORDER BY ({N(r.SimilarityWeight)} * COALESCE(sim, 0)
+        + {N(r.RecencyWeight)} / (1.0 + extract(epoch FROM (now() - updated_at)) / 86400.0 / {N(Math.Max(0.01, r.RecencyHalfLifeDays))})
+        {tagBoostSql}) DESC,
+         updated_at DESC, key
 LIMIT {topK};";
-            parameters.Add(new NpgsqlParameter { Value = queryEmbedding });
         }
         else
         {
@@ -181,7 +206,7 @@ LIMIT {topK};";
 SELECT key, value::text, tags, visibility, updated_at, npc_ids, summary
 FROM world_kb
 WHERE {whereClause}
-ORDER BY updated_at DESC
+ORDER BY updated_at DESC, key
 LIMIT {topK};";
         }
 

@@ -15,7 +15,10 @@ internal sealed class PostgresNpcMemoryStore : INpcMemoryStore
         _dataSource = dataSource;
         _candidateLimitDefault = Math.Clamp(settings.CandidateLimit, 10, 5000);
         _pgvectorEnabled = pgvectorEnabled;
+        _recall = settings.Recall ?? new JitRealm.Mud.Configuration.RecallSettings();
     }
+
+    private readonly JitRealm.Mud.Configuration.RecallSettings _recall;
 
     public async Task AddAsync(NpcMemoryWrite write, CancellationToken cancellationToken = default)
     {
@@ -111,6 +114,13 @@ AND (expires_at IS NULL OR expires_at > now())
         if (hasTags)
             baseWhere += "AND tags && @tags\n";
 
+        // Semantic: similarity, importance and freshness count together, and an entry that is
+        // too far from the question is left out. An entry without an embedding (the model was
+        // unavailable when it was written) is ranked on importance and freshness alone.
+        // Otherwise: importance, then freshness. The id settles ties so the order is the same each time.
+        var r = _recall;
+        string N(double v) => JitRealm.Mud.Configuration.RecallSettings.Num(v);
+        var halfLife = N(Math.Max(0.01, r.RecencyHalfLifeDays));
         var sql = hasVectorQuery
             ? $@"
 WITH candidates AS (
@@ -119,11 +129,18 @@ WITH candidates AS (
   WHERE {baseWhere}
   ORDER BY created_at DESC
   LIMIT {candidateLimit}
+), scored AS (
+  SELECT *,
+    CASE WHEN embedding IS NULL THEN NULL ELSE 1 - (embedding <=> @embedding) END AS sim
+  FROM candidates
 )
 SELECT id, npc_id, subject_player, room_id, area_id, kind, importance, tags, content, created_at, expires_at
-FROM candidates
-WHERE embedding IS NOT NULL
-ORDER BY embedding <=> @embedding
+FROM scored
+WHERE sim IS NULL OR sim >= {N(r.MinSimilarity)}
+ORDER BY ({N(r.SimilarityWeight)} * COALESCE(sim, 0)
+        + {N(r.ImportanceWeight)} * importance / 100.0
+        + {N(r.RecencyWeight)} / (1.0 + extract(epoch FROM (now() - created_at)) / 86400.0 / {halfLife})) DESC,
+         created_at DESC, id
 LIMIT {topK};
 "
             : $@"
@@ -136,7 +153,7 @@ WITH candidates AS (
 )
 SELECT id, npc_id, subject_player, room_id, area_id, kind, importance, tags, content, created_at, expires_at
 FROM candidates
-ORDER BY importance DESC, created_at DESC
+ORDER BY importance DESC, created_at DESC, id
 LIMIT {topK};
 ";
 

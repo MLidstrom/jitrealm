@@ -46,7 +46,7 @@ SET level = EXCLUDED.level,
 SELECT npc_id, need_type, level, params, status, updated_at
 FROM npc_needs
 WHERE npc_id = $1
-ORDER BY level ASC;
+ORDER BY level ASC, need_type;
 ", conn);
         cmd.Parameters.AddWithValue(npcId);
 

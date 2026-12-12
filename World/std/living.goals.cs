@@ -110,9 +110,36 @@ public abstract partial class LivingBase
         await CallLlmForGoalAsync(ctx, llmNpc, goalText, userPrompt, conversationsAtStart);
     }
 
+    /// <summary>
+    /// How long a living waits after a goal derived from a need has ended before it derives the
+    /// next one (a need never completes, so the same goal would come straight back).
+    /// </summary>
+    protected virtual double DerivedGoalPauseSeconds => 300.0;
+
     // Derive a goal from the top need (lowest level = highest priority)
     private async Task<NpcGoal?> DeriveGoalFromNeedsAsync(IMudContext ctx)
     {
+        // A default goal in the code comes first: make sure it exists and use it, derive nothing
+        if (this is IHasDefaultGoal hasDefault && !string.IsNullOrWhiteSpace(hasDefault.DefaultGoalType))
+        {
+            await ctx.SyncDefaultsAsync(force: true);
+            return await ctx.GetGoalAsync();
+        }
+
+        // A derived goal that has ended is not derived again until the pause is over
+        if (ctx.State.Get<string>("derived_goal") is not null)
+        {
+            var endedTicks = ctx.State.Get<long>("derived_goal_ended");
+            if (endedTicks == 0)
+            {
+                ctx.State.Set("derived_goal_ended", GameNow.Ticks);
+                return null;
+            }
+
+            if ((GameNow - new DateTime(endedTicks, DateTimeKind.Utc)).TotalSeconds < DerivedGoalPauseSeconds)
+                return null;
+        }
+
         var needs = await ctx.GetAllNeedsAsync();
         var topNeed = needs.FirstOrDefault(n =>
             !string.Equals(n.NeedType, "survive", StringComparison.OrdinalIgnoreCase) &&
@@ -126,7 +153,9 @@ public abstract partial class LivingBase
         if (string.IsNullOrWhiteSpace(goalType))
             goalType = topNeed.NeedType;
 
-        await ctx.SetGoalAsync(goalType, targetPlayer: null, status: "active", importance: GoalImportance.Default);
+        await ctx.SetGoalAsync(goalType, targetPlayer: null, status: "active", importance: GoalImportance.Default, source: "need");
+        ctx.State.Set("derived_goal", goalType);
+        ctx.State.Set("derived_goal_ended", 0L);
         return await ctx.GetGoalAsync();
     }
 

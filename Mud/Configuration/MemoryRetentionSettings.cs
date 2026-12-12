@@ -11,6 +11,7 @@ public sealed class MemoryRetentionSettings
     public int WitnessedDeathDays { get; set; } = 180;
     public int GiftReceivedDays { get; set; } = 180;
     public int WitnessedCombatDays { get; set; } = 7;
+    public int InteractionDays { get; set; } = 7;
 
     /// <summary>
     /// When a memory of this kind written at <paramref name="now"/> expires, or null if it never does.
@@ -25,6 +26,7 @@ public sealed class MemoryRetentionSettings
             "witnessed_death" => TimeSpan.FromDays(WitnessedDeathDays),
             "gift_received" => TimeSpan.FromDays(GiftReceivedDays),
             "witnessed_combat" => TimeSpan.FromDays(WitnessedCombatDays),
+            "interaction" => TimeSpan.FromDays(InteractionDays),
             _ => TimeSpan.Zero
         };
 

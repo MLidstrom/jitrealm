@@ -216,7 +216,7 @@ public class GoalCommand : WizardCommandBase
             NpcId: npcId,
             GoalType: goalType,
             TargetPlayer: targetPlayer,
-            Params: JsonElement.Parse("{}"),
+            Params: NpcDefaults.WithSource(JsonElement.Parse("{}"), NpcDefaults.Wizard),
             Status: "active",
             Importance: importance,
             UpdatedAt: DateTimeOffset.UtcNow);

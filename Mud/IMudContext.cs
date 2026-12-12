@@ -171,6 +171,13 @@ public interface IMudContext
     /// <param name="actorName">For observed events: who did it.</param>
     Task RecordWorkingMemoryAsync(string eventType, string content, string? actorName = null);
 
+    /// <summary>
+    /// Keep what a player did to the current NPC, and that the NPC reacted to, as a long-term
+    /// memory (kind <c>interaction</c>), so it is remembered the next day. Does nothing if the
+    /// actor is not a player.
+    /// </summary>
+    void RememberInteraction(RoomEvent roomEvent);
+
     // NPC command execution
 
     /// <summary>
@@ -226,8 +233,17 @@ public interface IMudContext
     /// <param name="targetPlayer">Optional player the goal relates to.</param>
     /// <param name="status">Goal status (default "active").</param>
     /// <param name="importance">Priority level (1=highest/survival, 50=default, 100=background).</param>
+    /// <param name="source">Where the goal comes from (<c>need</c> for one derived from a need); a new goal is marked with it.</param>
     /// <returns>True if goal was set, false if memory system unavailable.</returns>
-    Task<bool> SetGoalAsync(string goalType, string? targetPlayer = null, string status = "active", int importance = 50);
+    Task<bool> SetGoalAsync(string goalType, string? targetPlayer = null, string status = "active", int importance = 50, string? source = null);
+
+    /// <summary>
+    /// Bring the current NPC's needs and default goal in line with its source code
+    /// (<c>IHasDefaultNeeds</c>, <c>IHasDefaultGoal</c>). Cheap when nothing in the code has changed.
+    /// </summary>
+    /// <param name="force">Check the database even if the code is the same as at the last sync (a missing default goal is created).</param>
+    /// <returns>False if the memory system is unavailable (try again later).</returns>
+    Task<bool> SyncDefaultsAsync(bool force = false);
 
     /// <summary>
     /// Clear a specific goal type for the current NPC.

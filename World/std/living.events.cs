@@ -60,8 +60,10 @@ public abstract partial class LivingBase
             _lastAmbientReactionTime = GameNow;
         }
 
-        // Record observed event into working memory
-        await ctx.RecordWorkingMemoryAsync("observed", @event.Description, @event.ActorName);
+        // Only what is aimed at us or catches our attention goes into working memory;
+        // the rest of what happens in the room is not worth a row
+        if (priority != EventPriority.Normal)
+            await ctx.RecordWorkingMemoryAsync("observed", @event.Description, @event.ActorName);
 
         // NPCs answering each other would otherwise never stop
         var fromPlayer = ctx.World.GetObject<IPlayer>(@event.ActorId) is not null;
@@ -416,6 +418,10 @@ public abstract partial class LivingBase
 
                 // Engage with the speaker for follow-up conversation
                 EngageWith(eventToProcess.ActorName);
+
+                // Something done to us that we reacted to is remembered
+                if (eventToProcess.Type == RoomEventType.Emote && IsEventDirectedAtNpc(eventToProcess, ctx))
+                    ctx.RememberInteraction(eventToProcess);
 
                 // Parse and execute the response, passing the event actor as interactor
                 await ctx.ExecuteLlmResponseAsync(response,

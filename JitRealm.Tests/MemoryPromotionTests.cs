@@ -58,6 +58,29 @@ public sealed class MemoryPromotionTests : IAsyncLifetime
     }
 
     [Fact]
+    public void WhatAPlayerDidToAnNpcItReactedToIsRememberedAsAnInteraction()
+    {
+        var emote = new RoomEvent
+        {
+            Type = RoomEventType.Emote, ActorId = _player, ActorName = "Alice",
+            Target = "dummy", TargetId = _target, Message = "pats you on the shoulder"
+        };
+
+        var memory = MemoryPromotionRules.CreateInteractionMemory(
+            _world.State, _target, emote, TestWorld.Hub, new MemoryRetentionSettings())!;
+
+        Assert.Equal("interaction", memory.Kind);
+        Assert.Equal("Alice", memory.SubjectPlayer);
+        Assert.Equal(40, memory.Importance);
+        Assert.Contains("pats you on the shoulder", memory.Content);
+        Assert.NotNull(memory.ExpiresAt);
+
+        // Not a player: nothing to remember it about
+        Assert.Null(MemoryPromotionRules.CreateInteractionMemory(
+            _world.State, _target, new RoomEvent { Type = emote.Type, ActorId = _bystander, ActorName = "Bob", Target = emote.Target, TargetId = emote.TargetId, Message = emote.Message }, TestWorld.Hub, new MemoryRetentionSettings()));
+    }
+
+    [Fact]
     public void AnEventWithoutAnIdIsMatchedOnTheName()
     {
         var obj = _world.State.Objects!.Get<IMudObject>(_target)!;

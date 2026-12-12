@@ -1,7 +1,7 @@
 # Plan: Granskning av goals, needs och memories
 
 Datum: 2026-12-12
-Status: 2026-12-12 13:10. A, B, C, E (committat i 53c9d24) samt H, J och L genomförda (ej committat; 524 tester gröna, inklusive Postgres-testerna, 0 hoppade över). `Status` på mål lämnas som det är och dokumenterades i CLAUDE.md. D, F, G väntar på beslut; I kräver först en räkning i databasen.
+Status: 2026-12-12 14:00. A, B, C, E, H, J, L committade. D, F och G genomförda med rekommendationerna (ej committat; 539 tester gröna, inklusive Postgres). Kvar: I (kräver först en räkning i databasen) och en live-provning av D, F och G med boten.
 Metod: kodläsning av `Mud/AI/` (lagring, minnessystem, kampanjregler, mål och planer, evaluatorer, kunskapsbas), `Mud/MudContext.cs` (goal-, need- och minnesmetoderna och `BuildNpcContextAsync`), `World/std/living.goals.cs`, `living.cs` och de tester som finns. De 24 Postgres-testerna kördes i dag mot egna tillfälliga databaser (de skapas och tas bort av `PostgresFixture`; databasen som servern använder rördes inte): alla gick igenom. Inget av felen nedan är provkört i spelet; varje punkt anger var i koden den syns. Där något bara är misstänkt står det "att verifiera".
 
 ## 1. Sammanfattning
@@ -135,3 +135,9 @@ Rätta CLAUDE.md (vilka NPC:er som har mål och behov, att evaluatorerna matchar
 2. **D:** pausen innan ett avslutat härlett mål härleds om, och om förvalt mål alltid ska gå före.
 3. **F:** vikterna för likhet, vikt och färskhet, och lägsta likhet; om kunskapsbasens taggar ska bli en förstärkning i stället för ett krav.
 4. **G:** ska alla riktade emotes bli långtidsminne, eller bara de som NPC:n reagerade på, och med vilken livslängd?
+
+## 7. Genomfört enligt besluten (D, F, G)
+
+1. **D:** `NpcDefaults` synkar behov och förvalt mål mot koden, märkta med `source` (`code`, `wizard`, `llm`, `need`). Förvalt mål går före härlett; paus 300 s (`DerivedGoalPauseSeconds`) efter ett avslutat härlett mål. Spelare får inga rader.
+2. **F:** poäng av likhet 0,6, vikt 0,25, färskhet 0,15, lägsta likhet 0,45 (uppmätt: relaterat 0,68-0,77, löst relaterat 0,46-0,55, orelaterat 0,32-0,51), inställningar under `Memory.Recall`. Poster utan embedding tas med. Kunskapsbasens taggar förstärker bara vid sökning på mening. Avgörande nycklar i alla sorteringar. Ett kommando för att fylla på embeddings i efterhand gjordes inte.
+3. **G:** arbetsminne skrivs bara för riktade händelser och för sådant som fångar NPC:ns uppmärksamhet; samma rad inom en minut skrivs en gång (utan antal, upprepningar släpps). Ny minnessort `interaction` (vikt 40, 7 dagar) för riktade emotes som NPC:n reagerade på.

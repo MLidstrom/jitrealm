@@ -102,9 +102,47 @@ public sealed class MemorySettings
     public int MaxMemoriesPerNpc { get; set; } = 1000;
 
     /// <summary>
+    /// How memories and knowledge-base entries are ranked when an NPC recalls them.
+    /// </summary>
+    public RecallSettings Recall { get; set; } = new();
+
+    /// <summary>
     /// How long each kind of memory is kept.
     /// </summary>
     public MemoryRetentionSettings Retention { get; set; } = new();
+}
+
+/// <summary>
+/// Ranking of recalled memories and knowledge: a score of similarity to the question, importance
+/// and freshness. Entries whose similarity is below <see cref="MinSimilarity"/> are left out.
+/// </summary>
+public sealed class RecallSettings
+{
+    /// <summary>Weight of the cosine similarity between the question and the entry (0-1).</summary>
+    public double SimilarityWeight { get; set; } = 0.6;
+
+    /// <summary>Weight of a memory's importance (0-100 scaled to 0-1). Not used for knowledge-base entries.</summary>
+    public double ImportanceWeight { get; set; } = 0.25;
+
+    /// <summary>Weight of freshness: 1 for new, 0.5 at <see cref="RecencyHalfLifeDays"/>, falling off after that.</summary>
+    public double RecencyWeight { get; set; } = 0.15;
+
+    /// <summary>
+    /// Lowest cosine similarity an entry with an embedding needs. Measured with mxbai-embed-large:
+    /// related text 0.68-0.77, loosely related 0.46-0.55, unrelated 0.32-0.51 (the higher values
+    /// share a name with the question), so 0.45 drops the clearly unrelated.
+    /// </summary>
+    public double MinSimilarity { get; set; } = 0.45;
+
+    /// <summary>Days until freshness has fallen to half.</summary>
+    public double RecencyHalfLifeDays { get; set; } = 30;
+
+    /// <summary>Added to a knowledge-base entry's score when it carries one of the wanted tags.</summary>
+    public double TagBoost { get; set; } = 0.1;
+
+    /// <summary>Weights as a number SQL can read; a bad setting cannot reach the query as text.</summary>
+    internal static string Num(double v) =>
+        (double.IsFinite(v) ? v : 0).ToString("0.######", System.Globalization.CultureInfo.InvariantCulture);
 }
 
 

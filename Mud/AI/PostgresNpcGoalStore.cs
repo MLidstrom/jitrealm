@@ -49,7 +49,7 @@ SELECT npc_id, goal_type, target_player, params, status, importance, updated_at
 FROM npc_goals
 WHERE npc_id = $1
   AND goal_type != 'survive'
-ORDER BY importance ASC
+ORDER BY importance ASC, updated_at DESC, goal_type
 LIMIT 1;
 ", conn);
         cmd.Parameters.AddWithValue(npcId);
@@ -69,7 +69,7 @@ SELECT npc_id, goal_type, target_player, params, status, importance, updated_at
 FROM npc_goals
 WHERE npc_id = $1
   AND goal_type != 'survive'
-ORDER BY importance ASC;
+ORDER BY importance ASC, updated_at DESC, goal_type;
 ", conn);
         cmd.Parameters.AddWithValue(npcId);
 

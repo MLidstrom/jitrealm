@@ -522,35 +522,10 @@ public sealed class MudContext : IMudContext
                 // Goals (small; include a few top priorities)
                 var goals = await memorySystem.Goals.GetAllAsync(npcId);
 
-                // Initialize default goal if none exist and NPC has a default
-                if (goals.Count == 0 && npc is IHasDefaultGoal hasDefaultGoal && !string.IsNullOrWhiteSpace(hasDefaultGoal.DefaultGoalType))
+                // A living that has no goal gets its default one
+                if (goals.Count == 0 && await NpcDefaults.EnsureDefaultGoalAsync(npcId, npc, memorySystem))
                 {
-                    // Build goal params - include plan from template if available
-                    System.Text.Json.JsonElement goalParams;
-                    var planTemplate = hasDefaultGoal.DefaultPlanTemplate;
-                    if (!string.IsNullOrWhiteSpace(planTemplate))
-                    {
-                        var plan = GoalPlan.FromSteps(planTemplate);
-                        goalParams = plan.ToParams();
-                    }
-                    else
-                    {
-                        goalParams = System.Text.Json.JsonElement.Parse("{}");
-                    }
-
-                    var defaultGoal = new NpcGoal(
-                        NpcId: npcId,
-                        GoalType: hasDefaultGoal.DefaultGoalType,
-                        TargetPlayer: hasDefaultGoal.DefaultGoalTarget,
-                        Params: goalParams,
-                        Status: "active",
-                        Importance: hasDefaultGoal.DefaultGoalImportance,
-                        UpdatedAt: DateTimeOffset.UtcNow);
-
-                    await memorySystem.Goals.UpsertAsync(defaultGoal);
-                    _internalWorld.LlmDebugger?.LogGoalChange(npcId, "initialized_default", hasDefaultGoal.DefaultGoalType, hasDefaultGoal.DefaultGoalTarget);
-
-                    // Re-fetch goals after initialization
+                    _internalWorld.LlmDebugger?.LogGoalChange(npcId, "initialized_default", (npc as IHasDefaultGoal)?.DefaultGoalType ?? "", (npc as IHasDefaultGoal)?.DefaultGoalTarget);
                     goals = await memorySystem.Goals.GetAllAsync(npcId);
                 }
 
@@ -780,6 +755,22 @@ public sealed class MudContext : IMudContext
         return Task.CompletedTask;
     }
 
+    public void RememberInteraction(RoomEvent roomEvent)
+    {
+        var npcId = CurrentObjectId;
+        var memorySystem = _internalWorld.MemorySystem;
+        if (npcId is null || memorySystem is null)
+            return;
+
+        var roomId = RoomId ?? _internalWorld.Containers.GetContainer(npcId);
+        if (roomId is null)
+            return;
+
+        var write = MemoryPromotionRules.CreateInteractionMemory(_internalWorld, npcId, roomEvent, roomId, memorySystem.Retention);
+        if (write is not null)
+            memorySystem.TryEnqueueMemoryWrite(write);
+    }
+
     private string GetEntityName(string entityId)
     {
         // Check if it's a player first
@@ -844,7 +835,7 @@ public sealed class MudContext : IMudContext
 
     // Goal methods
 
-    public async Task<bool> SetGoalAsync(string goalType, string? targetPlayer = null, string status = "active", int importance = 50)
+    public async Task<bool> SetGoalAsync(string goalType, string? targetPlayer = null, string status = "active", int importance = 50, string? source = null)
     {
         var memorySystem = _internalWorld.MemorySystem;
         if (memorySystem is null || CurrentObjectId is null)
@@ -862,13 +853,24 @@ public sealed class MudContext : IMudContext
             NpcId: CurrentObjectId,
             GoalType: existing?.GoalType ?? goalType,
             TargetPlayer: targetPlayer,
-            Params: existing?.Params ?? System.Text.Json.JsonElement.Parse("{}"),
+            Params: existing?.Params ?? NpcDefaults.WithSource(System.Text.Json.JsonElement.Parse("{}"), source),
             Status: status,
             Importance: importance,
             UpdatedAt: DateTimeOffset.UtcNow);
 
         await memorySystem.Goals.UpsertAsync(goal);
         return true;
+    }
+
+    public async Task<bool> SyncDefaultsAsync(bool force = false)
+    {
+        var memorySystem = _internalWorld.MemorySystem;
+        var id = CurrentObjectId;
+        if (memorySystem is null || id is null)
+            return false;
+
+        var npc = _internalWorld.Objects?.Get<IMudObject>(id);
+        return npc is not null && await NpcDefaults.SyncAsync(id, npc, State, memorySystem, force);
     }
 
     public async Task<bool> ClearGoalAsync(string goalType)

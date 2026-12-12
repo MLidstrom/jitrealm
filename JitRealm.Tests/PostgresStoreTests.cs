@@ -16,8 +16,8 @@ public sealed class PostgresStoreTests(PostgresFixture database) : IClassFixture
     private static Vector Embedding(float first) =>
         new(Enumerable.Range(0, PostgresFixture.Dimensions).Select(i => i == 0 ? first : 1f).ToArray());
 
-    private static NpcMemoryWrite Memory(string npc, string content, DateTimeOffset? expiresAt = null, Vector? embedding = null) =>
-        new(Guid.NewGuid(), npc, "alice", "Rooms/hub.cs", null, "conversation", 30, ["greeting"], content, expiresAt, embedding);
+    private static NpcMemoryWrite Memory(string npc, string content, DateTimeOffset? expiresAt = null, Vector? embedding = null, int importance = 30) =>
+        new(Guid.NewGuid(), npc, "alice", "Rooms/hub.cs", null, "conversation", importance, ["greeting"], content, expiresAt, embedding);
 
     private PostgresNpcMemoryStore MemoryStore() => new(database.DataSource, database.Settings, true);
 
@@ -86,6 +86,79 @@ public sealed class PostgresStoreTests(PostgresFixture database) : IClassFixture
         var recalled = await RecallAsync(npc, Embedding(9));
 
         Assert.Equal("near", recalled[0].Content);
+    }
+
+    [PostgresFact]
+    public async Task AMemoryTooFarFromTheQuestionIsLeftOut()
+    {
+        var npc = NewNpc();
+        await MemoryStore().AddAsync(Memory(npc, "far", embedding: Embedding(-9), importance: 100));
+        await MemoryStore().AddAsync(Memory(npc, "near", embedding: Embedding(9)));
+
+        var recalled = await RecallAsync(npc, Embedding(9));
+
+        Assert.Equal("near", Assert.Single(recalled).Content);
+    }
+
+    [PostgresFact]
+    public async Task ImportanceCountsWhenTwoMemoriesAreAboutAsClose()
+    {
+        var npc = NewNpc();
+        await MemoryStore().AddAsync(Memory(npc, "trivial", embedding: Embedding(9), importance: 0));
+        await MemoryStore().AddAsync(Memory(npc, "important", embedding: Embedding(8), importance: 100));
+
+        var recalled = await RecallAsync(npc, Embedding(9));
+
+        Assert.Equal(["important", "trivial"], recalled.Select(m => m.Content));
+    }
+
+    [PostgresFact]
+    public async Task AMemoryWithoutAnEmbeddingIsStillRecalledInSemanticMode()
+    {
+        var npc = NewNpc();
+        await MemoryStore().AddAsync(Memory(npc, "no embedding", importance: 90));
+        await MemoryStore().AddAsync(Memory(npc, "near", embedding: Embedding(9)));
+
+        var recalled = await RecallAsync(npc, Embedding(9));
+
+        Assert.Contains(recalled, m => m.Content == "no embedding");
+        Assert.Contains(recalled, m => m.Content == "near");
+    }
+
+    [PostgresFact]
+    public async Task KnowledgeIsFoundByMeaningWithoutTheRoomsTags_AndFarEntriesAreLeftOut()
+    {
+        var store = new PostgresWorldKnowledgeBase(database.DataSource, true, null);
+        var near = $"near:{Guid.NewGuid():N}";
+        var far = $"far:{Guid.NewGuid():N}";
+        var plain = $"plain:{Guid.NewGuid():N}";
+        await store.UpsertAsync(new WorldKbEntry(near, JsonElement.Parse("{}"), ["lore"], "public", DateTimeOffset.UtcNow, Embedding: Embedding(9)));
+        await store.UpsertAsync(new WorldKbEntry(far, JsonElement.Parse("{}"), ["room"], "public", DateTimeOffset.UtcNow, Embedding: Embedding(-9)));
+        await store.UpsertAsync(new WorldKbEntry(plain, JsonElement.Parse("{}"), [], "public", DateTimeOffset.UtcNow));
+
+        var found = (await store.SearchAsync(new WorldKbSearchQuery(null, ["room"], null, 50, Embedding(9)))).Select(e => e.Key).ToList();
+
+        Assert.Contains(near, found);       // no tag in common, but close in meaning
+        Assert.Contains(plain, found);      // no embedding: still there, ranked low
+        Assert.DoesNotContain(far, found);  // tagged for the room, but far from the question
+        Assert.True(found.IndexOf(near) < found.IndexOf(plain));
+    }
+
+    [PostgresFact]
+    public async Task GoalsAndNeedsWithTheSameValueComeInAStableOrder()
+    {
+        var npc = NewNpc();
+        var goals = new PostgresNpcGoalStore(database.DataSource);
+        var needs = new PostgresNpcNeedStore(database.DataSource);
+        foreach (var t in new[] { "c", "a", "b" })
+        {
+            await goals.UpsertAsync(Goal(npc, t) with { UpdatedAt = DateTimeOffset.UtcNow });
+            await needs.UpsertAsync(new NpcNeed(npc, t, NeedLevel.Secondary, JsonElement.Parse("{}"), "active", DateTimeOffset.UtcNow));
+        }
+
+        Assert.Equal(["a", "b", "c"], (await needs.GetAllAsync(npc)).Select(n => n.NeedType));
+        var first = (await goals.GetAllAsync(npc)).Select(g => g.GoalType).ToList();
+        Assert.Equal(first, (await goals.GetAllAsync(npc)).Select(g => g.GoalType));
     }
 
     [PostgresFact]

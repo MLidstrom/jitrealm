@@ -131,7 +131,7 @@ public sealed class NpcMemorySystem : IAsyncDisposable
             dataSource,
             embedder,
             new PostgresNpcMemoryStore(dataSource, settings, pgvectorEnabled),
-            new PostgresWorldKnowledgeBase(dataSource, pgvectorEnabled, embedder),
+            new PostgresWorldKnowledgeBase(dataSource, pgvectorEnabled, embedder, settings.Recall),
             new PostgresNpcGoalStore(dataSource),
             new PostgresNpcNeedStore(dataSource),
             new PostgresNpcWorkingMemoryStore(dataSource));
@@ -221,8 +221,36 @@ public sealed class NpcMemorySystem : IAsyncDisposable
     /// Enqueue a working memory entry to be persisted asynchronously.
     /// Uses a bounded queue (DropOldest) to protect the game loop.
     /// </summary>
-    public bool TryEnqueueWorkingMemory(NpcWorkingMemoryEntry entry) =>
-        _workingMemoryQueue.Writer.TryWrite(entry);
+    public bool TryEnqueueWorkingMemory(NpcWorkingMemoryEntry entry)
+    {
+        // The same thing seen again within a minute ("Botolf looks at young woman" five times) is one row
+        if (IsRepeat(entry))
+            return false;
+
+        return _workingMemoryQueue.Writer.TryWrite(entry);
+    }
+
+    private readonly Dictionary<(string Npc, string Type, string Content, string? Actor), DateTimeOffset> _recentWorkingMemory = new();
+    private static readonly TimeSpan RepeatWindow = TimeSpan.FromMinutes(1);
+
+    private bool IsRepeat(NpcWorkingMemoryEntry entry)
+    {
+        lock (_recentWorkingMemory)
+        {
+            var key = (entry.NpcId, entry.EventType, entry.Content, entry.ActorName);
+            if (_recentWorkingMemory.TryGetValue(key, out var seen) && entry.CreatedAt - seen < RepeatWindow)
+                return true;
+
+            _recentWorkingMemory[key] = entry.CreatedAt;
+
+            // Forget what is older than the window now and then
+            if (_recentWorkingMemory.Count > 2000)
+                foreach (var old in _recentWorkingMemory.Where(kv => entry.CreatedAt - kv.Value >= RepeatWindow).Select(kv => kv.Key).ToList())
+                    _recentWorkingMemory.Remove(old);
+
+            return false;
+        }
+    }
 
     /// <summary>
     /// Generate an embedding vector for query text (for semantic recall).

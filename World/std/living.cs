@@ -306,9 +306,8 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IOnLoad, IHea
             ctx.State.Set("hp", MaxHP);
         }
 
-        // Apply survival goal and any default goals
-        ApplyDefaultNeedsIfNeeded(ctx);
-        ApplyDefaultGoalsIfNeeded(ctx);
+        // Needs and the default goal follow the code; nothing happens if it has not changed
+        SyncDefaults(ctx);
     }
 
     /// <summary>
@@ -319,76 +318,41 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IOnLoad, IHea
         WorldLog.Debug(ex, what);
 
     /// <summary>
-    /// Apply default needs/drives (all living entities).
-    /// Survive is always level 1. Additional needs from IHasDefaultNeeds are also applied.
+    /// Bring the needs (survive for every living, plus <see cref="IHasDefaultNeeds"/>) and the
+    /// default goal (<see cref="IHasDefaultGoal"/>) in line with this file. The driver does the work
+    /// and skips it when the code is the same as the last time.
     /// </summary>
-    private async void ApplyDefaultNeedsIfNeeded(IMudContext ctx)
+    private async void SyncDefaults(IMudContext ctx)
     {
+        if (_syncingDefaults)
+            return;
+
+        _syncingDefaults = true;
         try
         {
-            // Ensure survive need exists at level 1 (all living entities).
-            await ctx.SetNeedAsync("survive", level: NeedLevel.Survival, status: "active");
-
-            // Apply additional needs from IHasDefaultNeeds if implemented
-            if (this is IHasDefaultNeeds hasNeeds)
-            {
-                // Get existing needs to check what's already set
-                var existingNeeds = await ctx.GetAllNeedsAsync();
-                var existingTypes = new HashSet<string>(existingNeeds.Select(n => n.NeedType), StringComparer.OrdinalIgnoreCase);
-
-                foreach (var (needType, level) in hasNeeds.DefaultNeeds)
-                {
-                    // Skip survive (already handled above) and skip if already exists
-                    if (string.Equals(needType, "survive", StringComparison.OrdinalIgnoreCase))
-                        continue;
-
-                    if (!existingTypes.Contains(needType))
-                    {
-                        await ctx.SetNeedAsync(needType, level, "active");
-                    }
-                }
-            }
+            _defaultsSynced = await ctx.SyncDefaultsAsync();
         }
         catch (Exception ex)
         {
             // Best-effort: logged at Debug so a missing store or LLM does not flood the console
-            WorldLog.Debug(ex, "Applying default needs failed");
+            WorldLog.Debug(ex, "Applying default needs and goals failed");
+        }
+        finally
+        {
+            _syncingDefaults = false;
+            _lastDefaultsSyncTry = GameNow;
         }
     }
 
-    /// <summary>
-    /// Apply default goals from IHasDefaultGoal.
-    /// Note: "survive" is a drive (always-on priority), not a persisted goal.
-    /// </summary>
-    private async void ApplyDefaultGoalsIfNeeded(IMudContext ctx)
+    private bool _syncingDefaults;
+    private bool _defaultsSynced;
+    private DateTime _lastDefaultsSyncTry;
+
+    // The memory system may not have been ready when the object loaded: try again now and then
+    private void RetryDefaultsSync(IMudContext ctx)
     {
-        var myId = ctx.CurrentObjectId;
-        if (string.IsNullOrEmpty(myId))
-            return;
-
-        try
-        {
-            // Get existing goals to avoid duplicates
-            var existingGoals = await ctx.GetAllGoalsAsync();
-            var existingTypes = new HashSet<string>(existingGoals.Select(g => g.GoalType));
-
-            // Apply default goal from IHasDefaultGoal if not present
-            if (this is IHasDefaultGoal hasDefault &&
-                !string.IsNullOrWhiteSpace(hasDefault.DefaultGoalType) &&
-                !existingTypes.Contains(hasDefault.DefaultGoalType))
-            {
-                await ctx.SetGoalAsync(
-                    hasDefault.DefaultGoalType,
-                    hasDefault.DefaultGoalTarget,
-                    "active",
-                    hasDefault.DefaultGoalImportance);
-            }
-        }
-        catch (Exception ex)
-        {
-            // Best-effort: logged at Debug so a missing store or LLM does not flood the console
-            WorldLog.Debug(ex, "Applying default goals failed");
-        }
+        if (!_defaultsSynced && !_syncingDefaults && (GameNow - _lastDefaultsSyncTry).TotalSeconds >= 30)
+            SyncDefaults(ctx);
     }
 
     /// <summary>
@@ -405,6 +369,8 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IOnLoad, IHea
             var healAmount = Math.Min(RegenAmount, MaxHP - HP);
             HealInternal(healAmount, ctx);
         }
+
+        RetryDefaultsSync(ctx);
 
         // Process pending LLM event (if this NPC implements ILlmNpc)
         ProcessPendingLlmEvent(ctx);

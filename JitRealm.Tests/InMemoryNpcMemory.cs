@@ -28,7 +28,7 @@ internal class InMemoryNpcMemory :
     }
 
     private IEnumerable<NpcGoal> GoalsFor(string npcId) =>
-        Goals.Where(g => g.NpcId == npcId).OrderBy(g => g.Importance);
+        Goals.Where(g => g.NpcId == npcId).OrderBy(g => g.Importance).ThenByDescending(g => g.UpdatedAt).ThenBy(g => g.GoalType, StringComparer.Ordinal);
 
     // === goals ===
 
@@ -88,7 +88,7 @@ internal class InMemoryNpcMemory :
     }
 
     Task<IReadOnlyList<NpcNeed>> INpcNeedStore.GetAllAsync(string npcId, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<NpcNeed>>(Needs.Where(n => n.NpcId == npcId).OrderBy(n => n.Level).ToList());
+        Task.FromResult<IReadOnlyList<NpcNeed>>(Needs.Where(n => n.NpcId == npcId).OrderBy(n => n.Level).ThenBy(n => n.NeedType, StringComparer.Ordinal).ToList());
 
     Task INpcNeedStore.ClearAsync(string npcId, string needType, CancellationToken cancellationToken)
     {

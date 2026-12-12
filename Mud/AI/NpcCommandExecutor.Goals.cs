@@ -94,7 +94,7 @@ public sealed partial class NpcCommandExecutor
             NpcId: npcId,
             GoalType: existing?.GoalType ?? goalType,
             TargetPlayer: targetPlayer ?? existing?.TargetPlayer,
-            Params: existing?.Params ?? System.Text.Json.JsonElement.Parse("{}"),
+            Params: existing?.Params ?? NpcDefaults.WithSource(System.Text.Json.JsonElement.Parse("{}"), NpcDefaults.Llm),
             Status: "active",
             Importance: existing?.Importance ?? GoalImportance.Default,  // new LLM-set goals use default importance
             UpdatedAt: DateTimeOffset.UtcNow));
@@ -128,38 +128,8 @@ public sealed partial class NpcCommandExecutor
             return;
         }
 
-        // Check if the default goal already exists (don't duplicate)
-        var existingGoals = await memorySystem.Goals.GetAllAsync(npcId);
-        if (existingGoals.Any(g => g.GoalType.Equals(defaultGoalType, StringComparison.OrdinalIgnoreCase)))
-        {
-            return;
-        }
-
-        // Build goal params - include plan from template if available
-        System.Text.Json.JsonElement goalParams;
-        var planTemplate = hasDefaultGoal.DefaultPlanTemplate;
-        if (!string.IsNullOrWhiteSpace(planTemplate))
-        {
-            var plan = GoalPlan.FromSteps(planTemplate);
-            goalParams = plan.ToParams();
-        }
-        else
-        {
-            goalParams = System.Text.Json.JsonElement.Parse("{}");
-        }
-
-        // Restore the default goal
-        var goal = new NpcGoal(
-            NpcId: npcId,
-            GoalType: defaultGoalType,
-            TargetPlayer: hasDefaultGoal.DefaultGoalTarget,
-            Params: goalParams,
-            Status: "active",
-            Importance: hasDefaultGoal.DefaultGoalImportance,
-            UpdatedAt: DateTimeOffset.UtcNow);
-
-        await memorySystem.Goals.UpsertAsync(goal);
-        _state.LlmDebugger?.LogGoalChange(npcId, "restored_default", defaultGoalType, hasDefaultGoal.DefaultGoalTarget);
+        if (await NpcDefaults.EnsureDefaultGoalAsync(npcId, npc, memorySystem))
+            _state.LlmDebugger?.LogGoalChange(npcId, "restored_default", defaultGoalType, hasDefaultGoal.DefaultGoalTarget);
     }
 
     /// <summary>
