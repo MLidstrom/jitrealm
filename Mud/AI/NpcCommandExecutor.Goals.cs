@@ -86,13 +86,17 @@ public sealed partial class NpcCommandExecutor
                 targetPlayer = session.PlayerName;
         }
 
+        // A goal the NPC already has keeps its plan, its importance and, unless a new one is named, its target
+        var existing = (await _state.MemorySystem!.Goals.GetAllAsync(npcId))
+            .FirstOrDefault(g => string.Equals(g.GoalType, goalType, StringComparison.OrdinalIgnoreCase));
+
         await _state.MemorySystem!.Goals.UpsertAsync(new NpcGoal(
             NpcId: npcId,
-            GoalType: goalType,
-            TargetPlayer: targetPlayer,
-            Params: System.Text.Json.JsonElement.Parse("{}"),
+            GoalType: existing?.GoalType ?? goalType,
+            TargetPlayer: targetPlayer ?? existing?.TargetPlayer,
+            Params: existing?.Params ?? System.Text.Json.JsonElement.Parse("{}"),
             Status: "active",
-            Importance: GoalImportance.Default,  // LLM-set goals use default importance
+            Importance: existing?.Importance ?? GoalImportance.Default,  // new LLM-set goals use default importance
             UpdatedAt: DateTimeOffset.UtcNow));
         _state.LlmDebugger?.LogGoalChange(npcId, "set", goalType, targetPlayer);
     }

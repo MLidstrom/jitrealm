@@ -118,6 +118,7 @@ public class GiveCommand : CommandBase
             ActorId = context.PlayerId,
             ActorName = playerName,
             Target = target.Name,
+            TargetId = targetId,
             Message = itemDisplayName
         }, roomId);
     }

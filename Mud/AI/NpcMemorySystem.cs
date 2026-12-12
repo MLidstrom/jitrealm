@@ -36,6 +36,9 @@ public sealed class NpcMemorySystem : IAsyncDisposable
     private readonly Task _workingMemoryWriterTask;
     private Task? _purgeTask;
 
+    /// <summary>How long shutdown waits for queued writes to reach the database.</summary>
+    internal TimeSpan ShutdownDrainTimeout { get; set; } = TimeSpan.FromSeconds(5);
+
     private NpcMemorySystem(
         MemorySettings settings,
         NpgsqlDataSource? dataSource,
@@ -293,11 +296,14 @@ public sealed class NpcMemorySystem : IAsyncDisposable
     {
         try
         {
-            _cts.Cancel();
+            // Let the writers finish what is queued before they are told to stop
             _writeQueue.Writer.TryComplete();
             _workingMemoryQueue.Writer.TryComplete();
-            await _writerTask;
-            await _workingMemoryWriterTask;
+            var drained = Task.WhenAll(_writerTask, _workingMemoryWriterTask);
+            await Task.WhenAny(drained, Task.Delay(ShutdownDrainTimeout));
+
+            _cts.Cancel();
+            await drained;
             if (_purgeTask is not null)
                 await _purgeTask;
         }

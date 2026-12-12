@@ -13,6 +13,7 @@ public sealed class MemoryRetentionTests
     [InlineData("combat", 90)]
     [InlineData("witnessed_death", 180)]
     [InlineData("gift_received", 180)]
+    [InlineData("witnessed_combat", 7)]
     public void EachKindOfMemoryExpires(string kind, int days)
     {
         Assert.Equal(Now.AddDays(days), new MemoryRetentionSettings().ExpiresAt(kind, Now));

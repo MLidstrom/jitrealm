@@ -149,7 +149,8 @@ public sealed class MudContext : IMudContext
             Type = RoomEventType.Combat,
             ActorId = attackerId,
             ActorName = RoomEvents.NameOf(_internalWorld, attackerId),
-            Target = RoomEvents.NameOf(_internalWorld, targetId)
+            Target = RoomEvents.NameOf(_internalWorld, targetId),
+            TargetId = targetId
         }, roomId);
         return true;
     }
@@ -853,11 +854,15 @@ public sealed class MudContext : IMudContext
         if (string.Equals(goalType, "survive", StringComparison.OrdinalIgnoreCase))
             return false;
 
+        // Setting a goal the NPC already has keeps its plan
+        var existing = (await memorySystem.Goals.GetAllAsync(CurrentObjectId))
+            .FirstOrDefault(g => string.Equals(g.GoalType, goalType, StringComparison.OrdinalIgnoreCase));
+
         var goal = new NpcGoal(
             NpcId: CurrentObjectId,
-            GoalType: goalType,
+            GoalType: existing?.GoalType ?? goalType,
             TargetPlayer: targetPlayer,
-            Params: System.Text.Json.JsonElement.Parse("{}"),
+            Params: existing?.Params ?? System.Text.Json.JsonElement.Parse("{}"),
             Status: status,
             Importance: importance,
             UpdatedAt: DateTimeOffset.UtcNow);

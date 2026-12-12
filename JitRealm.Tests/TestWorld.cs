@@ -120,6 +120,10 @@ internal sealed class TestWorld : IDisposable
             .Where(id => StackHelper.GetBlueprintId(id) == blueprint)
             .Sum(id => State.Objects!.Get<IStackable>(id)!.Amount);
 
+    /// <summary>Make a player known to the session registry, as a login does.</summary>
+    public void AddSession(string playerId, string playerName) =>
+        State.Sessions.Add(new FakeSession { PlayerId = playerId, PlayerName = playerName });
+
     public CommandContext CommandContextFor(string playerId, string input = "") => new()
     {
         State = State,

@@ -71,7 +71,8 @@ public class KillCommand : CommandBase
             Type = RoomEventType.Combat,
             ActorId = context.PlayerId,
             ActorName = context.Session.PlayerName ?? "Someone",
-            Target = target.ShortDescription
+            Target = target.ShortDescription,
+            TargetId = targetId
         }, roomId);
     }
 }

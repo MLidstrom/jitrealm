@@ -181,4 +181,41 @@ public sealed class NpcGoalMarkupTests : IAsyncLifetime
 
         Assert.Equal("greet", PlanOf("sell_items").CurrentStepText);
     }
+
+    [Fact]
+    public async Task Goal_SetAgainKeepsItsPlanImportanceAndTarget()
+    {
+        _memory.Goals.Add(new NpcGoal(
+            _npc, "guard", "alice", GoalPlan.FromSteps("look around|report").ToParams(),
+            "active", GoalImportance.Urgent, DateTimeOffset.UtcNow));
+
+        await RespondAsync("[goal:guard]");
+
+        var goal = Assert.Single(_memory.Goals);
+        Assert.Equal(("alice", GoalImportance.Urgent, 2), (goal.TargetPlayer, goal.Importance, PlanOf("guard").Steps.Count));
+    }
+
+    [Fact]
+    public async Task Goal_SetAgainWithANewTargetChangesOnlyTheTarget()
+    {
+        _memory.Goals.Add(new NpcGoal(
+            _npc, "guard", "alice", GoalPlan.FromSteps("look around|report").ToParams(),
+            "active", GoalImportance.Urgent, DateTimeOffset.UtcNow));
+
+        await RespondAsync("[goal:guard bob]");
+
+        var goal = Assert.Single(_memory.Goals);
+        Assert.Equal(("bob", GoalImportance.Urgent, 2), (goal.TargetPlayer, goal.Importance, PlanOf("guard").Steps.Count));
+    }
+
+    [Fact]
+    public async Task Step_SkippingTheLastStepClearsTheGoal()
+    {
+        AddGoal("guard", "look around|report");
+
+        await RespondAsync("[step:done]");
+        await RespondAsync("[step:skip]");
+
+        Assert.Empty(_memory.Goals);
+    }
 }

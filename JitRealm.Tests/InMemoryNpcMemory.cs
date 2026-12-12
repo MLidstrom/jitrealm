@@ -7,7 +7,7 @@ namespace JitRealm.Tests;
 /// <summary>
 /// Goals and needs kept in lists; the other memory stores are always empty.
 /// </summary>
-internal sealed class InMemoryNpcMemory :
+internal class InMemoryNpcMemory :
     INpcMemoryStore, IWorldKnowledgeBase, INpcGoalStore, INpcNeedStore, INpcWorkingMemoryStore
 {
     public List<NpcGoal> Goals { get; } = new();
@@ -85,7 +85,7 @@ internal sealed class InMemoryNpcMemory :
 
     // === memories, knowledge base and working memory ===
 
-    public Task AddAsync(NpcMemoryWrite write, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public virtual Task AddAsync(NpcMemoryWrite write, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     public Task<IReadOnlyList<NpcMemory>> RecallAsync(NpcMemoryRecallQuery query, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<NpcMemory>>(Array.Empty<NpcMemory>());
@@ -103,7 +103,7 @@ internal sealed class InMemoryNpcMemory :
 
     public Task DeleteAsync(string key, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-    public Task AddAsync(NpcWorkingMemoryEntry entry, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public virtual Task AddAsync(NpcWorkingMemoryEntry entry, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     public Task<IReadOnlyList<NpcWorkingMemoryEntry>> GetRecentAsync(string npcId, int limit = 10, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<NpcWorkingMemoryEntry>>(Array.Empty<NpcWorkingMemoryEntry>());

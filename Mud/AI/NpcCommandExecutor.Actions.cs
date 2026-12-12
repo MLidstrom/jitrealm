@@ -258,7 +258,8 @@ public sealed partial class NpcCommandExecutor
             Type = RoomEventType.Combat,
             ActorId = npcId,
             ActorName = npcName,
-            Target = targetDisplayName
+            Target = targetDisplayName,
+            TargetId = targetId
         }, roomId);
 
         return true;

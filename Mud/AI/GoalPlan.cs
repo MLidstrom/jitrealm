@@ -27,9 +27,17 @@ public sealed class GoalPlan
     public HashSet<int> CompletedSteps { get; set; } = new();
 
     /// <summary>
-    /// True if all steps are completed.
+    /// Indices of steps that were given up on. They do not hold the plan back: it is done when
+    /// every step is either completed or skipped.
     /// </summary>
-    public bool IsComplete => Steps.Count > 0 && CompletedSteps.Count >= Steps.Count;
+    public HashSet<int> SkippedSteps { get; set; } = new();
+
+    private bool IsFinished(int index) => CompletedSteps.Contains(index) || SkippedSteps.Contains(index);
+
+    /// <summary>
+    /// True if every step is completed or skipped.
+    /// </summary>
+    public bool IsComplete => Steps.Count > 0 && Enumerable.Range(0, Steps.Count).All(IsFinished);
 
     /// <summary>
     /// True if there's a valid plan with steps.
@@ -48,7 +56,7 @@ public sealed class GoalPlan
     public string Progress => HasPlan ? $"step {CurrentStep + 1}/{Steps.Count}" : "";
 
     /// <summary>
-    /// Mark the current step as complete and advance to the next uncompleted step.
+    /// Mark the current step as complete and move to the next step that is not finished.
     /// Returns true if there are more steps, false if plan is now complete.
     /// </summary>
     public bool CompleteCurrentStep()
@@ -56,46 +64,51 @@ public sealed class GoalPlan
         if (CurrentStep >= 0 && CurrentStep < Steps.Count)
         {
             CompletedSteps.Add(CurrentStep);
+            SkippedSteps.Remove(CurrentStep);
         }
 
-        // Find next uncompleted step
-        for (int i = CurrentStep + 1; i < Steps.Count; i++)
-        {
-            if (!CompletedSteps.Contains(i))
-            {
-                CurrentStep = i;
-                return true;
-            }
-        }
-
-        // Check for any skipped steps before current
-        for (int i = 0; i < CurrentStep; i++)
-        {
-            if (!CompletedSteps.Contains(i))
-            {
-                CurrentStep = i;
-                return true;
-            }
-        }
-
-        // All steps complete
-        CurrentStep = -1;
-        return false;
+        return MoveToUnfinishedStep();
     }
 
     /// <summary>
-    /// Skip the current step without marking it complete.
-    /// Returns true if there are more steps, false if at end.
+    /// Give up on the current step and move to the next one that is not finished. A skipped step
+    /// is not come back to, so skipping the last step ends the plan.
+    /// Returns true if there are more steps, false if the plan is now done.
     /// </summary>
     public bool SkipCurrentStep()
     {
-        // Find next step (completed or not)
-        if (CurrentStep + 1 < Steps.Count)
+        if (CurrentStep < 0 || CurrentStep >= Steps.Count)
+            return false;
+
+        if (!CompletedSteps.Contains(CurrentStep))
+            SkippedSteps.Add(CurrentStep);
+
+        return MoveToUnfinishedStep();
+    }
+
+    // The next unfinished step after the current one, else the first one before it
+    private bool MoveToUnfinishedStep()
+    {
+        var from = Math.Max(CurrentStep, -1);
+        for (int i = from + 1; i < Steps.Count; i++)
         {
-            CurrentStep++;
-            return true;
+            if (!IsFinished(i))
+            {
+                CurrentStep = i;
+                return true;
+            }
         }
 
+        for (int i = 0; i < from && i < Steps.Count; i++)
+        {
+            if (!IsFinished(i))
+            {
+                CurrentStep = i;
+                return true;
+            }
+        }
+
+        CurrentStep = -1;
         return false;
     }
 
@@ -138,6 +151,16 @@ public sealed class GoalPlan
                 {
                     if (idx.ValueKind == JsonValueKind.Number)
                         plan.CompletedSteps.Add(idx.GetInt32());
+                }
+            }
+
+            if (planElement.TryGetProperty("skippedSteps", out var skippedElement) &&
+                skippedElement.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var idx in skippedElement.EnumerateArray())
+                {
+                    if (idx.ValueKind == JsonValueKind.Number)
+                        plan.SkippedSteps.Add(idx.GetInt32());
                 }
             }
 
@@ -187,7 +210,8 @@ public sealed class GoalPlan
         {
             ["steps"] = new JsonArray(Steps.Select(s => JsonValue.Create(s)).ToArray()),
             ["currentStep"] = CurrentStep,
-            ["completedSteps"] = new JsonArray(CompletedSteps.Select(i => JsonValue.Create(i)).ToArray())
+            ["completedSteps"] = new JsonArray(CompletedSteps.Select(i => JsonValue.Create(i)).ToArray()),
+            ["skippedSteps"] = new JsonArray(SkippedSteps.Select(i => JsonValue.Create(i)).ToArray())
         };
         obj["plan"] = planObj;
 

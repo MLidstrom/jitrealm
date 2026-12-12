@@ -41,15 +41,31 @@ internal static class MemoryPromotionRules
         switch (roomEvent.Type)
         {
             case RoomEventType.ItemGiven:
+                // Only the one who got the gift remembers receiving it
+                if (!IsTargetOf(observerNpcId, observer, roomEvent))
+                    return null;
+
                 kind = "gift_received";
                 importance = 70;
                 content = $"Received {roomEvent.Message} from {actorSession.PlayerName}";
                 break;
 
             case RoomEventType.Combat:
-                kind = "combat";
-                importance = 80;
-                content = $"Was attacked by {actorSession.PlayerName}";
+                if (IsTargetOf(observerNpcId, observer, roomEvent))
+                {
+                    kind = "combat";
+                    importance = 80;
+                    content = $"Was attacked by {actorSession.PlayerName}";
+                }
+                else
+                {
+                    // Everyone else only saw it
+                    kind = "witnessed_combat";
+                    importance = 40;
+                    content = string.IsNullOrWhiteSpace(roomEvent.Target)
+                        ? $"Saw {actorSession.PlayerName} start a fight"
+                        : $"Saw {actorSession.PlayerName} attack {roomEvent.Target}";
+                }
                 break;
 
             case RoomEventType.Death:
@@ -83,6 +99,29 @@ internal static class MemoryPromotionRules
             Content: content,
             ExpiresAt: retention.ExpiresAt(kind, DateTimeOffset.UtcNow),
             Embedding: null);
+    }
+
+    /// <summary>
+    /// Whether the event is aimed at this observer. An id settles it; an event without one is matched
+    /// on the name the actor used.
+    /// </summary>
+    private static bool IsTargetOf(string observerId, IMudObject observer, RoomEvent roomEvent)
+    {
+        if (!string.IsNullOrEmpty(roomEvent.TargetId))
+            return roomEvent.TargetId == observerId;
+
+        var target = roomEvent.Target?.Trim();
+        if (string.IsNullOrEmpty(target))
+            return false;
+
+        var names = new List<string> { observer.Name };
+        if (observer is ILiving living)
+        {
+            names.Add(living.ShortDescription);
+            names.AddRange(living.Aliases);
+        }
+
+        return names.Any(n => !string.IsNullOrWhiteSpace(n) && n.Trim().Equals(target, StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool IsSpeechDirectedAtObserver(WorldState state, IMudObject observer, RoomEvent roomEvent, string roomId)
