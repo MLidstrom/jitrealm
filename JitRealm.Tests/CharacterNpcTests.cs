@@ -134,6 +134,23 @@ public sealed class CharacterNpcTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task OtherPlayersSeeThatLilyWhispersButNotWhatSheSays()
+    {
+        var first = await SpawnPlayerAsync();
+        var second = await SpawnPlayerAsync();
+
+        await InvokeAsync("TryWhisperToPlayer");
+
+        var notices = Messages().Where(m => m.Type == MessageType.Notice).ToList();
+        var whisper = Assert.Single(notices, m => m.Content.Contains("Lily whispers to you"));
+        var other = whisper.ToId == first ? second : first;
+        var seen = Assert.Single(notices, m => m.ToId == other);
+        Assert.StartsWith("a young woman whispers something to ", seen.Content);
+        Assert.DoesNotContain("Reply number", seen.Content);
+        Assert.Equal(2, notices.Count);
+    }
+
+    [Fact]
     public async Task LilyDoesNotWhisperOrEmoteWithoutAPlayerThere()
     {
         await _world.SpawnLivingAsync();

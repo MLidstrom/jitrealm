@@ -220,6 +220,10 @@ public sealed class VillagerLily : LivingBase, ILlmNpc, IHasDefaultGoal, IHasDef
             // Remember even a failed attempt only when something was sent
             _whisperedAt[target.PlayerName] = now;
             ctx.Notify(target.Id, $"Lily whispers to you: \"{words}\"");
+
+            // The others see that something was said, but not what
+            foreach (var other in PlayersInRoom(ctx).Where(p => p.Id != target.Id))
+                ctx.Notify(other.Id, $"{ShortDescription} whispers something to {target.PlayerName}.");
         }
         catch (Exception ex)
         {
