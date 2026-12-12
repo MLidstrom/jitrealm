@@ -222,6 +222,21 @@ public sealed class CharacterNpcTests : IAsyncLifetime
         Assert.NotEqual("walks to the door.", emote.Content);
     }
 
+    [Theory]
+    [InlineData("*ignores*", false)]
+    [InlineData("No reaction.", false)]
+    [InlineData("\"Everyone ignores the poor scarecrow.\"", true)]
+    [InlineData("\"I doesn't react well to rudeness,\" she says.", true)]
+    public async Task OnlyAnAnswerThatSaysNothingButNoReactionIsDropped(string reply, bool spoken)
+    {
+        var player = await SpawnPlayerAsync();
+        _llm.Reply = reply;
+
+        await SayToLilyAsync(player, "hello lily");
+
+        Assert.Equal(spoken, Messages().Any(m => m.FromId == _lily && m.Type is MessageType.Say or MessageType.Emote));
+    }
+
     private sealed class FakeLlm : ILlmService
     {
         public List<string> Prompts { get; } = new();

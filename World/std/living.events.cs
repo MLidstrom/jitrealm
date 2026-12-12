@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using JitRealm.Mud;
 using JitRealm.Mud.AI;
@@ -287,6 +288,23 @@ public abstract partial class LivingBase
         await ProcessLlmEventNow(eventToProcess, ctx);
     }
 
+    private static readonly string[] NoReactionAnswers =
+    {
+        "no reaction", "no response", "no reply", "nothing", "does nothing", "ignores", "ignores it",
+        "ignores them", "doesn't react", "does not react", "doesn't respond", "does not respond"
+    };
+
+    /// <summary>
+    /// Whether the whole answer only says that the NPC does not react. A reply that merely
+    /// contains such a word ("everyone ignores him") is a real reply.
+    /// </summary>
+    public static bool IsNoReaction(string response)
+    {
+        var words = Regex.Replace(response.ToLowerInvariant(), @"[^\p{L}' ]", " ");
+        words = Regex.Replace(words, @"\s+", " ").Trim();
+        return words.Length == 0 || NoReactionAnswers.Contains(words) || words.StartsWith("no reaction");
+    }
+
     /// <summary>
     /// Check if this NPC is alone in the room (no other livings present).
     /// </summary>
@@ -342,9 +360,8 @@ public abstract partial class LivingBase
 
             if (!string.IsNullOrEmpty(response))
             {
-                // Check if the NPC decided not to react
-                var lower = response.ToLowerInvariant();
-                if (lower.Contains("no reaction") || lower.Contains("ignores") || lower.Contains("doesn't react"))
+                // The NPC may decide not to react, but only an answer that says just that counts
+                if (IsNoReaction(response))
                 {
                     ctx.Trace(TraceCategory.Event, "IGNORED event (no reaction)");
                     return;
@@ -379,7 +396,7 @@ public abstract partial class LivingBase
         catch (Exception ex)
         {
             // Best-effort: logged at Debug so a missing store or LLM does not flood the console
-            WorldLog.Debug(ex, "LLM event reaction failed");
+            WorldLog.Debug(ex, $"LLM event reaction failed for {ctx.CurrentObjectId}");
         }
         finally
         {
