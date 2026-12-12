@@ -33,24 +33,21 @@ public sealed class BlacksmithNpc : NPCBase
     public override string? GetGreeting(IPlayer player) =>
         "*looks up from the anvil* Need something forged? Or buying?";
 
+    private static readonly string[] IdleActions = new[]
+    {
+        "hammers a glowing piece of metal into shape.",
+        "examines a blade, running her thumb along the edge.",
+        "pumps the bellows, making the coals flare brighter.",
+        "wipes soot from her face with a leather-gloved hand.",
+        "inspects a finished piece with a critical eye.",
+        "dunks a hot blade into the quenching barrel with a hiss.",
+        "tests the weight of a newly forged sword."
+    };
+
     public override void Heartbeat(IMudContext ctx)
     {
         base.Heartbeat(ctx);
 
-        // Idle actions
-        if (Random.Shared.NextDouble() < 0.05)
-        {
-            var actions = new[]
-            {
-                "hammers a glowing piece of metal into shape.",
-                "examines a blade, running her thumb along the edge.",
-                "pumps the bellows, making the coals flare brighter.",
-                "wipes soot from her face with a leather-gloved hand.",
-                "inspects a finished piece with a critical eye.",
-                "dunks a hot blade into the quenching barrel with a hiss.",
-                "tests the weight of a newly forged sword."
-            };
-            ctx.Emote(actions[Random.Shared.Next(actions.Length)]);
-        }
+        IdleEmote(ctx, 0.05, IdleActions);
     }
 }

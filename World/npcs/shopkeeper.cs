@@ -35,23 +35,20 @@ public sealed class Shopkeeper : NPCBase
     public override string? GetGreeting(IPlayer player) =>
         "Ah, welcome, welcome! I'm Barnaby Thimblewick. Browse my wares if you wish, friend!";
 
+    private static readonly string[] IdleActions = new[]
+    {
+        "polishes a dusty bottle with his apron.",
+        "counts some coins, muttering softly.",
+        "adjusts his spectacles and peers at a shelf.",
+        "strokes his magnificent mustache thoughtfully.",
+        "hums a cheerful tune while organizing wares.",
+        "examines an old coin from his collection."
+    };
+
     public override void Heartbeat(IMudContext ctx)
     {
         base.Heartbeat(ctx);
 
-        // Barnaby occasionally does idle actions
-        if (Random.Shared.NextDouble() < 0.05)
-        {
-            var actions = new[]
-            {
-                "polishes a dusty bottle with his apron.",
-                "counts some coins, muttering softly.",
-                "adjusts his spectacles and peers at a shelf.",
-                "strokes his magnificent mustache thoughtfully.",
-                "hums a cheerful tune while organizing wares.",
-                "examines an old coin from his collection."
-            };
-            ctx.Emote(actions[Random.Shared.Next(actions.Length)]);
-        }
+        IdleEmote(ctx, 0.05, IdleActions);
     }
 }

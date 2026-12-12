@@ -33,23 +33,20 @@ public sealed class Innkeeper : NPCBase
     public override string? GetGreeting(IPlayer player) =>
         "Welcome to The Sleepy Dragon! I'm Bertram. What can I get you, friend?";
 
+    private static readonly string[] IdleActions = new[]
+    {
+        "polishes a mug with a well-worn cloth.",
+        "wipes down the bar, humming a tavern tune.",
+        "stokes the fire, sending sparks up the chimney.",
+        "laughs at something only he finds funny.",
+        "arranges bottles behind the bar.",
+        "glances up at the mounted dragon head proudly."
+    };
+
     public override void Heartbeat(IMudContext ctx)
     {
         base.Heartbeat(ctx);
 
-        // Idle actions
-        if (Random.Shared.NextDouble() < 0.05)
-        {
-            var actions = new[]
-            {
-                "polishes a mug with a well-worn cloth.",
-                "wipes down the bar, humming a tavern tune.",
-                "stokes the fire, sending sparks up the chimney.",
-                "laughs at something only he finds funny.",
-                "arranges bottles behind the bar.",
-                "glances up at the mounted dragon head proudly."
-            };
-            ctx.Emote(actions[Random.Shared.Next(actions.Length)]);
-        }
+        IdleEmote(ctx, 0.05, IdleActions);
     }
 }

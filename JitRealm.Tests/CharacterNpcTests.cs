@@ -183,6 +183,45 @@ public sealed class CharacterNpcTests : IAsyncLifetime
         Assert.Equal("tilts her head and smiles.", Assert.Single(Messages(), m => m.Type == MessageType.Emote).Content);
     }
 
+    [Fact]
+    public async Task IdleEmotesOfPlainNpcsAreOnlyPlayedForPlayers()
+    {
+        _world.CopyFromRepo("npcs/innkeeper.cs");
+        var keeper = await _world.SpawnAsync("npcs/innkeeper.cs", TestWorld.Hub);
+
+        // Chance 0.05 per heartbeat: with nobody there, a thousand beats stay silent
+        for (var i = 0; i < 1000; i++) Heartbeat(keeper);
+        Assert.DoesNotContain(Messages(), m => m.Type == MessageType.Emote && m.FromId == keeper);
+
+        await SpawnPlayerAsync();
+        for (var i = 0; i < 1000; i++) Heartbeat(keeper);
+        Assert.Contains(Messages(), m => m.Type == MessageType.Emote && m.FromId == keeper);
+    }
+
+    [Fact]
+    public async Task TomsAmbientEmoteNeedsAPlayerAndFallsBackOnHisOwnList()
+    {
+        var tom = await _world.SpawnAsync("npcs/villager_tom.cs", "Rooms/other.cs");
+        var tomObj = _world.State.Objects!.Get<IMudObject>(tom)!;
+        async Task Emote()
+        {
+            tomObj.GetType().GetMethod("TryAmbientEmote", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(tomObj, new object[] { _world.State.CreateContext(tom) });
+            await Task.Delay(100);
+        }
+
+        await Emote();
+        Assert.Empty(Messages());
+        Assert.Empty(_llm.Prompts);
+
+        await _world.SpawnAsync("std/player.cs", "Rooms/other.cs");
+        _llm.Reply = "walks to the door.";
+        await Emote();
+
+        var emote = Assert.Single(Messages(), m => m.Type == MessageType.Emote);
+        Assert.NotEqual("walks to the door.", emote.Content);
+    }
+
     private sealed class FakeLlm : ILlmService
     {
         public List<string> Prompts { get; } = new();

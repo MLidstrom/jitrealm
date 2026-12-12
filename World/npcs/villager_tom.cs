@@ -138,26 +138,38 @@ public sealed class VillagerTom : LivingBase, ILlmNpc, IHasDefaultGoal, IHasDefa
         CharacterReaction(@event, Reactions) ?? base.GetLlmReactionInstructions(@event);
 
     // === Heartbeat Behavior ===
+    private static readonly string[] FallbackEmotes = new[]
+    {
+        "adjusts his hat and looks around.",
+        "stretches his back with a quiet groan.",
+        "rummages in his satchel briefly.",
+        "mutters something about the weather.",
+        "glances up at the sky thoughtfully.",
+        "scratches his chin.",
+        "yawns and rubs his eyes.",
+        "hums a simple tune quietly."
+    };
+
     public override void Heartbeat(IMudContext ctx)
     {
         bool hadPendingEvent = HasPendingLlmEvent;
         base.Heartbeat(ctx);
 
-        // Occasionally do ambient actions when idle
-        if (!hadPendingEvent && !HasPendingLlmEvent && Random.Shared.Next(100) < 8)
+        // Occasionally do something small when idle and someone is there to see it
+        if (!hadPendingEvent && !HasPendingLlmEvent && Random.Shared.Next(100) < 1)
+            TryAmbientEmote(ctx);
+    }
+
+    // An async void method: nothing may escape from it
+    private async void TryAmbientEmote(IMudContext ctx)
+    {
+        try
         {
-            var actions = new[]
-            {
-                "adjusts his hat and looks around.",
-                "stretches his back with a quiet groan.",
-                "rummages in his satchel briefly.",
-                "mutters something about the weather.",
-                "glances up at the sky thoughtfully.",
-                "scratches his chin.",
-                "yawns and rubs his eyes.",
-                "hums a simple tune quietly."
-            };
-            ctx.Emote(actions[Random.Shared.Next(actions.Length)]);
+            await AmbientEmoteAsync(ctx, FallbackEmotes);
+        }
+        catch (Exception ex)
+        {
+            LogNpcProblem("Tom's ambient emote failed", ex);
         }
     }
 }

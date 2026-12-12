@@ -33,24 +33,21 @@ public sealed class Postmaster : NPCBase
     public override string? GetGreeting(IPlayer player) =>
         "*peers over spectacles* Yes? State your business. The post office closes at sundown, you know.";
 
+    private static readonly string[] IdleActions = new[]
+    {
+        "stamps a document with unnecessary force.",
+        "sorts through a stack of yellowed letters.",
+        "adjusts his spectacles and squints at something.",
+        "mutters about improper postage.",
+        "carefully aligns a stack of papers.",
+        "sighs heavily at nothing in particular.",
+        "peers suspiciously at a parcel."
+    };
+
     public override void Heartbeat(IMudContext ctx)
     {
         base.Heartbeat(ctx);
 
-        // Idle actions
-        if (Random.Shared.NextDouble() < 0.05)
-        {
-            var actions = new[]
-            {
-                "stamps a document with unnecessary force.",
-                "sorts through a stack of yellowed letters.",
-                "adjusts his spectacles and squints at something.",
-                "mutters about improper postage.",
-                "carefully aligns a stack of papers.",
-                "sighs heavily at nothing in particular.",
-                "peers suspiciously at a parcel."
-            };
-            ctx.Emote(actions[Random.Shared.Next(actions.Length)]);
-        }
+        IdleEmote(ctx, 0.05, IdleActions);
     }
 }

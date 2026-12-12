@@ -86,6 +86,18 @@ public abstract partial class LivingBase
     };
 
     /// <summary>
+    /// A small idle action for characters without an LLM: with the given chance (0-1) per call,
+    /// one of the actions as an emote, but only while a player is there to see it.
+    /// </summary>
+    protected void IdleEmote(IMudContext ctx, double chance, IReadOnlyList<string> actions)
+    {
+        if (actions.Count == 0 || Random.Shared.NextDouble() >= chance || !HasPlayersInRoom(ctx))
+            return;
+
+        ctx.Emote(actions[Random.Shared.Next(actions.Count)]);
+    }
+
+    /// <summary>
     /// Say something small and in character when nothing else is going on: ask the model for one
     /// passive emote, or use one of <paramref name="fallbacks"/> if it gives nothing usable.
     /// Does nothing if no player is there to see it.

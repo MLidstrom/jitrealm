@@ -102,3 +102,10 @@ Flytta delade reaktionsinstruktioner och nyckelordshjälpare från Lily/Tom till
 - Bygg bara när servern är stoppad; håll reda på PID.
 - Efter varje steg: `dotnet test JitRealm.Tests`, kontrollera att `World/` kompilerar, och prova i en isolerad testserver.
 - Commit och push endast när Mats ber om det. Inga `Co-Authored-By`-rader.
+
+## 6. Fortsättning (2026-12-12)
+
+- J: IdleEmote i living.ambient.cs; katt, goblin, värdshusvärd, handlare, posthållare och smed använder den (bara när en spelare ser det).
+- K: Tom använder AmbientEmoteAsync (1 % per sekund, modellen skriver, hans egna rader som reserv).
+- L: blacksmith granskad (samma idle-mönster, nu delad). barrow_wight och wolf är rena. Monster attackerar bara spelare, så punkt S5 var onödig.
+

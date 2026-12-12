@@ -51,23 +51,20 @@ public sealed class Goblin : MonsterBase, IOnDamage
         return amount;
     }
 
+    private static readonly string[] IdleActions = new[]
+    {
+        "sniffs the air suspiciously.",
+        "scratches at his notched ear.",
+        "fingers his rat-tooth necklace nervously.",
+        "mutters something about 'shinies'.",
+        "peers around with darting yellow eyes.",
+        "tests the edge of his rusty dagger."
+    };
+
     public override void Heartbeat(IMudContext ctx)
     {
         base.Heartbeat(ctx);
 
-        // Goblin occasionally does idle actions
-        if (Random.Shared.NextDouble() < 0.03)
-        {
-            var actions = new[]
-            {
-                "sniffs the air suspiciously.",
-                "scratches at his notched ear.",
-                "fingers his rat-tooth necklace nervously.",
-                "mutters something about 'shinies'.",
-                "peers around with darting yellow eyes.",
-                "tests the edge of his rusty dagger."
-            };
-            ctx.Emote(actions[Random.Shared.Next(actions.Length)]);
-        }
+        IdleEmote(ctx, 0.03, IdleActions);
     }
 }

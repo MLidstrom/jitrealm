@@ -48,23 +48,20 @@ public sealed class Cat : MonsterBase, IOnDamage
     protected override string DeathCry => "lets out a final pitiful mew and goes limp.";
     protected override string ReturnMessage => "strolls back as if nothing had happened. Eight lives to go.";
 
+    private static readonly string[] IdleActions = new[]
+    {
+        "purrs contentedly.",
+        "stretches luxuriously.",
+        "grooms its fur with careful attention.",
+        "flicks its tail lazily.",
+        "yawns widely, showing tiny teeth.",
+        "watches a passing bug with intense focus."
+    };
+
     public override void Heartbeat(IMudContext ctx)
     {
         base.Heartbeat(ctx);
 
-        // Cat occasionally does idle actions
-        if (Random.Shared.NextDouble() < 0.03)
-        {
-            var actions = new[]
-            {
-                "purrs contentedly.",
-                "stretches luxuriously.",
-                "grooms its fur with careful attention.",
-                "flicks its tail lazily.",
-                "yawns widely, showing tiny teeth.",
-                "watches a passing bug with intense focus."
-            };
-            ctx.Emote(actions[Random.Shared.Next(actions.Length)]);
-        }
+        IdleEmote(ctx, 0.03, IdleActions);
     }
 }
