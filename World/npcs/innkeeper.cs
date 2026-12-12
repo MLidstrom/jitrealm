@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using JitRealm.Mud;
 using JitRealm.Mud.AI;
 
@@ -7,7 +8,7 @@ using JitRealm.Mud.AI;
 /// Bertram Stoutbarrel - a barrel-chested innkeeper with a magnificent red beard.
 /// Jovial and welcoming, proud of his dragon-slaying grandfather.
 /// </summary>
-public sealed class Innkeeper : NPCBase, IHasDefaultGoal, IHasDefaultNeeds
+public sealed class Innkeeper : NPCBase, ILlmNpc, IHasDefaultGoal, IHasDefaultNeeds
 {
     // What drives this character; the driver keeps the database in line with these
     public string? DefaultGoalType => "serve_customers";
@@ -30,6 +31,46 @@ public sealed class Innkeeper : NPCBase, IHasDefaultGoal, IHasDefaultNeeds
         "innkeeper", "bertram", "stoutbarrel", "bertram stoutbarrel",
         "barkeep", "bartender", "publican"
     };
+
+    // === LLM configuration: Bertram talks and emotes, hands things over, and stays behind his bar ===
+    public NpcCapabilities Capabilities =>
+        NpcCapabilities.CanSpeak |
+        NpcCapabilities.CanEmote |
+        NpcCapabilities.CanManipulateItems;
+
+    public string SystemPrompt => BuildSystemPrompt();
+
+    public Task OnRoomEventAsync(RoomEvent @event, IMudContext ctx)
+        => QueueLlmEvent(@event, ctx);
+
+    protected override string NpcIdentity => "Bertram Stoutbarrel, the innkeeper of The Sleepy Dragon Inn";
+
+    protected override string NpcNature =>
+        "A barrel-chested man with a magnificent red beard braided into two thick ropes, " +
+        "rolled-up sleeves and a leather apron stained with years of ale and cooking grease.";
+
+    protected override string NpcCommunicationStyle =>
+        "Booming, jovial and welcoming. Calls guests 'friend'. Likes a tavern joke and a story " +
+        "about his grandfather, the dragon-slayer. Short sentences, never rude.";
+
+    protected override string NpcPersonality =>
+        "Proud of his inn and of the dragon head mounted on the wall. Generous with a seat by the fire, " +
+        "firm with troublemakers, curious about travellers and the gossip they bring. Cares that every guest is looked after.";
+
+    protected override string NpcExamples =>
+        "\"Welcome to The Sleepy Dragon, friend! Pull up a stool.\" or " +
+        "\"*polishes a mug and nods toward the fire*\" or " +
+        "\"My grandfather slew the beast that hangs yonder, and he never let it spoil a good evening.\"";
+
+    protected override string NpcExtraRules =>
+        "You never leave your bar. You do not fight; you talk a quarrel down. " +
+        "You only know what an innkeeper in the village of Millbrook would know. " +
+        "Prices and what is on offer are on the board and in the room; do not invent a menu or prices.";
+
+    // He has little to decide: think about the goal now and then rather than every ten seconds
+    protected override double GoalThinkIntervalSeconds => 60.0;
+
+    public string DefaultPlanTemplate => "polish the mugs|serve a guest|tidy the tables|check the fire";
 
     public override TimeSpan HeartbeatInterval => TimeSpan.FromSeconds(4);
 
