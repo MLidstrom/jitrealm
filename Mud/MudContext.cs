@@ -958,6 +958,12 @@ public sealed class MudContext : IMudContext
         {
             await memorySystem.Goals.ClearAsync(CurrentObjectId, goal.GoalType);
             _internalWorld.LlmDebugger?.LogGoalChange(CurrentObjectId, "plan_complete", goal.GoalType);
+
+            // A default goal that was carried out comes back, as it does after [goal:done]
+            var npc = _internalWorld.Objects?.Get<IMudObject>(CurrentObjectId);
+            if (npc is IHasDefaultGoal d && string.Equals(d.DefaultGoalType, goal.GoalType, StringComparison.OrdinalIgnoreCase) &&
+                await NpcDefaults.EnsureDefaultGoalAsync(CurrentObjectId, npc, memorySystem))
+                _internalWorld.LlmDebugger?.LogGoalChange(CurrentObjectId, "restored_default", goal.GoalType);
         }
         else
         {

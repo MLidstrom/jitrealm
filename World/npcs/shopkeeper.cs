@@ -1,13 +1,22 @@
 using System;
 using System.Collections.Generic;
 using JitRealm.Mud;
+using JitRealm.Mud.AI;
 
 /// <summary>
 /// Barnaby Thimblewick - a friendly shopkeeper who greets visitors.
 /// Stock is stored in the shop_storage room; a sign in the shop lists prices.
 /// </summary>
-public sealed class Shopkeeper : NPCBase
+public sealed class Shopkeeper : NPCBase, IHasDefaultGoal, IHasDefaultNeeds
 {
+    // What drives this character; the driver keeps the database in line with these
+    public string? DefaultGoalType => "sell_items";
+    public IReadOnlyList<(string NeedType, int Level)> DefaultNeeds => new[]
+    {
+        ("maintain_shop", NeedLevel.Primary),
+        ("make_profit", NeedLevel.Secondary)
+    };
+
     public override string Name => "shopkeeper";
     protected override string GetDefaultDescription() =>
         "A stout, balding man in his late fifties with rosy cheeks and twinkling blue eyes behind " +

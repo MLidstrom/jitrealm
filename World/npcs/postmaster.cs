@@ -1,13 +1,22 @@
 using System;
 using System.Collections.Generic;
 using JitRealm.Mud;
+using JitRealm.Mud.AI;
 
 /// <summary>
 /// Cornelius Inksworth - a fussy, bureaucratic postmaster.
 /// Thin, stooped, with ink-stained fingers and wire-rimmed spectacles.
 /// </summary>
-public sealed class Postmaster : NPCBase
+public sealed class Postmaster : NPCBase, IHasDefaultGoal, IHasDefaultNeeds
 {
+    // What drives this character; the driver keeps the database in line with these
+    public string? DefaultGoalType => "manage_mail";
+    public IReadOnlyList<(string NeedType, int Level)> DefaultNeeds => new[]
+    {
+        ("sort_mail", NeedLevel.Primary),
+        ("maintain_order", NeedLevel.Secondary)
+    };
+
     public override string Name => "postmaster";
     protected override string GetDefaultDescription() =>
         "A thin, stooped man with wire-rimmed spectacles perched on a beak-like nose. " +

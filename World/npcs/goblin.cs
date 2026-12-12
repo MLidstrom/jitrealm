@@ -1,13 +1,22 @@
 using System;
 using System.Collections.Generic;
 using JitRealm.Mud;
+using JitRealm.Mud.AI;
 
 /// <summary>
 /// Skrix - a cunning goblin scavenger who lurks in the meadow.
 /// Aggressive and will attack players on sight.
 /// </summary>
-public sealed class Goblin : MonsterBase, IOnDamage
+public sealed class Goblin : MonsterBase, IOnDamage, IHasDefaultGoal, IHasDefaultNeeds
 {
+    // What drives this character; the driver keeps the database in line with these
+    public string? DefaultGoalType => "scavenge";
+    public IReadOnlyList<(string NeedType, int Level)> DefaultNeeds => new[]
+    {
+        ("hoard_shinies", NeedLevel.Primary),
+        ("avoid_danger", NeedLevel.Secondary)
+    };
+
     public override string Name => "goblin";
     protected override string GetDefaultDescription() =>
         "A scrawny goblin barely three feet tall, with mottled green skin covered in old scars " +

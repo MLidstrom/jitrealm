@@ -1,13 +1,22 @@
 using System;
 using System.Collections.Generic;
 using JitRealm.Mud;
+using JitRealm.Mud.AI;
 
 /// <summary>
 /// Greta Ironhand - a powerfully built master blacksmith.
 /// Gruff, no-nonsense, takes immense pride in her craft.
 /// </summary>
-public sealed class BlacksmithNpc : NPCBase
+public sealed class BlacksmithNpc : NPCBase, IHasDefaultGoal, IHasDefaultNeeds
 {
+    // What drives this character; the driver keeps the database in line with these
+    public string? DefaultGoalType => "forge_items";
+    public IReadOnlyList<(string NeedType, int Level)> DefaultNeeds => new[]
+    {
+        ("work_forge", NeedLevel.Primary),
+        ("craft_quality", NeedLevel.Secondary)
+    };
+
     public override string Name => "blacksmith";
     protected override string GetDefaultDescription() =>
         "A powerfully built woman in her forties with arms like tree trunks and hands " +

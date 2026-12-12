@@ -67,6 +67,31 @@ public sealed class NpcGoalMarkupTests : IAsyncLifetime
     private string[] GoalTypes => _memory.Goals.Select(g => g.GoalType).Order().ToArray();
 
     [Fact]
+    public async Task ADefaultGoalWhosePlanIsFinishedByTheDriverComesBackWithItsPlan()
+    {
+        AddGoal("sell_items", "only step");
+        var ctx = new MudContext(_world.State, new SystemClock()) { State = new DictionaryStateStore(), CurrentObjectId = _npc };
+
+        Assert.True(await ctx.AdvanceGoalStepAsync("sell_items"));
+
+        var goal = Assert.Single(_memory.Goals);
+        Assert.Equal("sell_items", goal.GoalType);
+        Assert.Equal(["greet", "sell"], GoalPlan.FromParams(goal.Params).Steps);
+        Assert.Equal(0, GoalPlan.FromParams(goal.Params).CurrentStep);
+    }
+
+    [Fact]
+    public async Task AGoalThatIsNotTheDefaultStaysGoneWhenItsPlanIsFinished()
+    {
+        AddGoal("patrol", "only step");
+        var ctx = new MudContext(_world.State, new SystemClock()) { State = new DictionaryStateStore(), CurrentObjectId = _npc };
+
+        Assert.True(await ctx.AdvanceGoalStepAsync("patrol"));
+
+        Assert.Empty(_memory.Goals);
+    }
+
+    [Fact]
     public async Task Goal_IsSetWithTarget()
     {
         await RespondAsync("[goal:Help_Customer alice]");

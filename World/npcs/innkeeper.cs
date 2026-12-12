@@ -1,13 +1,22 @@
 using System;
 using System.Collections.Generic;
 using JitRealm.Mud;
+using JitRealm.Mud.AI;
 
 /// <summary>
 /// Bertram Stoutbarrel - a barrel-chested innkeeper with a magnificent red beard.
 /// Jovial and welcoming, proud of his dragon-slaying grandfather.
 /// </summary>
-public sealed class Innkeeper : NPCBase
+public sealed class Innkeeper : NPCBase, IHasDefaultGoal, IHasDefaultNeeds
 {
+    // What drives this character; the driver keeps the database in line with these
+    public string? DefaultGoalType => "serve_customers";
+    public IReadOnlyList<(string NeedType, int Level)> DefaultNeeds => new[]
+    {
+        ("serve_guests", NeedLevel.Primary),
+        ("keep_inn_tidy", NeedLevel.Secondary)
+    };
+
     public override string Name => "innkeeper";
     protected override string GetDefaultDescription() =>
         "A barrel-chested man with a magnificent red beard braided into two thick ropes. " +

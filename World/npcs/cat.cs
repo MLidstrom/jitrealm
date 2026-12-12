@@ -1,13 +1,22 @@
 using System;
 using System.Collections.Generic;
 using JitRealm.Mud;
+using JitRealm.Mud.AI;
 
 /// <summary>
 /// Whiskers - a scruffy tabby street cat who wanders around town.
 /// A friendly stray who has been prowling these streets for years.
 /// </summary>
-public sealed class Cat : MonsterBase, IOnDamage
+public sealed class Cat : MonsterBase, IOnDamage, IHasDefaultGoal, IHasDefaultNeeds
 {
+    // What drives this character; the driver keeps the database in line with these
+    public string? DefaultGoalType => "wander";
+    public IReadOnlyList<(string NeedType, int Level)> DefaultNeeds => new[]
+    {
+        ("hunt", NeedLevel.Primary),
+        ("rest", NeedLevel.Secondary)
+    };
+
     public override string Name => "cat";
     protected override string GetDefaultDescription() =>
         "A scruffy orange tabby cat with battle-scarred ears and a distinctive white patch on " +
