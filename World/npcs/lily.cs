@@ -11,8 +11,9 @@ using JitRealm.Mud.AI;
 /// </summary>
 public sealed class VillagerLily : LivingBase, ILlmNpc, IHasDefaultGoal, IHasDefaultNeeds, IHasKeyLocations
 {
-    public override string Name => "lily";
-    public override IReadOnlyList<string> Aliases => new[] { "daughter", "tom's daughter" };
+    // Name is the kind of person (room listings say "a young woman"); her own name is an alias
+    public override string Name => "young woman";
+    public override IReadOnlyList<string> Aliases => new[] { "lily", "lily greenfield", "daughter", "tom's daughter", "girl" };
 
     // Default needs for a young woman, including socializing and personal growth
     public IReadOnlyList<(string NeedType, int Level)> DefaultNeeds => new[]
