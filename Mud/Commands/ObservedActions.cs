@@ -16,7 +16,7 @@ public static class ObservedActions
 
         return commandName switch
         {
-            "look" => args.Length == 0 ? "looks around." : $"looks at {what}.",
+            "look" => Look(args),
             "examine" => args.Length == 0 ? null : $"examines {what}.",
             "read" => args.Length == 0 ? null : $"reads {what}.",
             "consider" => args.Length == 0 ? null : $"sizes up {what}.",
@@ -32,6 +32,60 @@ public static class ObservedActions
             "whisper" => args.Length == 0 ? null : $"whispers something to {args[0]}.",
             _ => null
         };
+    }
+
+    // "look", "look around", "look at the sword", "look sword"
+    private static string Look(string[] args)
+    {
+        var target = args.Length > 0 && args[0].Equals("at", StringComparison.OrdinalIgnoreCase)
+            ? string.Join(' ', args.Skip(1))
+            : string.Join(' ', args);
+
+        return target.Length == 0 || target.Equals("around", StringComparison.OrdinalIgnoreCase)
+            ? "looks around."
+            : $"looks at {target}.";
+    }
+
+    /// <summary>What a command is aimed at, when it has to exist for the command to do anything.</summary>
+    public static string? TargetOf(string commandName, string[] args)
+    {
+        if (commandName is not ("look" or "examine" or "read" or "consider" or "equip" or "eat" or "drink"))
+            return null;
+
+        var words = args.Length > 0 && args[0].Equals("at", StringComparison.OrdinalIgnoreCase) ? args.Skip(1) : args;
+        var target = string.Join(' ', words);
+        return target.Length == 0 || target.Equals("around", StringComparison.OrdinalIgnoreCase) ? null : target;
+    }
+
+    // Something in the room, in the hands or among the room's details has that name
+    private static bool Exists(CommandContext context, string target)
+    {
+        var wanted = target.ToLowerInvariant();
+        bool Matches(string? name) => name is not null && name.Length > 0 && name.ToLowerInvariant().Contains(wanted);
+
+        if (context.CreateContext(context.PlayerId).FindItem(target, context.PlayerId) is not null)
+            return true;
+
+        var room = context.GetCurrentRoom();
+        if (room is null)
+            return false;
+        if (room.Details.Keys.Any(k => Matches(k) || wanted.Contains(k.ToLowerInvariant())))
+            return true;
+
+        foreach (var id in context.State.Containers.GetContents(room.Id))
+        {
+            if (id == context.PlayerId || context.State.Objects?.Get<IMudObject>(id) is not { } obj)
+                continue;
+
+            if (Matches(obj.Name))
+                return true;
+            if (obj is ILiving living && (Matches(living.ShortDescription) || living.Aliases.Any(Matches)))
+                return true;
+            if (obj is IItem item && (Matches(item.ShortDescription) || item.Aliases.Any(Matches)))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>The emote others see for a local command from a room or an item ("buy bread").</summary>
@@ -53,6 +107,10 @@ public static class ObservedActions
     public static async Task AnnounceAsync(CommandContext context, ICommand command, string[] args)
     {
         if (Describe(command.Name, args) is not { } emote)
+            return;
+
+        // A command that found nothing to act on did not happen
+        if (TargetOf(command.Name, args) is { } target && !Exists(context, target))
             return;
 
         await AnnounceAsync(context, emote);

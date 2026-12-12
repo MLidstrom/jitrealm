@@ -85,6 +85,7 @@ if (settings.Llm.Enabled)
     if (settings.Llm.DebugEnabled)
     {
         state.LlmDebugger = new LlmDebugLogger(settings.Llm);
+        WorldLog.LlmDebug = state.LlmDebugger;
         Log.For("Llm").LogInformation("LLM debug logging enabled: {Path}", settings.Llm.DebugLogPath);
     }
 }

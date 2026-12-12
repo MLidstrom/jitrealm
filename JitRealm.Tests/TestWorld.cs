@@ -120,17 +120,19 @@ internal sealed class TestWorld : IDisposable
             .Where(id => StackHelper.GetBlueprintId(id) == blueprint)
             .Sum(id => State.Objects!.Get<IStackable>(id)!.Amount);
 
+    public CommandContext CommandContextFor(string playerId, string input = "") => new()
+    {
+        State = State,
+        PlayerId = playerId,
+        Session = new FakeSession { PlayerId = playerId, PlayerName = "Tester" },
+        Output = Output.Add,
+        CreateContext = id => State.CreateContext(id),
+        RawInput = input
+    };
+
     public Task RunAsync(ICommand command, string playerId, string input)
     {
-        var context = new CommandContext
-        {
-            State = State,
-            PlayerId = playerId,
-            Session = new FakeSession { PlayerId = playerId, PlayerName = "Tester" },
-            Output = Output.Add,
-            CreateContext = id => State.CreateContext(id),
-            RawInput = input
-        };
+        var context = CommandContextFor(playerId, input);
 
         var args = input.Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1).ToArray();
         return command.ExecuteAsync(context, args);

@@ -98,6 +98,8 @@ public sealed class RoomObservationTests : IAsyncLifetime
 
     [Theory]
     [InlineData("look", new string[0], "looks around.")]
+    [InlineData("look", new[] { "around" }, "looks around.")]
+    [InlineData("look", new[] { "at", "the", "sword" }, "looks at the sword.")]
     [InlineData("look", new[] { "sword" }, "looks at sword.")]
     [InlineData("eat", new[] { "bread" }, "eats bread.")]
     [InlineData("equip", new[] { "sword" }, "equips sword.")]
@@ -119,6 +121,19 @@ public sealed class RoomObservationTests : IAsyncLifetime
     [InlineData("go")]
     public void CommandsOutsideTheGameWorldAndOnesThatAlreadyTellTheRoomAreNotAnnouncedAgain(string command) =>
         Assert.Null(ObservedActions.Describe(command, new[] { "x" }));
+
+    [Fact]
+    public async Task ACommandAimedAtSomethingThatIsNotThereIsNotSeen()
+    {
+        var look = new JitRealm.Mud.Commands.Navigation.LookCommand();
+        var context = _world.CommandContextFor(_player);
+
+        await ObservedActions.AnnounceAsync(context, look, new[] { "dragon" });
+        await ObservedActions.AnnounceAsync(context, look, new[] { "around" });
+
+        Assert.DoesNotContain("dragon", Seen());
+        Assert.Contains("looks around.", Seen());
+    }
 
     [Fact]
     public void ALocalCommandBecomesAnEmote()

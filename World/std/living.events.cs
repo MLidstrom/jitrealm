@@ -97,7 +97,11 @@ public abstract partial class LivingBase
         if ((GameNow - _lastAmbientReactionTime).TotalSeconds < AmbientReactionCooldownSeconds)
             return false;
 
-        return Random.Shared.NextDouble() < AmbientReactionChance;
+        if (Random.Shared.NextDouble() >= AmbientReactionChance)
+            return false;
+
+        WorldLog.Note($"AMBIENT: {Id} noticed {@event.ActorName}: {@event.Message}");
+        return true;
     }
 
     private bool HasTalkedEnoughWithNpcs()
