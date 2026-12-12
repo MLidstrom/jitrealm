@@ -119,6 +119,48 @@ public sealed class GameServerLoopThreadTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AnEmoteThatNamesSomeoneIsSeenByThemAsAimedAtThem()
+    {
+        _world.Write("npcs/lily.cs", """
+            using JitRealm.Mud;
+            using JitRealm.Mud.AI;
+
+            public sealed class Lily : LivingBase, IRoomObserver
+            {
+                public override string Name => "young woman";
+                public override System.Collections.Generic.IReadOnlyList<string> Aliases => new[] { "lily" };
+                public System.Threading.Tasks.Task OnRoomEventAsync(RoomEvent e, IMudContext ctx)
+                {
+                    ctx.State.Set("seen", (ctx.State.Get<string>("seen") ?? "") + e.Description + "|" + e.Target + "\n");
+                    return System.Threading.Tasks.Task.CompletedTask;
+                }
+            }
+            """);
+        var lily = await _world.SpawnAsync("npcs/lily.cs", TestWorld.Hub);
+
+        using var alice = await JoinAsync("Alice");
+        using var bobby = await JoinAsync("Bobby");
+        using var carol = await JoinAsync("Carol");
+
+        await alice.SendAsync("emote pinches Lily's butt.");
+        await bobby.ExpectAsync("Alice pinches Lily's butt.");
+        await carol.ExpectAsync("Alice pinches Lily's butt.");
+        await alice.ExpectAsync("Alice pinches Lily's butt.");
+
+        await alice.SendAsync("emote pats Bobby on the head.");
+        await bobby.ExpectAsync("Alice pats you on the head.");
+        await carol.ExpectAsync("Alice pats Bobby on the head.");
+
+        await alice.SendAsync("smile Carol");
+        await carol.ExpectAsync("Alice smiles at you.");
+        await bobby.ExpectAsync("Alice smiles at Carol.");
+
+        var seen = _world.State.Objects!.GetStateStore(lily)!.Get<string>("seen") ?? "";
+        Assert.Contains("Alice pinches your butt.|lily", seen);
+        Assert.Contains("Alice pats Bobby on the head.|\n", seen);
+    }
+
+    [Fact]
     public async Task APlayerWhoQuitsOrLosesTheConnectionLeavesTheOthersPlaying()
     {
         using var alice = await JoinAsync("Alice");

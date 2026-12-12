@@ -71,6 +71,22 @@ public sealed class RoomObservationTests : IAsyncLifetime
             }
             """);
 
+        _world.Write("npcs/lily.cs", """
+            using JitRealm.Mud;
+            using JitRealm.Mud.AI;
+
+            public sealed class Lily : LivingBase, ILlmNpc
+            {
+                public override string Name => "young woman";
+                public override System.Collections.Generic.IReadOnlyList<string> Aliases => new[] { "lily" };
+                protected override bool AutonomousGoalPursuitEnabled => false;
+                protected override double AmbientReactionChance => 0;
+                public NpcCapabilities Capabilities => NpcCapabilities.Humanoid;
+                public string SystemPrompt => "You are Lily.";
+                public System.Threading.Tasks.Task OnRoomEventAsync(RoomEvent e, IMudContext ctx) => QueueLlmEvent(e, ctx);
+            }
+            """);
+
         _world.State.LlmService = _llm;
         _watcher = await _world.SpawnAsync("npcs/watcher.cs", TestWorld.Hub);
         _player = await _world.SpawnAsync("std/player.cs", TestWorld.Hub);
@@ -175,6 +191,19 @@ public sealed class RoomObservationTests : IAsyncLifetime
 
         Assert.Equal(1, _llm.Calls);
         Assert.Contains("smiles", Assert.Single(_llm.Prompts));
+    }
+
+    [Fact]
+    public async Task AnEmoteThatNamesANpcMustBeReactedTo()
+    {
+        var lily = await _world.SpawnAsync("npcs/lily.cs", TestWorld.Hub);
+
+        await _world.RunAsync(new EmoteCommand(), _player, "emote pats Lily on the shoulder.");
+        Heartbeat(lily);
+
+        var prompt = Assert.Single(_llm.Prompts);
+        Assert.Contains("pats you on the shoulder", prompt);
+        Assert.Contains("MUST react", prompt);
     }
 
     private sealed class FakeLlm : ILlmService

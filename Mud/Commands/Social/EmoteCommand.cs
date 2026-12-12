@@ -32,22 +32,7 @@ public class EmoteCommand : CommandBase
         // Message to the player
         context.Output($"{playerName} {action}");
 
-        // Message to the room
-        context.State.Messages.Enqueue(new MudMessage(
-            context.PlayerId,
-            null,
-            MessageType.Emote,
-            action,
-            roomId
-        ));
-
-        // Trigger room event for NPC reactions
-        await context.TriggerRoomEventAsync(new RoomEvent
-        {
-            Type = RoomEventType.Emote,
-            ActorId = context.PlayerId,
-            ActorName = playerName,
-            Message = action
-        }, roomId);
+        // The room sees it, each named one as aimed at them, and the livings can react
+        await Mentions.PerformAsync(context, roomId, action);
     }
 }

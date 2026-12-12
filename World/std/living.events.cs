@@ -231,6 +231,14 @@ public abstract partial class LivingBase
                    $"Reply with speech and optionally a command.";
         }
 
+        // Someone does something to us (an emote that names us): ignoring it would be rude
+        if (@event.Type == RoomEventType.Emote && !string.IsNullOrEmpty(@event.Target))
+        {
+            return $"{@event.Description} This is done TO YOU. You MUST react to it, in character, with exactly ONE short emote " +
+                   "wrapped in asterisks (e.g. *blushes and looks away*), and you may add one short spoken line in quotes. " +
+                   "Do not answer with no reaction.";
+        }
+
         // For other events, allow emotes or no reaction
         return $"React to this event as {Name}. Respond with exactly ONE short emote wrapped in asterisks (e.g. *looks up*). You may choose not to react at all.";
     }

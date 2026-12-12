@@ -41,16 +41,8 @@ public abstract class PredefinedEmoteCommand : CommandBase
             context.Output($"You {Name}.");
         }
 
-        context.State.Messages.Enqueue(new MudMessage(
-            context.PlayerId,
-            null,
-            MessageType.Emote,
-            action,
-            roomId
-        ));
-
-        // The livings in the room can react to it
-        await ObservedActions.AnnounceAsync(context, action);
+        // The room sees it, a named one as aimed at them, and the livings can react
+        await Mentions.PerformAsync(context, roomId, action);
     }
 }
 

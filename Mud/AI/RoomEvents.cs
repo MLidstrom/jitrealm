@@ -10,10 +10,12 @@ public static class RoomEvents
 {
     /// <summary>
     /// Deliver the event to every observer in the room except the one who caused it, and let each
-    /// NPC that remembers things record what it saw.
+    /// NPC that remembers things record what it saw. An observer in <paramref name="personal"/> is
+    /// given its own version of the event instead.
     /// </summary>
     public static async Task BroadcastAsync(
-        WorldState state, Func<string, MudContext> createContext, RoomEvent roomEvent, string roomId)
+        WorldState state, Func<string, MudContext> createContext, RoomEvent roomEvent, string roomId,
+        IReadOnlyDictionary<string, RoomEvent>? personal = null)
     {
         if (state.Objects is null) return;
 
@@ -25,12 +27,14 @@ public static class RoomEvents
             var obj = state.Objects.Get<IMudObject>(objId);
             if (obj is not IRoomObserver observer) continue;
 
+            var seen = personal is not null && personal.TryGetValue(objId, out var own) ? own : roomEvent;
+
             if (obj is ILlmNpc && state.MemorySystem is { } memorySystem)
             {
                 // Persistent per-NPC memory promotion (best-effort, non-blocking)
                 try
                 {
-                    var write = MemoryPromotionRules.TryCreateObserverMemory(state, objId, obj, roomEvent, roomId, memorySystem.Retention);
+                    var write = MemoryPromotionRules.TryCreateObserverMemory(state, objId, obj, seen, roomId, memorySystem.Retention);
                     if (write is not null)
                         memorySystem.TryEnqueueMemoryWrite(write);
                 }
@@ -42,11 +46,11 @@ public static class RoomEvents
 
             try
             {
-                await observer.OnRoomEventAsync(roomEvent, createContext(objId));
+                await observer.OnRoomEventAsync(seen, createContext(objId));
             }
             catch (Exception ex)
             {
-                Log.For("RoomEvents").LogWarning(ex, "{ObserverId} failed to take in {Event}", objId, roomEvent.Description);
+                Log.For("RoomEvents").LogWarning(ex, "{ObserverId} failed to take in {Event}", objId, seen.Description);
             }
         }
     }
