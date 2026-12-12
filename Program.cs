@@ -42,6 +42,7 @@ JitRealm.Mud.Security.SafeInvoker.Policy = JitRealm.Mud.Security.SecurityPolicy.
 var serverMode = args.Contains("--server") || args.Contains("-s");
 var perfBenchMode = args.Contains("--perfbench");
 var seedKbMode = args.Contains("--seed-kb");
+var backfillEmbeddingsMode = args.Contains("--backfill-embeddings");
 var (autoPlayer, autoPassword) = CommandLineOptions.Apply(args, settings, Console.WriteLine);
 
 // dotnet run -- --set-password <player>: change a password and exit
@@ -174,6 +175,30 @@ if (seedKbMode)
     {
         await memorySystem.DisposeAsync();
     }
+    return;
+}
+
+if (backfillEmbeddingsMode)
+{
+    // Give memories and knowledge stored without an embedding one now, and exit.
+    // Example:
+    //   dotnet run -- --backfill-embeddings
+    var running = memorySystem?.BackfillEmbeddingsAsync(Console.WriteLine);
+    if (running is null)
+    {
+        Console.WriteLine("Error: embeddings are not available. Check Memory.Enabled, Memory.UsePgvector and Llm.EmbeddingModel in appsettings.json.");
+    }
+    else
+    {
+        var result = await running;
+        Console.WriteLine($"Done. Memories: {result.MemoriesFilled} filled, {result.MemoriesFailed} failed. " +
+                          $"Knowledge base: {result.KbFilled} filled, {result.KbFailed} failed.");
+        if (result.MemoriesFailed + result.KbFailed > 0)
+            Console.WriteLine("Rows that failed are left as they are; check that the embedding model is running and run it again.");
+    }
+
+    if (memorySystem is not null)
+        await memorySystem.DisposeAsync();
     return;
 }
 

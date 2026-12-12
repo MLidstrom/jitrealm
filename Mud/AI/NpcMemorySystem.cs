@@ -260,6 +260,15 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         _embedder?.EmbedAsync(text, cancellationToken) ?? Task.FromResult<Vector?>(null);
 
     /// <summary>
+    /// Embed the memories and knowledge-base entries that were stored without an embedding.
+    /// Returns null if embeddings are not available (no pgvector or no embedding model).
+    /// </summary>
+    public Task<EmbeddingBackfillResult>? BackfillEmbeddingsAsync(Action<string> report, CancellationToken cancellationToken = default) =>
+        _dataSource is null || _embedder is null
+            ? null
+            : EmbeddingBackfill.RunAsync(_dataSource, _embedder, report, cancellationToken);
+
+    /// <summary>
     /// Whether semantic embedding search is available.
     /// </summary>
     public bool IsSemanticSearchEnabled => _embedder is not null;
