@@ -44,6 +44,7 @@ public sealed class GameServerSshLoopThreadTests : IAsyncLifetime
             catch (Exception ex) { _loopFailure = ex; }
         });
         _loop.Start();
+        await TestPlayer.WaitForPortAsync(_settings.Ssh.Port);
     }
 
     public async Task DisposeAsync()

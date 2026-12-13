@@ -51,6 +51,25 @@ internal sealed class TestPlayer : IDisposable
         return port;
     }
 
+    /// <summary>Wait until something accepts connections on the port; a server started on another thread is not listening at once.</summary>
+    public static async Task WaitForPortAsync(int port, int timeoutSeconds = 30)
+    {
+        var until = DateTime.UtcNow.AddSeconds(timeoutSeconds);
+        while (true)
+        {
+            try
+            {
+                using var probe = new TcpClient();
+                await probe.ConnectAsync(IPAddress.Loopback, port);
+                return;
+            }
+            catch (SocketException) when (DateTime.UtcNow < until)
+            {
+                await Task.Delay(50);
+            }
+        }
+    }
+
     /// <summary>Wait until the text appears after what has been seen before, then type a line.</summary>
     public async Task SendAfterAsync(string text, string line)
     {

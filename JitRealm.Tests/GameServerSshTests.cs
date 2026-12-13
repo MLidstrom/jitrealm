@@ -37,6 +37,7 @@ public sealed class GameServerSshTests : IAsyncLifetime
         await new PlayerAccountService(_settings).CreateAccountAsync("tester", Password);
 
         _running = CreateServer(_settings).RunAsync(_stop.Token);
+        await TestPlayer.WaitForPortAsync(_settings.Ssh.Port);
     }
 
     public async Task DisposeAsync()
