@@ -21,7 +21,16 @@ public partial class PlayerBase : LivingBase, IAdventurer, IOnLoad, IHasCommands
 
     public override string Name => PlayerName;
 
-    protected override string GetDefaultDescription() => $"{PlayerName} the level {Level} adventurer is here.";
+    protected override string GetDefaultDescription()
+    {
+        // What the player wrote about themselves (desc, title) is shown when others look
+        var title = Ctx?.State.Get<string>("profile_title");
+        var desc = Ctx?.State.Get<string>("profile_desc");
+        var who = string.IsNullOrEmpty(title) ? PlayerName : $"{PlayerName}, {title}";
+        return string.IsNullOrEmpty(desc)
+            ? $"{who} the level {Level} adventurer is here."
+            : $"{who}\n{desc}";
+    }
 
     public override int MaxHP => 100 + (Level * 10);
 

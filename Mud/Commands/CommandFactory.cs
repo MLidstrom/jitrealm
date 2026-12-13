@@ -88,6 +88,12 @@ public static class CommandFactory
         registry.Register(new ShoutCommand());
         registry.Register(new WhisperCommand());
         registry.Register(new WhoCommand());
+        registry.Register(new DescCommand());
+        registry.Register(new TitleCommand());
+        registry.Register(new BioCommand());
+        registry.Register(new ProfileCommand());
+        registry.Register(new IgnoreCommand());
+        registry.Register(new UnignoreCommand());
 
         // Predefined emotes
         registry.Register(new BowCommand());

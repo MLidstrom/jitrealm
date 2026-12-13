@@ -158,7 +158,7 @@ internal sealed class TestWorld : IDisposable
 
     private sealed class FakeSession : ISession
     {
-        public string SessionId => "test";
+        public string SessionId { get; } = Guid.NewGuid().ToString();
         public string? PlayerId { get; set; }
         public string? PlayerName { get; set; }
         public bool IsWizard { get; set; }

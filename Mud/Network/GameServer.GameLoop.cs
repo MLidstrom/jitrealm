@@ -1,3 +1,4 @@
+using JitRealm.Mud.Social;
 using JitRealm.Mud.Diagnostics;
 using JitRealm.Mud.Security;
 using Microsoft.Extensions.Logging;
@@ -84,7 +85,7 @@ public sealed partial class GameServer
                     var targetSession = msg.ToId is not null
                         ? _state.Sessions.GetByPlayerId(msg.ToId)
                         : null;
-                    if (targetSession is not null)
+                    if (targetSession is not null && !IgnoreList.Blocks(_state, msg.ToId, msg.FromId))
                     {
                         var formatted = msg.Type == MessageType.Notice
                             ? msg.Content
@@ -107,6 +108,7 @@ public sealed partial class GameServer
                         {
                             // Don't echo room messages back to the sender
                             if (session.PlayerId == msg.FromId) continue;
+                            if (IgnoreList.Blocks(_state, session.PlayerId, msg.FromId)) continue;
                             _ = session.WriteLineAsync(formatted);
                         }
                     }
