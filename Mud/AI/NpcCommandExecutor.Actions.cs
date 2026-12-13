@@ -246,6 +246,9 @@ public sealed partial class NpcCommandExecutor
         if (targetId is null)
             return Fail($"'{targetName}' not found in room");
 
+        if (CombatRules.RefusalReason(_state, npcId, targetId) is { } refusal)
+            return Fail(refusal);
+
         // Start combat
         _state.Combat.StartCombat(npcId, targetId, _clock.Now);
 

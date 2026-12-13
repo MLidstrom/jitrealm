@@ -9,7 +9,7 @@ using JitRealm.Mud.AI;
 /// Lily Greenfield - Tom's 18-year-old daughter, a beautiful young woman with curiosity and innocence.
 /// She's an advanced NPC capable of interacting with villagers in various ways.
 /// </summary>
-public sealed class VillagerLily : LivingBase, ILlmNpc, IHasDefaultGoal, IHasDefaultNeeds, IHasKeyLocations
+public sealed class VillagerLily : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGoal, IHasDefaultNeeds, IHasKeyLocations
 {
     // Name is the kind of person (room listings say "a young woman"); her own name is an alias
     public override string Name => "young woman";

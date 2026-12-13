@@ -5,7 +5,7 @@ using JitRealm.Mud;
 /// Base class for non-combat NPCs like shopkeepers, quest givers, etc.
 /// These NPCs can talk, react to players, but generally don't fight.
 /// </summary>
-public abstract class NPCBase : LivingBase, IOnEnter
+public abstract class NPCBase : LivingBase, IOnEnter, IPeaceful
 {
     /// <summary>
     /// NPCs have high HP by default to make them hard to kill.

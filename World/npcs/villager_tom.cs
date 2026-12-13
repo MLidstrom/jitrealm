@@ -8,7 +8,7 @@ using JitRealm.Mud.AI;
 /// Tom the Farmer - an advanced wandering villager with goals and environmental awareness.
 /// Demonstrates the full NPC capability system with persistent goals.
 /// </summary>
-public sealed class VillagerTom : LivingBase, ILlmNpc, IHasDefaultGoal, IHasDefaultNeeds, IHasKeyLocations
+public sealed class VillagerTom : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGoal, IHasDefaultNeeds, IHasKeyLocations
 {
     public override string Name => "farmer";
     public override IReadOnlyList<string> Aliases => new[] { "tom", "farmer", "villager", "man" };

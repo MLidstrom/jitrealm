@@ -137,7 +137,7 @@ public sealed class MudContext : IMudContext
         if (roomId is null || roomId != _internalWorld.Containers.GetContainer(targetId))
             return false;
 
-        if (_internalWorld.Sessions.GetByPlayerId(targetId)?.IsWizard == true)
+        if (CombatRules.RefusalReason(_internalWorld, attackerId, targetId) is not null)
             return false;
 
         if (!_internalWorld.Combat.Engage(attackerId, targetId, Clock.Now))

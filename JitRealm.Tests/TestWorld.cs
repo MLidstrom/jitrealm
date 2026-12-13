@@ -121,8 +121,8 @@ internal sealed class TestWorld : IDisposable
             .Sum(id => State.Objects!.Get<IStackable>(id)!.Amount);
 
     /// <summary>Make a player known to the session registry, as a login does.</summary>
-    public void AddSession(string playerId, string playerName) =>
-        State.Sessions.Add(new FakeSession { PlayerId = playerId, PlayerName = playerName });
+    public void AddSession(string playerId, string playerName, bool wizard = false) =>
+        State.Sessions.Add(new FakeSession { PlayerId = playerId, PlayerName = playerName, IsWizard = wizard });
 
     public CommandContext CommandContextFor(string playerId, string input = "") => new()
     {

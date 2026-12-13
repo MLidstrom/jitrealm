@@ -62,6 +62,12 @@ public class KillCommand : CommandBase
             return;
         }
 
+        if (CombatRules.RefusalReason(context.State, context.PlayerId, targetId) is { } refusal)
+        {
+            context.Output(refusal);
+            return;
+        }
+
         // Start combat; the target fights back
         context.State.Combat.Engage(context.PlayerId, targetId, context.State.Clock.Now);
         context.Output($"You attack {target.Name}!");
