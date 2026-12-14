@@ -1,3 +1,5 @@
+using JitRealm.Mud.Social;
+using JitRealm.Mud.Commands.Utility;
 using System.Text.Json;
 using JitRealm.Mud.Commands.Wizard;
 using JitRealm.Mud.Diagnostics;
@@ -102,6 +104,15 @@ public sealed partial class GameServer
 
         // Show initial room
         await ShowRoomAsync(session);
+
+        // A player who has never played gets the welcome guide, once
+        if (session.PlayerId is { } newcomerId &&
+            _state.Objects?.GetStateStore(newcomerId) is { } newcomerState &&
+            Newcomer.ShouldWelcome(newcomerState))
+        {
+            await session.WriteLineAsync("");
+            await session.WriteLineAsync(HelpTopics.Find("start")!);
+        }
 
         // Letters that came while the player was away
         if (_state.Mail is { } mail)

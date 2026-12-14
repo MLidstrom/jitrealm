@@ -118,6 +118,7 @@ public static class CommandFactory
 
     private static void RegisterUtilityCommands(CommandRegistry registry)
     {
+        registry.Register(new GuideCommand());
         // Help command needs the registry reference
         registry.Register(new HelpCommand(registry));
         registry.Register(new TimeCommand());

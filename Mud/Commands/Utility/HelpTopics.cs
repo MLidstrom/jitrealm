@@ -5,6 +5,21 @@ public static class HelpTopics
 {
     private static readonly Dictionary<string, string> Topics = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["start"] = """
+            === Welcome to Millbrook ===
+            Millbrook is a village to spend time in with other people: talk, make friends, hear the villagers' stories.
+            Nothing here is required of you.
+            First steps:
+              look                   see where you are and who is here
+              say hello              speak to the room; the villagers answer
+              who                    see who else is online, and where
+              go <direction>         walk; follow the path south to the village square,
+                                     where signs show the inn, post office, smithy and store
+            Bertram, the innkeeper at The Sleepy Dragon Inn, likes newcomers and knows the village.
+            Type 'help social' for how to talk, make friends and write letters, and 'help' for every command.
+            Quests, mysteries and building are there if you want them, and you can ignore them all.
+            Type 'guide' to read this again.
+            """,
         ["social"] = """
             === Meeting other people ===
             Talking:

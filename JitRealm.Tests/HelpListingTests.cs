@@ -19,6 +19,7 @@ public sealed class HelpListingTests
     [InlineData("report")]
     [InlineData("friends")]
     [InlineData("join")]
+    [InlineData("guide")]
     public void CommandsHandledByTheServerAreListedInHelp(string name)
     {
         var registry = CommandFactory.CreateRegistry();
@@ -65,5 +66,33 @@ public sealed class HelpListingTests
         {
             world.Dispose();
         }
+    }
+
+    [Fact]
+    public async Task TheGuideTellsANewcomerTheFirstSteps()
+    {
+        var world = await TestWorld.CreateAsync();
+        try
+        {
+            await world.RunAsync(new JitRealm.Mud.Commands.Utility.GuideCommand(), "player", "guide");
+
+            Assert.Contains(world.Output, text => text.Contains("village square") && text.Contains("help social"));
+        }
+        finally
+        {
+            world.Dispose();
+        }
+    }
+
+    [Fact]
+    public void OnlyAPlayerWithNoSavedPlayTimeIsWelcomedAndOnlyOnce()
+    {
+        var fresh = new JitRealm.Mud.DictionaryStateStore();
+        Assert.True(JitRealm.Mud.Social.Newcomer.ShouldWelcome(fresh));
+        Assert.False(JitRealm.Mud.Social.Newcomer.ShouldWelcome(fresh));
+
+        var veteran = new JitRealm.Mud.DictionaryStateStore();
+        veteran.Set("total_playtime", TimeSpan.FromHours(3).Ticks);
+        Assert.False(JitRealm.Mud.Social.Newcomer.ShouldWelcome(veteran));
     }
 }

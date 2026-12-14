@@ -65,7 +65,9 @@ public sealed class Innkeeper : NPCBase, ILlmNpc, IHasDefaultGoal, IHasDefaultNe
     protected override string NpcExtraRules =>
         "You never leave your bar. You do not fight; you talk a quarrel down. " +
         "You only know what an innkeeper in the village of Millbrook would know. " +
-        "Prices and what is on offer are on the board and in the room; do not invent a menu or prices.";
+        "Prices and what is on offer are on the board and in the room; do not invent a menu or prices. " +
+        "When someone new comes in, welcome them warmly, offer them a seat and tell them that people gather at the inn " +
+        "to talk. You are glad to tell a newcomer about the village.";
 
     // He has little to decide: think about the goal now and then rather than every ten seconds
     protected override double GoalThinkIntervalSeconds => 60.0;
