@@ -272,7 +272,7 @@ Numrering från diskussionen 2026-12-14 om hur NPC:ernas beteende kan påverkas:
 1. **Not i LLM-NPC:ernas prompt. Gjort.** Prompten visar `Players here: Bob (är välkänd och omtyckt i byn)` med instruktion att färga tonen lite och aldrig nämna ryktet.
 2. **Priser. Ej gjort, ej beslutat.** Butikerna (Barnaby, smeden, krögaren) justerar pris efter rykte, till exempel några procent rabatt för *en av byn* och påslag för *misstrodd*. Berör `shop.cs` och de andra butikerna i `World/`. Frågor att avgöra: hur stor skillnad, om det ska synas för spelaren (`list`/skylten), och om det räknas som spelbalans som ska vänta på äventyrslagret.
 3. **Bemötande och hjälp. Ej gjort, ej beslutat.** NPC:er hälsar olika, delar mer eller mindre information och ger eller nekar hjälp efter rykte. Noten i punkt 1 säger uttryckligen att NPC:n aldrig ska vägra hjälp enbart på grund av rykte, så det här är en ändring av en medveten gräns. Alternativ: bara ton och hälsning (billigt), eller även villkor för vissa uppdrag och ledtrådar via `reveal` (avsnitt 8, "rykte hos en NPC").
-4. **Hur ryktet byggs. Gjort** för närvaro och spelares beröm/varning. **Saknas:** upptäckt av stöld och svek (ingenting upptäcker det i dag), samt hjälpta nykomlingar som mått (även för Hall of Fame).
+4. **Hur ryktet byggs. Gjort** för närvaro och spelares beröm/varning. **Avgjort 2026-12-14: ingen automatisk upptäckt av stöld och svek.** Spelarna sköter det själva med `warn` och `praise`. **Saknas:** hjälpta nykomlingar som mått (även för Hall of Fame), om det önskas.
 
 Rykte tar inget ifrån någon i nuläget: inga priser, ingen nekad hjälp.
 
