@@ -31,6 +31,7 @@ public static class HelpTopics
               join <friend>          go to a friend (they must have added you with friends add)
               mail                   at a post office only: letters, also to players who are away (mail send <player> <text>, mail read <number>)
               friends                your friends and where they are (friends add <player>, friends remove <player>)
+              group                  play together: group invite <player>, accept, decline, leave, kick; gt <text> talks to the group
             About you:
               desc <text>            what others see when they look at you
               title <text>           shown after your name

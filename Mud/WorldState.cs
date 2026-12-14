@@ -72,6 +72,9 @@ public sealed class WorldState
     public EquipmentRegistry Equipment { get; } = new();
     public CombatScheduler Combat { get; } = new();
     public MessageQueue Messages { get; } = new();
+
+    /// <summary>Groups of players who play together (in memory).</summary>
+    public JitRealm.Mud.Social.PartyService Parties { get; } = new();
     public HeartbeatScheduler Heartbeats { get; }
     public CallOutScheduler CallOuts { get; }
     public LoopMetrics Metrics { get; } = new();

@@ -99,6 +99,8 @@ public static class CommandFactory
         registry.Register(new ReportsCommand());
         registry.Register(new FriendsCommand());
         registry.Register(new JoinCommand());
+        registry.Register(new GroupCommand());
+        registry.Register(new GroupTellCommand());
 
         // Predefined emotes
         registry.Register(new BowCommand());

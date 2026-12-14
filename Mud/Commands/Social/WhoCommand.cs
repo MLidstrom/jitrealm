@@ -29,6 +29,8 @@ public class WhoCommand : CommandBase
 
         var friends = NameList.Get(context.CreateContext(context.PlayerId).State, FriendsCommand.Key);
 
+        var mates = context.State.Parties.MatesOf(context.PlayerId);
+
         context.Output("=== Online Players ===");
         foreach (var session in connectedPlayers)
         {
@@ -44,7 +46,8 @@ public class WhoCommand : CommandBase
             var where = room is not null ? $" - {room.Name}" : "";
             var friendMark = session.PlayerName is not null && friends.Contains(session.PlayerName.ToLowerInvariant())
                 ? " [friend]" : "";
-            context.Output($"  {session.PlayerName}{levelStr}{wizMark}{friendMark}{where}");
+            var groupMark = playerId is not null && mates.Contains(playerId) ? " [group]" : "";
+            context.Output($"  {session.PlayerName}{levelStr}{wizMark}{friendMark}{groupMark}{where}");
         }
 
         context.Output($"\nTotal: {connectedPlayers.Count} player(s) online");

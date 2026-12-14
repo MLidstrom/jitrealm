@@ -247,6 +247,7 @@ public sealed partial class GameServer
                 BroadcastToRoom(location, $"{playerName} has left the realm.", session);
 
             _state.Combat.EndCombat(playerId);
+            PartyActions.PlayerGone(_state, playerId, playerName);
             _inventory.Remove(playerId);
             _state.Containers.Remove(playerId);
             _loggedInPlayers.Remove(playerName);
