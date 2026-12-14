@@ -53,10 +53,8 @@ public sealed class ReputationCommand : CommandBase
             return;
         }
 
-        var who = args.Length > 0 ? name : "You are";
-        context.Output(args.Length > 0
-            ? $"The village thinks of {name} as {standing.Title}. Praised by {standing.Praise}, warned of by {standing.Warnings}."
-            : $"{who} {standing.Title} in the village. Praised by {standing.Praise}, warned of by {standing.Warnings}.");
+        var who = args.Length > 0 ? name : "you";
+        context.Output($"The village thinks of {who} as {standing.Title}. Praised by {standing.Praise}, warned of by {standing.Warnings}.");
     }
 }
 
