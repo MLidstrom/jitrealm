@@ -211,3 +211,68 @@ public sealed class GroupTests : IAsyncLifetime
         Assert.Equal(0, State.Objects.Get<IPlayer>(dave)!.Experience); // not in the room
     }
 }
+
+/// <summary>The open chat channel.</summary>
+public sealed class ChatTests : IAsyncLifetime
+{
+    private TestWorld _world = null!;
+    private WorldState State => _world.State;
+
+    public async Task InitializeAsync()
+    {
+        _world = await TestWorld.CreateAsync();
+        _world.CopyFromRepo("std/player.cs");
+    }
+
+    public Task DisposeAsync() { _world.Dispose(); return Task.CompletedTask; }
+
+    private async Task<string> PlayerAsync(string name, string room = TestWorld.Hub)
+    {
+        var id = await _world.SpawnAsync("std/player.cs", room);
+        State.Objects!.Get<IPlayer>(id)!.SetPlayerName(name, State.CreateContext(id));
+        _world.AddSession(id, name);
+        return id;
+    }
+
+    [Fact]
+    public async Task ChatReachesEveryoneWhoHasItOnWhereverTheyAre()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob", TestWorld.Other);
+
+        await _world.RunAsync(new ChatCommand(), alice, "chat hello all");
+
+        Assert.Contains(State.Messages.Drain(), m => m.ToId == bob && m.Content == "[Chat] Alice: hello all");
+    }
+
+    [Fact]
+    public async Task AMutedPlayerHearsNothingAndCannotSpeak()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob");
+        await _world.RunAsync(new ChatCommand(), bob, "chat off");
+
+        await _world.RunAsync(new ChatCommand(), alice, "chat hello");
+        Assert.DoesNotContain(State.Messages.Drain(), m => m.ToId == bob);
+
+        _world.Output.Clear();
+        await _world.RunAsync(new ChatCommand(), bob, "chat can you hear");
+        Assert.Contains(_world.Output, l => l.Contains("is off"));
+
+        await _world.RunAsync(new ChatCommand(), bob, "chat on");
+        await _world.RunAsync(new ChatCommand(), alice, "chat again");
+        Assert.Contains(State.Messages.Drain(), m => m.ToId == bob);
+    }
+
+    [Fact]
+    public async Task ChatSkipsThoseWhoIgnoreTheSpeaker()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob");
+        IgnoreList.Add(State.CreateContext(bob).State, "Alice");
+
+        await _world.RunAsync(new ChatCommand(), alice, "chat hello");
+
+        Assert.DoesNotContain(State.Messages.Drain(), m => m.ToId == bob);
+    }
+}

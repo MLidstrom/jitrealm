@@ -30,3 +30,19 @@ public sealed class GroupTellCommand : CommandBase
         return Task.CompletedTask;
     }
 }
+
+/// <summary>The open chat channel, for everyone who has it on.</summary>
+public sealed class ChatCommand : CommandBase
+{
+    public override string Name => "chat";
+    public override IReadOnlyList<string> Aliases => new[] { "ooc" };
+    public override string Usage => "chat <message> | chat on | chat off";
+    public override string Description => "Talk to every player who has the chat channel on, wherever they are";
+    public override string Category => "Social";
+
+    public override Task ExecuteAsync(CommandContext context, string[] args)
+    {
+        ChatChannel.Run(context.State, context.PlayerId, args, context.Output);
+        return Task.CompletedTask;
+    }
+}
