@@ -204,8 +204,14 @@ public sealed class SshListener : IDisposable
         if (_disposed) return;
         _disposed = true;
 
-        _server.Dispose();
+        // FxSsh waits for its accept loop and its sessions when it is disposed, and on a busy machine that
+        // has been seen to take far too long. Shutdown must not hang on it, so wait for a while and go on.
+        var stopping = Task.Run(() => _server.Dispose());
+        if (!stopping.Wait(DisposeTimeout))
+            MudLog.For("SshServer").LogWarning("The SSH server did not stop within {Seconds} s; shutting down anyway.", DisposeTimeout.TotalSeconds);
     }
+
+    private static readonly TimeSpan DisposeTimeout = TimeSpan.FromSeconds(5);
 
     private sealed class LogSink : ILogSink
     {
