@@ -9,6 +9,15 @@ public sealed class HelpListingTests
     [InlineData("quit")]
     [InlineData("password")]
     [InlineData("sshkey")]
+    [InlineData("desc")]
+    [InlineData("title")]
+    [InlineData("bio")]
+    [InlineData("profile")]
+    [InlineData("ignore")]
+    [InlineData("unignore")]
+    [InlineData("pose")]
+    [InlineData("report")]
+    [InlineData("friends")]
     public void CommandsHandledByTheServerAreListedInHelp(string name)
     {
         var registry = CommandFactory.CreateRegistry();
@@ -34,5 +43,26 @@ public sealed class HelpListingTests
         Assert.Null(registry.GetCommand("quit"));
         Assert.Null(registry.GetCommand("password"));
         Assert.Null(registry.GetCommand("sshkey"));
+    }
+
+    [Fact]
+    public async Task HelpSocialExplainsTheSocialCommandsAndTheGeneralHelpPointsToIt()
+    {
+        var world = await TestWorld.CreateAsync();
+        try
+        {
+            var help = new JitRealm.Mud.Commands.Utility.HelpCommand(CommandFactory.CreateRegistry());
+
+            await world.RunAsync(help, "player", "help social");
+            Assert.Contains(world.Output, text => text.Contains("friends") && text.Contains("ignore") && text.Contains("pose"));
+
+            world.Output.Clear();
+            await world.RunAsync(help, "player", "help");
+            Assert.Contains(world.Output, text => text.Contains("help social"));
+        }
+        finally
+        {
+            world.Dispose();
+        }
     }
 }

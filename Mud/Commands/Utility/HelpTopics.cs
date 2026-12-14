@@ -1,0 +1,33 @@
+namespace JitRealm.Mud.Commands.Utility;
+
+/// <summary>Help texts about a subject rather than one command, shown by <c>help &lt;topic&gt;</c>.</summary>
+public static class HelpTopics
+{
+    private static readonly Dictionary<string, string> Topics = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["social"] = """
+            === Meeting other people ===
+            Talking:
+              say <text>             speak to the room            shout <text>   be heard in nearby rooms
+              tell <player> <text>   a private message            emote <text>   do something, e.g. emote waves
+              pose <text>            do something that stays next to your name until you clear it
+            Finding each other:
+              who                    who is online
+              friends                your friends and where they are (friends add <player>, friends remove <player>)
+            About you:
+              desc <text>            what others see when they look at you
+              title <text>           shown after your name
+              bio <text>             a longer story; others read it with profile <player>
+            Peace and quiet:
+              ignore <player>        stop hearing a player (unignore <player> to hear them again)
+              report [<player>] <text>   tell the wizards about a problem or a player
+            Etiquette: be kind, stay in character where the room calls for it, and ignore or report
+            anyone who spoils it for you. Wizards can always reach you and cannot be ignored.
+            Mysteries, building and adventure are optional. You never have to do them to be part of the village.
+            """
+    };
+
+    public static IEnumerable<string> Names => Topics.Keys;
+
+    public static string? Find(string name) => Topics.TryGetValue(name, out var text) ? text : null;
+}

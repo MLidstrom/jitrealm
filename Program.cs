@@ -115,6 +115,7 @@ if (settings.Memory.Enabled)
 
 // Set up ban manager
 state.BanManager = new BanManager(saveDir);
+state.Reports = new JitRealm.Mud.Social.ReportLog(saveDir);
 Log.For("Bans").LogInformation("Player ban system initialized.");
 
 // Set up persistence

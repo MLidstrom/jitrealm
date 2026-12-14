@@ -105,6 +105,9 @@ public sealed class WorldState
     /// </summary>
     public BanManager? BanManager { get; set; }
 
+    /// <summary>Reports from players to the wizards. Null when not set up.</summary>
+    public JitRealm.Mud.Social.ReportLog? Reports { get; set; }
+
     /// <summary>
     /// Optional persistence service for saving/loading world state.
     /// Set during server initialization.

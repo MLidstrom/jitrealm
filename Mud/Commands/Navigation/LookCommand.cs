@@ -1,3 +1,4 @@
+using JitRealm.Mud.Commands.Social;
 namespace JitRealm.Mud.Commands.Navigation;
 
 /// <summary>
@@ -82,7 +83,9 @@ public class LookCommand : CommandBase
                     {
                         // Show player name (not "a <name>")
                         var session = context.State.Sessions.GetByPlayerId(objId);
-                        names.Add(session?.PlayerName ?? obj.Name);
+                        var playerName = session?.PlayerName ?? obj.Name;
+                        var pose = PoseCommand.CurrentPose(context.State.CreateContext(objId).State, room.Id);
+                        names.Add(pose is null ? playerName : $"{playerName} ({pose})");
                     }
                     else
                     {

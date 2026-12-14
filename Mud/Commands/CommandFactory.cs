@@ -94,6 +94,10 @@ public static class CommandFactory
         registry.Register(new ProfileCommand());
         registry.Register(new IgnoreCommand());
         registry.Register(new UnignoreCommand());
+        registry.Register(new PoseCommand());
+        registry.Register(new ReportCommand());
+        registry.Register(new ReportsCommand());
+        registry.Register(new FriendsCommand());
 
         // Predefined emotes
         registry.Register(new BowCommand());

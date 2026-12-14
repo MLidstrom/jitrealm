@@ -27,6 +27,7 @@ public class HelpCommand : CommandBase
             // Show general help
             var summary = _registry.GetHelpSummary(context.IsWizard);
             context.Output(summary);
+            context.Output("\nTopics: " + string.Join(", ", HelpTopics.Names.Select(t => "help " + t)));
 
             // Show local commands if any
             var localDispatcher = new LocalCommandDispatcher(context.State);
@@ -48,7 +49,11 @@ public class HelpCommand : CommandBase
             // Show help for specific command
             var commandName = args[0];
             var help = _registry.GetCommandHelp(commandName);
-            if (help is null)
+            if (help is null && HelpTopics.Find(commandName) is { } topic)
+            {
+                context.Output(topic);
+            }
+            else if (help is null)
             {
                 // Try local command help
                 var localDispatcher = new LocalCommandDispatcher(context.State);

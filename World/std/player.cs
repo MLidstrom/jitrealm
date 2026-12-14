@@ -208,6 +208,10 @@ public partial class PlayerBase : LivingBase, IAdventurer, IOnLoad, IHasCommands
         // Update last login time
         ctx.State.Set("last_login", ctx.Clock.Now.Ticks);
 
+        // A pose belongs to one visit
+        ctx.State.Remove("pose");
+        ctx.State.Remove("pose_room");
+
         // Announce to room
         ctx.Emote("has entered the realm.");
     }
