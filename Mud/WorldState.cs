@@ -117,6 +117,9 @@ public sealed class WorldState
     /// <summary>The hall of fame board (multi-player server only).</summary>
     public JitRealm.Mud.Social.HallOfFame? Fame { get; set; }
 
+    /// <summary>What the village thinks of players (multi-player server only).</summary>
+    public JitRealm.Mud.Social.ReputationService? Reputation { get; set; }
+
     /// <summary>
     /// Optional persistence service for saving/loading world state.
     /// Set during server initialization.

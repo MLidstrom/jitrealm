@@ -102,6 +102,9 @@ public static class CommandFactory
         registry.Register(new GroupCommand());
         registry.Register(new GroupTellCommand());
         registry.Register(new ChatCommand());
+        registry.Register(new PraiseCommand());
+        registry.Register(new WarnCommand());
+        registry.Register(new ReputationCommand());
 
         // Predefined emotes
         registry.Register(new BowCommand());

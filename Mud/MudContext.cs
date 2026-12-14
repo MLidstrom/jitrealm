@@ -460,7 +460,8 @@ public sealed class MudContext : IMudContext
                         Name = playerName,
                         InCombat = _internalWorld.Combat.IsInCombat(objId),
                         HP = player.HP,
-                        MaxHP = player.MaxHP
+                        MaxHP = player.MaxHP,
+                        Reputation = playerName is null ? null : _internalWorld.Reputation?.NoteFor(playerName)
                     });
                 }
                 else if (obj is ILiving living)

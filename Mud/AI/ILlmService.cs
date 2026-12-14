@@ -180,8 +180,13 @@ public sealed class NpcContext
         if (PlayersInRoom.Count > 0)
         {
             var playerDescs = PlayersInRoom.Select(p =>
-                p.InCombat ? $"{p.Name} (fighting)" : p.Name);
+            {
+                var name = p.InCombat ? $"{p.Name} (fighting)" : p.Name;
+                return p.Reputation is null ? name : $"{name} ({p.Reputation})";
+            });
             lines.Add($"\nPlayers here: {string.Join(", ", playerDescs)}");
+            if (PlayersInRoom.Any(p => p.Reputation is not null))
+                lines.Add("[What is said in brackets after a player is what the village thinks of them. Let it colour your tone a little (warmer to those who are liked, more careful with those who are distrusted), but never mention it or any score, and never refuse help only because of it.]");
         }
 
         if (NpcsInRoom.Count > 0)
@@ -386,6 +391,9 @@ public sealed class EntityInfo
     public required bool InCombat { get; init; }
     public int? HP { get; init; }
     public int? MaxHP { get; init; }
+
+    /// <summary>What the village thinks of this player, when it has an opinion (null for a stranger).</summary>
+    public string? Reputation { get; init; }
 }
 
 /// <summary>

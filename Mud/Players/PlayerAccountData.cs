@@ -79,6 +79,9 @@ public sealed class PlayerAccountData
     /// </summary>
     public List<MailMessage> Mail { get; set; } = new();
 
+    /// <summary>What other players have said of this one (praise and warnings). Changed only through <c>ReputationService</c>.</summary>
+    public List<ReputationMark> Marks { get; set; } = new();
+
     /// <summary>
     /// Wizard's current working directory (relative to World/).
     /// Only used for wizard accounts.
@@ -99,4 +102,12 @@ public sealed class MailMessage
 
     /// <summary>What the attachment is, as the sender saw it ("5 gold coins").</summary>
     public string? AttachmentText { get; set; }
+}
+
+/// <summary>One player's praise or warning of another.</summary>
+public sealed class ReputationMark
+{
+    public string From { get; set; } = "";
+    public DateTimeOffset At { get; set; } = DateTimeOffset.UtcNow;
+    public bool Praise { get; set; }
 }

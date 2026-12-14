@@ -49,6 +49,7 @@ public sealed partial class GameServer
         _accounts = new PlayerAccountService(settings);
         state.Mail = new MailService(_accounts);
         state.Fame = new HallOfFame(_accounts);
+        state.Reputation = new ReputationService(_accounts);
         _authenticator = new PlayerAuthenticator(_accounts, () => state.BanManager, new LoginThrottle());
         _localCommands = new LocalCommandDispatcher(state);
         _commandRegistry = CommandFactory.CreateRegistry();

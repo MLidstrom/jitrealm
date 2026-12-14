@@ -114,6 +114,10 @@ public sealed partial class GameServer
             await session.WriteLineAsync(HelpTopics.Find("start")!);
         }
 
+        // What the village thinks of the player, for the NPCs
+        if (_state.Reputation is { } reputation)
+            await reputation.RefreshAsync(playerName);
+
         // Letters that came while the player was away
         if (_state.Mail is { } mail)
         {
@@ -248,6 +252,7 @@ public sealed partial class GameServer
 
             _state.Combat.EndCombat(playerId);
             PartyActions.PlayerGone(_state, playerId, playerName);
+            _state.Reputation?.Forget(playerName);
             _inventory.Remove(playerId);
             _state.Containers.Remove(playerId);
             _loggedInPlayers.Remove(playerName);
