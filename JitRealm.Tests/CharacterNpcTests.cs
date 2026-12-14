@@ -246,7 +246,9 @@ public sealed class CharacterNpcTests : IAsyncLifetime
     [InlineData("\"I doesn't react well to rudeness,\" she says.", true)]
     public async Task OnlyAnAnswerThatSaysNothingButNoReactionIsDropped(string reply, bool spoken)
     {
-        var player = await SpawnPlayerAsync();
+        // In a room with no exits: Lily wanders now and then, and "leaves up." is an emote too
+        _world.State.Containers.Move(_lily, TestWorld.Other);
+        var player = await _world.SpawnAsync("std/player.cs", TestWorld.Other);
         _llm.Reply = reply;
 
         await SayToLilyAsync(player, "hello lily");

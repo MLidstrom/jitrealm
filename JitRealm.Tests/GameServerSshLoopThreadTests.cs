@@ -21,8 +21,9 @@ public sealed class GameServerSshLoopThreadTests : IAsyncLifetime
     private readonly List<SshClient> _clients = new();
     private readonly DriverSettings _settings = new();
     private TestWorld _world = null!;
-    private Thread _loop = null!;
+    private readonly TaskCompletionSource _loopDone = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Exception? _loopFailure;
+    private GameServer _server = null!;
 
     public async Task InitializeAsync()
     {
@@ -37,13 +38,15 @@ public sealed class GameServerSshLoopThreadTests : IAsyncLifetime
         _settings.GameLoop.LoopDelayMs = 10;
         await new PlayerAccountService(_settings).CreateAccountAsync("tester", Password);
 
-        var server = CreateServer(_settings);
-        _loop = new Thread(() =>
+        _server = CreateServer(_settings);
+        var server = _server;
+        var loop = new Thread(() =>
         {
             try { GameLoopContext.Run(() => server.RunAsync(_stop.Token)); }
             catch (Exception ex) { _loopFailure = ex; }
+            finally { _loopDone.SetResult(); }
         });
-        _loop.Start();
+        loop.Start();
         await TestPlayer.WaitForPortAsync(_settings.Ssh.Port);
     }
 
@@ -51,12 +54,15 @@ public sealed class GameServerSshLoopThreadTests : IAsyncLifetime
     {
         // The server first, so that only one end closes the shells
         _stop.Cancel();
-        Assert.True(_loop.Join(TimeSpan.FromSeconds(20)), "the server did not stop");
+
+        // Waited for without blocking a thread: a blocked thread-pool thread slows a busy test run down,
+        // and the server's shutdown needs pool threads too
+        var stopped = await Task.WhenAny(_loopDone.Task, Task.Delay(TimeSpan.FromSeconds(60))) == _loopDone.Task;
+        Assert.True(stopped, $"the server did not stop; it was at: {_server.Stage}");
         foreach (var client in _clients)
             client.Dispose();
         _world.Dispose();
         Assert.Null(_loopFailure);
-        await Task.CompletedTask;
     }
 
     [Fact]

@@ -14,7 +14,7 @@ public sealed class GameServerLoopThreadTests : IAsyncLifetime
     private readonly CancellationTokenSource _stop = new();
     private TestWorld _world = null!;
     private GameServer _server = null!;
-    private Thread _loop = null!;
+    private readonly TaskCompletionSource _loopDone = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Exception? _loopFailure;
 
     public async Task InitializeAsync()
@@ -30,25 +30,28 @@ public sealed class GameServerLoopThreadTests : IAsyncLifetime
         var persistence = new WorldStatePersistence(new JsonPersistenceProvider(Path.Combine(_world.Root, "world.json")));
         _server = new GameServer(_world.State, persistence, settings);
 
-        _loop = new Thread(() =>
+        var loop = new Thread(() =>
         {
             try { GameLoopContext.Run(() => _server.RunAsync(_stop.Token)); }
             catch (Exception ex) { _loopFailure = ex; }
+            finally { _loopDone.SetResult(); }
         });
-        _loop.Start();
+        loop.Start();
 
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         while (_server.Port == 0)
             await Task.Delay(10, timeout.Token);
     }
 
-    public Task DisposeAsync()
+    public async Task DisposeAsync()
     {
         _stop.Cancel();
-        Assert.True(_loop.Join(TimeSpan.FromSeconds(20)), "the server did not stop");
+
+        // Waited for without blocking a thread-pool thread, which the server's shutdown may need
+        var stopped = await Task.WhenAny(_loopDone.Task, Task.Delay(TimeSpan.FromSeconds(60))) == _loopDone.Task;
+        Assert.True(stopped, $"the server did not stop; it was at: {_server.Stage}");
         _world.Dispose();
         Assert.Null(_loopFailure);
-        return Task.CompletedTask;
     }
 
     private async Task<TestPlayer> JoinAsync(string name)

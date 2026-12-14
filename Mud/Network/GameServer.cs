@@ -113,6 +113,11 @@ public sealed partial class GameServer
 
     public int Port => _telnet.Port;
 
+    /// <summary>
+    /// Where the game loop is, as a short text. Only for diagnosing a server that does not stop in time.
+    /// </summary>
+    public string Stage { get; private set; } = "not started";
+
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
         if (!_settings.Server.TelnetEnabled && !_settings.Ssh.Enabled)
@@ -147,6 +152,7 @@ public sealed partial class GameServer
             {
                 var tickStart = Stopwatch.GetTimestamp();
 
+                Stage = "accepting connections";
                 // Accept any pending connections
                 if (_settings.Server.TelnetEnabled)
                     await _telnet.AcceptPendingConnectionsAsync();
@@ -156,8 +162,10 @@ public sealed partial class GameServer
                         OnSshLogin(login);
                 }
 
+                Stage = "applying world changes";
                 await ApplyWorldChangesAsync(watcher);
 
+                Stage = "heartbeats";
                 // Process heartbeats (world-wide)
                 var hbStart = Stopwatch.GetTimestamp();
                 var dueHeartbeats = ProcessHeartbeats();
@@ -173,22 +181,26 @@ public sealed partial class GameServer
                 ProcessCombat();
                 var combatTicks = Stopwatch.GetTimestamp() - combatStart;
 
+                Stage = "session input";
                 // Process input from all sessions
                 var inputStart = Stopwatch.GetTimestamp();
                 await ProcessAllSessionsAsync();
                 var inputTicks = Stopwatch.GetTimestamp() - inputStart;
 
+                Stage = "delivering messages";
                 // Deliver messages to sessions
                 var deliverStart = Stopwatch.GetTimestamp();
                 DeliverMessages();
                 var deliverTicks = Stopwatch.GetTimestamp() - deliverStart;
 
+                Stage = "logging out lost connections";
                 // Log out players whose connection is gone
                 foreach (var session in _state.Sessions.GetAll().Where(s => !s.IsConnected).ToList())
                 {
                     await LogOutAsync(session);
                 }
 
+                Stage = "autosave";
                 if (_autoSave.TakeDue())
                     await AutoSaveAsync();
 
@@ -204,6 +216,7 @@ public sealed partial class GameServer
                     deliverTicks: deliverTicks,
                     totalTicks: totalTicks);
 
+                Stage = "waiting for the next tick";
                 await Task.Delay(_settings.GameLoop.LoopDelayMs, cancellationToken);
             }
         }
@@ -216,10 +229,14 @@ public sealed partial class GameServer
             _running = false;
             foreach (var session in _state.Sessions.GetAll().ToList())
             {
+                Stage = $"shutdown: logging out {session.PlayerName}";
                 await LogOutAsync(session);
             }
+            Stage = "shutdown: stopping telnet";
             _telnet.Stop();
+            Stage = "shutdown: disposing ssh";
             _ssh?.Dispose();
+            Stage = "stopped";
             Log.For("Server").LogInformation("Server stopped.");
         }
     }
