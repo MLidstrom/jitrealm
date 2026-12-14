@@ -184,4 +184,108 @@ public sealed class MailTests : IAsyncLifetime
 
         Assert.True(await new LocalCommandDispatcher(State).TryExecuteAsync(alice, "letters", Array.Empty<string>(), id => State.CreateContext(id)));
     }
+
+    // ---- parcels ----
+
+    private Task Send(string player, string command) =>
+        MailActions.RunAsync(State, player, command.Split(' ', StringSplitOptions.RemoveEmptyEntries), _world.Output.Add);
+
+    private async Task<(string Alice, string Bob)> BothAtPostAsync()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob");
+        return (alice, bob);
+    }
+
+    [Fact]
+    public async Task CoinsTravelWithALetterAndAreTakenAtThePostOffice()
+    {
+        var (alice, bob) = await BothAtPostAsync();
+        await _world.SpawnCoinsAsync(alice, CoinMaterial.Gold, 10);
+
+        await Send(alice, "give 4 gold coins to Bob : for the ale");
+
+        Assert.Equal(6, _world.AmountIn(alice, "Items/coin.cs"));
+        var letter = (await _mail.InboxAsync("Bob")).Single();
+        Assert.NotNull(letter.Attachment);
+        Assert.Equal("for the ale", letter.Text);
+
+        _world.Output.Clear();
+        await Send(bob, "read 1");
+        Assert.Contains(_world.Output, l => l.Contains("Attached: 4 gold coins"));
+
+        await Send(bob, "take 1");
+        Assert.Equal(4, _world.AmountIn(bob, "Items/coin.cs"));
+        Assert.Null((await _mail.InboxAsync("Bob")).Single().Attachment);
+
+        // Taking twice gives nothing more
+        await Send(bob, "take 1");
+        Assert.Equal(4, _world.AmountIn(bob, "Items/coin.cs"));
+    }
+
+    [Fact]
+    public async Task AWholeItemLeavesTheSenderAndArrivesWithItsState()
+    {
+        var (alice, bob) = await BothAtPostAsync();
+        await _world.SpawnAsync("Items/iron_sword.cs", alice);
+
+        await Send(alice, "give sword to Bob");
+
+        Assert.Equal(0, _world.AmountIn(alice, "Items/iron_sword.cs"));
+        await Send(bob, "take 1");
+        Assert.Equal(1, _world.AmountIn(bob, "Items/iron_sword.cs"));
+    }
+
+    [Fact]
+    public async Task ARefusedLetterGivesTheItemBack()
+    {
+        var (alice, bob) = await BothAtPostAsync();
+        await _world.SpawnCoinsAsync(alice, CoinMaterial.Gold, 10);
+        IgnoreList.Add(State.CreateContext(bob).State, "Alice");
+        await _accounts.UpdateAsync("Bob", a => a.State[IgnoreList.Key] = System.Text.Json.JsonSerializer.SerializeToElement(new[] { "alice" }));
+
+        await Send(alice, "give 4 gold coins to Bob");
+
+        Assert.Equal(10, _world.AmountIn(alice, "Items/coin.cs"));
+        Assert.Empty(await _mail.InboxAsync("Bob"));
+    }
+
+    [Fact]
+    public async Task ASecondLetterTooSoonKeepsTheItem()
+    {
+        var (alice, _) = await BothAtPostAsync();
+        await _world.SpawnCoinsAsync(alice, CoinMaterial.Gold, 10);
+        await Send(alice, "send bob hello");
+
+        await Send(alice, "give 4 gold coins to Bob");
+
+        Assert.Equal(10, _world.AmountIn(alice, "Items/coin.cs"));
+    }
+
+    [Fact]
+    public async Task ALetterWithAParcelCannotBeThrownAwayUntilItIsTaken()
+    {
+        var (alice, bob) = await BothAtPostAsync();
+        await _world.SpawnCoinsAsync(alice, CoinMaterial.Gold, 10);
+        await Send(alice, "give 4 gold coins to Bob");
+
+        await Send(bob, "delete 1");
+        Assert.Single(await _mail.InboxAsync("Bob"));
+
+        await Send(bob, "take 1");
+        await Send(bob, "delete 1");
+        Assert.Empty(await _mail.InboxAsync("Bob"));
+    }
+
+    [Fact]
+    public async Task YouCannotSendWhatYouDoNotHaveOrWear()
+    {
+        var (alice, _) = await BothAtPostAsync();
+        _world.Output.Clear();
+
+        await Send(alice, "give unicorn to Bob");
+
+        Assert.Contains(_world.Output, l => l.Contains("not carrying"));
+        Assert.Empty(await _mail.InboxAsync("Bob"));
+    }
 }

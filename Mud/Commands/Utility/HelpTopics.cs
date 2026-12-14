@@ -29,7 +29,7 @@ public static class HelpTopics
             Finding each other:
               who                    who is online, and where
               join <friend>          go to a friend (they must have added you with friends add)
-              mail                   at a post office only: letters, also to players who are away (mail send <player> <text>, mail read <number>)
+              mail                   at a post office only: letters, also to players who are away (mail send <player> <text>, mail read <number>; mail give <item> to <player> sends an item or coins, mail take <number> collects them)
               fame                   at the inn only: the board of longest-staying, farthest-come and oldest residents
               friends                your friends and where they are (friends add <player>, friends remove <player>)
               chat <text>            talk to everyone who has the chat channel on (chat off to mute it)

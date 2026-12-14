@@ -9,8 +9,8 @@ public static class MailActions
     public static readonly LocalCommandInfo Command = new(
         "mail",
         new[] { "letters" },
-        "mail | mail send <player> <text> | mail read <number> | mail delete <number>",
-        "Send letters to players and read the ones sent to you");
+        "mail | mail send <player> <text> | mail give [quantity] <item> to <player> [: text] | mail read <number> | mail take <number> | mail delete <number>",
+        "Send letters, with an item or coins if you like, and read or collect the ones sent to you");
 
     public static async Task RunAsync(WorldState state, string playerId, string[] args, Action<string> output)
     {
@@ -33,6 +33,12 @@ public static class MailActions
             case "read":
             case "delete":
                 await ReadOrDeleteAsync(output, mail, me, verb, args);
+                break;
+            case "give":
+                await GiveAsync(state, playerId, output, mail, me, session!.IsWizard, args.Skip(1).ToArray());
+                break;
+            case "take":
+                await TakeAsync(state, playerId, output, mail, me, args);
                 break;
             case "send":
                 await SendAsync(state, playerId, output, mail, me, session!.IsWizard, args.Skip(1).ToArray());
@@ -58,7 +64,7 @@ public static class MailActions
         {
             var m = inbox[i];
             var preview = m.Text.Length <= 40 ? m.Text : m.Text[..40] + "...";
-            output($"  {i + 1,2}. {(m.Read ? "    " : "[new]")} {m.From}, {m.SentAt:yyyy-MM-dd HH:mm}: {preview}");
+            output($"  {i + 1,2}. {(m.Read ? "    " : "[new]")}{(m.Attachment is null ? "" : "[parcel]")} {m.From}, {m.SentAt:yyyy-MM-dd HH:mm}: {preview}");
         }
         output("Read one with: mail read <number>");
     }
@@ -73,6 +79,12 @@ public static class MailActions
 
         if (verb == "delete")
         {
+            if (await mail.HasAttachmentAsync(me, number))
+            {
+                output($"There is still something attached. Collect it first: mail take {number}");
+                return;
+            }
+
             output(await mail.DeleteAsync(me, number) ? "The letter is thrown away." : "There is no such letter.");
             return;
         }
@@ -86,6 +98,8 @@ public static class MailActions
 
         output($"From {letter.From}, {letter.SentAt:yyyy-MM-dd HH:mm}:");
         output(letter.Text);
+        if (letter.Attachment is not null)
+            output($"Attached: {letter.AttachmentText ?? "a parcel"}. Collect it with: mail take {number}");
     }
 
     private static async Task SendAsync(WorldState state, string playerId, Action<string> output, MailService mail,
@@ -120,6 +134,101 @@ public static class MailActions
             default:
                 output("Usage: mail send <player> <text>");
                 break;
+        }
+    }
+
+    private static async Task GiveAsync(WorldState state, string playerId, Action<string> output, MailService mail,
+        string me, bool isWizard, string[] args)
+    {
+        const string usage = "Usage: mail give [quantity] <item> to <player> [: text]";
+        var to = Array.FindIndex(args, a => a.Equals("to", StringComparison.OrdinalIgnoreCase));
+        if (to < 1 || to >= args.Length - 1)
+        {
+            output(usage);
+            return;
+        }
+
+        // Everything after the player's name, from a colon on, is the letter
+        var rest = string.Join(' ', args.Skip(to + 1));
+        var colon = rest.IndexOf(':');
+        var recipientName = (colon < 0 ? rest : rest[..colon]).Trim();
+        var text = colon < 0 ? "" : rest[(colon + 1)..].Trim();
+        if (text.Length == 0) text = "A parcel for you.";
+
+        var recipient = await mail.FindPlayerAsync(recipientName);
+        if (recipient is null)
+        {
+            output($"There is no player named '{recipientName}'.");
+            return;
+        }
+
+        var (quantity, itemName) = StackHelper.ParseQuantityAndName(args.Take(to).ToArray());
+        var parcel = MailParcels.Detach(state, playerId, quantity, itemName, output);
+        if (parcel is null) return;
+
+        var result = MailSendResult.Refused;
+        try
+        {
+            result = await mail.SendAsync(me, recipient, text, isWizard, parcel.Item, parcel.Text);
+        }
+        finally
+        {
+            if (result != MailSendResult.Sent) parcel.Rollback();
+        }
+
+        switch (result)
+        {
+            case MailSendResult.Sent:
+                await parcel.CommitAsync();
+                output($"Your letter to {recipient} is sent, with {parcel.Text}.");
+                NotifyIfOnline(state, playerId, me, recipient);
+                break;
+            case MailSendResult.MailboxFull:
+                output($"{recipient}'s mailbox is full. You keep {parcel.Text}.");
+                break;
+            case MailSendResult.TooSoon:
+                output($"You have just sent a letter. Wait {MailService.MinSecondsBetween} seconds before the next. You keep {parcel.Text}.");
+                break;
+            case MailSendResult.Refused:
+                output($"{recipient} cannot receive parcels from you. You keep {parcel.Text}.");
+                break;
+            default:
+                output(usage);
+                break;
+        }
+    }
+
+    private static async Task TakeAsync(WorldState state, string playerId, Action<string> output, MailService mail, string me, string[] args)
+    {
+        if (args.Length < 2 || !int.TryParse(args[1], out var number))
+        {
+            output("Usage: mail take <number>");
+            return;
+        }
+
+        var letter = (await mail.InboxAsync(me)).ElementAtOrDefault(number - 1);
+        if (letter is null)
+        {
+            output("There is no such letter.");
+            return;
+        }
+
+        var text = letter.AttachmentText ?? "the parcel";
+        var item = await mail.TakeAttachmentAsync(me, number);
+        if (item is null)
+        {
+            output("There is nothing attached to that letter.");
+            return;
+        }
+
+        if (await MailParcels.GiveAsync(state, playerId, item))
+        {
+            output($"You take {text} from the letter.");
+        }
+        else
+        {
+            await mail.ReturnAttachmentAsync(me, number, item);
+            output("The postmaster cannot find what was sent just now. It stays with the letter; try again later.");
         }
     }
 

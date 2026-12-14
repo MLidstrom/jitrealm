@@ -93,4 +93,10 @@ public sealed class MailMessage
     public DateTimeOffset SentAt { get; set; } = DateTimeOffset.UtcNow;
     public string Text { get; set; } = "";
     public bool Read { get; set; }
+
+    /// <summary>An item or coins sent with the letter, until the recipient takes it. Null when there is none.</summary>
+    public SavedItem? Attachment { get; set; }
+
+    /// <summary>What the attachment is, as the sender saw it ("5 gold coins").</summary>
+    public string? AttachmentText { get; set; }
 }
