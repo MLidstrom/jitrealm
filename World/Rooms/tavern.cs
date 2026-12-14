@@ -9,7 +9,7 @@ using JitRealm.Mud;
 /// Implements IHasCommands to provide buy/sell commands.
 /// Implements IHasLinkedRooms to load the tavern storage.
 /// </summary>
-public sealed class Tavern : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRooms
+public sealed class Tavern : IndoorRoomBase, ISpawner, IHasCommands, IHallOfFame, IHasLinkedRooms
 {
     protected override string GetDefaultName() => "The Sleepy Dragon Inn";
 

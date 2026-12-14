@@ -93,6 +93,25 @@ public sealed class PlayerAccountService
         }
     }
 
+    /// <summary>The names of all accounts, from the file names under the players directory.</summary>
+    public IReadOnlyList<string> AllNames()
+    {
+        try
+        {
+            return Directory.EnumerateFiles(_playersDirectory, "*.json", SearchOption.AllDirectories)
+                .Select(Path.GetFileNameWithoutExtension)
+                .Where(n => !string.IsNullOrEmpty(n))
+                .Select(n => n!)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            Log.For("Players").LogDebug(ex, "Could not list player files in {Directory}", _playersDirectory);
+            return Array.Empty<string>();
+        }
+    }
+
     /// <summary>
     /// Validate a player name.
     /// </summary>

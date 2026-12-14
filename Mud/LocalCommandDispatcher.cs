@@ -75,6 +75,15 @@ public class LocalCommandDispatcher
                 }
             }
 
+            // A hall of fame board is read with fame
+            if (room is IHallOfFame && MatchesCommand(HallOfFame.Command, command))
+            {
+                var ctx = createContext(roomId);
+                if (_state.Fame is { } fame) await fame.RunAsync(text => ctx.Notify(playerId, text));
+                else ctx.Notify(playerId, "The board is blank here.");
+                return true;
+            }
+
             // A post office handles the mail commands itself
             if (room is IPostOffice && MatchesCommand(MailActions.Command, command))
             {
@@ -152,6 +161,9 @@ public class LocalCommandDispatcher
 
             if (room is IPostOffice)
                 yield return (room.Name, MailActions.Command);
+
+            if (room is IHallOfFame)
+                yield return (room.Name, HallOfFame.Command);
         }
 
         // Inventory item commands

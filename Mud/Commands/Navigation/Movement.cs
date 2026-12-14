@@ -56,6 +56,14 @@ public static class Movement
             SafeInvoker.TryInvokeHook(() => onEnter.OnEnter(ctx, context.PlayerId), $"OnEnter in {dest.Id}");
         }
 
+        // At the post office the postmaster has a word about letters that are waiting
+        if (dest is IPostOffice && context.State.Mail is { } mail && context.Session.PlayerName is { } me)
+        {
+            var waiting = await mail.UnreadAsync(me);
+            if (waiting > 0)
+                context.Output($"The postmaster looks up from the counter. \"{(waiting == 1 ? "One letter" : $"{waiting} letters")} for you. Type 'mail' to read {(waiting == 1 ? "it" : "them")}.\"");
+        }
+
         // Trigger arrival event for NPCs in the new room
         await context.TriggerRoomEventAsync(new RoomEvent
         {

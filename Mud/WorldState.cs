@@ -114,6 +114,9 @@ public sealed class WorldState
     /// <summary>Letters between players. Null when there are no player accounts (single-player console).</summary>
     public JitRealm.Mud.Social.MailService? Mail { get; set; }
 
+    /// <summary>The hall of fame board (multi-player server only).</summary>
+    public JitRealm.Mud.Social.HallOfFame? Fame { get; set; }
+
     /// <summary>
     /// Optional persistence service for saving/loading world state.
     /// Set during server initialization.
