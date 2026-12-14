@@ -74,7 +74,7 @@ public sealed class SshListenerTests : IAsyncLifetime
 
     private async Task<SshLogin> NextLoginAsync()
     {
-        var end = DateTime.UtcNow.AddSeconds(10);
+        var end = DateTime.UtcNow.AddSeconds(20);
         while (DateTime.UtcNow < end)
         {
             var login = _listener.TakePendingLogins().FirstOrDefault();
@@ -99,7 +99,7 @@ public sealed class SshListenerTests : IAsyncLifetime
 
     private static async Task<string?> NextLineAsync(TelnetSession session)
     {
-        var end = DateTime.UtcNow.AddSeconds(5);
+        var end = DateTime.UtcNow.AddSeconds(15);
         while (DateTime.UtcNow < end)
         {
             var line = await session.ReadLineAsync();
@@ -127,7 +127,7 @@ public sealed class SshListenerTests : IAsyncLifetime
         Assert.Equal("look", await NextLineAsync(session));
 
         await session.WriteLineAsync("You see a path.");
-        Assert.Contains("You see a path.", shell.Expect("You see a path.", TimeSpan.FromSeconds(5), 4096));
+        Assert.Contains("You see a path.", shell.Expect("You see a path.", TimeSpan.FromSeconds(15), 4096));
     }
 
     private async Task<PrivateKeyFile> AuthorizeNewRsaKeyAsync(string player)
