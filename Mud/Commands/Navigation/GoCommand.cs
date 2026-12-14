@@ -67,58 +67,7 @@ public class GoCommand : CommandBase
             return;
         }
 
-        var playerName = context.Session.PlayerName ?? "Someone";
-
-        // Call IOnLeave hook on current room
-        if (currentRoom is IOnLeave onLeave)
-        {
-            var ctx = context.CreateContext(currentRoom.Id);
-            SafeInvoker.TryInvokeHook(() => onLeave.OnLeave(ctx, context.PlayerId), $"OnLeave in {currentRoom.Id}");
-        }
-
-        // Trigger departure event for NPCs in the old room
-        await context.TriggerRoomEventAsync(new RoomEvent
-        {
-            Type = RoomEventType.Departure,
-            ActorId = context.PlayerId,
-            ActorName = playerName,
-            Direction = direction
-        }, currentRoom.Id);
-
-        var dest = await context.State.Objects!.LoadAsync<IRoom>(destId, context.State);
-
-        // Process spawns for the destination room
-        await context.State.ProcessSpawnsAsync(dest.Id, context.State.Clock);
-
-        // Process spawns for any linked rooms (e.g., shop storage)
-        if (dest is IHasLinkedRooms hasLinkedRooms)
-        {
-            foreach (var linkedRoomId in hasLinkedRooms.LinkedRooms)
-            {
-                var linkedRoom = await context.State.Objects.LoadAsync<IRoom>(linkedRoomId, context.State);
-                await context.State.ProcessSpawnsAsync(linkedRoom.Id, context.State.Clock);
-            }
-        }
-
-        // Move player to new room
-        context.State.Containers.Move(context.PlayerId, dest.Id);
-
-        // Call IOnEnter hook on destination room
-        if (dest is IOnEnter onEnter)
-        {
-            var ctx = context.CreateContext(dest.Id);
-            SafeInvoker.TryInvokeHook(() => onEnter.OnEnter(ctx, context.PlayerId), $"OnEnter in {dest.Id}");
-        }
-
-        // Trigger arrival event for NPCs in the new room
-        var oppositeDir = GetOppositeDirection(direction);
-        await context.TriggerRoomEventAsync(new RoomEvent
-        {
-            Type = RoomEventType.Arrival,
-            ActorId = context.PlayerId,
-            ActorName = playerName,
-            Direction = oppositeDir
-        }, dest.Id);
+        await Movement.TravelAsync(context, currentRoom, destId, direction, GetOppositeDirection(direction));
 
         // Look at the new room
         await new LookCommand().ExecuteAsync(context, Array.Empty<string>());

@@ -1,4 +1,5 @@
 using JitRealm.Mud;
+using JitRealm.Mud.Social;
 
 namespace JitRealm.Mud.Commands.Social;
 
@@ -26,6 +27,8 @@ public class WhoCommand : CommandBase
             return Task.CompletedTask;
         }
 
+        var friends = NameList.Get(context.CreateContext(context.PlayerId).State, FriendsCommand.Key);
+
         context.Output("=== Online Players ===");
         foreach (var session in connectedPlayers)
         {
@@ -36,7 +39,12 @@ public class WhoCommand : CommandBase
                 : null;
 
             var levelStr = player is not null ? $" (Level {player.Level})" : "";
-            context.Output($"  {session.PlayerName}{levelStr}{wizMark}");
+            var roomId = playerId is not null ? context.State.Containers.GetContainer(playerId) : null;
+            var room = roomId is not null ? context.State.Objects?.Get<IRoom>(roomId) : null;
+            var where = room is not null ? $" - {room.Name}" : "";
+            var friendMark = session.PlayerName is not null && friends.Contains(session.PlayerName.ToLowerInvariant())
+                ? " [friend]" : "";
+            context.Output($"  {session.PlayerName}{levelStr}{wizMark}{friendMark}{where}");
         }
 
         context.Output($"\nTotal: {connectedPlayers.Count} player(s) online");

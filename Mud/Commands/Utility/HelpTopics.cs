@@ -12,7 +12,8 @@ public static class HelpTopics
               tell <player> <text>   a private message            emote <text>   do something, e.g. emote waves
               pose <text>            do something that stays next to your name until you clear it
             Finding each other:
-              who                    who is online
+              who                    who is online, and where
+              join <friend>          go to a friend (they must have added you with friends add)
               friends                your friends and where they are (friends add <player>, friends remove <player>)
             About you:
               desc <text>            what others see when they look at you

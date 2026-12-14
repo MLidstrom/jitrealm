@@ -128,7 +128,7 @@ internal sealed class TestWorld : IDisposable
     {
         State = State,
         PlayerId = playerId,
-        Session = new FakeSession { PlayerId = playerId, PlayerName = "Tester" },
+        Session = State.Sessions.GetByPlayerId(playerId) ?? new FakeSession { PlayerId = playerId, PlayerName = "Tester" },
         Output = Output.Add,
         CreateContext = id => State.CreateContext(id),
         RawInput = input

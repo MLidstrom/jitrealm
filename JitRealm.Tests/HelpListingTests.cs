@@ -18,6 +18,7 @@ public sealed class HelpListingTests
     [InlineData("pose")]
     [InlineData("report")]
     [InlineData("friends")]
+    [InlineData("join")]
     public void CommandsHandledByTheServerAreListedInHelp(string name)
     {
         var registry = CommandFactory.CreateRegistry();

@@ -143,4 +143,68 @@ public sealed class PoseReportFriendsTests : IAsyncLifetime
         Assert.Empty(NameList.Get(StateOf(alice), FriendsCommand.Key));
         Assert.Contains(_world.Output, line => line.Contains("3 to 20"));
     }
+
+    [Fact]
+    public async Task JoinTakesYouToAFriendWhoHasAddedYou()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob", room: TestWorld.Other);
+        await _world.RunAsync(new FriendsCommand(), bob, "friends add Alice");
+
+        await _world.RunAsync(new JoinCommand(), alice, "join Bob");
+
+        Assert.Equal(TestWorld.Other, State.Containers.GetContainer(alice));
+    }
+
+    [Fact]
+    public async Task JoinIsRefusedWhenTheOtherHasNotAddedYou()
+    {
+        var alice = await PlayerAsync("Alice");
+        await PlayerAsync("Bob", room: TestWorld.Other);
+        await _world.RunAsync(new FriendsCommand(), alice, "friends add Bob");
+
+        await _world.RunAsync(new JoinCommand(), alice, "join Bob");
+
+        Assert.Equal(TestWorld.Hub, State.Containers.GetContainer(alice));
+        Assert.Contains(_world.Output, line => line.Contains("has not added you"));
+    }
+
+    [Fact]
+    public async Task JoinIsRefusedInTheMiddleOfAFight()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob", room: TestWorld.Other);
+        await _world.RunAsync(new FriendsCommand(), bob, "friends add Alice");
+        var npc = await _world.SpawnLivingAsync();
+        State.Combat.Engage(alice, npc, State.Clock.Now);
+
+        await _world.RunAsync(new JoinCommand(), alice, "join Bob");
+
+        Assert.Equal(TestWorld.Hub, State.Containers.GetContainer(alice));
+    }
+
+    [Fact]
+    public async Task AWizardMayJoinWithoutBeingAdded()
+    {
+        var wanda = await PlayerAsync("Wanda", wizard: true);
+        await PlayerAsync("Bob", room: TestWorld.Other);
+
+        await _world.RunAsync(new JoinCommand(), wanda, "join Bob");
+
+        Assert.Equal(TestWorld.Other, State.Containers.GetContainer(wanda));
+    }
+
+    [Fact]
+    public async Task WhoShowsWhereEveryoneIsAndMarksFriends()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob", room: TestWorld.Other);
+        await _world.RunAsync(new LookCommand(), bob, "look");
+        await _world.RunAsync(new FriendsCommand(), alice, "friends add Bob");
+        _world.Output.Clear();
+
+        await _world.RunAsync(new WhoCommand(), alice, "who");
+
+        Assert.Contains(_world.Output, line => line.Contains("Bob") && line.Contains("[friend]") && line.Contains("Entrance Hall"));
+    }
 }
