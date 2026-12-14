@@ -14,6 +14,7 @@ public static class HelpTopics
             Finding each other:
               who                    who is online, and where
               join <friend>          go to a friend (they must have added you with friends add)
+              mail                   at a post office only: letters, also to players who are away (mail send <player> <text>, mail read <number>)
               friends                your friends and where they are (friends add <player>, friends remove <player>)
             About you:
               desc <text>            what others see when they look at you

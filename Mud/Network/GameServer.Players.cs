@@ -103,6 +103,14 @@ public sealed partial class GameServer
         // Show initial room
         await ShowRoomAsync(session);
 
+        // Letters that came while the player was away
+        if (_state.Mail is { } mail)
+        {
+            var unread = await mail.UnreadAsync(playerName);
+            if (unread > 0)
+                await session.WriteLineAsync($"There {(unread == 1 ? "is 1 unread letter" : $"are {unread} unread letters")} waiting for you at the post office.");
+        }
+
         // Show input prompt
         if (session.TerminalUI?.SupportsSplitScreen == true)
         {

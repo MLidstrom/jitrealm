@@ -75,8 +75,22 @@ public sealed class PlayerAccountData
     public Dictionary<string, string> Equipment { get; set; } = new();
 
     /// <summary>
+    /// Letters sent to this player, oldest first. Changed only through <c>MailService</c>.
+    /// </summary>
+    public List<MailMessage> Mail { get; set; } = new();
+
+    /// <summary>
     /// Wizard's current working directory (relative to World/).
     /// Only used for wizard accounts.
     /// </summary>
     public string? Cwd { get; set; }
+}
+
+/// <summary>A letter in a player's mailbox.</summary>
+public sealed class MailMessage
+{
+    public string From { get; set; } = "";
+    public DateTimeOffset SentAt { get; set; } = DateTimeOffset.UtcNow;
+    public string Text { get; set; } = "";
+    public bool Read { get; set; }
 }

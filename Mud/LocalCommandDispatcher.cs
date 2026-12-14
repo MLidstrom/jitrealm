@@ -1,4 +1,5 @@
 using JitRealm.Mud.AI;
+using JitRealm.Mud.Social;
 using JitRealm.Mud.Diagnostics;
 using Microsoft.Extensions.Logging;
 using JitRealm.Mud.Security;
@@ -73,6 +74,14 @@ public class LocalCommandDispatcher
                     return true;
                 }
             }
+
+            // A post office handles the mail commands itself
+            if (room is IPostOffice && MatchesCommand(MailActions.Command, command))
+            {
+                var ctx = createContext(roomId);
+                await MailActions.RunAsync(_state, playerId, args, text => ctx.Notify(playerId, text));
+                return true;
+            }
         }
 
         // Check inventory items
@@ -140,6 +149,9 @@ public class LocalCommandDispatcher
                 foreach (var cmd in roomWithCommands.LocalCommands)
                     yield return (room.Name, cmd);
             }
+
+            if (room is IPostOffice)
+                yield return (room.Name, MailActions.Command);
         }
 
         // Inventory item commands

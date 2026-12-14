@@ -3,9 +3,9 @@ using JitRealm.Mud;
 
 /// <summary>
 /// Millbrook Post Office - a cramped office run by Cornelius Inksworth.
-/// Contains the village notice board.
+/// Contains the village notice board. Letters are sent and read here (the mail command).
 /// </summary>
-public sealed class PostOffice : IndoorRoomBase, ISpawner
+public sealed class PostOffice : IndoorRoomBase, ISpawner, IPostOffice
 {
     protected override string GetDefaultName() => "Millbrook Post Office";
 

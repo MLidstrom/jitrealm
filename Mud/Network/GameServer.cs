@@ -47,6 +47,7 @@ public sealed partial class GameServer
         _clock = state.Clock;
         _autoSave = new AutoSaveSchedule(settings.GameLoop, _clock);
         _accounts = new PlayerAccountService(settings);
+        state.Mail = new MailService(_accounts);
         _authenticator = new PlayerAuthenticator(_accounts, () => state.BanManager, new LoginThrottle());
         _localCommands = new LocalCommandDispatcher(state);
         _commandRegistry = CommandFactory.CreateRegistry();

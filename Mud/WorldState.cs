@@ -108,6 +108,9 @@ public sealed class WorldState
     /// <summary>Reports from players to the wizards. Null when not set up.</summary>
     public JitRealm.Mud.Social.ReportLog? Reports { get; set; }
 
+    /// <summary>Letters between players. Null when there are no player accounts (single-player console).</summary>
+    public JitRealm.Mud.Social.MailService? Mail { get; set; }
+
     /// <summary>
     /// Optional persistence service for saving/loading world state.
     /// Set during server initialization.
