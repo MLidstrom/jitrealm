@@ -263,6 +263,19 @@ Efter varje fas provas det med boten för enskilda funktioner, och med minst tv�
 
 Den tidigare äventyrsplanen är införlivad här och filen borttagen. Förslagen I1–I10 finns i avsnitt 5 och 8, de fem områdena i 8.1, uppdragssystemet i 8.2 och övriga system i 8.3.
 
+## 10.1 Rykte hos byn (I10): gjort och kvar (2026-12-14)
+
+Byggt i F1 (commit 43e6b77): `praise`, `warn`, `reputation`; poäng = närvaro (1 per 2 timmar, högst 20) + 3 per beröm − 3 per varning; titlar *främling*, *ett bekant ansikte* (3), *välkänd* (10), *en av byn* (20) och *misstrodd*. Wizards har alltid 20.
+
+Numrering från diskussionen 2026-12-14 om hur NPC:ernas beteende kan påverkas:
+
+1. **Not i LLM-NPC:ernas prompt. Gjort.** Prompten visar `Players here: Bob (är välkänd och omtyckt i byn)` med instruktion att färga tonen lite och aldrig nämna ryktet.
+2. **Priser. Ej gjort, ej beslutat.** Butikerna (Barnaby, smeden, krögaren) justerar pris efter rykte, till exempel några procent rabatt för *en av byn* och påslag för *misstrodd*. Berör `shop.cs` och de andra butikerna i `World/`. Frågor att avgöra: hur stor skillnad, om det ska synas för spelaren (`list`/skylten), och om det räknas som spelbalans som ska vänta på äventyrslagret.
+3. **Bemötande och hjälp. Ej gjort, ej beslutat.** NPC:er hälsar olika, delar mer eller mindre information och ger eller nekar hjälp efter rykte. Noten i punkt 1 säger uttryckligen att NPC:n aldrig ska vägra hjälp enbart på grund av rykte, så det här är en ändring av en medveten gräns. Alternativ: bara ton och hälsning (billigt), eller även villkor för vissa uppdrag och ledtrådar via `reveal` (avsnitt 8, "rykte hos en NPC").
+4. **Hur ryktet byggs. Gjort** för närvaro och spelares beröm/varning. **Saknas:** upptäckt av stöld och svek (ingenting upptäcker det i dag), samt hjälpta nykomlingar som mått (även för Hall of Fame).
+
+Rykte tar inget ifrån någon i nuläget: inga priser, ingen nekad hjälp.
+
 ## 11. Beslut som behövs
 
 1. **Lager:** vilka lager ska finnas på servern vid start? Förslag: plattformen alltid, äventyr kvar som i dag, mysterier och byggande tillkommer när de är byggda. Med äventyrslagret av döljs strid och nivåer; ska monster då bli atmosfär eller tas bort?
