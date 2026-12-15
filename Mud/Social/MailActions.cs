@@ -118,6 +118,13 @@ public static class MailActions
             return;
         }
 
+        // A logged-in recipient's ignore list is in their live state; the account file may be older
+        if (!isWizard && IgnoredByOnlineRecipient(state, playerId, to))
+        {
+            output($"Your letter to {to} is sent.");
+            return;
+        }
+
         var result = await mail.SendAsync(me, to, string.Join(' ', args.Skip(1)), isWizard);
         switch (result)
         {
@@ -159,6 +166,12 @@ public static class MailActions
         if (recipient is null)
         {
             output($"There is no player named '{recipientName}'.");
+            return;
+        }
+
+        if (!isWizard && IgnoredByOnlineRecipient(state, playerId, recipient))
+        {
+            output($"{recipient} cannot receive parcels from you.");
             return;
         }
 
@@ -230,6 +243,13 @@ public static class MailActions
             await mail.ReturnAttachmentAsync(me, number, item);
             output("The postmaster cannot find what was sent just now. It stays with the letter; try again later.");
         }
+    }
+
+    private static bool IgnoredByOnlineRecipient(WorldState state, string senderId, string to)
+    {
+        var session = state.Sessions.GetByPlayerName(to);
+        return session?.PlayerId is { } recipientId && session.IsConnected
+            && IgnoreList.Blocks(state, recipientId, senderId);
     }
 
     private static void NotifyIfOnline(WorldState state, string senderId, string senderName, string to)

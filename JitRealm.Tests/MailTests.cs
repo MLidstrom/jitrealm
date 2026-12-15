@@ -251,6 +251,21 @@ public sealed class MailTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ARecipientWhoIsOnlineAndIgnoresTheSenderGetsNeitherLetterNorParcel()
+    {
+        var (alice, bob) = await BothAtPostAsync();
+        await _world.SpawnCoinsAsync(alice, CoinMaterial.Gold, 10);
+        // Only the live state: the account file has not been saved with the ignore yet
+        IgnoreList.Add(State.CreateContext(bob).State, "Alice");
+
+        await Send(alice, "send bob hello");
+        await Send(alice, "give 4 gold coins to Bob");
+
+        Assert.Empty(await _mail.InboxAsync("Bob"));
+        Assert.Equal(10, _world.AmountIn(alice, "Items/coin.cs"));
+    }
+
+    [Fact]
     public async Task ASecondLetterTooSoonKeepsTheItem()
     {
         var (alice, _) = await BothAtPostAsync();
