@@ -36,6 +36,8 @@ public class AleMug : JitRealm.World.Std.ItemBase, IConsumable
         // Heal 5 HP
         ctx.HealTarget(userId, 5);
 
+        ctx.Notify(userId, "You drain the ale mug and wipe the foam from your lips. You feel better.");
+
         // Announce consumption
         ctx.Emote("drains the ale mug and wipes foam from their lips.");
 
