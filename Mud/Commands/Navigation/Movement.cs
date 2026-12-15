@@ -1,5 +1,7 @@
 using JitRealm.Mud.AI;
+using JitRealm.Mud.Diagnostics;
 using JitRealm.Mud.Security;
+using Microsoft.Extensions.Logging;
 
 namespace JitRealm.Mud.Commands.Navigation;
 
@@ -11,9 +13,23 @@ public static class Movement
     /// the spawns of the destination, and the departure and arrival events the livings react to.
     /// The directions are only for how those events read; null when there is no way (<c>join</c>).
     /// </summary>
-    public static async Task TravelAsync(CommandContext context, IRoom from, string destId, string? departureDirection, string? arrivalDirection)
+    public static async Task<bool> TravelAsync(CommandContext context, IRoom from, string destId, string? departureDirection, string? arrivalDirection)
     {
         var playerName = context.Session.PlayerName ?? "Someone";
+
+        // Load the destination before anything happens, so that a room that is missing or does not
+        // compile leaves the player where they are instead of half way out of the old room
+        IRoom dest;
+        try
+        {
+            dest = await context.State.Objects!.LoadAsync<IRoom>(destId, context.State);
+        }
+        catch (Exception ex)
+        {
+            Log.For("Movement").LogWarning(ex, "Could not load {DestId} for {Player}", destId, playerName);
+            context.Output("You can't go that way: the room beyond is not there (yet).");
+            return false;
+        }
 
         // Call IOnLeave hook on current room
         if (from is IOnLeave onLeave)
@@ -30,8 +46,6 @@ public static class Movement
             ActorName = playerName,
             Direction = departureDirection
         }, from.Id);
-
-        var dest = await context.State.Objects!.LoadAsync<IRoom>(destId, context.State);
 
         // Process spawns for the destination room
         await context.State.ProcessSpawnsAsync(dest.Id, context.State.Clock);
@@ -72,5 +86,7 @@ public static class Movement
             ActorName = playerName,
             Direction = arrivalDirection
         }, dest.Id);
+
+        return true;
     }
 }

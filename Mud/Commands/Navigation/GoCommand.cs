@@ -67,7 +67,8 @@ public class GoCommand : CommandBase
             return;
         }
 
-        await Movement.TravelAsync(context, currentRoom, destId, direction, GetOppositeDirection(direction));
+        if (!await Movement.TravelAsync(context, currentRoom, destId, direction, GetOppositeDirection(direction)))
+            return;
 
         // Look at the new room
         await new LookCommand().ExecuteAsync(context, Array.Empty<string>());
