@@ -174,7 +174,7 @@ public class LocalCommandDispatcher
             if (item is IHasCommands itemWithCommands)
             {
                 foreach (var cmd in itemWithCommands.LocalCommands)
-                    yield return ($"{item.ShortDescription} (inventory)", cmd);
+                    yield return ($"{item.ShortDescription} (inventory)", cmd); // language-lint: ok (a label in the help list, not a sentence)
             }
         }
 
@@ -188,7 +188,7 @@ public class LocalCommandDispatcher
             if (equippedItem is IHasCommands equippedWithCommands)
             {
                 foreach (var localCmd in equippedWithCommands.LocalCommands)
-                    yield return ($"{equippedItem.ShortDescription} (equipped)", localCmd);
+                    yield return ($"{equippedItem.ShortDescription} (equipped)", localCmd); // language-lint: ok (a label in the help list, not a sentence)
             }
         }
 
