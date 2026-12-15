@@ -93,7 +93,21 @@ internal static class ConsumeHelper
 
         // Create context for the item and call OnUse
         var itemCtx = context.CreateContext(itemId);
+        var stackBefore = (item as IStackable)?.Amount ?? 1;
         consumable.OnUse(playerId, itemCtx);
+
+        // A bucket is emptied by drinking from it, not destroyed
+        if (item is IKeptAfterUse)
+            return;
+
+        // One out of a stack of several is eaten; the rest stay
+        if (stackBefore > 1)
+        {
+            var itemState = context.State.Objects!.GetStateStore(itemId);
+            itemState?.Set("amount", stackBefore - 1);
+            itemState?.Set("consumed", false);
+            return;
+        }
 
         // Destruct the consumed item
         context.State.Containers.Remove(itemId);

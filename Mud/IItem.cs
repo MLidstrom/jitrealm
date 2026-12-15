@@ -132,6 +132,14 @@ public enum ConsumptionType
 }
 
 /// <summary>
+/// Marks a consumable that stays in the inventory after use (a bucket that is drunk from is
+/// emptied, not destroyed). The item itself decides what use leaves behind.
+/// </summary>
+public interface IKeptAfterUse : IConsumable
+{
+}
+
+/// <summary>
 /// Interface for food and drink items that can be consumed.
 /// Extends IUsable with consumption type for eat/drink command support.
 /// </summary>
