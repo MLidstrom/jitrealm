@@ -9,7 +9,7 @@ public enum NameStyle
 
 /// <summary>
 /// The one way from an object to the words used for it in game text
-/// (docs/plan_language_rules_2026-12-15.md, section 5).
+/// (docs/LANGUAGE_GUIDE.md).
 /// Players are called by their name. Something with a proper name is called that, for everyone.
 /// Everything else gets "a" or "the" in front of its kind. <c>sentenceStart</c> gives it a capital.
 /// </summary>

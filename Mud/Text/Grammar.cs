@@ -4,7 +4,7 @@ namespace JitRealm.Mud;
 
 /// <summary>
 /// English grammar for game text: articles, capital letters, lists, possessives, plurals and verbs.
-/// The one place with this logic (docs/plan_language_rules_2026-12-15.md); world code may call it too.
+/// The one place with this logic (docs/LANGUAGE_GUIDE.md); world code may call it too.
 /// </summary>
 public static class Grammar
 {

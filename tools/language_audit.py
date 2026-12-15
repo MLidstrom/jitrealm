@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Counts the places where game text is built from names and articles (docs/plan_language_rules_2026-12-15.md, step 0).
+"""Counts the places where game text is built from names and articles (see docs/LANGUAGE_GUIDE.md).
 
 Run from the repository root: python tools/language_audit.py [--sites]
 --sites also lists every hit (file:line) per pattern.

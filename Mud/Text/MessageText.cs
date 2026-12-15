@@ -3,7 +3,7 @@ namespace JitRealm.Mud;
 /// <summary>
 /// The line a player sees for a queued message. One implementation for the multi-player server and the
 /// single-player console, so the same speaker has the same name in both
-/// (docs/plan_language_rules_2026-12-15.md, step 3).
+/// (docs/LANGUAGE_GUIDE.md).
 /// </summary>
 public static class MessageText
 {

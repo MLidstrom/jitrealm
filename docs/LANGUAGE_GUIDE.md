@@ -1,6 +1,6 @@
 # Language guide: how the game writes about things
 
-Every line a player reads follows these rules. The code that applies them is `Mud/Text/` (`Grammar`, `Names`, `MessageText`). Background and decisions: [plan_language_rules_2026-12-15.md](plan_language_rules_2026-12-15.md).
+Every line a player reads follows these rules. The code that applies them is `Mud/Text/` (`Grammar`, `Names`, `MessageText`).
 
 ## How something is named
 
