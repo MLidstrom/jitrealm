@@ -64,7 +64,7 @@ public static class MailActions
         {
             var m = inbox[i];
             var preview = m.Text.Length <= 40 ? m.Text : m.Text[..40] + "...";
-            output($"  {i + 1,2}. {(m.Read ? "    " : "[new]")}{(m.Attachment is null ? "" : "[parcel]")} {m.From}, {m.SentAt:yyyy-MM-dd HH:mm}: {preview}");
+            output($"  {i + 1,2}. {(m.Read ? "    " : "[new]")}{(m.Attachment is null ? "" : "[parcel]")} {m.From}, {m.SentAt.ToLocalTime():yyyy-MM-dd HH:mm}: {preview}");
         }
         output("Read one with: mail read <number>");
     }
@@ -96,7 +96,7 @@ public static class MailActions
             return;
         }
 
-        output($"From {letter.From}, {letter.SentAt:yyyy-MM-dd HH:mm}:");
+        output($"From {letter.From}, {letter.SentAt.ToLocalTime():yyyy-MM-dd HH:mm}:");
         output(letter.Text);
         if (letter.Attachment is not null)
             output($"Attached: {letter.AttachmentText ?? "a parcel"}. Collect it with: mail take {number}");

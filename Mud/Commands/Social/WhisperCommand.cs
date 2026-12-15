@@ -1,4 +1,5 @@
 using JitRealm.Mud;
+using JitRealm.Mud.Social;
 
 namespace JitRealm.Mud.Commands.Social;
 
@@ -7,6 +8,9 @@ namespace JitRealm.Mud.Commands.Social;
 /// </summary>
 public class WhisperCommand : CommandBase
 {
+    /// <summary>State key (in the receiver's state) for who last told them something; <c>reply</c> answers that player.</summary>
+    public const string LastTellKey = "last_tell_from";
+
     public override string Name => "whisper";
     public override IReadOnlyList<string> Aliases => new[] { "tell", "msg" };
     public override string Usage => "whisper <player> <message>";
@@ -17,22 +21,27 @@ public class WhisperCommand : CommandBase
     {
         if (!RequireArgs(context, args, 2)) return Task.CompletedTask;
 
-        var targetName = args[0];
-        var message = JoinArgs(args, 1);
+        Send(context, args[0], JoinArgs(args, 1));
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Tell one player something in private. Used by <c>whisper</c> and <c>reply</c>.</summary>
+    public static void Send(CommandContext context, string targetName, string message)
+    {
 
         // Find the target player by name
         var targetSession = context.State.Sessions.GetByPlayerName(targetName);
         if (targetSession is null)
         {
             context.Output($"Player '{targetName}' is not online.");
-            return Task.CompletedTask;
+            return;
         }
 
         var targetPlayerId = targetSession.PlayerId;
         if (targetPlayerId is null)
         {
             context.Output($"Player '{targetName}' is not available.");
-            return Task.CompletedTask;
+            return;
         }
 
         var playerName = context.GetPlayer()?.Name ?? "Someone";
@@ -46,8 +55,10 @@ public class WhisperCommand : CommandBase
             null
         ));
 
-        context.Output($"You whisper to {targetSession.PlayerName}: {message}");
+        // Remember who spoke, for reply. Not when the receiver ignores them: that is not told either
+        if (!IgnoreList.Blocks(context.State, targetPlayerId, context.PlayerId))
+            context.CreateContext(targetPlayerId).State.Set(LastTellKey, context.GetPlayer()?.Name ?? playerName);
 
-        return Task.CompletedTask;
+        context.Output($"You whisper to {targetSession.PlayerName}: {message}");
     }
 }

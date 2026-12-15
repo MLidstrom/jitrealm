@@ -24,7 +24,7 @@ public static class HelpTopics
             === Meeting other people ===
             Talking:
               say <text>             speak to the room            shout <text>   be heard in nearby rooms
-              tell <player> <text>   a private message            emote <text>   do something, e.g. emote waves
+              tell <player> <text>   a private message (reply <text> answers) emote <text>   do something, e.g. emote waves
               pose <text>            do something that stays next to your name until you clear it
             Finding each other:
               who                    who is online, and where
