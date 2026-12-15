@@ -29,7 +29,7 @@ public sealed class TelnetCommandDispatcher
     /// <param name="commandName">The command name</param>
     /// <param name="args">Command arguments</param>
     /// <returns>True if command was found and executed, false if unknown command</returns>
-    public async Task<bool> TryExecuteAsync(ISession session, string commandName, string[] args)
+    public async Task<bool> TryExecuteAsync(ISession session, string commandName, string[] args, bool announce = true)
     {
         var command = _commandRegistry.GetCommand(commandName);
         if (command is null)
@@ -59,7 +59,8 @@ public sealed class TelnetCommandDispatcher
 
         // Execute the command
         await command.ExecuteAsync(context, args);
-        await ObservedActions.AnnounceAsync(context, command, args);
+        if (announce)
+            await ObservedActions.AnnounceAsync(context, command, args);
 
         // Flush queued output to session
         foreach (var line in outputQueue)

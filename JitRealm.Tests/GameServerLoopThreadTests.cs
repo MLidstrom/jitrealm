@@ -77,7 +77,7 @@ public sealed class GameServerLoopThreadTests : IAsyncLifetime
             await players[2].ExpectAsync("Alice says: hello everyone");
 
             await players[2].SendAsync("look");
-            await players[2].ExpectAsync("You see:");
+            await players[2].ExpectAsync("Players here:");
         }
         finally
         {

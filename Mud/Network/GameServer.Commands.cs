@@ -200,76 +200,15 @@ public sealed partial class GameServer
         }
     }
 
+    /// <summary>The room as the player sees it on entering the game: the same text as <c>look</c>, without telling the room.</summary>
     private async Task ShowRoomAsync(ISession session)
     {
-        var playerId = session.PlayerId;
-        var fmt = session.Formatter;
-
-        if (playerId is null)
+        if (session.PlayerId is null || _state.Containers.GetContainer(session.PlayerId) is null)
         {
-            await session.WriteLineAsync(fmt.FormatError("You are nowhere."));
+            await session.WriteLineAsync(session.Formatter.FormatError("You are nowhere."));
             return;
         }
 
-        var roomId = _state.Containers.GetContainer(playerId);
-        if (roomId is null)
-        {
-            await session.WriteLineAsync(fmt.FormatError("You are nowhere."));
-            return;
-        }
-
-        var room = _state.Objects!.Get<IRoom>(roomId);
-        if (room is null)
-        {
-            await session.WriteLineAsync(fmt.FormatError("You are nowhere."));
-            return;
-        }
-
-        await session.WriteLineAsync(""); // Blank line before room name
-        await session.WriteLineAsync(fmt.FormatRoomName(room.Name));
-        await session.WriteLineAsync(fmt.FormatRoomDescription(room.Description));
-
-        if (room.Exits.Count > 0)
-            await session.WriteLineAsync(fmt.FormatExits(room.Exits.Keys));
-
-        // Show other players and objects in room
-        var contents = _state.Containers.GetContents(roomId);
-        var players = new List<string>();
-        var objectNames = new List<string>();
-
-        foreach (var objId in contents)
-        {
-            if (objId == playerId) continue; // Skip self
-
-            var obj = _state.Objects.Get<IMudObject>(objId);
-            if (obj is IPlayer)
-            {
-                // It's another player - find their name
-                var otherSession = _state.Sessions.GetByPlayerId(objId);
-                players.Add(otherSession?.PlayerName ?? obj.Name);
-            }
-            else if (obj is IItem item)
-            {
-                objectNames.Add(item.ShortDescription);
-            }
-            else if (obj is ILiving living)
-            {
-                // Non-player living: show short room-facing description ("a shopkeeper")
-                objectNames.Add(living.ShortDescription);
-            }
-            else if (obj is not null)
-            {
-                objectNames.Add(obj.Name);
-            }
-        }
-
-        if (players.Count > 0)
-            await session.WriteLineAsync(fmt.FormatPlayersHere(players));
-
-        if (objectNames.Count > 0)
-        {
-            var formatted = ItemFormatter.FormatGroupedList(objectNames);
-            await session.WriteLineAsync(fmt.FormatObjectsHere(formatted));
-        }
+        await _commandDispatcher.TryExecuteAsync(session, "look", Array.Empty<string>(), announce: false);
     }
 }

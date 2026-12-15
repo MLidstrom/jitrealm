@@ -43,9 +43,10 @@ public class LookCommand : CommandBase
             room = await context.State.Objects!.LoadAsync<IRoom>(roomId, context.State);
         }
 
+        var fmt = context.Session.Formatter;
         context.Output("");
-        context.Output($"=== {room.Name} ===");
-        context.Output(room.Description);
+        context.Output(fmt.FormatRoomName(room.Name));
+        context.Output(fmt.FormatRoomDescription(room.Description));
 
         // Show time and weather for outdoor rooms
         if (room.IsOutdoors)
@@ -60,52 +61,49 @@ public class LookCommand : CommandBase
         // Filter out hidden exits
         var visibleExits = room.Exits.Keys.Where(e => !room.HiddenExits.Contains(e)).ToList();
         if (visibleExits.Count > 0)
-            context.Output("Exits: " + string.Join(", ", visibleExits));
+            context.Output(fmt.FormatExits(visibleExits));
 
         // Get contents from container registry
-        var contents = context.State.Containers.GetContents(room.Id);
-        if (contents.Count > 0)
+        var players = new List<string>();
+        var names = new List<string>();
+        foreach (var objId in context.State.Containers.GetContents(room.Id))
         {
-            var names = new List<string>();
-            foreach (var objId in contents)
-            {
-                // Don't show the player themselves
-                if (objId == context.PlayerId) continue;
+            // Don't show the player themselves
+            if (objId == context.PlayerId) continue;
 
-                var obj = context.State.Objects!.Get<IMudObject>(objId);
-                if (obj is null)
-                {
-                    names.Add(objId);
-                }
-                else if (obj is ILiving living)
-                {
-                    if (obj is IPlayer)
-                    {
-                        // Show player name (not "a <name>")
-                        var session = context.State.Sessions.GetByPlayerId(objId);
-                        var playerName = session?.PlayerName ?? obj.Name;
-                        var pose = PoseCommand.CurrentPose(context.State.CreateContext(objId).State, room.Id);
-                        names.Add(pose is null ? playerName : $"{playerName} ({pose})");
-                    }
-                    else
-                    {
-                        // Use ShortDescription for non-player living entities (includes article)
-                        names.Add(living.ShortDescription);
-                    }
-                }
-                else if (obj is IItem item)
-                {
-                    // Use ShortDescription for items (includes article)
-                    names.Add(item.ShortDescription);
-                }
-                else
-                {
-                    names.Add(obj.Name);
-                }
+            var obj = context.State.Objects!.Get<IMudObject>(objId);
+            if (obj is null)
+            {
+                names.Add(objId);
             }
-            if (names.Count > 0)
-                context.Output("You see: " + string.Join(", ", names));
+            else if (obj is IPlayer)
+            {
+                // Show player name (not "a <name>")
+                var session = context.State.Sessions.GetByPlayerId(objId);
+                var playerName = session?.PlayerName ?? obj.Name;
+                var pose = PoseCommand.CurrentPose(context.State.CreateContext(objId).State, room.Id);
+                players.Add(pose is null ? playerName : $"{playerName} ({pose})");
+            }
+            else if (obj is ILiving living)
+            {
+                // Use ShortDescription for non-player living entities (includes article)
+                names.Add(living.ShortDescription);
+            }
+            else if (obj is IItem item)
+            {
+                // Use ShortDescription for items (includes article)
+                names.Add(item.ShortDescription);
+            }
+            else
+            {
+                names.Add(obj.Name);
+            }
         }
+
+        if (players.Count > 0)
+            context.Output(fmt.FormatPlayersHere(players));
+        if (names.Count > 0)
+            context.Output(fmt.FormatObjectsHere(ItemFormatter.FormatGroupedList(names)));
     }
 
     private Task LookAtTargetAsync(CommandContext context, string target)
