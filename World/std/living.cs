@@ -11,7 +11,7 @@ using JitRealm.Mud.AI;
 /// Provides natural regeneration via heartbeat.
 /// If the subclass implements ILlmNpc, automatic LLM event processing is provided.
 /// </summary>
-public abstract partial class LivingBase : MudObjectBase, ILiving, IOnLoad, IHeartbeat
+public abstract partial class LivingBase : MudObjectBase, ILiving, IHasDisplayName, IOnLoad, IHeartbeat
 {
     /// <summary>
     /// Pending LLM event to process on next heartbeat.
@@ -157,6 +157,19 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IOnLoad, IHea
     /// Override to customize. Default adds "a" or "an" article to Name.
     /// </summary>
     public virtual string ShortDescription => AddArticle(Name);
+
+    /// <summary>
+    /// The generic kind without an article ("goblin", "young woman"): what <see cref="Name"/> is for a
+    /// creature. <see cref="Names"/> puts "a" or "the" in front of it.
+    /// </summary>
+    public virtual string BareName => Name;
+
+    /// <summary>
+    /// The creature's own name ("Lily", "Tom"), shown to everyone instead of "the young woman".
+    /// Null for ordinary creatures such as goblins and wolves. Aliases decide what players can type;
+    /// this decides what the game writes.
+    /// </summary>
+    public virtual string? ProperName => null;
 
     /// <summary>
     /// Add an indefinite article ("a" or "an") to a word.

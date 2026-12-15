@@ -18,6 +18,7 @@ public sealed class Shopkeeper : NPCBase, IHasDefaultGoal, IHasDefaultNeeds
     };
 
     public override string Name => "shopkeeper";
+    public override string? ProperName => "Barnaby";
     protected override string GetDefaultDescription() =>
         "A stout, balding man in his late fifties with rosy cheeks and twinkling blue eyes behind " +
         "small round spectacles. His leather apron is well-worn but clean, and his thick fingers " +

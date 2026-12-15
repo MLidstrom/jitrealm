@@ -18,6 +18,7 @@ public sealed class BlacksmithNpc : NPCBase, IHasDefaultGoal, IHasDefaultNeeds
     };
 
     public override string Name => "blacksmith";
+    public override string? ProperName => "Greta";
     protected override string GetDefaultDescription() =>
         "A powerfully built woman in her forties with arms like tree trunks and hands " +
         "calloused from decades at the forge. Her short-cropped grey hair is singed at the tips, " +

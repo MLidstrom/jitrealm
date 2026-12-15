@@ -13,6 +13,7 @@ public sealed class VillagerLily : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGo
 {
     // Name is the kind of person (room listings say "a young woman"); her own name is an alias
     public override string Name => "young woman";
+    public override string? ProperName => "Lily";
     public override IReadOnlyList<string> Aliases => new[] { "lily", "lily greenfield", "daughter", "tom's daughter", "girl" };
 
     // Default needs for a young woman, including socializing and personal growth

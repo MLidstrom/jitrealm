@@ -11,6 +11,7 @@ using JitRealm.Mud.AI;
 public sealed class VillagerTom : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGoal, IHasDefaultNeeds, IHasKeyLocations
 {
     public override string Name => "farmer";
+    public override string? ProperName => "Tom";
     public override IReadOnlyList<string> Aliases => new[] { "tom", "farmer", "villager", "man" };
 
     // Default needs: farmers need to tend their farm and care for family

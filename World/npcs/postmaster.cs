@@ -18,6 +18,7 @@ public sealed class Postmaster : NPCBase, IHasDefaultGoal, IHasDefaultNeeds
     };
 
     public override string Name => "postmaster";
+    public override string? ProperName => "Cornelius";
     protected override string GetDefaultDescription() =>
         "A thin, stooped man with wire-rimmed spectacles perched on a beak-like nose. " +
         "His fingers are perpetually stained with ink, and he wears a green eyeshade that " +

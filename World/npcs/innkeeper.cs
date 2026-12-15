@@ -19,6 +19,7 @@ public sealed class Innkeeper : NPCBase, ILlmNpc, IHasDefaultGoal, IHasDefaultNe
     };
 
     public override string Name => "innkeeper";
+    public override string? ProperName => "Bertram";
     protected override string GetDefaultDescription() =>
         "A barrel-chested man with a magnificent red beard braided into two thick ropes. " +
         "His rolled-up sleeves reveal forearms like ham hocks, and his leather apron is " +
