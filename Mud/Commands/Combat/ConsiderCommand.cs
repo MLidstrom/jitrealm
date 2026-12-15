@@ -61,7 +61,7 @@ public class ConsiderCommand : CommandBase
         else
             difficulty = "certain death";
 
-        context.Output($"{target.Name} looks like {difficulty}.");
+        context.Output($"{Names.For(target, NameStyle.Definite, null, true)} looks like {difficulty}.");
         context.Output($"  HP: {target.HP}/{target.MaxHP}");
 
         if (target is IHasEquipment equipped)

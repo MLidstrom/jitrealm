@@ -48,7 +48,7 @@ public class ZapCommand : WizardCommandBase
         var isPlayer = context.State.Objects?.Get<IPlayer>(targetId) is not null;
         if (isPlayer && !forceFlag)
         {
-            context.Output($"Cannot zap player {living.Name} without --force flag.");
+            context.Output($"Cannot zap player {Names.For(living, NameStyle.Definite)} without --force flag.");
             context.Output("Use: zap <player> --force");
             return Task.CompletedTask;
         }
@@ -56,7 +56,7 @@ public class ZapCommand : WizardCommandBase
         // Check if already dead
         if (!living.IsAlive)
         {
-            context.Output($"{living.Name} is already dead.");
+            context.Output($"{Names.For(living, NameStyle.Definite, null, true)} is already dead.");
             return Task.CompletedTask;
         }
 
@@ -69,7 +69,7 @@ public class ZapCommand : WizardCommandBase
         }
 
         // Announce the zap
-        context.Output($"You point your finger at {living.Name}...");
+        context.Output($"You point your finger at {Names.For(living, NameStyle.Definite)}...");
 
         // Set HP to 0
         stateStore.Set("hp", 0);
@@ -78,7 +78,7 @@ public class ZapCommand : WizardCommandBase
         var targetCtx = context.CreateContext(targetId);
         living.Die(context.PlayerId, targetCtx);
 
-        context.Output($"*ZAP* {living.Name} crumples to the ground!");
+        context.Output($"*ZAP* {Names.For(living, NameStyle.Definite, null, true)} crumples to the ground!");
 
         return Task.CompletedTask;
     }

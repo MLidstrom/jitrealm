@@ -70,7 +70,7 @@ public class SummonCommand : WizardCommandBase
         var oldRoomId = context.State.Containers.GetContainer(targetId);
         if (oldRoomId == wizardRoomId)
         {
-            context.Output($"{living.Name} is already here.");
+            context.Output($"{Names.For(living, NameStyle.Definite, null, true)} is already here.");
             return;
         }
 
@@ -100,7 +100,7 @@ public class SummonCommand : WizardCommandBase
             {
                 if (session.PlayerId != targetId)
                 {
-                    await session.WriteLineAsync($"{living.Name} vanishes in a flash of light!");
+                    await session.WriteLineAsync($"{Names.For(living, NameStyle.Definite, null, true)} vanishes in a flash of light!");
                 }
             }
         }
@@ -132,7 +132,7 @@ public class SummonCommand : WizardCommandBase
         {
             if (session.PlayerId != targetId && session.PlayerId != context.PlayerId)
             {
-                await session.WriteLineAsync($"{living.Name} appears in a flash of light!");
+                await session.WriteLineAsync($"{Names.For(living, NameStyle.Definite, null, true)} appears in a flash of light!");
             }
         }
 
@@ -150,6 +150,6 @@ public class SummonCommand : WizardCommandBase
             }
         }
 
-        context.Output($"You summon {living.Name} to your location.");
+        context.Output($"You summon {Names.For(living, NameStyle.Definite)} to your location.");
     }
 }

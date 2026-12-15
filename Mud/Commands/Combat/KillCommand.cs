@@ -22,7 +22,7 @@ public class KillCommand : CommandBase
         if (context.State.Combat.GetCombatTarget(context.PlayerId) is { } currentTarget)
         {
             var currentTargetObj = context.State.Objects!.Get<IMudObject>(currentTarget);
-            context.Output($"You are already fighting {currentTargetObj?.Name ?? currentTarget}!");
+            context.Output($"You are already fighting {(currentTargetObj is null ? currentTarget : Names.For(currentTargetObj, NameStyle.Definite))}!");
             return;
         }
 
@@ -58,7 +58,7 @@ public class KillCommand : CommandBase
 
         if (!target.IsAlive)
         {
-            context.Output($"{target.Name} is already dead.");
+            context.Output($"{Names.For(target, NameStyle.Definite, null, true)} is already dead.");
             return;
         }
 
@@ -70,7 +70,7 @@ public class KillCommand : CommandBase
 
         // Start combat; the target fights back
         context.State.Combat.Engage(context.PlayerId, targetId, context.State.Clock.Now);
-        context.Output($"You attack {target.Name}!");
+        context.Output($"You attack {Names.For(target, NameStyle.Definite)}!");
 
         await context.TriggerRoomEventAsync(new RoomEvent
         {

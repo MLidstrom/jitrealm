@@ -221,8 +221,8 @@ public sealed class CombatScheduler
         damage = Math.Max(1, damage);
 
         // Send combat messages
-        var attackerName = attacker.Name;
-        var defenderName = defender.Name;
+        var attackerName = Names.For(attacker, NameStyle.Definite, null, sentenceStart: true);
+        var defenderName = Names.For(defender, NameStyle.Definite);
 
         sendMessage(attacker.Id, $"You attack {defenderName} for {damage} damage!");
         sendMessage(defender.Id, $"{attackerName} attacks you for {damage} damage!");

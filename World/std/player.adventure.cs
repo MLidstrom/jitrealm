@@ -214,8 +214,8 @@ public partial class PlayerBase
         }
 
         var target = ctx.World.GetObject<IFoe>(targetId)!;
-        ctx.Emote($"hurls {spell.Name} at {target.ShortDescription}!");
-        ctx.Notify(Id, $"Your {spell.Name} hits {target.ShortDescription} for {amount}!");
+        ctx.Emote($"hurls {spell.Name} at {Names.For(target, NameStyle.Definite)}!");
+        ctx.Notify(Id, $"Your {spell.Name} hits {Names.For(target, NameStyle.Definite)} for {amount}!");
         ctx.Attack(targetId);
         ctx.DealDamage(targetId, amount);
     }

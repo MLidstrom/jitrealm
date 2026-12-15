@@ -145,7 +145,7 @@ public sealed class CharacterNpcTests : IAsyncLifetime
         var whisper = Assert.Single(notices, m => m.Content.Contains("Lily whispers to you"));
         var other = whisper.ToId == first ? second : first;
         var seen = Assert.Single(notices, m => m.ToId == other);
-        Assert.StartsWith("a young woman whispers something to ", seen.Content);
+        Assert.StartsWith("Lily whispers something to ", seen.Content);
         Assert.DoesNotContain("Reply number", seen.Content);
         Assert.Equal(2, notices.Count);
     }

@@ -36,7 +36,7 @@ public static class StackHelper
         if (amount >= item.Amount)
             return item.ShortDescription;
 
-        return amount == 1 ? item.Name : $"{amount} {item.Name}";
+        return amount == 1 ? Grammar.Indefinite(item.Name) : $"{amount} {Grammar.Pluralize(item.Name)}";
     }
 
     /// <summary>

@@ -73,7 +73,7 @@ public class HealCommand : WizardCommandBase
 
         if (healAmount <= 0 && oldHp >= maxHp)
         {
-            context.Output($"{living.Name} is already at full health ({oldHp}/{maxHp} HP).");
+            context.Output($"{Names.For(living, NameStyle.Definite, null, true)} is already at full health ({oldHp}/{maxHp} HP).");
             return Task.CompletedTask;
         }
 
@@ -82,7 +82,7 @@ public class HealCommand : WizardCommandBase
         stateStore.Set("hp", newHp);
 
         var actualHealed = newHp - oldHp;
-        context.Output($"Healed {living.Name} for {actualHealed} HP ({oldHp} -> {newHp}/{maxHp}).");
+        context.Output($"Healed {Names.For(living, NameStyle.Definite)} for {actualHealed} HP ({oldHp} -> {newHp}/{maxHp}).");
 
         return Task.CompletedTask;
     }

@@ -100,14 +100,14 @@ public class GiveCommand : CommandBase
             }
         }
 
-        context.Output($"You give {itemDisplayName} to {target.Name}.");
+        context.Output($"You give {itemDisplayName} to {Names.For(target, NameStyle.Definite)}.");
 
         // Message to room
         context.State.Messages.Enqueue(new MudMessage(
             context.PlayerId,
             null,
             MessageType.Emote,
-            $"gives {itemDisplayName} to {target.Name}.",
+            $"gives {itemDisplayName} to {Names.For(target, NameStyle.Definite)}.",
             roomId
         ));
 

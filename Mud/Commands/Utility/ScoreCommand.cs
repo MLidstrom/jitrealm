@@ -76,7 +76,7 @@ public class ScoreCommand : CommandBase
                 var targetId = context.State.Combat.GetCombatTarget(context.PlayerId);
                 var target = targetId is not null ? context.State.Objects?.Get<IMudObject>(targetId) : null;
                 context.Output("");
-                context.Output($"In combat with: {target?.Name ?? targetId}");
+                context.Output($"In combat with: {(target is null ? targetId : Names.For(target, NameStyle.Definite))}");
             }
         }
 

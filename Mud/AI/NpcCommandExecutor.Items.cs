@@ -142,7 +142,7 @@ public sealed partial class NpcCommandExecutor
         _state.EventLog.Record(roomId, Grammar.Capitalize($"{npcName} gives {itemDisplayName} to {Names.For(target, NameStyle.Definite)}."));
 
         // Send message to room
-        _state.Messages.Enqueue(new MudMessage(npcId, null, MessageType.Emote, $"gives {itemDisplayName} to {target.Name}.", roomId));
+        _state.Messages.Enqueue(new MudMessage(npcId, null, MessageType.Emote, $"gives {itemDisplayName} to {Names.For(target, NameStyle.Definite)}.", roomId));
 
         return true;
     }

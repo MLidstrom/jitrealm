@@ -224,7 +224,7 @@ public sealed class VillagerLily : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGo
 
             // The others see that something was said, but not what
             foreach (var other in PlayersInRoom(ctx).Where(p => p.Id != target.Id))
-                ctx.Notify(other.Id, $"{ShortDescription} whispers something to {target.PlayerName}.");
+                ctx.Notify(other.Id, $"{Names.For(this, NameStyle.Definite, null, true)} whispers something to {target.PlayerName}.");
         }
         catch (Exception ex)
         {

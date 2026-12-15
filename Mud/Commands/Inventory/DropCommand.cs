@@ -66,7 +66,7 @@ public class DropCommand : CommandBase
             // Format display name before the transfer changes the stack
             itemDisplayName = item is ICoin coin
                 ? CoinHelper.FormatCoins(amountToDrop, coin.Material)
-                : amountToDrop == 1 ? item.Name : $"{amountToDrop} {item.Name}";
+                : amountToDrop == 1 ? Grammar.Indefinite(item.Name) : $"{amountToDrop} {Grammar.Pluralize(item.Name)}";
 
             await StackHelper.TransferStackAsync(context.State, context.PlayerId, roomId, stackable, itemId, amountToDrop);
         }

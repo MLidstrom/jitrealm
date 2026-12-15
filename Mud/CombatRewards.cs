@@ -14,7 +14,7 @@ public static class CombatRewards
 
         if (roomId is not null)
         {
-            var victimName = state.Sessions.GetByPlayerId(victimId)?.PlayerName ?? victim?.Name ?? victimId;
+            var victimName = Names.ForId(state, victimId, NameStyle.Definite, sentenceStart: true);
             foreach (var session in state.Sessions.GetSessionsInRoom(roomId, state.Containers.GetContainer))
                 state.Messages.Enqueue(new MudMessage(victimId, session.PlayerId, MessageType.Notice, $"{victimName} has been slain!", null));
 
