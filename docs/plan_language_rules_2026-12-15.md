@@ -109,13 +109,13 @@ Dessa regler hamnar i `docs/LANGUAGE_GUIDE.md` (avsnitt 6.1) och byggs in i kode
 | Läge | Form | Exempel |
 |------|------|---------|
 | **Spelare** (alltid) | namnet, ingen artikel | "Bert says:", "Bert arrives from the north." |
-| **NPC som subjekt** i löpande text (säger, gör, kommer, går) | bestämd form, versal i meningsstart | "The young woman says:", "The farmer nods." |
+| **NPC som subjekt** i löpande text (säger, gör, kommer, går) | har den ett `ProperName`: namnet. Annars bestämd form, versal i meningsstart | "Lily says:", "Tom nods." men "The goblin attacks you!" |
 | **NPC som objekt** i en mening | bestämd form, gemener | "You give the coin to the shopkeeper." |
 | **Första gången i en lista eller beskrivning** (`look`, "You see:") | obestämd form | "You see: a cat, a farmer, a young woman." |
 | **Föremål du redan äger, bär eller just nämnde** | bestämd form | "You equip the rusty sword.", "You remove the helm." |
 | **Föremål som finns i rummet eller i en butik**, första omnämnande | obestämd form | "There is a rusty sword here." |
 | **Mängder** | tal + plural, ingen artikel | "3 gold coins", "2 red potions" |
-| **Egennamn** (platser, personer med eget namn, uppgjorda titlar) | ingen artikel | "Millbrook", "Tom" om spelaren känner namnet (se beslut D1) |
+| **Egennamn** (platser, spelare, och NPC:er som har ett `ProperName`) | ingen artikel | "Millbrook", "Bert", "Tom", "Zerg" (se 5.3 och beslut D1) |
 
 Versal i meningsstart gäller *alla* rader som börjar med ett namn eller en artikel, oavsett hur raden byggdes.
 
@@ -155,8 +155,8 @@ public static class Grammar
 
 public interface IHasDisplayName   // implementeras av ILiving och IItem
 {
-    string BareName { get; }     // "young woman"   (utan artikel)
-    bool IsProperName { get; }   // true: spelare och namngivna, ingen artikel
+    string BareName { get; }      // den generiska typen utan artikel: "young woman", "goblin" (= dagens Name)
+    string? ProperName { get; }   // egennamnet: "Lily", "Tom", "Zerg"; null för vanliga monster och föremål
 }
 ```
 
@@ -167,16 +167,38 @@ public enum NameStyle { Indefinite, Definite }   // läge: lista/första gången
 
 public static class Names
 {
-    public static string For(IMudObject obj, NameStyle style, bool sentenceStart = false);
-    // spelare -> namnet, NPC/föremål -> artikel enligt style, versal om sentenceStart
+    public static string For(IMudObject obj, NameStyle style, IMudObject? viewer = null, bool sentenceStart = false);
+    // spelare -> spelarnamnet (ingen artikel)
+    // NPC med ProperName som betraktaren känner -> ProperName (ingen artikel)
+    // annars -> artikel (Indefinite/Definite) + BareName
+    // versal om sentenceStart
 }
 ```
 
 `Names.For` är den enda vägen från objekt till text. Allt som i dag skriver `living.ShortDescription` i en mening byts mot `Names.For(...)`.
 
+### 5.3 Namn och egennamn (efter läsning av Genesis och Discworld, 2026-12-15)
+
+Genesis har samma tvåpartsmodell: varje levande har ett riktigt namn och en generisk beskrivning (`query_nonmet_name`), och funktionerna `query_art_name`, `query_the_name` och versalvarianterna väljer *efter betraktaren* om det blir "Zerg" eller "a goblin"/"the goblin". Discworld har `set_name`, `set_short` och en `determinate`-egenskap ("a " som standard, "the " för unika saker).
+
+För oss:
+
+| Egenskap | Betydelse | Exempel |
+|----------|-----------|---------|
+| `Name` (finns redan) | den generiska typen, utan artikel | "goblin", "young woman", "farmer" |
+| `ProperName` (ny, valfri) | egennamnet; tomt för vanliga monster och föremål | "Zerg", "Lily", "Tom" |
+| `Aliases` (finns redan) | hur spelare kan *rikta* sig mot varelsen i kommandon | "lily", "daughter", "girl" |
+| `NpcIdentity` (finns redan) | hela karaktärsnamnet till LLM:ens prompt | "Lily Greenfield, Tom's daughter" |
+
+`ProperName` är en ny, tydlig egenskap i stället för att ligga gömd i aliaslistan. `Aliases` fortsätter att styra *kommandon* (`look lily`); `ProperName` styr *vad spelet skriver*.
+
+**Beslut (D1, 2026-12-15): alternativ B.** En NPC med `ProperName` heter det för alla ("Lily says:", "Tom arrives from the north."). Vanliga monster och bifigurer har inget `ProperName` och blir "a goblin" första gången och "the goblin" i löpande text. Betraktaren skickas med i `Names.For` redan nu, så att alternativ C (spelaren måste bli introducerad, som i Genesis `introduce`) kan läggas till senare utan att något anropas om. Genesis gör själv så för NPC:er: de räknas som kända av alla (`query_met` ger alltid sant).
+
+Vilka NPC:er som får `ProperName` fylls i vid steg 2 genom att gå igenom `World/npcs/`: första kandidaterna är Tom, Lily, Barnaby (butiksägaren), Bertram (krögaren) och de andra namngivna byborna.
+
 ### 5.2 Världskoden
 
-`World/std/*.cs` kompileras i sandlåda och får bara använda gränssnitt. Det behöver kontrolleras (steg 0) om världskoden får anropa statiska driver-klasser. Om inte exponeras samma funktioner som `ctx.Text.Definite(...)`, `ctx.Text.Indefinite(...)` och `ctx.Text.Capitalize(...)` på `IMudContext` (läsfunktioner, samma mönster som `GetVillageDiscountPercent`). `living.cs:AddArticle`, `monster.cs:Capitalised` och föremålens `FormatShortDescription` byts då mot dem.
+`World/std/*.cs` kompileras i sandlåda, men får redan anropa driverns statiska hjälpklasser (förstudien, avsnitt 8.1: `ItemFormatter.Pluralize` används i `item.cs`). `Grammar` och `Names` anropas därför direkt, utan nytt gränssnitt. `living.cs:AddArticle`, `monster.cs:Capitalised` och föremålens `FormatShortDescription` byts mot dem.
 
 ### 5.3 Ett enda ställe för meddelandeleverans
 
@@ -197,13 +219,13 @@ Varje steg lämnar spelet fungerande, har egna tester och committas för sig, ef
 
 | Steg | Innehåll | Storlek |
 |------|----------|---------|
-| **0. Förstudie** | Kolla om världskoden får anropa driverns statiska klasser eller om `IMudContext.Text` behövs; lista alla ställen som bygger meningar av `ShortDescription`, `Name`, `GetObjectName` och `ActorName` (script som räknar träffar); avgör beslut D1–D5. Skriv resultatet i avsnitt 8. | liten |
+| **0. Förstudie (klar 2026-12-15, avsnitt 8)** | Kolla om världskoden får anropa driverns statiska klasser eller om `IMudContext.Text` behövs; lista alla ställen som bygger meningar av `ShortDescription`, `Name`, `GetObjectName` och `ActorName` (script som räknar träffar); avgör beslut D1–D5. Skriv resultatet i avsnitt 8. | liten |
 | **1. `Grammar` och tester** | Klassen enligt 5.1 med a/an, versaler, lista, genitiv, plural. Tester med ett par dussin tabellfall, bland annat "hour/unicorn/umbrella", "Jess", tomma strängar och namn som redan har artikel. Flytta `ItemFormatter.Pluralize/WithArticle` hit (ItemFormatter behåller sina anrop men delegerar). | liten |
-| **2. `Names` och `IHasDisplayName`** | Namngivaren och gränssnittet, implementerat i `LivingBase` (`BareName` = `Name`), `ItemBase` och `PlayerBase` (`IsProperName`). Ingen beteendeändring än. | liten–medel |
+| **2. `Names` och `IHasDisplayName`** | Namngivaren och gränssnittet, implementerat i `LivingBase` (`BareName` = `Name`, `ProperName` som valfri virtuell egenskap, tom som standard), `ItemBase` och `PlayerBase` (spelare ger sitt namn). Ingen beteendeändring än. Ange `ProperName` för de namngivna NPC:erna i `World/npcs/` i samma steg, men utan att texten ändras förrän steg 3. | liten–medel |
 | **3. Meddelandeleverans** | `MessageText.Render` och byt de fyra kopiorna. Det här fixar "a young woman says:" och versalen. Testa: NPC `Say` ger "The young woman says: …", spelare ger "Bert says: …", `Emote` ger "The farmer nods.", `Tell` oförändrat. | medel |
 | **4. NPC-händelser** | `RoomEvent.Describe` och `NpcCommandExecutor` (ankomst, avfärd, handlingar) via `Names`. Testa att prompten visar "The young woman says" och att "arrives from the south" får rätt versal. | medel |
 | **5. World/std** | `living.cs`, `monster.cs`, `item.cs` använder gemensam grammatik (direkt eller via `ctx.Text`); ta bort `AddArticle`, `Capitalised` och egna varianter. | medel |
-| **6. Resterande meddelanden** | De cirka 15 ställena i `Mud/` (`EquipCommand`, `UnequipCommand`, `ConsumeCommand`, `MailParcels`, `EquipmentRules`, kommandon som säger "You see…") enligt reglerna i 4.1 (bestämd form för det man äger). Gå igenom `World/` efter hårdkodade meddelanden. | medel |
+| **6. Resterande meddelanden** | **Strid först** (`CombatScheduler`, `KillCommand`, `ConsiderCommand`, `CombatRewards`, formatterarnas "has been slain"), sedan de cirka 15 ställena i `Mud/` (`EquipCommand`, `UnequipCommand`, `ConsumeCommand`, `MailParcels`, `EquipmentRules`, kommandon som säger "You see…") enligt reglerna i 4.1 (bestämd form för det man äger). Gå igenom `World/` efter hårdkodade meddelanden. | medel |
 | **7. Språkdokument och lint-test** | `docs/LANGUAGE_GUIDE.md` (kort: tabellen i 4.1 och reglerna i 4.2), en länk i CLAUDE.md, och ett test som söker källkoden efter de vanligaste felen (se 7.3). | liten–medel |
 | **8. Genomgång i spelet** | Live-test med två spelare och LLM-NPC:er: gå igenom byn, prata med Tom och Lily, köp, utrusta, slåss, och läs texten. Rätta det som blev kvar. | liten |
 | **9. (valfritt, se D6) Mallar med tecken** | `ctx.Action("$N $vsay: $O", ...)` och `ctx.TargetedAction(...)` enligt Limas modell, med verbböjning och rätt version för varje läsare. Världskod och NPC-kommandon flyttas över efter hand. Eget förslag och eget beslut. | stor |
@@ -234,17 +256,52 @@ Undantag listas med en kommentar (`// language-lint: ok`), så att det blir en m
 
 Steg 8 plus en slutlig genomläsning av en hel session: byn, butik, post, strid, grupp, så att inget rad börjar med liten bokstav eller har "a" före en person som redan nämnts.
 
-## 8. Förstudiens resultat (fylls i vid steg 0)
+## 8. Förstudiens resultat (steg 0, gjort 2026-12-15)
 
-- Får världskoden använda driverns statiska klasser, eller behövs `IMudContext.Text`?
-- Antal träffar per mönster, med fil och rad (script som sparas i `tools/`).
-- Beslut D1–D5 nedan.
+### 8.1 Får världskoden använda driverns statiska klasser? Ja.
+
+`World/std/item.cs:63` och `World/daemons/rumour_d.cs:69-70` anropar redan `ItemFormatter.Pluralize(...)`, en statisk klass i `JitRealm.Mud`. Säkerhetsreglerna (`SecurityPolicy`) blockerar vissa namnrymder och typer, men inte driverns egna hjälpklasser. En ny `Grammar` i `JitRealm.Mud` kan alltså anropas direkt från världskoden, **utan** att `IMudContext` utökas. Avsnitt 5.2 behövs därför inte som ändring i gränssnittet; punkten tas bort ur riskerna.
+
+### 8.2 Kartläggning
+
+Skriptet [tools/language_audit.py](../tools/language_audit.py) räknar ställen som bygger spelartext av namn och artiklar (`python tools/language_audit.py --sites` listar varje träff). Resultat över 317 .cs-filer i `Mud/` och `World/`:
+
+| Mönster | Träffar | Mud | World | Filer |
+|---------|---------|-----|-------|-------|
+| `ShortDescription` inne i en text | 32 | 15 | 17 | 18 |
+| `GetObjectName` / `NameOf` (talarens namn) | 18 | 18 | 0 | 6 |
+| `ActorName` (händelsens aktör) | 34 | 33 | 1 | 16 |
+| `says:` byggt för hand | 8 | 8 | 0 | 7 |
+| Egen artikelhjälpare (`AddArticle`, `WithArticle`, `StripArticle`) | 6 | 2 | 4 | 3 |
+| Egen versalhjälpare (`Capitalised`) | 5 | 0 | 5 | 1 |
+| Hårdkodad "a "/"an " före ett värde | 2 | 2 | 0 | 2 |
+| Text som börjar med ett inskjutet namn (risk för liten bokstav) | 86 | 80 | 6 | 33 |
+| `ctx.Say`/`ctx.Emote`/`TellRoom` med ett namn | 6 | 0 | 6 | 5 |
+
+Antalet filer att röra är runt 40, och cirka 130 enskilda rader. Det är mer än jag antog i avsnitt 3, men fördelat på några få mönster.
+
+### 8.3 Fynd som ändrar planen
+
+1. **Striden är den sämsta delen, inte bara tal.** [CombatScheduler.cs:224-241](../Mud/CombatScheduler.cs) använder `attacker.Name` och `defender.Name`, alltså den generiska typen utan artikel. En spelare ser alltså "You attack goblin for 5 damage!" och "goblin attacks you for 5 damage!", med liten bokstav och utan artikel. Samma gäller `KillCommand` ("goblin is already dead"), `ConsiderCommand` ("goblin looks like …") och `ZapCommand`, `HealCommand`, `SummonCommand` (wizards). Det här ska ligga i steg 3–6, inte väntas till slutet. Lägg till strid som en egen punkt i steg 6.
+2. **Tre namnkällor, tre olika svar.** `GameServer.GetObjectName` ger `ShortDescription` ("a young woman"), `CommandLoop.GetObjectName` ger `Name` ("young woman"), `RoomEvents.NameOf` ger `ShortDescription`. Samma NPC heter alltså olika beroende på vilken väg texten tog. Steg 2–3 ska ersätta alla tre med `Names.For`.
+3. **Händelselogg och prompt använder samma fel.** `NpcCommandExecutor` skriver `$"{npcName} said: …"` i `EventLog`, och den loggen visas för LLM-NPC:er. Där blir det "a young woman said", så NPC:erna får samma text som spelarna och kan härma den. Steg 4 rättar båda på en gång.
+4. **Wizard-kommandon har samma fel** (`BanCommand`, `HealCommand`, `SummonCommand`, `GotoCommand`). De är mindre viktiga för spelare, men räknas med i steg 6 så att lint-testet kan vara strikt.
+5. **Mallarna (`CreateCommand`, `DigCommand`)** bygger "A {namn}." för nya rum och föremål. Det är en beskrivning, inte ett meddelande, så de lämnas men tas upp i språkdokumentet.
+6. **Spelare finns redan som egenskap.** `IPlayer.PlayerName` skiljer spelare från livings, så spelarnamn kräver ingen ny kod i `PlayerBase`. Namngivna NPC:er har i dag sitt namn bara som alias och inuti `NpcIdentity`; det blir den nya egenskapen `ProperName` (avsnitt 5.3).
+
+### 8.4 Tester som påverkas
+
+Före steg 3 listar jag de befintliga testerna som jämför färdiga rader ("X says: …", "X tells you: …"), så att de uppdateras tillsammans med beteendet. Det görs som första åtgärd i steg 3 och rör inga tester nu.
+
+### 8.5 Rekommenderade beslut (D1–D5 med D6)
+
+D1 är avgjord 2026-12-15 (alternativ B, avsnitt 5.3). D2–D6 är dina att ta; förstudien ger ingen anledning att ändra rekommendationerna i avsnitt 9. D6 (mallar) kan skjutas upp utan att något hindras.
 
 ## 9. Beslut som behövs
 
 | Nr | Fråga | Rekommendation |
 |----|-------|----------------|
-| **D1** | Ska en NPC som spelaren har träffat heta sitt namn ("Tom") i stället för "the farmer"? | **Nej nu.** Det kräver att spelet vet vad varje spelare har lärt sig (en "känner till"-lista per spelare), och räcker inte som delmål. Börja med bestämd form. Ta upp igen som eget förslag: det kan bli en trevlig funktion, men är ett nytt system. |
+| **D1** | Ska en NPC som har ett eget namn heta det i texten ("Tom", "Zerg") i stället för "the farmer"? | **Avgjort 2026-12-15: ja, alternativ B.** NPC:er med `ProperName` heter det för alla; vanliga monster förblir "a/the goblin". Introduktion per spelare (alternativ C, som Genesis) kan läggas till senare eftersom betraktaren redan skickas med i `Names.For`. Se 5.3. |
 | **D2** | Ska samma NPC kunna ha en egen visningsform som inte är "a/the + Name"? ("the old farmer", "Barnaby the shopkeeper") | **Ja, via `Name`** som i dag: `Name` är den generiska typen ("young woman", "shopkeeper") och artikeln läggs på av `Names`. Ingen ny egenskap. |
 | **D3** | Hur ska tal visas? Driverns rader skriver `says: text`, LLM-händelser `says: "text"`. | **En form:** `The young woman says: "text"` (citat runt själva talet) i spelarens rader. Ändrar utseendet, så säg till om du vill behålla utan citat. |
 | **D4** | Engelsk grammatik bara, eller förbered för andra språk? | **Bara engelska.** Planen gör koden lättare att byta senare men bygger inget för det. |
@@ -255,7 +312,6 @@ Steg 8 plus en slutlig genomläsning av en hel session: byn, butik, post, strid,
 
 - **Textändringar syns överallt.** Alla meddelanden ändras på en gång i steg 3 och 6. Motmedel: tester per meddelandetyp, och ett steg 8 med genomläsning.
 - **Tester som kollar exakta texter.** Några befintliga tester jämför färdiga rader ("X says: …"). De uppdateras i samma steg som beteendet, och jag listar dem innan jag ändrar.
-- **Sandlåda.** Om världskoden inte får anropa driverns klasser måste `IMudContext` utökas (steg 0 avgör), vilket rör ett centralt gränssnitt.
 - **LLM-NPC:er härmar texten.** När prompten ändras från "a young woman says" till "The young woman says" kan svaren ändras något. Följ det i steg 8 (samma sorts test som ryktesnoten).
 - **Omfång.** Det är lätt att dra in saker som inte hör hit (dialekt, nya NPC-system). Hålls borta enligt avsnitt 2.
 
