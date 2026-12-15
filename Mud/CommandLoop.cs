@@ -69,13 +69,7 @@ public sealed class CommandLoop
             return false;
 
         // Format message based on type
-        var formatted = msg.Type switch
-        {
-            MessageType.Tell => $"{GetObjectName(msg.FromId)} tells you: {msg.Content}",
-            MessageType.Say => $"{GetObjectName(msg.FromId)} says: {msg.Content}",
-            MessageType.Emote => $"{GetObjectName(msg.FromId)} {msg.Content}",
-            _ => msg.Content
-        };
+        var formatted = MessageText.Render(_state, msg, _playerId);
 
         Console.WriteLine(formatted);
 
@@ -706,28 +700,10 @@ public sealed class CommandLoop
             if (!shouldDisplay) continue;
 
             // Format message based on type
-            var formatted = msg.Type switch
-            {
-                MessageType.Tell => $"{GetObjectName(msg.FromId)} tells you: {msg.Content}",
-                MessageType.Say => $"{GetObjectName(msg.FromId)} says: {msg.Content}",
-                MessageType.Emote => $"{GetObjectName(msg.FromId)} {msg.Content}",
-                _ => msg.Content
-            };
+            var formatted = MessageText.Render(_state, msg, _playerId);
 
             Console.WriteLine(formatted);
         }
-    }
-
-    private string GetObjectName(string objectId)
-    {
-        // Special case for the current player - use session's PlayerName
-        if (objectId == _playerId && _session.PlayerName is not null)
-        {
-            return _session.PlayerName;
-        }
-
-        var obj = _state.Objects!.Get<IMudObject>(objectId);
-        return obj?.Name ?? objectId;
     }
 
     private void ProcessHeartbeats()

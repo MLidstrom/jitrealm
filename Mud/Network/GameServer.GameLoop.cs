@@ -87,9 +87,7 @@ public sealed partial class GameServer
                         : null;
                     if (targetSession is not null && !IgnoreList.Blocks(_state, msg.ToId, msg.FromId))
                     {
-                        var formatted = msg.Type == MessageType.Notice
-                            ? msg.Content
-                            : $"{GetObjectName(msg.FromId)} tells you: {msg.Content}";
+                        var formatted = MessageText.Render(_state, msg, msg.ToId);
                         _ = targetSession.WriteLineAsync(formatted);
                     }
                     break;
@@ -99,9 +97,7 @@ public sealed partial class GameServer
                     // Room broadcast
                     if (msg.RoomId is not null)
                     {
-                        var formatted = msg.Type == MessageType.Say
-                            ? $"{GetObjectName(msg.FromId)} says: {msg.Content}"
-                            : $"{GetObjectName(msg.FromId)} {msg.Content}";
+                        var formatted = MessageText.Render(_state, msg);
 
                         var sessions = _state.Sessions.GetSessionsInRoom(msg.RoomId, _state.Containers.GetContainer);
                         foreach (var session in sessions)

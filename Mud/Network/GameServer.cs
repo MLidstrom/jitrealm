@@ -80,9 +80,7 @@ public sealed partial class GameServer
                     : null;
                 if (targetSession is not null && !IgnoreList.Blocks(_state, msg.ToId, msg.FromId))
                 {
-                    var formatted = msg.Type == MessageType.Notice
-                        ? msg.Content
-                        : $"{GetObjectName(msg.FromId)} tells you: {msg.Content}";
+                    var formatted = MessageText.Render(_state, msg, msg.ToId);
                     _ = targetSession.WriteLineAsync(formatted);
                     delivered = true;
                 }
@@ -93,9 +91,7 @@ public sealed partial class GameServer
                 // Room broadcast
                 if (msg.RoomId is not null)
                 {
-                    var formatted = msg.Type == MessageType.Say
-                        ? $"{GetObjectName(msg.FromId)} says: {msg.Content}"
-                        : $"{GetObjectName(msg.FromId)} {msg.Content}";
+                    var formatted = MessageText.Render(_state, msg);
 
                     var sessions = _state.Sessions.GetSessionsInRoom(msg.RoomId, _state.Containers.GetContainer);
                     foreach (var session in sessions)
@@ -261,19 +257,5 @@ public sealed partial class GameServer
     private MudContext CreateContextFor(string objectId)
     {
         return _state.CreateContext(objectId);
-    }
-
-    private string GetObjectName(string objectId)
-    {
-        // First check if it's a player - use their name from session
-        var session = _state.Sessions.GetByPlayerId(objectId);
-        if (session?.PlayerName is not null)
-            return session.PlayerName;
-
-        var obj = _state.Objects!.Get<IMudObject>(objectId);
-        if (obj is ILiving living && obj is not IPlayer)
-            return living.ShortDescription;
-
-        return obj?.Name ?? objectId;
     }
 }
