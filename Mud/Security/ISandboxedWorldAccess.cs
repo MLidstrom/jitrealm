@@ -21,6 +21,12 @@ public interface ISandboxedWorldAccess
     IEnumerable<string> ListObjectIds();
 
     /// <summary>
+    /// The discount in percent (0, 5 or 10) the village's shops give a player, from their reputation.
+    /// Never negative: no one pays more because of it. 0 for anyone who is not a logged-in player.
+    /// </summary>
+    int GetVillageDiscountPercent(string playerId);
+
+    /// <summary>
     /// Gets the contents of a room (object IDs contained in the room).
     /// </summary>
     /// <param name="roomId">The room ID.</param>

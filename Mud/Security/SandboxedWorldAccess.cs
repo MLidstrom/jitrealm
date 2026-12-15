@@ -25,6 +25,13 @@ public sealed class SandboxedWorldAccess : ISandboxedWorldAccess
         return _state.Objects?.ListLoadedIds() ?? Enumerable.Empty<string>();
     }
 
+    public int GetVillageDiscountPercent(string playerId)
+    {
+        if (_state.Reputation is not { } reputation) return 0;
+        if (_state.Objects?.Get<IPlayer>(playerId) is not { } player) return 0;
+        return Social.ReputationService.DiscountPercent(reputation.Cached(player.PlayerName));
+    }
+
     public IReadOnlyCollection<string> GetRoomContents(string roomId)
     {
         return _state.Containers.GetContents(roomId);

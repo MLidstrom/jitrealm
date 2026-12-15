@@ -100,7 +100,11 @@ public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRoo
         }
 
         // Calculate price in copper (Value * 1.5, rounded to nearest 5)
-        var priceCopper = CalculatePriceCopper(item.Value);
+        var fullPrice = CalculatePriceCopper(item.Value);
+
+        // The village is willing to give a discount to someone with a good name; never a surcharge
+        var discount = ctx.World.GetVillageDiscountPercent(playerId);
+        var priceCopper = discount > 0 ? ApplyDiscount(fullPrice, discount) : fullPrice;
 
         // Check player's total coin value
         var playerWealth = ctx.GetCopperValue(playerId);
@@ -123,7 +127,8 @@ public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRoo
         await ctx.DeductCoinsAsync(playerId, priceCopper);
         ctx.Move(itemId, playerId);
 
-        ctx.Tell(playerId, $"You purchase {item.ShortDescription} for {FormatPrice(priceCopper)}.");
+        var discountNote = priceCopper < fullPrice ? $" (a {discount}% villager's discount)" : "";
+        ctx.Tell(playerId, $"You purchase {item.ShortDescription} for {FormatPrice(priceCopper)}{discountNote}.");
         ctx.Say($"Thanks for your purchase!");
     }
 
@@ -198,6 +203,10 @@ public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRoo
         // Round to nearest 50 copper (0.5 SC) for cleaner prices
         return Math.Max(50, ((price + 25) / 50) * 50);
     }
+
+    /// <summary>Take a percentage off a price, rounded down to 5 copper in the buyer's favour (at least 5).</summary>
+    private static int ApplyDiscount(int priceCopper, int percent) =>
+        Math.Max(5, priceCopper * (100 - percent) / 100 / 5 * 5);
 
     /// <summary>
     /// Format a copper value as breakdown (e.g., "1 GC, 50 SC").

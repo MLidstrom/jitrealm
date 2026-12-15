@@ -31,6 +31,22 @@ public sealed class ReputationService
         _accounts = accounts;
     }
 
+    /// <summary>Score for "well known" and "one of the village": the shops give a discount from these.</summary>
+    public const int WellKnownScore = 10, VillagerScore = 20;
+    public const int WellKnownDiscount = 5, VillagerDiscount = 10;
+
+    /// <summary>
+    /// What a shop takes off a purchase, in percent. Only ever a discount: strangers and the
+    /// distrusted pay the ordinary price.
+    /// </summary>
+    public static int DiscountPercent(Standing? standing) => standing switch
+    {
+        null => 0,
+        { Score: >= VillagerScore } => VillagerDiscount,
+        { Score: >= WellKnownScore } => WellKnownDiscount,
+        _ => 0
+    };
+
     /// <summary>The cached standing of a player who is logged in, or null.</summary>
     public Standing? Cached(string name) => _cache.GetValueOrDefault(name);
 

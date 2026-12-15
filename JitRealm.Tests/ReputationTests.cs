@@ -151,4 +151,36 @@ public sealed class ReputationTests : IAsyncLifetime
         Assert.Contains("Bob (is ", text);
         Assert.Contains("never mention it or any score", text);
     }
+
+    [Theory]
+    [InlineData(-6, 0)]
+    [InlineData(0, 0)]
+    [InlineData(9, 0)]
+    [InlineData(10, 5)]
+    [InlineData(19, 5)]
+    [InlineData(20, 10)]
+    [InlineData(38, 10)]
+    public void TheDiscountOnlyGoesUpWithTheScoreAndNeverBelowZero(int score, int percent) =>
+        Assert.Equal(percent, ReputationService.DiscountPercent(new Standing(score, 0, 0, "x", null)));
+
+    [Fact]
+    public void NoStandingMeansNoDiscount() => Assert.Equal(0, ReputationService.DiscountPercent(null));
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(20, 5)]
+    [InlineData(40, 10)]
+    public async Task AShopIsToldTheDiscountOfALoggedInPlayer(double hours, int percent)
+    {
+        await AccountAsync("Alice", hours);
+        await _rep.RefreshAsync("Alice");
+        var id = await _world.SpawnAsync("std/player.cs", TestWorld.Hub);
+        _world.State.Objects!.Get<IPlayer>(id)!.SetPlayerName("Alice", _world.State.CreateContext(id));
+
+        Assert.Equal(percent, _world.State.CreateContext(id).World.GetVillageDiscountPercent(id));
+    }
+
+    [Fact]
+    public void ANonPlayerGetsNoDiscount() =>
+        Assert.Equal(0, _world.State.CreateContext("Rooms/start.cs").World.GetVillageDiscountPercent("npcs/nobody.cs#000001"));
 }

@@ -270,11 +270,11 @@ Byggt i F1 (commit 43e6b77): `praise`, `warn`, `reputation`; poäng = närvaro (
 Numrering från diskussionen 2026-12-14 om hur NPC:ernas beteende kan påverkas:
 
 1. **Not i LLM-NPC:ernas prompt. Gjort.** Prompten visar `Players here: Bob (är välkänd och omtyckt i byn)` med instruktion att färga tonen lite och aldrig nämna ryktet.
-2. **Priser. Ej gjort, ej beslutat.** Butikerna (Barnaby, smeden, krögaren) justerar pris efter rykte, till exempel några procent rabatt för *en av byn* och påslag för *misstrodd*. Berör `shop.cs` och de andra butikerna i `World/`. Frågor att avgöra: hur stor skillnad, om det ska synas för spelaren (`list`/skylten), och om det räknas som spelbalans som ska vänta på äventyrslagret.
-3. **Bemötande och hjälp. Ej gjort, ej beslutat.** NPC:er hälsar olika, delar mer eller mindre information och ger eller nekar hjälp efter rykte. Noten i punkt 1 säger uttryckligen att NPC:n aldrig ska vägra hjälp enbart på grund av rykte, så det här är en ändring av en medveten gräns. Alternativ: bara ton och hälsning (billigt), eller även villkor för vissa uppdrag och ledtrådar via `reveal` (avsnitt 8, "rykte hos en NPC").
+2. **Priser. Gjort 2026-12-15, bara rabatt.** Aldrig påslag. *Välkänd* (10 poäng eller mer) får 5 % och *en av byn* (20 poäng eller mer, och wizards) får 10 % på det man köper; främlingar och misstrodda betalar ordinarie pris, och vad butiken betalar dig ändras inte. Generalaffären (`shop.cs`) räknar via `ctx.World.GetVillageDiscountPercent`, policyn ligger i `ReputationService.DiscountPercent`, och köpmeddelandet nämner rabatten. Skylten visar fortfarande ordinarie pris. Övriga butiker har inget `buy`-kommando än och får samma rabatt när de byggs om.
+3. **Bemötande och hjälp. Avgjort 2026-12-15: bara ton och hälsning.** Det är redan gjort genom noten i punkt 1 (varmare mot omtyckta, försiktigare mot misstrodda). Ingen vägrar hjälp och inga villkor på uppdrag eller ledtrådar via rykte.
 4. **Hur ryktet byggs. Gjort** för närvaro och spelares beröm/varning. **Avgjort 2026-12-14: ingen automatisk upptäckt av stöld och svek.** Spelarna sköter det själva med `warn` och `praise`. **Saknas:** hjälpta nykomlingar som mått (även för Hall of Fame), om det önskas.
 
-Rykte tar inget ifrån någon i nuläget: inga priser, ingen nekad hjälp.
+Rykte tar inget ifrån någon: bara rabatt för de välkända, ingen nekad hjälp och inga påslag.
 
 ## 11. Beslut som behövs
 
