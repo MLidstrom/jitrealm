@@ -357,6 +357,10 @@ public sealed class MudContext : IMudContext
             {
                 var lowerAlias = alias.ToLowerInvariant();
                 // Only match if alias is specific enough (not generic like "coin")
+                // "copper coins" must not fall back on a pile of gold because both are "coins"
+                if (lowerAlias is "coin" or "coins" or "money")
+                    continue;
+
                 if (lowerAlias.Length >= 4 && normalizedName.Contains(lowerAlias))
                     return itemId;
             }

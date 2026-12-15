@@ -60,6 +60,21 @@ public sealed class CommandParsingTests
         Assert.Equal(5, CoinHelper.GetCoinAmount(world.State, target, CoinMaterial.Gold));
     }
 
+    [Fact]
+    public async Task Give_CopperCoinsDoNotTakeGoldWhenThereIsNoCopper()
+    {
+        using var world = await TestWorld.CreateAsync();
+        var player = await world.SpawnLivingAsync();
+        var target = await world.SpawnLivingAsync();
+        await world.SpawnCoinsAsync(player, CoinMaterial.Gold, 20);
+
+        await world.RunAsync(new GiveCommand(), player, "give 5 copper coins to bob");
+
+        Assert.Equal(20, CoinHelper.GetCoinAmount(world.State, player, CoinMaterial.Gold));
+        Assert.Equal(0, CoinHelper.GetCoinAmount(world.State, target, CoinMaterial.Gold));
+        Assert.Contains("You're not carrying 'copper coins'.", world.Output);
+    }
+
     // === drop ===
 
     [Theory]
