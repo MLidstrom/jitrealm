@@ -89,10 +89,10 @@ flowchart TD
 - `npc_memories (npc_id, created_at desc)`
 - `npc_memories (npc_id, subject_player, created_at desc)`
 - GIN on `npc_memories.tags` and `world_kb.tags`
-- pgvector index on `npc_memories.embedding` (HNSW or IVFFlat)
+- No vector index on `npc_memories.embedding`: migration 4 dropped them. Search is exact, which is fast enough at this size, and the old IVFFlat index returned the wrong entries. Measure before adding one.
 
 ### Current implementation notes
-- Schema/extension initialization runs at startup (idempotent) via `Mud/AI/PostgresMemorySchema.cs`.
+- Schema changes are numbered migrations in `Mud/AI/PostgresMigrations.cs`, recorded in `schema_version`. Add a new number; never edit a released one. The vector columns and the extension are set up outside the chain, in `Mud/AI/PostgresMemorySchema.cs`.
 - If `CREATE EXTENSION vector` fails due to permissions, the driver continues without vector support.
 - Embeddings are stored as nullable; if `EmbeddingModel` is not configured, memories are stored without vectors.
 - When embeddings are enabled, they are generated asynchronously in the background writer loop (non-blocking).
@@ -139,11 +139,9 @@ Add a rules engine that decides whether an observed event becomes long-term memo
 - Keep summary bounded (e.g., 512–1024 chars).
 
 ### Retention and pruning
-- Enforce per-NPC caps:
-  - max entries (e.g., 10k)
-  - max content bytes (e.g., 1–5 MB)
-- Prune oldest low-importance first.
-- TTL for low-importance memories (days/weeks); never-expire for high-importance.
+- Each memory has an expiry set by its kind (`Memory.Retention`, `Mud/Configuration/MemoryRetentionSettings.cs`; 0 = forever): `own_dialog` 24 hours, `conversation` 7 days, `combat` 90 days, `witnessed_death` 180 days, `gift_received` 180 days, `witnessed_combat` and `interaction` 7 days. A new kind needs a case in `MemoryRetentionSettings.ExpiresAt`.
+- Expired memories and working memory are deleted when the game starts and then every `Memory.PurgeIntervalMinutes` (60; 0 = off).
+- Each NPC keeps at most `Memory.MaxMemoriesPerNpc` (1000); the least important and oldest go first.
 
 ## Retrieval (bounded + fast)
 
@@ -152,9 +150,10 @@ For a think cycle, retrieve at most:
 - **K_mem = 8–15** per-NPC memories
 - **K_kb = 3–8** KB facts
 
-### Two-stage retrieval (recommended)
-1. Metadata filter in SQL (npc_id + subject_player + TTL) returning last ~500 by recency.
-2. Rerank with pgvector similarity to the current “query embedding” (built from event + goal + room).
+### Ranking
+- Recall scores each candidate: similarity 0.6, importance 0.25, freshness 0.15 (half after 30 days), and leaves out entries below similarity 0.45 (`Memory.Recall`, measured with mxbai-embed-large).
+- Entries stored without an embedding are ranked on importance and freshness only. `dotnet run -- --backfill-embeddings` fills them in later.
+- In the knowledge base, tags add to the score only when the search is by meaning.
 
 ### Query identity
 - Use **stable player account name** (normalized) as `subject_player`.
@@ -345,7 +344,7 @@ Target files:
 - `Mud/AI/NpcCommandExecutor.cs`
 
 ### 6) Add DB migrations and configuration ✅
-- Migrations strategy: idempotent SQL on startup via `PostgresMemorySchema.cs`
+- Migrations strategy: numbered migrations in `PostgresMigrations.cs` (see "Current implementation notes"); the vector columns in `PostgresMemorySchema.cs`
 
 Add config section:
 - `Memory: { ConnectionString, UsePgVector, EmbeddingModel, MaxWritesPerSecond, ... }`

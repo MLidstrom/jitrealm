@@ -481,6 +481,28 @@
   - `AddStackToContainerAsync()` accepts optional `initialState` dictionary
   - Same fix applied to GetCommand, GiveCommand, TransferStackAsync
 
+## Social Platform (F1) ✅
+
+The first layer of [plan_social_mystery_2026-12-13.md](plan_social_mystery_2026-12-13.md): the game as a place to be together, with nothing to win.
+
+- **Profiles and presence** ✅: `desc`, `title`, `bio`, `profile`, `pose`, `who` with room, `friends`, `join <friend>`
+- **Talking** ✅: `tell`/`whisper`, `reply`, `chat` (open channel), `gt` (group talk), emotes that name someone
+- **Moderation** ✅: `ignore`/`unignore`, `report` (wizards read them with `reports`)
+- **Group** ✅: `group invite/accept/decline/leave/kick`, up to 6, shared experience for kills
+- **Post office** ✅: `mail` with letters and parcels (an item or coins), kept in the recipient's account file
+- **Hall of Fame** ✅: `fame` at the inn, top 5 by time played, level and account age
+- **Reputation with the village** ✅: `praise`, `warn`, `reputation`; LLM NPCs colour their tone, shops give 5% and 10% off to the well known. Never a surcharge
+- **Welcome guide** ✅: shown once to a newcomer, `guide` and `help start`
+
+## Language Rules ✅
+
+One set of rules for how the game names things ([LANGUAGE_GUIDE.md](LANGUAGE_GUIDE.md)).
+
+- `Grammar` (a/an by sound, capitals, lists, possessive, plurals), `Names` (players by name, `ProperName` for Lily and Tom, otherwise "the goblin") and `MessageText` (the line a player sees for a say, tell or emote) in `Mud/Text/`
+- Used by messages, NPC events, combat, wizard commands and stack messages
+- Speech is shown without quotation marks, and LLM NPCs speak about themselves in the first person
+- `LanguageLintTests` fails on hand-built names, local article helpers and hand-built `says:`
+
 ## Not built yet
 
 ### Web frontend
@@ -495,7 +517,7 @@ That plan is older than the current login: its `Auth_Login` takes only a player 
 - More spells and bounties (there are three of each, in `World/std/adventure.cs`)
 - Crafting (wolf pelts have no use yet beyond selling)
 - Guilds/classes and skills
-- Rest, bank, mail, chat channels, groups, achievements
+- Rest, bank, achievements
 - Darkness and light sources (`DarkRoomBase`/`IsLit` exist but nothing uses them)
 - A map of visited rooms
 - Visual room/map editor

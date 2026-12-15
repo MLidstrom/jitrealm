@@ -1,6 +1,6 @@
 # Plan: social plattform med mysterier, byggande och äventyr
 
-Skapad: 2026-12-13. Status: **förslag.** Det enda som är ändrat i spelet är stridsreglerna (avsnitt 2). Resten väntar på Mats val (avsnitt 11).
+Skapad: 2026-12-13. Status (2026-12-16): **F1 (den sociala plattformen) är byggd** (avsnitt 9, 10.1) och stridsreglerna (avsnitt 2) är på plats. F2–F6 (mysterier, byggande, evenemang, äventyr, djup) är förslag som väntar på Mats val (avsnitt 11).
 
 Den här planen är en sammanslagning av två planer från samma dag: den om ett socialt mysterie- och byggarspel och den om spelvärde och äventyr (filen är borttagen, innehållet ligger här; den finns kvar i git-historiken före denna ändring). Den enda planen som gäller är den här.
 
@@ -41,7 +41,9 @@ Ett bra spel i den här riktningen betyder:
 | Rykten | `RUMOUR_D` spelar upp vad spelare gjort och överdriver det för varje berättelse. LLM-byborna hör samma skvaller. |
 | Namngivna vapen | Ett vapen kan komma ihåg vad det dödat och få bonus. |
 | NPC:er | Lily, Tom och Bertram (värdshusvärden) använder LLM, har mål, behov och minnen. Övriga är vanliga NPC:er. |
-| Sociala kommandon | `say`, `shout`, `whisper`, `who`, `emote` med namn på någon (personlig text), 14 färdiga emotes. |
+| Sociala kommandon | `say`, `shout`, `tell`/`whisper`, `reply`, `chat`, `gt`, `who` (med rum, vänner och grupp), `emote` med namn på någon (personlig text), 14 färdiga emotes. **F1, 2026-12-15.** |
+| Social plattform (F1) | Profil (`desc`, `title`, `bio`, `profile`), `pose`, `ignore`, `report`, `friends` och `join`, `group`, post med paket (`mail`), Hall of Fame (`fame`), rykte hos byn (`praise`, `warn`, `reputation`, rabatt i butik) och välkomstguide. Beskrivet i `CLAUDE.md`. |
+| Språkregler | Ett regelverk för hur spelet nämner saker: `Grammar`, `Names`, `MessageText` (`Mud/Text/`), [LANGUAGE_GUIDE.md](LANGUAGE_GUIDE.md) och `LanguageLintTests`. **2026-12-15.** |
 | Ekonomi | Mynt (GC/SC/CC), köp och sälj i butik och värdshus, `exchange`, `give`. |
 | Värld som lever | Tid, väder, NPC:er som går mellan platser, ambient reaktion på spelarnas handlingar. |
 | Verktyg | Wizards bygger rum, NPC:er och föremål i spelet (`dig`, `link`, `create`, `edit`, `story`, `kb`, `goal`) och ändringar slår igenom direkt. |
@@ -50,7 +52,7 @@ Ett bra spel i den här riktningen betyder:
 
 **Stridsreglerna, bakgrund:** kontrollen 2026-12-13 visade att `kill <spelare>` fungerade utan skydd, även mot wizards och mot Lily, Tom, Bertram och butiksägarna, och att den som dödade fick XP lika med offrets max-HP. Nu frågar `KillCommand`, `ctx.Attack` och NPC-kommandot `attack` samma regel. Monster och djur går att attackera som förut. Fem tester i `CombatRulesTests`.
 
-**Saknas helt:** ett mysteriesystem, en journal, delad kunskap mellan spelare, spelarprofiler, grupp, handel, post, ett riktigt uppdragssystem, och en säker byggväg.
+**Saknas helt:** ett mysteriesystem, en journal, delad kunskap mellan spelare, säker handel mellan spelare, ett riktigt uppdragssystem, och en säker byggväg. (Profiler, grupp och post fanns inte när planen skrevs men finns nu, se F1.)
 
 ## 3. Bedömning
 
@@ -243,7 +245,7 @@ Tutorialen hör till plattformen (se "Första minuterna" i avsnitt 5), men får 
 | Fas | Innehåll | Ungefärlig storlek | Ger |
 |-----|----------|--------------------|-----|
 | F0 | Beslut (avsnitt 11), `Game.Layers` som slår av och på lagren, mål för vad "bra" betyder (avsnitt 12) | liten | Riktning |
-| F1 | **Social plattform som egen produkt:** profil och `desc`, `pose`, `tell` och kanaler (I2), `group` (I1, enkel), post (I4), `who` med plats, `join <vän>`, vänlista, välkomstflöde, `help`, moderering (`ignore`, `report`), Hall of Fame (I6, utan PvP), rykte byggt på närvaro (I10). Går att släppa och använda utan något annat | 2–4 veckor | Spelare kan se, nå och umgås med varandra, utan något spel |
+| F1 | **Byggd 2026-12-15.** Kvar: hjälpta nykomlingar som mått (även för Hall of Fame). **Social plattform som egen produkt:** profil och `desc`, `pose`, `tell` och kanaler (I2), `group` (I1, enkel), post (I4), `who` med plats, `join <vän>`, vänlista, välkomstflöde, `help`, moderering (`ignore`, `report`), Hall of Fame (I6, utan PvP), rykte byggt på närvaro (I10). Går att släppa och använda utan något annat | 2–4 veckor | Spelare kan se, nå och umgås med varandra, utan något spel |
 | F2 | *(frivilligt lager)* Mysteriemotorn och fall 1 (avsnitt 6): fallbok som data, journal, `ask`, `share`, `accuse`, faktakort och spärrat avslöjande. Tester på ledtrådsgrafen (deterministiska, utan LLM) och på läckskyddet | 3–4 veckor | Första spelbara fallet |
 | F3 | *(frivilligt lager)* Byggartrappan: `DataRoom`, datadrivna byggkommandon, zoner, granskning, historik | 3–4 veckor | Spelare kan bygga utan risk |
 | F4 | Evenemang (berättarkväll, marknadsdag), mötesplatser (I7), säker handel (I3), första gemensamma händelsen (I5), berättarverktyg. Kvarnen (fall 2) byggd av en byggare som test | 2–4 veckor | Det finns alltid något att komma till |
