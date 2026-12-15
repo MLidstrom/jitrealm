@@ -66,25 +66,7 @@ public class ItemBase : MudObjectBase, ICarryable, IStackable, IHasDisplayName, 
             return baseDesc;
 
         // For stacked items, pluralize
-        return $"{Amount} {ItemFormatter.Pluralize(StripArticle(baseDesc))}";
-    }
-
-    /// <summary>
-    /// Remove leading article (a/an/the) from a string.
-    /// </summary>
-    private static string StripArticle(string text)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-            return text;
-
-        var lower = text.ToLowerInvariant();
-        if (lower.StartsWith("a "))
-            return text[2..];
-        if (lower.StartsWith("an "))
-            return text[3..];
-        if (lower.StartsWith("the "))
-            return text[4..];
-        return text;
+        return $"{Amount} {ItemFormatter.Pluralize(Grammar.StripArticle(baseDesc))}";
     }
 
     /// <summary>

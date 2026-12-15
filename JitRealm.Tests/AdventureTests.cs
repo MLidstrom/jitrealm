@@ -52,7 +52,7 @@ public sealed class AdventureTests : IAsyncLifetime
 
         Assert.Equal(player, State.Combat.GetCombatTarget(wolf));
         Assert.Equal(wolf, State.Combat.GetCombatTarget(player));
-        Assert.Contains("A wolf attacks you!", Notices(player));
+        Assert.Contains("The wolf attacks you!", Notices(player));
     }
 
     [Fact]

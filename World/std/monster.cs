@@ -94,12 +94,12 @@ public abstract class MonsterBase : LivingBase, IOnDeath, IHasEquipment, IFoe
         {
             _preyId = prey;
             _preySince = ctx.Clock.Now;
-            ctx.Notify(prey, $"{Capitalised(ShortDescription)} snarls at you!");
+            ctx.Notify(prey, $"{Names.For(this, NameStyle.Definite, null, true)} snarls at you!");
         }
 
         // Attack is false while the fight is already on
         if (ctx.Clock.Now - _preySince >= TimeSpan.FromSeconds(AggroDelaySeconds) && ctx.Attack(prey))
-            ctx.Notify(prey, $"{Capitalised(ShortDescription)} attacks you!");
+            ctx.Notify(prey, $"{Names.For(this, NameStyle.Definite, null, true)} attacks you!");
     }
 
     private string? FindPrey(IMudContext ctx, string roomId)
@@ -172,7 +172,7 @@ public abstract class MonsterBase : LivingBase, IOnDeath, IHasEquipment, IFoe
             }
 
             if (dropped.Count > 0)
-                TellRoom(ctx, roomId, $"{Capitalised(ShortDescription)} drops {string.Join(", ", dropped)}.");
+                TellRoom(ctx, roomId, $"{Names.For(this, NameStyle.Definite, null, true)} drops {string.Join(", ", dropped)}.");
 
             ctx.Move(Id, Limbo);
         }
@@ -197,7 +197,7 @@ public abstract class MonsterBase : LivingBase, IOnDeath, IHasEquipment, IFoe
         if (ctx.World.GetObjectLocation(Id) != home)
             ctx.Move(Id, home);
 
-        TellRoom(ctx, home, $"{Capitalised(ShortDescription)} {ReturnMessage}");
+        TellRoom(ctx, home, $"{Names.For(this, NameStyle.Definite, null, true)} {ReturnMessage}");
     }
 
     private static void TellRoom(IMudContext ctx, string roomId, string message)
@@ -208,9 +208,6 @@ public abstract class MonsterBase : LivingBase, IOnDeath, IHasEquipment, IFoe
                 ctx.Notify(id, message);
         }
     }
-
-    private static string Capitalised(string text) =>
-        text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
     // Wandering is handled by LivingBase.TryWander() which actually moves the NPC
     // Just override WanderChance in subclasses to enable (e.g., override int WanderChance => 10; for 10% chance)

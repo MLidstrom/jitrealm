@@ -156,7 +156,7 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IHasDisplayNa
     /// Example: "a shopkeeper", "the goblin"
     /// Override to customize. Default adds "a" or "an" article to Name.
     /// </summary>
-    public virtual string ShortDescription => AddArticle(Name);
+    public virtual string ShortDescription => Grammar.Indefinite(Name);
 
     /// <summary>
     /// The generic kind without an article ("goblin", "young woman"): what <see cref="Name"/> is for a
@@ -170,20 +170,6 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IHasDisplayNa
     /// this decides what the game writes.
     /// </summary>
     public virtual string? ProperName => null;
-
-    /// <summary>
-    /// Add an indefinite article ("a" or "an") to a word.
-    /// </summary>
-    private static string AddArticle(string word)
-    {
-        if (string.IsNullOrEmpty(word))
-            return word;
-
-        // Use "an" before vowel sounds
-        var first = char.ToLowerInvariant(word[0]);
-        var article = first is 'a' or 'e' or 'i' or 'o' or 'u' ? "an" : "a";
-        return $"{article} {word}";
-    }
 
     /// <summary>
     /// Minimum time between LLM responses for non-speech events (in seconds).
