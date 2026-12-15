@@ -74,17 +74,6 @@ public static class RoomEvents
     }
 
     /// <summary>The name others see for a living: a player's name, or an NPC's "a goblin".</summary>
-    public static string NameOf(WorldState state, string id)
-    {
-        if (state.Sessions.GetByPlayerId(id)?.PlayerName is { } playerName)
-            return playerName;
-
-        return state.Objects?.Get<IMudObject>(id) switch
-        {
-            IPlayer player => player.PlayerName,
-            ILiving living => living.ShortDescription,
-            { } other => other.Name,
-            _ => id
-        };
-    }
+    public static string NameOf(WorldState state, string id) =>
+        Names.ForId(state, id, NameStyle.Indefinite);
 }

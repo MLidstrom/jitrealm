@@ -30,7 +30,7 @@ public sealed partial class NpcCommandExecutor
             return Fail("cannot take zero items");
 
         // Record event
-        _state.EventLog.Record(roomId, $"{npcName} picks up {itemDisplayName}.");
+        _state.EventLog.Record(roomId, Grammar.Capitalize($"{npcName} picks up {itemDisplayName}."));
 
         // Trigger room event
         _ = TriggerRoomEventAsync(new RoomEvent
@@ -69,7 +69,7 @@ public sealed partial class NpcCommandExecutor
             return Fail("cannot drop zero items");
 
         // Record event
-        _state.EventLog.Record(roomId, $"{npcName} drops {itemDisplayName}.");
+        _state.EventLog.Record(roomId, Grammar.Capitalize($"{npcName} drops {itemDisplayName}."));
 
         // Trigger room event
         _ = TriggerRoomEventAsync(new RoomEvent
@@ -139,7 +139,7 @@ public sealed partial class NpcCommandExecutor
             return Fail("cannot give zero items");
 
         // Record event
-        _state.EventLog.Record(roomId, $"{npcName} gives {itemDisplayName} to {target.Name}.");
+        _state.EventLog.Record(roomId, Grammar.Capitalize($"{npcName} gives {itemDisplayName} to {Names.For(target, NameStyle.Definite)}."));
 
         // Send message to room
         _state.Messages.Enqueue(new MudMessage(npcId, null, MessageType.Emote, $"gives {itemDisplayName} to {target.Name}.", roomId));
@@ -199,7 +199,7 @@ public sealed partial class NpcCommandExecutor
 
         // Record event
         var itemDisplayName = item.ShortDescription;
-        _state.EventLog.Record(roomId, $"{npcName} equips {itemDisplayName}.");
+        _state.EventLog.Record(roomId, Grammar.Capitalize($"{npcName} equips {itemDisplayName}."));
 
         // Send message to room
         _state.Messages.Enqueue(new MudMessage(npcId, null, MessageType.Emote, $"equips {itemDisplayName}.", roomId));
@@ -234,7 +234,7 @@ public sealed partial class NpcCommandExecutor
             _state.Equipment.Unequip(npcId, slot);
 
             var itemDisplayName = item?.ShortDescription ?? itemId;
-            _state.EventLog.Record(roomId, $"{npcName} removes {itemDisplayName}.");
+            _state.EventLog.Record(roomId, Grammar.Capitalize($"{npcName} removes {itemDisplayName}."));
             _state.Messages.Enqueue(new MudMessage(npcId, null, MessageType.Emote, $"removes {itemDisplayName}.", roomId));
 
             return true;
@@ -257,7 +257,7 @@ public sealed partial class NpcCommandExecutor
                 _state.Equipment.Unequip(npcId, s);
 
                 var itemDisplayName = equippedItem.ShortDescription;
-                _state.EventLog.Record(roomId, $"{npcName} removes {itemDisplayName}.");
+                _state.EventLog.Record(roomId, Grammar.Capitalize($"{npcName} removes {itemDisplayName}."));
                 _state.Messages.Enqueue(new MudMessage(npcId, null, MessageType.Emote, $"removes {itemDisplayName}.", roomId));
 
                 return true;
@@ -296,7 +296,7 @@ public sealed partial class NpcCommandExecutor
 
         // Record event
         var itemDisplayName = item.ShortDescription;
-        _state.EventLog.Record(roomId, $"{npcName} uses {itemDisplayName}.");
+        _state.EventLog.Record(roomId, Grammar.Capitalize($"{npcName} uses {itemDisplayName}."));
 
         // Send message to room
         _state.Messages.Enqueue(new MudMessage(npcId, null, MessageType.Emote, $"uses {itemDisplayName}.", roomId));

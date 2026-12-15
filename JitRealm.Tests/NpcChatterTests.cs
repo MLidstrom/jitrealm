@@ -269,7 +269,7 @@ public sealed class NpcChatterTests : IAsyncLifetime
             _npc, "[cmd:emote waves] [cmd:say \"Good day to ye.\"]", canSpeak: true, canEmote: true);
 
         Assert.Equal(
-            new[] { "chatter waves", "chatter said: \"Good day to ye.\"" },
+            new[] { "A chatter waves", "A chatter said: Good day to ye." },
             _world.State.EventLog.GetEvents(TestWorld.Hub));
     }
 

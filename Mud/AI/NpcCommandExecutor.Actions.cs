@@ -27,7 +27,7 @@ public sealed partial class NpcCommandExecutor
         _state.NpcRecentActions.TrackSpeech(npcId, message);
 
         _state.Messages.Enqueue(new MudMessage(npcId, null, MessageType.Say, message, roomId));
-        _state.EventLog.Record(roomId, $"{npcName} said: \"{message}\"");
+        _state.EventLog.Record(roomId, Grammar.Capitalize($"{npcName} said: {message}"));
 
         // Store dialog memory so NPC remembers what it said (to avoid repetition)
         StoreDialogMemory(npcId, message, roomId);
@@ -112,7 +112,7 @@ public sealed partial class NpcCommandExecutor
         _state.NpcRecentActions.TrackEmote(npcId, action);
 
         _state.Messages.Enqueue(new MudMessage(npcId, null, MessageType.Emote, action, roomId));
-        _state.EventLog.Record(roomId, $"{npcName} {action}");
+        _state.EventLog.Record(roomId, Grammar.Capitalize($"{npcName} {action}"));
 
         // Trigger room event for other NPCs
         _ = TriggerRoomEventAsync(new RoomEvent
@@ -253,7 +253,7 @@ public sealed partial class NpcCommandExecutor
         _state.Combat.StartCombat(npcId, targetId, _clock.Now);
 
         // Record event
-        _state.EventLog.Record(roomId, $"{npcName} attacks {targetDisplayName}!");
+        _state.EventLog.Record(roomId, Grammar.Capitalize($"{npcName} attacks {targetDisplayName}!"));
 
         // Trigger room event
         _ = TriggerRoomEventAsync(new RoomEvent

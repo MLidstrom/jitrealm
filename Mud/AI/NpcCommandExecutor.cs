@@ -105,7 +105,7 @@ public sealed partial class NpcCommandExecutor
         _lastFailureReason = null;
         _suppressedAsRepeat = false;
 
-        var result = await DispatchAsync(npcId, npc.Name, roomId, cmd, args, capabilities);
+        var result = await DispatchAsync(npcId, Names.For(npc, NameStyle.Indefinite), roomId, cmd, args, capabilities);
 
         // A dropped repetition is not a failed action; counting it would trigger re-planning
         if (_suppressedAsRepeat)

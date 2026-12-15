@@ -138,9 +138,11 @@ public sealed class RoomEvent
     public string? Direction { get; init; }
 
     /// <summary>Human-readable description of what happened.</summary>
-    public string Description => Type switch
+    public string Description => Grammar.Capitalize(Text);
+
+    private string Text => Type switch
     {
-        RoomEventType.Speech => $"{ActorName} says: \"{Message}\"",
+        RoomEventType.Speech => $"{ActorName} says: {Message}",
         RoomEventType.Emote => $"{ActorName} {Message}",
         RoomEventType.Arrival => Direction is not null
             ? $"{ActorName} arrives from the {Direction}."
