@@ -237,6 +237,19 @@ public class LocalCommandDispatcher
         return null;
     }
 
+    /// <summary>
+    /// What to say when nothing handled a command: a hint for the place-bound commands (mail, fame),
+    /// otherwise the usual unknown-command line.
+    /// </summary>
+    public static string UnknownCommandMessage(string command)
+    {
+        if (MatchesCommand(MailActions.Command, command))
+            return "You can only use 'mail' at a post office.";
+        if (MatchesCommand(HallOfFame.Command, command))
+            return "You can only use 'fame' where a hall of fame board hangs, such as the inn.";
+        return "Unknown command. Type 'help' for a list of commands.";
+    }
+
     private static bool MatchesCommand(LocalCommandInfo cmd, string input)
     {
         if (cmd.Name.Equals(input, StringComparison.OrdinalIgnoreCase))

@@ -264,7 +264,7 @@ public sealed class CommandLoop
                     }
                     else
                     {
-                        Console.WriteLine("Unknown command. Type 'help' for a list of commands.");
+                        Console.WriteLine(LocalCommandDispatcher.UnknownCommandMessage(cmd));
                     }
                 }
             }

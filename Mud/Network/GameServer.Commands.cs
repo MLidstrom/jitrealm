@@ -129,7 +129,7 @@ public sealed partial class GameServer
                     if (handled)
                         break;
                 }
-                await session.WriteLineAsync("Unknown command. Type 'help' for a list of commands.");
+                await session.WriteLineAsync(LocalCommandDispatcher.UnknownCommandMessage(cmd));
                 break;
         }
     }
