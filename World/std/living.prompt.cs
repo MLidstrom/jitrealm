@@ -101,7 +101,9 @@ public abstract partial class LivingBase
 
         // Communication capabilities and style
         sb.AppendLine("How You Communicate:");
-        sb.AppendLine("- NEVER use first person (I, me, my). Always use third person.");
+        sb.AppendLine("- Actions and emotes are always third person (never I, me, my).");
+        if (canSpeak)
+            sb.AppendLine("- Speech is how a person talks: say I, me and my about yourself. NEVER speak of yourself by name or as 'he' or 'she'.");
         if (canEmote)
         {
             sb.AppendLine("- For actions/emotes: wrap in asterisks, START with a third-person VERB ending in 's'");
@@ -115,8 +117,8 @@ public abstract partial class LivingBase
         if (canSpeak)
         {
             sb.AppendLine("- For speech: write the dialogue in quotes. You can speak multiple sentences.");
-            sb.AppendLine("  CORRECT: \"Hello there! Welcome to my shop.\"");
-            sb.AppendLine("  WRONG: I say hello, *says hello*");
+            sb.AppendLine("  CORRECT: \"Hello there! Welcome to my shop. I'm glad you came.\"");
+            sb.AppendLine("  WRONG: I say hello, *says hello*, \"The shopkeeper is glad to meet you.\"");
         }
         if (!canSpeak)
         {
