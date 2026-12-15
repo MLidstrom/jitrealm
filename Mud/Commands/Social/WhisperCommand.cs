@@ -59,6 +59,6 @@ public class WhisperCommand : CommandBase
         if (!IgnoreList.Blocks(context.State, targetPlayerId, context.PlayerId))
             context.CreateContext(targetPlayerId).State.Set(LastTellKey, context.GetPlayer()?.Name ?? playerName);
 
-        context.Output($"You whisper to {targetSession.PlayerName}: {message}");
+        context.Output($"You tell {targetSession.PlayerName}: {message}");
     }
 }

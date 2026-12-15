@@ -78,4 +78,11 @@ public sealed class MessageTextTests : IAsyncLifetime
     {
         Assert.Equal("Npcs/gone.cs#000001 says: hi", Line("npcs/gone.cs#000001", MessageType.Say, "hi"));
     }
+
+    [Fact]
+    public void ATellFromARoomIsJustTheText()
+    {
+        Assert.Equal("You purchase a meat pie for 30 SC.",
+            Line(TestWorld.Hub, MessageType.Tell, "You purchase a meat pie for 30 SC.", toId: "x"));
+    }
 }

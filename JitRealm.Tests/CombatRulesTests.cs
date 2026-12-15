@@ -78,7 +78,7 @@ public sealed class CombatRulesTests : IAsyncLifetime
 
         await _world.RunAsync(new KillCommand(), alice, "kill keeper");
         Assert.Null(State.Combat.GetCombatTarget(alice));
-        Assert.Contains("You cannot bring yourself to attack keeper.", _world.Output);
+        Assert.Contains("You cannot bring yourself to attack the keeper.", _world.Output);
         Assert.False(State.CreateContext(other).Attack(keeper));
 
         await _world.RunAsync(new KillCommand(), wizard, "kill keeper");

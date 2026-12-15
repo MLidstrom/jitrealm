@@ -16,6 +16,10 @@ public static class MessageText
         if (msg.Type == MessageType.Notice)
             return msg.Content;
 
+        // A room or an item that "tells" a player something is just text: "The inn tells you: ..." reads wrong
+        if (msg.Type == MessageType.Tell && state.Objects?.Get<IMudObject>(msg.FromId) is { } from && from is not ILiving)
+            return msg.Content;
+
         var speaker = Names.ForId(state, msg.FromId, NameStyle.Definite, viewerId, sentenceStart: true);
         return msg.Type switch
         {

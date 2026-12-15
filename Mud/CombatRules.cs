@@ -13,7 +13,7 @@ public static class CombatRules
     public static string? RefusalReason(WorldState state, string attackerId, string targetId)
     {
         var target = state.Objects?.Get<ILiving>(targetId);
-        var name = target?.Name ?? "that";
+        var name = target is null ? "that" : Names.For(target, NameStyle.Definite);
 
         if (state.Sessions.GetByPlayerId(targetId)?.IsWizard == true)
             return "You cannot attack a wizard.";
