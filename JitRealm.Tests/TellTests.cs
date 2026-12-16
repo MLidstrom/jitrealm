@@ -69,4 +69,29 @@ public sealed class TellTests : IAsyncLifetime
         Assert.Empty(new WhisperCommand().Aliases);
         Assert.Equal("tell", new TellCommand().Name);
     }
+
+    [Fact]
+    public async Task AskingAPlayerReadsAsAQuestionToThemAndToTheOthers()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob");
+        var carol = await PlayerAsync("Carol");
+
+        await _world.RunAsync(new AskCommand(), alice, "ask Bob where is the well");
+
+        Assert.Contains("You ask Bob: where is the well", _world.Output);
+        var sent = State.Messages.Drain();
+        Assert.Contains(sent, m => m.ToId == bob && m.Type == MessageType.Notice && m.Content == "Alice asks you: where is the well");
+        Assert.Contains(sent, m => m.ToId == carol && m.Type == MessageType.Notice && m.Content == "Alice asks Bob: where is the well");
+    }
+
+    [Fact]
+    public async Task AskWithoutAQuestionShowsItsOwnUsage()
+    {
+        var alice = await PlayerAsync("Alice");
+
+        await _world.RunAsync(new AskCommand(), alice, "ask Bob");
+
+        Assert.Contains("Usage: ask <person> <message>", _world.Output);
+    }
 }

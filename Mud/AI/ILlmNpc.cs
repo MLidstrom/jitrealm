@@ -131,6 +131,9 @@ public sealed class RoomEvent
     /// <summary>Target of the action, if any (e.g., combat target, item name).</summary>
     public string? Target { get; init; }
 
+    /// <summary>True when a speech is a question put to <see cref="Target"/> ("ask Lily ...").</summary>
+    public bool Asking { get; init; }
+
     /// <summary>Id of the target when it is a living in the world, so that only it takes the event personally.</summary>
     public string? TargetId { get; init; }
 
@@ -142,7 +145,7 @@ public sealed class RoomEvent
 
     private string Text => Type switch
     {
-        RoomEventType.Speech => Target is null ? $"{ActorName} says: {Message}" : $"{ActorName} says to {Target}: {Message}",
+        RoomEventType.Speech => Target is null ? $"{ActorName} says: {Message}" : Asking ? $"{ActorName} asks {Target}: {Message}" : $"{ActorName} says to {Target}: {Message}",
         RoomEventType.Emote => $"{ActorName} {Message}",
         RoomEventType.Arrival => Direction is not null
             ? $"{ActorName} arrives from the {Direction}."
