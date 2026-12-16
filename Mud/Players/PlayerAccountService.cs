@@ -137,6 +137,14 @@ public sealed class PlayerAccountService
     }
 
     /// <summary>
+    /// Validate the name of a player about to be created. Reserved names are only refused here,
+    /// so that an account that already has one can still log in.
+    /// </summary>
+    public static string? ValidateNewPlayerName(string name, IEnumerable<string> reserved) =>
+        ValidatePlayerName(name)
+        ?? (reserved.Contains(name, StringComparer.OrdinalIgnoreCase) ? "That name is reserved." : null);
+
+    /// <summary>
     /// Validate a password.
     /// </summary>
     /// <returns>Error message or null if valid.</returns>
@@ -160,7 +168,7 @@ public sealed class PlayerAccountService
     public async Task<PlayerAccountData> CreateAccountAsync(string name, string password)
     {
         var salt = GenerateSalt();
-        var hash = HashPassword(password, salt);
+        var hash = await HashingAsync(() => HashPassword(password, salt));
 
         var account = new PlayerAccountData
         {
@@ -181,10 +189,12 @@ public sealed class PlayerAccountService
     /// </summary>
     public async Task SetPasswordAsync(string name, string password)
     {
+        var salt = GenerateSalt();
+        var hash = await HashingAsync(() => HashPassword(password, salt));
         var found = await UpdateAsync(name, account =>
         {
-            account.PasswordSalt = GenerateSalt();
-            account.PasswordHash = HashPassword(password, account.PasswordSalt);
+            account.PasswordSalt = salt;
+            account.PasswordHash = hash;
         });
 
         if (!found)
@@ -272,14 +282,16 @@ public sealed class PlayerAccountService
             try
             {
                 var checkedHash = account.PasswordHash;
+                var salt = GenerateSalt();
+                var hash = await HashingAsync(() => HashPassword(password, salt));
                 await UpdateAsync(name, current =>
                 {
                     // Not if the password was changed since it was checked
                     if (current.PasswordHash != checkedHash)
                         return;
 
-                    current.PasswordSalt = GenerateSalt();
-                    current.PasswordHash = HashPassword(password, current.PasswordSalt);
+                    current.PasswordSalt = salt;
+                    current.PasswordHash = hash;
                 });
             }
             catch (Exception ex)
@@ -404,6 +416,23 @@ public sealed class PlayerAccountService
     {
         var hash = Derive(password, Convert.FromBase64String(salt), HashIterations);
         return $"{HashPrefix}${HashIterations}${Convert.ToBase64String(hash)}";
+    }
+
+    // Hashing is slow on purpose. It runs on the thread pool so that the game loop is free
+    // meanwhile, and only a few at a time so that a burst of logins cannot take every core.
+    private static readonly SemaphoreSlim HashSlots = new(Math.Max(2, Environment.ProcessorCount / 2));
+
+    private static async Task<T> HashingAsync<T>(Func<T> work)
+    {
+        await HashSlots.WaitAsync();
+        try
+        {
+            return await Task.Run(work);
+        }
+        finally
+        {
+            HashSlots.Release();
+        }
     }
 
     private static byte[] Derive(string password, byte[] salt, int iterations) =>

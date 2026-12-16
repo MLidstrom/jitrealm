@@ -19,7 +19,7 @@ public sealed class PlayerAuthenticatorTests : IAsyncLifetime
         var accounts = new PlayerAccountService(settings);
         await accounts.CreateAccountAsync("alice", "right-password");
         _bans = new BanManager(Path.Combine(_directory, "save-" + Guid.NewGuid().ToString("N")[..6]));
-        _authenticator = new PlayerAuthenticator(accounts, () => _bans, new LoginThrottle(now: () => _now));
+        _authenticator = new PlayerAuthenticator(accounts, () => _bans, new LoginThrottle(now: () => _now), () => _now);
     }
 
     public Task DisposeAsync()
@@ -92,9 +92,22 @@ public sealed class PlayerAuthenticatorTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task WithoutAnAddress_NothingIsThrottled()
+    public async Task GuessingOneAccountFromManyAddresses_LocksThatAccountForAWhile()
     {
         for (var i = 0; i < 10; i++)
+            await _authenticator.AuthenticateAsync("alice", "wrong", $"10.0.1.{i}");
+
+        Assert.Equal(LoginResult.Throttled, await _authenticator.AuthenticateAsync("alice", "right-password", "10.0.0.9"));
+
+        _now = _now.AddMinutes(6);
+
+        Assert.Equal(LoginResult.Success, await _authenticator.AuthenticateAsync("alice", "right-password", "10.0.0.9"));
+    }
+
+    [Fact]
+    public async Task WithoutAnAddress_NothingIsThrottledByAddress()
+    {
+        for (var i = 0; i < 9; i++)
             await _authenticator.AuthenticateAsync("alice", "wrong", null);
 
         Assert.Equal(LoginResult.Success, await _authenticator.AuthenticateAsync("alice", "right-password", null));

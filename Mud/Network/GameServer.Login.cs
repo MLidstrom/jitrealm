@@ -42,7 +42,8 @@ public sealed partial class GameServer
             if (login.IsRegistration)
             {
                 await session.WriteLineAsync("Creating a new player. Use the name you want, then log in with it next time.");
-                await HandleCreatePlayerAsync(session, limitedByAddress: true);
+                _ = CloseUnlessLoggedInAsync(session);
+                await HandleCreatePlayerAsync(session);
                 return;
             }
 
@@ -79,6 +80,18 @@ public sealed partial class GameServer
 
         try
         {
+            _telnetConnections.RemoveAll(s => !s.IsConnected);
+            var limit = _settings.Server.MaxConnections;
+            if (limit > 0 && _telnetConnections.Count >= limit)
+            {
+                Log.For("Server").LogWarning("Refused {Address}: too many connections", session.RemoteAddress);
+                await session.WriteLineAsync("Too many connections. Try again later.");
+                await session.CloseAsync();
+                return;
+            }
+            _telnetConnections.Add(session);
+            _ = CloseUnlessLoggedInAsync(session);
+
             // The server echoes from the start. Clients that do not echo locally (Windows telnet)
             // would otherwise show nothing at the login prompts, and passwords can be hidden.
             session.EnableLineEditMode();
@@ -122,6 +135,34 @@ public sealed partial class GameServer
         {
             Log.For("Server").LogError(ex, "[{SessionId}] Login error", session.SessionId);
             await session.CloseAsync();
+        }
+    }
+
+    /// <summary>A connection that has not logged in after a while is closed, so it does not stay for ever.</summary>
+    private async Task CloseUnlessLoggedInAsync(TelnetSession session)
+    {
+        var seconds = _settings.Server.LoginTimeoutSeconds;
+        if (seconds <= 0)
+            return;
+
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(seconds), _cancellationToken);
+            if (session.PlayerId is not null || !session.IsConnected)
+                return;
+
+            Log.For("Server").LogInformation("[{SessionId}] Closing: login took too long", session.SessionId);
+            await session.WriteLineAsync("");
+            await session.WriteLineAsync("Login timed out.");
+            await session.CloseAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            // The server is stopping
+        }
+        catch (Exception ex)
+        {
+            Log.For("Server").LogError(ex, "[{SessionId}] Could not close a timed out login", session.SessionId);
         }
     }
 
@@ -200,7 +241,7 @@ public sealed partial class GameServer
 
             if (result == LoginResult.Throttled)
             {
-                await session.WriteLineAsync("Too many failed logins from your address. Try again later.");
+                await session.WriteLineAsync("Too many failed logins. Try again later.");
                 await session.CloseAsync();
                 return;
             }
@@ -224,7 +265,8 @@ public sealed partial class GameServer
     /// </summary>
     private async Task CompleteLoginAsync(TelnetSession session, string name)
     {
-        if (_loggedInPlayers.Contains(name))
+        // Mark as logged in before anything is awaited, so that two logins cannot both get through
+        if (!_loggedInPlayers.Add(name))
         {
             await session.WriteLineAsync("That player is already logged in. Disconnecting.");
             await session.CloseAsync();
@@ -235,13 +277,11 @@ public sealed partial class GameServer
         var accountData = await _accounts.LoadPlayerDataAsync(name);
         if (accountData is null)
         {
+            _loggedInPlayers.Remove(name);
             await session.WriteLineAsync("Error loading player data. Disconnecting.");
             await session.CloseAsync();
             return;
         }
-
-        // Mark as logged in
-        _loggedInPlayers.Add(name);
 
         // Update last login time
         await _accounts.UpdateLastLoginAsync(name);
@@ -250,9 +290,15 @@ public sealed partial class GameServer
         await SetupPlayerInWorldAsync(session, accountData);
     }
 
-    private async Task HandleCreatePlayerAsync(TelnetSession session, bool limitedByAddress = false)
+    private async Task HandleCreatePlayerAsync(TelnetSession session)
     {
         await session.WriteLineAsync("");
+
+        if (_authenticator.IsRegistrationBlocked(session.RemoteAddress))
+        {
+            await RefuseRegistrationAsync(session);
+            return;
+        }
 
         const int maxAttempts = 3;
 
@@ -270,7 +316,7 @@ public sealed partial class GameServer
             }
             name = name.Trim();
 
-            var nameError = PlayerAccountService.ValidatePlayerName(name);
+            var nameError = PlayerAccountService.ValidateNewPlayerName(name, _settings.Server.ReservedNames);
             if (nameError is not null)
             {
                 await session.WriteLineAsync(nameError);
@@ -335,18 +381,35 @@ public sealed partial class GameServer
             return;
         }
 
+        // Others may have registered while this one was typing. Check again, and claim the
+        // address's turn and the name before anything is awaited.
+        if (_authenticator.IsRegistrationBlocked(session.RemoteAddress))
+        {
+            await RefuseRegistrationAsync(session);
+            return;
+        }
+        if (!_loggedInPlayers.Add(name) || await _accounts.PlayerExistsAsync(name))
+        {
+            await session.WriteLineAsync("That name is already taken. Disconnecting.");
+            await session.CloseAsync();
+            return;
+        }
+        _authenticator.RecordRegistration(session.RemoteAddress);
+
         // Create account
         var accountData = await _accounts.CreateAccountAsync(name, password);
-        if (limitedByAddress)
-            _authenticator.RecordRegistration(session.RemoteAddress);
-
-        // Mark as logged in
-        _loggedInPlayers.Add(name);
 
         await session.WriteLineAsync("");
         await session.WriteLineAsync($"Welcome to the realm, {name}!");
 
         // Create player in world (new player, no saved state)
         await SetupPlayerInWorldAsync(session, accountData);
+    }
+
+    private static async Task RefuseRegistrationAsync(TelnetSession session)
+    {
+        Log.For("Server").LogWarning("[{SessionId}] Registration refused for {Address}", session.SessionId, session.RemoteAddress);
+        await session.WriteLineAsync("Too many new players from your address. Try again later.");
+        await session.CloseAsync();
     }
 }

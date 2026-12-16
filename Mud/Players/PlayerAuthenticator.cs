@@ -32,11 +32,14 @@ public sealed class PlayerAuthenticator
 
     // New accounts per address: after three in an hour, no more until the hour is over.
     private readonly LoginThrottle _registrations = new(3, TimeSpan.FromHours(1), TimeSpan.FromHours(1));
+    private readonly LoginThrottle _accountFailures;
 
-    public PlayerAuthenticator(PlayerAccountService accounts, Func<BanManager?> bans, LoginThrottle throttle)
+    public PlayerAuthenticator(PlayerAccountService accounts, Func<BanManager?> bans, LoginThrottle throttle,
+        Func<DateTimeOffset>? now = null)
     {
         _accounts = accounts;
         _bans = bans;
+        _accountFailures = new LoginThrottle(10, TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(5), now);
         _throttle = throttle;
     }
 
@@ -92,13 +95,27 @@ public sealed class PlayerAuthenticator
         }
 
         // A banned player is told so only after proving who they are, so the ban list cannot be probed.
-        if (!await _accounts.ValidateCredentialsAsync(name, password))
+        // Guessing from many addresses at one account is slowed down too. Key logins are not
+        // affected, so nobody can lock out a player who uses a key.
+        if (_accountFailures.IsBlocked(name))
+            return LoginResult.Throttled;
+
+        var valid = await _accounts.ValidateCredentialsAsync(name, password);
+
+        // Attempts that run at the same time were all let in above; once enough of them
+        // have failed, the rest are refused even with the right password.
+        if (IsThrottled(remoteAddress) || _accountFailures.IsBlocked(name))
+            return LoginResult.Throttled;
+
+        if (!valid)
         {
+            _accountFailures.RecordFailure(name);
             if (remoteAddress is not null)
                 _throttle.RecordFailure(remoteAddress);
             return LoginResult.InvalidCredentials;
         }
 
+        _accountFailures.RecordSuccess(name);
         if (remoteAddress is not null)
             _throttle.RecordSuccess(remoteAddress);
 

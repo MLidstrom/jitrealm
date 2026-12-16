@@ -10,6 +10,9 @@ public sealed class LineEditor
 {
     private const int MaxHistorySize = 100;
 
+    /// <summary>Longest line accepted; what is typed past it is ignored. Room for a long SSH key.</summary>
+    public const int MaxLineLength = 4096;
+
     private readonly List<string> _history = new();
     private int _historyIndex = -1;
     private string _currentEdit = "";
@@ -104,7 +107,7 @@ public sealed class LineEditor
         }
 
         // Regular character - insert at cursor position
-        return InsertChar(ch);
+        return _line.Length < MaxLineLength ? InsertChar(ch) : LineEditResult.NoAction;
     }
 
     private LineEditResult ProcessEscapeSequence(char ch)

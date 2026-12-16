@@ -35,6 +35,9 @@ public sealed partial class GameServer
     /// </summary>
     private readonly HashSet<string> _loggedInPlayers = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Open telnet connections, logged in or not, for the connection limit.</summary>
+    private readonly List<TelnetSession> _telnetConnections = new();
+
     private readonly PlayerInventory _inventory;
     private readonly AutoSaveSchedule _autoSave;
 

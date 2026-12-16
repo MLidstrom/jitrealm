@@ -382,7 +382,7 @@ public sealed class CommandLoop
         if (string.IsNullOrWhiteSpace(name))
             return false;
 
-        var nameError = PlayerAccountService.ValidatePlayerName(name);
+        var nameError = PlayerAccountService.ValidateNewPlayerName(name, _settings.Server.ReservedNames);
         if (nameError is not null)
         {
             Console.WriteLine(nameError);

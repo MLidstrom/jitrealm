@@ -33,6 +33,7 @@ public sealed class TelnetSession : ISession, IDisposable
     private readonly Decoder _decoder = Encoding.UTF8.GetDecoder();
     private readonly char[] _charBuffer = new char[4096];
     private bool _sawCarriageReturn;
+    private const int MaxQueuedLines = 100;
     // Telnet parsing state:
     // 0=normal, 1=after IAC, 2=after IAC (WILL/WONT/DO/DONT) expecting option,
     // 3=subnegotiation data, 4=subnegotiation expecting option, 5=subnegotiation after IAC.
@@ -471,7 +472,10 @@ public sealed class TelnetSession : ISession, IDisposable
 
     private void PumpAvailableBytes()
     {
-        while (IsConnected && _transport.Available > 0)
+        // One chunk per call, and none while lines are waiting: a client that sends faster
+        // than the game answers is held back by the connection instead of filling memory,
+        // and cannot keep the game loop here.
+        if (IsConnected && _completedLines.Count < MaxQueuedLines && _transport.Available > 0)
         {
             var charCount = ReadChunk();
             if (charCount < 0)
@@ -525,7 +529,8 @@ public sealed class TelnetSession : ISession, IDisposable
                     continue;
                 }
 
-                _currentLine.Append(ch);
+                if (_currentLine.Length < LineEditor.MaxLineLength)
+                    _currentLine.Append(ch);
             }
         }
     }

@@ -150,9 +150,25 @@ public sealed class ServerSettings
     public string BindAddress { get; set; } = "127.0.0.1";
 
     /// <summary>
-    /// Maximum concurrent connections (0 = unlimited).
+    /// Maximum concurrent telnet connections (0 = unlimited). SSH has its own limit.
     /// </summary>
-    public int MaxConnections { get; set; } = 0;
+    public int MaxConnections { get; set; } = 100;
+
+    /// <summary>
+    /// Seconds a connection has to log in or create a player before it is closed (0 = no limit).
+    /// </summary>
+    public int LoginTimeoutSeconds { get; set; } = 120;
+
+    /// <summary>
+    /// Names no new player may take: the villagers' names and words that sound like staff.
+    /// Names listed in the configuration are added to these.
+    /// </summary>
+    public List<string> ReservedNames { get; set; } =
+    [
+        "admin", "administrator", "wizard", "system", "server", "staff",
+        "barnaby", "bertram", "cornelius", "greta", "lily", "tom", "skrix", "whiskers",
+        "blacksmith", "innkeeper", "postmaster", "shopkeeper", "farmer", "villager"
+    ];
 
     /// <summary>
     /// Welcome message shown to players on connect.

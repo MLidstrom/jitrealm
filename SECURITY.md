@@ -39,6 +39,16 @@ frontend in `mode tcp` with `bind :4443 ssl crt ...` works the same way.
 
 The stunnel settings above follow its documentation but have not been run against this server.
 
+## Limits on connections
+
+- Telnet accepts at most `Server.MaxConnections` (100) connections at once; SSH has `Ssh.MaxConnections`.
+- A connection that has not logged in within `Server.LoginTimeoutSeconds` (120) is closed.
+- A typed line is cut at 4096 characters, and the server stops reading from a client while 100 of its lines wait.
+- Each address gets at most three new accounts per hour, over telnet and SSH alike. The local console is not limited.
+- Wrong passwords are throttled per address, and after ten in 15 minutes per account for five minutes. This means
+  someone can keep a known account's password login locked; public key login is not affected.
+- New players cannot take the villagers' names or words that sound like staff (`Server.ReservedNames`).
+
 ## Secrets
 
 Keep API keys and database passwords in `.env` (gitignored) or in environment variables.
