@@ -91,7 +91,10 @@ public static class WizardFilesystem
 
         // Verify the path doesn't escape World/
         var fullPath = Path.GetFullPath(Path.Combine(worldRoot, string.Join(Path.DirectorySeparatorChar.ToString(), normalizedParts)));
-        if (!fullPath.StartsWith(worldRoot, StringComparison.OrdinalIgnoreCase))
+        // Compared with a trailing separator, or "World2" would count as inside "World"
+        var root = Path.TrimEndingDirectorySeparator(worldRoot);
+        if (!fullPath.Equals(root, StringComparison.OrdinalIgnoreCase) &&
+            !fullPath.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
         {
             return null; // Path escapes World/
         }

@@ -100,8 +100,8 @@ public sealed class LineEditor
             return KillEntireLine();
         }
 
-        // Ignore other control characters
-        if (ch < 32)
+        // Ignore other control characters, also DEL and U+0080-U+009F (U+009B starts an ANSI sequence)
+        if (char.IsControl(ch))
         {
             return LineEditResult.NoAction;
         }

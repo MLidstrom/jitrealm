@@ -529,7 +529,7 @@ public sealed class TelnetSession : ISession, IDisposable
                     continue;
                 }
 
-                if (_currentLine.Length < LineEditor.MaxLineLength)
+                if (_currentLine.Length < LineEditor.MaxLineLength && (ch is '\t' or '\r' or '\n' || !char.IsControl(ch)))
                     _currentLine.Append(ch);
             }
         }

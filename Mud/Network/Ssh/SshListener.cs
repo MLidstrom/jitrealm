@@ -139,6 +139,8 @@ public sealed class SshListener : IDisposable
             e.Result = keyResult == LoginResult.Success;
             if (e.Result)
                 MudLog.For("Ssh").LogInformation("{Address}: {Player} logged in with a key", address, e.Username);
+            else if (keyResult == LoginResult.Banned)
+                MudLog.For("Ssh").LogWarning("{Address}: {Player} is banned, key login refused", address, e.Username);
             else if (keyResult == LoginResult.Throttled)
                 session.Disconnect(DisconnectReason.ByApplication, "Too many failed login attempts.");
             return;
