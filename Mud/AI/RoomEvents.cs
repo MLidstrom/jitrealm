@@ -28,6 +28,8 @@ public static class RoomEvents
             if (obj is not IRoomObserver observer) continue;
 
             var seen = personal is not null && personal.TryGetValue(objId, out var own) ? own : roomEvent;
+            if (obj is ILlmNpc)
+                seen = PromptText.Neutralize(seen);
 
             if (obj is ILlmNpc && state.MemorySystem is { } memorySystem)
             {

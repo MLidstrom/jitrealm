@@ -415,6 +415,14 @@ public sealed class MudContext : IMudContext
         return response;
     }
 
+    public bool TryUseLlmReply(string actorId)
+    {
+        if (_internalWorld.Objects?.Get<IMudObject>(actorId) is not IPlayer player)
+            return true;
+
+        return _internalWorld.LlmReplies.TryUse(player.PlayerName ?? actorId, Clock.Now);
+    }
+
     public async Task<NpcContext> BuildNpcContextAsync(ILiving npc, string? focalPlayerName = null, string? memoryQueryText = null)
     {
         var npcId = (npc as IMudObject)?.Id ?? CurrentObjectId ?? "unknown";
@@ -504,7 +512,7 @@ public sealed class MudContext : IMudContext
 
         // Get recent events
         var recentEvents = roomId is not null
-            ? _internalWorld.EventLog.GetEvents(roomId, 10)
+            ? _internalWorld.EventLog.GetEvents(roomId, 10).Select(PromptText.Neutralize).ToArray()
             : Array.Empty<string>();
 
         // Get capabilities if NPC implements ILlmNpc
@@ -581,7 +589,7 @@ public sealed class MudContext : IMudContext
                 if (mems.Count > 0)
                 {
                     longTermMemories = mems
-                        .Select(m => $"{m.Kind}: {m.Content}")
+                        .Select(m => $"{m.Kind}: {PromptText.Neutralize(m.Content)}")
                         .ToArray();
                 }
 

@@ -37,6 +37,8 @@ public sealed class WorldState
     /// </summary>
     public bool PauseLlmWithoutPlayers { get; set; }
 
+    public AI.LlmReplyLimiter LlmReplies { get; } = new();
+
     /// <summary>
     /// Optional persistent memory/goals system for NPCs and world knowledge.
     /// Set during server initialization if enabled.

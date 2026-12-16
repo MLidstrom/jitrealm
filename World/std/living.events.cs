@@ -377,6 +377,13 @@ public abstract partial class LivingBase
         if (this is not ILlmNpc llmNpc) return;
         if (_isProcessingLlm) return;
 
+        // One player cannot keep the model busy
+        if (!ctx.TryUseLlmReply(eventToProcess.ActorId))
+        {
+            ctx.Trace(TraceCategory.Event, $"IGNORED {eventToProcess.ActorName}: too many replies this minute");
+            return;
+        }
+
         _isProcessingLlm = true;
         try
         {

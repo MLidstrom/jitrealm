@@ -156,6 +156,12 @@ public interface IMudContext
     Task<NpcContext> BuildNpcContextAsync(ILiving npc, string? focalPlayerName = null, string? memoryQueryText = null);
 
     /// <summary>
+    /// Ask before answering something <paramref name="actorId"/> did with the LLM. False when
+    /// that is a player who has caused as many replies as one player may in a minute.
+    /// </summary>
+    bool TryUseLlmReply(string actorId);
+
+    /// <summary>
     /// Record an event that NPCs in the room can observe.
     /// Events are stored temporarily for LLM context building.
     /// </summary>

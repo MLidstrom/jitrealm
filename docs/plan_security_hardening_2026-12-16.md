@@ -1,7 +1,7 @@
 # Plan: säkerhetshärdning av JitRealm
 
 **Skapad:** 2026-12-16
-**Status:** Påbörjad — S2, S3, S4, S8 och S18 är genomförda 2026-12-16 (se avsnitt 12). Övrigt återstår.
+**Status:** Påbörjad — S2, S3, S4, S8, S16, S17 och S18 är genomförda 2026-12-16 (se avsnitt 12). Övrigt återstår.
 **Reviderad:** 2026-12-16 efter kontroll mot koden (se avsnitt 11)
 **Underlag:** Säkerhetsgranskningen 2026-12-16 av koden på `main` (efter `2a73192`) samt `SECURITY.md`, `appsettings.json` och befintliga tester.
 **Mål:** Stäng de identifierade säkerhetsluckorna och gör gränserna tydliga, utan att ändra spelupplevelsen eller bryta kompatibilitet med `World/`.
@@ -517,4 +517,6 @@ Rollback sker enklast per fas via git; nya inställningar ska ha bakåtkompatibl
 | S3 | Samma registreringsgräns för telnet och SSH, kontrollerad även strax före kontot skapas | Inget totalt tak för nya konton. |
 | S4 | Kontospärr (10 fel/15 min ger 5 min), PBKDF2 på trådpoolen med begränsat antal samtidiga | SSH väntar fortfarande synkront på FxSsh-tråden. `password` håller kvar spelloopens varv medan det hashar. |
 | S8 | Namnet reserveras före första `await`, både vid inloggning och registrering | |
+| S16 | `cmd:`, `goal:`, `plan:` och `step:` bryts upp i händelser, senaste händelser och minnen; högst två kommandon per svar | Förbudslistan finns kvar: `DispatchAsync` är redan en tillåtelselista (okända ord går bara till rummets lokala kommandon). Mål var redan begränsade till ett per svar. En NPC kan fortfarande övertalas att själv skriva ett kommando. |
+| S17 | 3 samtidiga anrop, 8 i kö (äldsta släpps), 12 svar per spelare och minut, information i `guide` och `help social` | Ingen information vid varje inloggning. Gränserna har inte provats mot en riktig modell. |
 | S18 | `Server.ReservedNames` vid nya konton; inloggning påverkas inte | Inga befintliga konton krockar. |

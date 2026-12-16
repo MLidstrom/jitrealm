@@ -12,6 +12,7 @@ public static class HelpTopics
             First steps:
               look                   see where you are and who is here
               say hello              speak to the room; the villagers answer
+                                     (an AI service writes some answers, so it gets what you say)
               who                    see who else is online, and where
               go <direction>         walk; follow the path south to the village square,
                                      where signs show the inn, post office, smithy and store
@@ -24,6 +25,8 @@ public static class HelpTopics
             === Meeting other people ===
             Talking:
               say <text>             speak to the room
+                                     (what you say or do near some characters is sent to an AI
+                                     service, possibly outside this server, to write their answers)
               tell <person> <text>   speak to one person in the room, who answers you
               ask <person> <question>  put a question to one person in the room
               whisper <player> <text>  a private message to a player anywhere

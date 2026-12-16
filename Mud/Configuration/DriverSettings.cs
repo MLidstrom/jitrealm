@@ -400,6 +400,22 @@ public sealed class LlmSettings
     public int MaxTokens { get; set; } = 150;
 
     /// <summary>
+    /// How many NPC requests may be at the model at once; 0 means no limit. Story generation
+    /// and embeddings are not counted.
+    /// </summary>
+    public int MaxConcurrentRequests { get; set; } = 3;
+
+    /// <summary>
+    /// How many NPC requests may wait for their turn. When more arrive the oldest is dropped.
+    /// </summary>
+    public int MaxQueuedRequests { get; set; } = 8;
+
+    /// <summary>
+    /// How many NPC replies one player can cause in a minute; 0 means no limit.
+    /// </summary>
+    public int RepliesPerPlayerPerMinute { get; set; } = 12;
+
+    /// <summary>
     /// Timeout for LLM requests in milliseconds.
     /// </summary>
     public int TimeoutMs { get; set; } = 30000;

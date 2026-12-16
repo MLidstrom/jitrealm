@@ -121,6 +121,8 @@ public sealed partial class NpcCommandExecutor
         string npcId, string response, List<ResponseAction> actions, bool canSpeak, bool canEmote)
     {
         const int maxActions = 3;
+        const int maxCommands = 2; // failed ones count too: each may change something or cost a lookup
+        var commands = 0;
         var executed = 0;
         var currentPos = 0;
 
@@ -137,7 +139,8 @@ public sealed partial class NpcCommandExecutor
                     break;
             }
 
-            if (await ExecuteActionAsync(npcId, action, canSpeak, canEmote))
+            var skipped = action.IsCommand && !IsTalk(action.Content) && ++commands > maxCommands;
+            if (!skipped && await ExecuteActionAsync(npcId, action, canSpeak, canEmote))
                 executed++;
 
             currentPos = action.EndPosition;
@@ -147,6 +150,10 @@ public sealed partial class NpcCommandExecutor
         if (executed < maxActions && currentPos < response.Length && canSpeak)
             await TrySayAsync(npcId, StripMarkup(response[currentPos..]));
     }
+
+    // [cmd:say] and [cmd:emote] are words, not commands that change anything
+    private static bool IsTalk(string command) =>
+        command.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries)[0].ToLowerInvariant() is "say" or "'" or "emote" or "me";
 
     // Returns true if the action counts toward the action limit
     private async Task<bool> ExecuteActionAsync(string npcId, ResponseAction action, bool canSpeak, bool canEmote)

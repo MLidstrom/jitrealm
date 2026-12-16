@@ -56,3 +56,17 @@ Never put them in `appsettings.json`, source code or other tracked files.
 If a key has been exposed, revoke it with the provider and issue a new one.
 
 If PostgreSQL runs on another machine, set `JITREALM_PG_SSLMODE=VerifyFull`. Npgsql's default (`Prefer`) falls back to an unencrypted connection and does not verify the server. The server warns at startup when this applies.
+
+## LLM NPCs
+
+What players say and do near an LLM NPC is part of the prompt, together with their names. With a
+cloud model (a name ending in "cloud") it leaves the machine. Treat what the model answers as
+untrusted:
+
+- `cmd:`, `goal:`, `plan:` and `step:` are broken up in events, the room's recent events and
+  recalled memories before the model sees them, so repeating a player's words gives no command.
+  A player can still talk a model into writing a command of its own, so an NPC should have no
+  capability you would not let a player use through it.
+- One answer runs at most two commands besides speech and emotes.
+- At most `Llm.MaxConcurrentRequests` NPC requests run at once, `Llm.MaxQueuedRequests` wait, and
+  one player causes at most `Llm.RepliesPerPlayerPerMinute` replies.

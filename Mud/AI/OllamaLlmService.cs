@@ -15,6 +15,7 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
     private readonly LlmSettings _settings;
     private readonly HttpClient _httpClient;
     private readonly JsonSerializerOptions _jsonOptions;
+    private readonly LlmRequestGate _npcGate;
 
     public OllamaLlmService(LlmSettings settings) : this(settings, null)
     {
@@ -26,6 +27,7 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
     internal OllamaLlmService(LlmSettings settings, HttpMessageHandler? handler)
     {
         _settings = settings;
+        _npcGate = new LlmRequestGate(settings.MaxConcurrentRequests, settings.MaxQueuedRequests);
         _httpClient = handler is null ? new HttpClient() : new HttpClient(handler);
         _httpClient.BaseAddress = new Uri(settings.OllamaUrl);
 
@@ -132,6 +134,14 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
             return null;
         }
 
+        // Waiting for a turn does not count towards the request's time limit
+        var gated = profile == LlmProfile.Npc;
+        if (gated && !await _npcGate.EnterAsync())
+        {
+            Log.For("Llm").LogWarning("Too many requests waiting; one was dropped");
+            return null;
+        }
+
         var (model, temperature, maxTokens, think) = profile switch
         {
             LlmProfile.Story => (
@@ -197,6 +207,11 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
         {
             Log.For("Llm").LogError(ex, "Request failed");
             return null;
+        }
+        finally
+        {
+            if (gated)
+                _npcGate.Leave();
         }
     }
 
