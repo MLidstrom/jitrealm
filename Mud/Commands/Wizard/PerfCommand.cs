@@ -40,6 +40,14 @@ public sealed class PerfCommand : WizardCommandBase
             lines.Add($"Instances loaded:  {objects.InstanceCount}");
         }
 
+        var quarantined = Security.SafeInvoker.Quarantined;
+        if (quarantined.Count > 0)
+        {
+            lines.Add("");
+            lines.Add("=== Stopped after repeated timeouts ===");
+            lines.AddRange(quarantined);
+        }
+
         context.Output(string.Join("\n", lines));
         return Task.CompletedTask;
     }

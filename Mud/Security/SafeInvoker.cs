@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using JitRealm.Mud.Diagnostics;
 using Microsoft.Extensions.Logging;
 
@@ -17,6 +18,27 @@ public static class SafeInvoker
     public static SecurityPolicy Policy { get; set; } = SecurityPolicy.Default;
 
     /// <summary>
+    /// After this many timeouts a hook is not run again until world code is reloaded. Each
+    /// timeout can leave a thread running for good, so they must not be allowed to pile up.
+    /// </summary>
+    public const int MaxTimeouts = 3;
+
+    // Keyed by the context, which names both the hook and the object
+    private static readonly ConcurrentDictionary<string, int> Timeouts = new();
+    private static readonly ConcurrentDictionary<string, Task> StillRunning = new();
+
+    /// <summary>The hooks that are no longer run.</summary>
+    public static IReadOnlyList<string> Quarantined =>
+        Timeouts.Where(t => t.Value >= MaxTimeouts).Select(t => t.Key).Order().ToList();
+
+    /// <summary>Give every hook a new chance, for example after its code has been changed.</summary>
+    public static void ResetQuarantine()
+    {
+        Timeouts.Clear();
+        StillRunning.Clear();
+    }
+
+    /// <summary>
     /// Invokes an action with a timeout.
     /// </summary>
     /// <param name="action">The action to invoke.</param>
@@ -25,6 +47,17 @@ public static class SafeInvoker
     /// <returns>True if completed within timeout, false if timed out.</returns>
     public static bool TryInvokeWithTimeout(Action action, TimeSpan timeout, string context)
     {
+        if (Timeouts.GetValueOrDefault(context) >= MaxTimeouts)
+            return false;
+
+        // A call that has not come back yet is not started again beside itself
+        if (StillRunning.TryGetValue(context, out var previous))
+        {
+            if (!previous.IsCompleted)
+                return false;
+            StillRunning.TryRemove(context, out _);
+        }
+
         try
         {
             var task = Task.Run(action);
@@ -42,6 +75,9 @@ public static class SafeInvoker
             }
 
             // Timeout occurred
+            StillRunning[context] = task;
+            if (Timeouts.AddOrUpdate(context, 1, (_, count) => count + 1) == MaxTimeouts)
+                Log.For("WorldCode").LogError("{Context}: timed out {Count} times and is not run again until world code is reloaded", context, MaxTimeouts);
             Log.For("WorldCode").LogWarning("{Context}: timeout after {Seconds:F1}s - execution may continue in background", context, timeout.TotalSeconds);
             return false;
         }

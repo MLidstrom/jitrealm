@@ -78,6 +78,9 @@ public sealed class WorldWatcher : IDisposable
         foreach (var error in result.Errors)
             Log.For("World").LogWarning("Not reloaded: {Error}", error);
         if (result.Reloaded.Count > 0)
+            Security.SafeInvoker.ResetQuarantine();
+
+        if (result.Reloaded.Count > 0)
             Log.For("World").LogInformation("Reloaded {Files}", string.Join(", ", result.Reloaded));
 
         return result;

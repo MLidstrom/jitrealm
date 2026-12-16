@@ -19,6 +19,10 @@ It can still call methods on the live objects and daemons `GetObject<T>()` retur
 tasks that never end, and use up memory or CPU. Running code you do not trust would need a separate
 process with limited rights, which JitRealm does not have.
 
+Hooks, heartbeats and callouts have a time limit. After three timeouts the hook is left alone until
+world code is reloaded, and `perf` lists it. Other calls into world code have no limit: `OnLoad`,
+room events, commands and local commands. A loop that never ends in one of them stops the server.
+
 ## Remote players
 
 Telnet is not encrypted: passwords and everything else cross the network in clear text. The server

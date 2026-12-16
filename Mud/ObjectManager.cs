@@ -140,6 +140,7 @@ public sealed partial class ObjectManager
         if (_instances.TryGetValue(id, out var handle))
         {
             await ReloadBlueprintAsync(handle.Blueprint.BlueprintId, state);
+            Security.SafeInvoker.ResetQuarantine();
             return Get<T>(id) ?? throw new InvalidOperationException($"Instance {id} not found after reload");
         }
 

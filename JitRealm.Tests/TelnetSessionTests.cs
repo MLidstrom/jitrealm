@@ -233,6 +233,20 @@ public sealed class TelnetSessionTests : IDisposable
         Assert.Equal("\r\nHi\r\n", transport.Sent());
     }
 
+    [Fact]
+    public void AClientThatStopsReadingIsDisconnected()
+    {
+        var transport = new PlainTransport { Hold = new TaskCompletionSource() };
+        using var session = new TelnetSession(transport, "stuck-test");
+        var line = new string('x', 100_000);
+
+        for (var i = 0; i < 20 && session.IsConnected; i++)
+            _ = session.WriteLineAsync(line);
+
+        Assert.False(session.IsConnected);
+        transport.Hold.SetResult();
+    }
+
     /// <summary>Game output is not awaited, so it overlaps other output and the echo of what is typed.</summary>
     [Fact]
     public async Task OutputAndEchoDuringASlowWriteAreAllSentInOrder()

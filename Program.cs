@@ -22,6 +22,13 @@ foreach (var path in envPaths)
     }
 }
 
+// A task nobody waited for must not fail without a trace
+TaskScheduler.UnobservedTaskException += (_, e) =>
+{
+    Console.Error.WriteLine($"Unobserved task exception: {e.Exception}");
+    e.SetObserved();
+};
+
 // Load configuration from appsettings.json + environment variables
 var baseDir = AppContext.BaseDirectory;
 var configPath = Path.Combine(baseDir, "appsettings.json");

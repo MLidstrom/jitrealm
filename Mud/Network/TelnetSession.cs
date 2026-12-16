@@ -1,3 +1,5 @@
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
 using System.Net.Sockets;
 using System.Text;
 using JitRealm.Mud.Formatting;
@@ -25,6 +27,9 @@ public sealed class TelnetSession : ISession, IDisposable
     private readonly Stream _stream;
     private readonly object _sendLock = new();
     private Task _lastSend = Task.CompletedTask;
+    private const int MaxPendingBytes = 1024 * 1024;
+    private int _pendingBytes;
+    private volatile bool _tooSlow;
     private readonly StringBuilder _currentLine = new();
     private readonly Queue<string> _completedLines = new();
     private readonly Queue<char> _pendingChars = new();
@@ -56,7 +61,7 @@ public sealed class TelnetSession : ISession, IDisposable
     public string? PlayerId { get; set; }
     public string? PlayerName { get; set; }
     public bool IsWizard { get; set; }
-    public bool IsConnected => !_disposed && _transport.IsConnected;
+    public bool IsConnected => !_disposed && !_tooSlow && _transport.IsConnected;
     /// <summary>
     /// Address of the connected client, or null when unknown.
     /// </summary>
@@ -218,7 +223,22 @@ public sealed class TelnetSession : ISession, IDisposable
     private Task SendAsync(byte[] bytes)
     {
         lock (_sendLock)
+        {
+            if (_tooSlow)
+                return Task.CompletedTask;
+
+            // A client that has stopped reading would otherwise make the queue grow without end
+            if (Volatile.Read(ref _pendingBytes) > MaxPendingBytes)
+            {
+                _tooSlow = true;
+                Log.For("Server").LogWarning("[{SessionId}] Disconnected: the client does not read what is sent to it", SessionId);
+                _transport.Dispose(); // ends the write that is waiting
+                return Task.CompletedTask;
+            }
+
+            Interlocked.Add(ref _pendingBytes, bytes.Length);
             return _lastSend = SendAfterAsync(_lastSend, bytes);
+        }
     }
 
     // UTF-8 so Unicode box drawing (used by Spectre.Console tables/panels) renders correctly.
@@ -237,6 +257,14 @@ public sealed class TelnetSession : ISession, IDisposable
         catch (Exception ex) when (ex is IOException or ObjectDisposedException)
         {
             // Connection lost
+        }
+        catch (Exception ex)
+        {
+            Log.For("Server").LogWarning(ex, "[{SessionId}] Sending failed", SessionId);
+        }
+        finally
+        {
+            Interlocked.Add(ref _pendingBytes, -bytes.Length);
         }
     }
 
