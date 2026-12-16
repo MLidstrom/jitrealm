@@ -65,6 +65,7 @@ public class LookCommand : CommandBase
 
         // Get contents from container registry
         var players = new List<string>();
+        var properNames = new List<string>();
         var names = new List<string>();
         foreach (var objId in context.State.Containers.GetContents(room.Id))
         {
@@ -84,6 +85,11 @@ public class LookCommand : CommandBase
                 var pose = PoseCommand.CurrentPose(context.State.CreateContext(objId).State, room.Id);
                 players.Add(pose is null ? playerName : $"{playerName} ({pose})");
             }
+            else if (obj is IHasDisplayName { ProperName: { Length: > 0 } properName } && obj is ILiving)
+            {
+                // Lily and Tom are listed by name; kept apart so no article is added
+                properNames.Add(properName);
+            }
             else if (obj is ILiving living)
             {
                 // Use ShortDescription for non-player living entities (includes article)
@@ -102,8 +108,9 @@ public class LookCommand : CommandBase
 
         if (players.Count > 0)
             context.Output(fmt.FormatPlayersHere(players));
-        if (names.Count > 0)
-            context.Output(fmt.FormatObjectsHere(ItemFormatter.FormatGroupedList(names)));
+        if (properNames.Count + names.Count > 0)
+            context.Output(fmt.FormatObjectsHere(string.Join(", ",
+                properNames.Order().Concat(ItemFormatter.FormatGrouped(names)))));
     }
 
     private Task LookAtTargetAsync(CommandContext context, string target)
