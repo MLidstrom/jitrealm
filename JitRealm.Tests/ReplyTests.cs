@@ -31,7 +31,7 @@ public sealed class ReplyTests : IAsyncLifetime
     {
         var alice = await PlayerAsync("Alice");
         var bob = await PlayerAsync("Bob");
-        await _world.RunAsync(new WhisperCommand(), alice, "tell Bob hello");
+        await _world.RunAsync(new WhisperCommand(), alice, "whisper Bob hello");
         State.Messages.Drain();
 
         await _world.RunAsync(new ReplyCommand(), bob, "reply hello yourself");
@@ -57,7 +57,7 @@ public sealed class ReplyTests : IAsyncLifetime
         var bob = await PlayerAsync("Bob");
         IgnoreList.Add(State.CreateContext(bob).State, "Alice");
 
-        await _world.RunAsync(new WhisperCommand(), alice, "tell Bob hello");
+        await _world.RunAsync(new WhisperCommand(), alice, "whisper Bob hello");
         State.Messages.Drain();
         await _world.RunAsync(new ReplyCommand(), bob, "reply hi");
 

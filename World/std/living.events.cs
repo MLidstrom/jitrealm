@@ -141,6 +141,10 @@ public abstract partial class LivingBase
         // Speech: check for 1:1 conversation, direct address, OR active engagement
         if (@event.Type == RoomEventType.Speech)
         {
+            // "tell Lily ...": meant for one person, so it is answered by that one and by nobody else
+            if (!string.IsNullOrEmpty(@event.TargetId))
+                return @event.TargetId == ctx.CurrentObjectId;
+
             // 1:1 conversation: only NPC and speaker in room - treat as directed
             if (IsAloneWithSpeaker(@event.ActorId, ctx))
                 return true;

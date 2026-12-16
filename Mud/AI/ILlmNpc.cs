@@ -142,7 +142,7 @@ public sealed class RoomEvent
 
     private string Text => Type switch
     {
-        RoomEventType.Speech => $"{ActorName} says: {Message}",
+        RoomEventType.Speech => Target is null ? $"{ActorName} says: {Message}" : $"{ActorName} says to {Target}: {Message}",
         RoomEventType.Emote => $"{ActorName} {Message}",
         RoomEventType.Arrival => Direction is not null
             ? $"{ActorName} arrives from the {Direction}."

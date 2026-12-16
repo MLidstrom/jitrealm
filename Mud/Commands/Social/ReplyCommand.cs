@@ -16,7 +16,7 @@ public sealed class ReplyCommand : CommandBase
         var last = context.CreateContext(context.PlayerId).State.Get<string>(WhisperCommand.LastTellKey);
         if (string.IsNullOrEmpty(last))
         {
-            context.Output("Nobody has told you anything yet. Use: tell <player> <message>");
+            context.Output("Nobody has told you anything yet. Use: whisper <player> <message>");
             return Task.CompletedTask;
         }
 
