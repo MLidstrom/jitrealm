@@ -31,6 +31,7 @@ public sealed partial class GameServer
                     continue;
                 }
 
+                await EchoInputAsync(session, input.Trim());
                 await ProcessCommandAsync(session, input.Trim());
 
                 // After handling a command, reset the split-screen input prompt
@@ -64,6 +65,19 @@ public sealed partial class GameServer
         session.HideInput = false;
         _passwordChanges.Remove(session);
         await RenderPromptAsync(session);
+    }
+
+    /// <summary>
+    /// With a split screen the typed line stays on the input row and is gone once it is sent. Put it
+    /// in the output as "> text", so the answers are told apart from the long text around them.
+    /// </summary>
+    private static Task EchoInputAsync(ISession session, string input)
+    {
+        if (session.TerminalUI?.SupportsSplitScreen != true)
+            return Task.CompletedTask;
+
+        var text = new string(input.Where(c => !char.IsControl(c)).ToArray());
+        return session.WriteLineAsync(session.Formatter.FormatInfo("> " + text));
     }
 
     private static Task RenderPromptAsync(ISession session)

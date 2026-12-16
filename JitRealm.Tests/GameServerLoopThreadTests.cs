@@ -86,6 +86,21 @@ public sealed class GameServerLoopThreadTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ATypedLineIsEchoedInTheOutput()
+    {
+        var player = await JoinAsync("Echo");
+        try
+        {
+            await player.SendAsync("say anyone there");
+            await player.ExpectAsync("> say anyone there");
+        }
+        finally
+        {
+            player.Dispose();
+        }
+    }
+
+    [Fact]
     public async Task WhatAPlayerDoesIsToldToTheLivingsInTheRoom()
     {
         _world.Write("npcs/watcher.cs", """
