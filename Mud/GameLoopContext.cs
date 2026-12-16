@@ -23,7 +23,26 @@ public sealed class GameLoopContext : SynchronizationContext
     /// <summary>Whether the calling thread is the one running this context.</summary>
     public bool IsOnLoopThread => Environment.CurrentManagedThreadId == _threadId;
 
-    public override void Post(SendOrPostCallback d, object? state) => _queue.Add((d, state));
+    public override void Post(SendOrPostCallback d, object? state)
+    {
+        // Something that finishes after the loop has ended (a login or a request under way at
+        // shutdown) still gets to run. Throwing here would take the whole process down.
+        if (!TryQueue(d, state))
+            ThreadPool.QueueUserWorkItem(_ => d(state));
+    }
+
+    private bool TryQueue(SendOrPostCallback d, object? state)
+    {
+        try
+        {
+            _queue.Add((d, state));
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
 
     public override void Send(SendOrPostCallback d, object? state)
     {
@@ -35,12 +54,18 @@ public sealed class GameLoopContext : SynchronizationContext
 
         using var done = new ManualResetEventSlim();
         Exception? failure = null;
-        _queue.Add((_ =>
+        var queued = TryQueue(_ =>
         {
             try { d(state); }
             catch (Exception ex) { failure = ex; }
             finally { done.Set(); }
-        }, null));
+        }, null);
+        if (!queued)
+        {
+            d(state);
+            return;
+        }
+
         done.Wait();
         if (failure is not null)
             throw new InvalidOperationException("The call failed on the game loop thread.", failure);
