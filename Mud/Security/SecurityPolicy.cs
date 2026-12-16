@@ -35,7 +35,7 @@ public sealed class SecurityPolicy
         "System.Net.NetworkInformation",
         "System.Diagnostics",
         "System.Diagnostics.Process",
-        "System.Reflection.Emit",
+        "System.Reflection",
         "System.Runtime.InteropServices",
         "System.Runtime.Loader",
         "Microsoft.CodeAnalysis",
@@ -47,6 +47,7 @@ public sealed class SecurityPolicy
     /// </summary>
     public static IReadOnlySet<string> ForbiddenTypes { get; } = new HashSet<string>
     {
+        "System.Console",
         "System.Environment",
         "System.AppDomain",
         "System.Activator",
@@ -62,6 +63,33 @@ public sealed class SecurityPolicy
         "System.Threading.ThreadPool",
         "System.Threading.Tasks.Parallel",
         "System.Runtime.CompilerServices.Unsafe"
+    };
+
+    /// <summary>
+    /// The driver's own classes and structs that world code may use. World code is compiled
+    /// against the whole driver, so anything not listed here is refused. Interfaces, enums,
+    /// delegates and attributes are always allowed. Do not add a class that reads or writes
+    /// files, accounts, settings or the network.
+    /// </summary>
+    public static IReadOnlySet<string> AllowedDriverTypes { get; } = new HashSet<string>
+    {
+        "JitRealm.Mud.AI.NeedLevel",
+        "JitRealm.Mud.AI.GoalImportance",
+        "JitRealm.Mud.AI.GoalPlan",
+        "JitRealm.Mud.AI.NpcCommandExecutor",
+        "JitRealm.Mud.AI.NpcContext",
+        "JitRealm.Mud.AI.NpcGoal",
+        "JitRealm.Mud.AI.NpcNeed",
+        "JitRealm.Mud.AI.RoomEvent",
+        "JitRealm.Mud.AI.StepEvaluation",
+        "JitRealm.Mud.AI.TraceCategory",
+        "JitRealm.Mud.Grammar",
+        "JitRealm.Mud.ItemFormatter",
+        "JitRealm.Mud.LocalCommandInfo",
+        "JitRealm.Mud.MudObjectBase",
+        "JitRealm.Mud.Names",
+        "JitRealm.Mud.PathResult",
+        "JitRealm.Mud.WorldLog",
     };
 
     /// <summary>

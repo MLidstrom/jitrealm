@@ -1,7 +1,7 @@
 # Plan: säkerhetshärdning av JitRealm
 
 **Skapad:** 2026-12-16
-**Status:** Påbörjad — S2, S3, S4, S8, S16, S17 och S18 är genomförda 2026-12-16 (se avsnitt 12). Övrigt återstår.
+**Status:** Påbörjad — S2, S3, S4, S5 (alternativ A), S8, S16, S17 och S18 är genomförda 2026-12-16 (se avsnitt 12). Övrigt återstår.
 **Reviderad:** 2026-12-16 efter kontroll mot koden (se avsnitt 11)
 **Underlag:** Säkerhetsgranskningen 2026-12-16 av koden på `main` (efter `2a73192`) samt `SECURITY.md`, `appsettings.json` och befintliga tester.
 **Mål:** Stäng de identifierade säkerhetsluckorna och gör gränserna tydliga, utan att ändra spelupplevelsen eller bryta kompatibilitet med `World/`.
@@ -73,6 +73,8 @@ Uppskattningarna är grova och förutsätter att arbetet görs av en utvecklare 
 
 **Problem**
 `.env` finns på disk och innehåller en OpenAI-nyckel (värdet återges inte här) samt PostgreSQL-uppgifter. Filen är gitignorerad (`.gitignore`), men nyckeln har funnits i klartext och ska betraktas som exponerad. `appsettings.json` innehåller inga hemligheter (`Memory.ConnectionString` är tom).
+
+**Kontroll 2026-12-16:** Påståendet stämmer inte med nuläget. `.env` innehåller bara PostgreSQL-uppgifter, och ingen OpenAI-nyckel hittades i arbetskatalogen, git-historiken eller `OPENAI_API_KEY`. Om en nyckel har funnits måste den letas upp hos leverantören.
 
 **Steg**
 1. Rotera/avveckla den gamla nyckeln hos leverantören. Skapa en ny med minsta nödvändiga behörighet.
@@ -516,6 +518,7 @@ Rollback sker enklast per fas via git; nya inställningar ska ha bakåtkompatibl
 | S2 | `MaxConnections` (100) gäller telnet, `LoginTimeoutSeconds` (120) även SSH-registrering, raden högst 4096 tecken, högst 100 väntande rader, ett block läses per anrop | Ingen separat kommandobudget (loopen tar redan högst en rad per session och varv). Ingen idle-timeout. Radlängden är en konstant. |
 | S3 | Samma registreringsgräns för telnet och SSH, kontrollerad även strax före kontot skapas | Inget totalt tak för nya konton. |
 | S4 | Kontospärr (10 fel/15 min ger 5 min), PBKDF2 på trådpoolen med begränsat antal samtidiga | SSH väntar fortfarande synkront på FxSsh-tråden. `password` håller kvar spelloopens varv medan det hashar. |
+| S5 | Alternativ A (beslutat 2026-12-16): `SECURITY.md` och `CLAUDE.md` säger att den som skriver i `World/` har serverns rättigheter. `System.Reflection` och `Console` spärrade; drivrutinsklasser enligt tillåtelselista | Klasserna har inte gjorts `internal` (listan täcker det). `Task.Run`, levande objekt och daemons är accepterade. |
 | S8 | Namnet reserveras före första `await`, både vid inloggning och registrering | |
 | S16 | `cmd:`, `goal:`, `plan:` och `step:` bryts upp i händelser, senaste händelser och minnen; högst två kommandon per svar | Förbudslistan finns kvar: `DispatchAsync` är redan en tillåtelselista (okända ord går bara till rummets lokala kommandon). Mål var redan begränsade till ett per svar. En NPC kan fortfarande övertalas att själv skriva ett kommando. |
 | S17 | 3 samtidiga anrop, 8 i kö (äldsta släpps), 12 svar per spelare och minut, information i `guide` och `help social` | Ingen information vid varje inloggning. Gränserna har inte provats mot en riktig modell. |

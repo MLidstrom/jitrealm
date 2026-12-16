@@ -53,7 +53,7 @@ public sealed class ForbiddenSymbolValidator
 
             // Check identifier references (member access, type references, etc.)
             var identifiers = root.DescendantNodes()
-                .Where(n => n is IdentifierNameSyntax or MemberAccessExpressionSyntax or QualifiedNameSyntax);
+                .Where(n => n is SimpleNameSyntax or MemberAccessExpressionSyntax or QualifiedNameSyntax or ImplicitObjectCreationExpressionSyntax);
 
             foreach (var node in identifiers)
             {
@@ -71,6 +71,12 @@ public sealed class ForbiddenSymbolValidator
                     errors.Add($"Line {line}: Access to '{symbol.Name}' in forbidden namespace '{containingNamespace}' is not allowed");
                 }
 
+                if (DriverTypeNotAllowed(symbol) is { } driverType)
+                {
+                    var line = node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+                    errors.Add($"Line {line}: '{driverType}' is part of the driver and is not allowed in world code");
+                }
+
                 // Check if the symbol itself is a forbidden type
                 var fullTypeName = GetFullTypeName(symbol);
                 if (fullTypeName is not null && IsForbiddenType(fullTypeName))
@@ -85,6 +91,31 @@ public sealed class ForbiddenSymbolValidator
         return errors.Count == 0
             ? ValidationResult.Success
             : ValidationResult.Failure(errors.Distinct());
+    }
+
+    private static readonly string DriverAssembly = typeof(IMudObject).Assembly.GetName().Name!;
+
+    // The full name of the driver class or struct behind the symbol, when it is not on the list
+    private static string? DriverTypeNotAllowed(ISymbol symbol)
+    {
+        var type = symbol as ITypeSymbol ?? symbol.ContainingType;
+        if (type is not INamedTypeSymbol { TypeKind: TypeKind.Class or TypeKind.Struct } named ||
+            named.ContainingAssembly?.Name != DriverAssembly || IsAttribute(named))
+            return null;
+
+        var name = GetFullTypeName(named)!;
+        return SecurityPolicy.AllowedDriverTypes.Contains(name) ? null : name;
+    }
+
+    private static bool IsAttribute(INamedTypeSymbol type)
+    {
+        for (var current = type.BaseType; current is not null; current = current.BaseType)
+        {
+            if (current.Name == "Attribute" && GetFullNamespace(current.ContainingNamespace) == "System")
+                return true;
+        }
+
+        return false;
     }
 
     private static bool IsForbiddenNamespace(string? namespaceName)

@@ -1,14 +1,15 @@
 namespace JitRealm.Mud.Security;
 
 /// <summary>
-/// Safe world access interface for world code.
-/// Provides read-only queries without exposing ObjectManager, SessionManager, or raw schedulers.
+/// World access for world code. It narrows what world code is handed, but the objects and
+/// daemons it returns are the live ones, so it is not a security boundary (SECURITY.md).
+/// Provides queries without exposing ObjectManager, SessionManager, or raw schedulers.
 /// This is the sandboxed replacement for direct WorldState access.
 /// </summary>
 public interface ISandboxedWorldAccess
 {
     /// <summary>
-    /// Gets an object by its ID (read-only access).
+    /// Gets the live object with this ID; call only its own methods.
     /// </summary>
     /// <typeparam name="T">The type to cast to (must implement IMudObject).</typeparam>
     /// <param name="id">The object ID.</param>

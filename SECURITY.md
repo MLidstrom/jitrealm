@@ -2,13 +2,22 @@
 
 JitRealm compiles and executes C# source files at runtime.
 
-If you expose this over the network, treat world code as **untrusted** and implement sandboxing
-(e.g., separate process + restricted API surface).
+## World code
 
-What the driver does limit today: world code gets other objects' state only as a read-only view
-(`ISandboxedWorldAccess.GetStateStore` returns `IReadOnlyStateStore`) and changes the world through
-`IMudContext`. It does not stop world code from calling methods on live objects returned by
-`GetObject<T>()`, so the sandbox is not a security boundary against hostile code.
+**Whoever can write in `World/` has the same rights as the server process.** That includes every
+wizard, through `edit`, `ledit`, `patch` and the building commands. Give wizard rights only to people
+you would give the server's account on the machine.
+
+The sandbox stops mistakes and casual misuse, not a hostile author. World code is refused:
+
+- the namespaces for files, network, processes, reflection, interop and code generation
+- `Console`, `Environment`, `Type`, `Activator`, threads and a few more types
+- the driver's classes and structs, except those in `SecurityPolicy.AllowedDriverTypes`
+  (interfaces, enums, delegates and attributes are allowed)
+
+It can still call methods on the live objects and daemons `GetObject<T>()` returns, start background
+tasks that never end, and use up memory or CPU. Running code you do not trust would need a separate
+process with limited rights, which JitRealm does not have.
 
 ## Remote players
 

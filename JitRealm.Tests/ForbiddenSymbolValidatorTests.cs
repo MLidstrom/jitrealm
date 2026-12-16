@@ -49,6 +49,30 @@ public sealed class ForbiddenSymbolValidatorTests
         Assert.True(result.IsValid, string.Join("; ", result.Errors));
     }
 
+    // The ways into the server that the security plan (S5) found open
+    [Theory]
+    [InlineData("class C { object M() => new JitRealm.Mud.Players.PlayerAccountService(new JitRealm.Mud.Configuration.DriverSettings()); }")]
+    [InlineData("using JitRealm.Mud.Players; class C { PlayerAccountService? Accounts; }")]
+    [InlineData("class C { object M() => new JitRealm.Mud.BanManager(\"x\"); }")]
+    [InlineData("class C { object M() => JitRealm.Mud.Network.Ssh.SshHostKey.LoadOrCreate(\"x\"); }")]
+    [InlineData("class C { object M(JitRealm.Mud.Configuration.DriverSettings s) => s; }")]
+    [InlineData("using System; class C { void M() => Console.ReadLine(); }")]
+    [InlineData("using System.Reflection; class C { object M() => typeof(C).GetRuntimeMethods(); }")]
+    public void Validate_RejectsDriverInternalsReflectionAndTheConsole(string code)
+    {
+        Assert.False(Validate(code).IsValid);
+    }
+
+    [Theory]
+    [InlineData("using JitRealm.Mud; class C : MudObjectBase { public override string Name => Grammar.Capitalize(\"x\"); }")]
+    [InlineData("using JitRealm.Mud; class C { IMudContext? Ctx; RoomEventLog? M() => null; }", false)]
+    // Accepted: whoever writes world code is trusted with the server (SECURITY.md)
+    [InlineData("using System.Threading.Tasks; class C { Task M() => Task.Run(() => { }); }")]
+    public void Validate_AllowsOnlyListedDriverClasses(string code, bool allowed = true)
+    {
+        Assert.Equal(allowed, Validate(code).IsValid);
+    }
+
     [Fact]
     public void Validate_ReportsLineNumber()
     {
