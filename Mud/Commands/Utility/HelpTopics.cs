@@ -25,7 +25,7 @@ public static class HelpTopics
             Talking:
               say <text>             speak to the room
               tell <person> <text>   speak to one person in the room, who answers you
-              whisper <player> <text>  a private message to a player anywhere (reply <text> answers)
+              whisper <player> <text>  a private message to a player anywhere
               shout <text>           be heard in nearby rooms
               emote <text>           do something, e.g. emote waves
               pose <text>            do something that stays next to your name until you clear it

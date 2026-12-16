@@ -41,7 +41,7 @@ Ett bra spel i den här riktningen betyder:
 | Rykten | `RUMOUR_D` spelar upp vad spelare gjort och överdriver det för varje berättelse. LLM-byborna hör samma skvaller. |
 | Namngivna vapen | Ett vapen kan komma ihåg vad det dödat och få bonus. |
 | NPC:er | Lily, Tom och Bertram (värdshusvärden) använder LLM, har mål, behov och minnen. Övriga är vanliga NPC:er. |
-| Sociala kommandon | `say`, `shout`, `tell`/`whisper`, `reply`, `chat`, `gt`, `who` (med rum, vänner och grupp), `emote` med namn på någon (personlig text), 14 färdiga emotes. **F1, 2026-12-15.** |
+| Sociala kommandon | `say`, `shout`, `tell` (till en person i rummet), `whisper` (privat, till en spelare var som helst), `chat`, `gt`, `who` (med rum, vänner och grupp), `emote` med namn på någon (personlig text), 14 färdiga emotes. **F1, 2026-12-15.** |
 | Social plattform (F1) | Profil (`desc`, `title`, `bio`, `profile`), `pose`, `ignore`, `report`, `friends` och `join`, `group`, post med paket (`mail`), Hall of Fame (`fame`), rykte hos byn (`praise`, `warn`, `reputation`, rabatt i butik) och välkomstguide. Beskrivet i `CLAUDE.md`. |
 | Språkregler | Ett regelverk för hur spelet nämner saker: `Grammar`, `Names`, `MessageText` (`Mud/Text/`), [LANGUAGE_GUIDE.md](LANGUAGE_GUIDE.md) och `LanguageLintTests`. **2026-12-15.** |
 | Ekonomi | Mynt (GC/SC/CC), köp och sälj i butik och värdshus, `exchange`, `give`. |

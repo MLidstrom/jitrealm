@@ -486,7 +486,7 @@
 The first layer of [plan_social_mystery_2026-12-13.md](plan_social_mystery_2026-12-13.md): the game as a place to be together, with nothing to win.
 
 - **Profiles and presence** ✅: `desc`, `title`, `bio`, `profile`, `pose`, `who` with room, `friends`, `join <friend>`
-- **Talking** ✅: `tell`/`whisper`, `reply`, `chat` (open channel), `gt` (group talk), emotes that name someone
+- **Talking** ✅: `tell` (to one person in the room), `whisper` (private, to a player anywhere), `chat` (open channel), `gt` (group talk), emotes that name someone
 - **Moderation** ✅: `ignore`/`unignore`, `report` (wizards read them with `reports`)
 - **Group** ✅: `group invite/accept/decline/leave/kick`, up to 6, shared experience for kills
 - **Post office** ✅: `mail` with letters and parcels (an item or coins), kept in the recipient's account file

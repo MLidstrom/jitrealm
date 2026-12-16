@@ -88,7 +88,6 @@ public static class CommandFactory
         registry.Register(new ShoutCommand());
         registry.Register(new WhisperCommand());
         registry.Register(new TellCommand());
-        registry.Register(new ReplyCommand());
         registry.Register(new WhoCommand());
         registry.Register(new DescCommand());
         registry.Register(new TitleCommand());
