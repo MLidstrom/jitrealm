@@ -54,7 +54,7 @@ public class LookCommand : CommandBase
             var timeWeatherLine = GetTimeWeatherDescription(context);
             if (!string.IsNullOrEmpty(timeWeatherLine))
             {
-                context.Output(timeWeatherLine);
+                context.Output(fmt.FormatRoomDescription(timeWeatherLine));
             }
         }
 

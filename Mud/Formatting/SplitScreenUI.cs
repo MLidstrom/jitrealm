@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace JitRealm.Mud.Formatting;
 
@@ -24,6 +25,8 @@ public sealed class SplitScreenUI : ITerminalUI
     private int InputRow => Height;              // Input line row
 
     private StatusBarData? _lastStatusData;
+
+    private static readonly Regex Sgr = new("\u001b\\[[0-9;]*m");
 
     public SplitScreenUI(
         Func<string, Task> writeAsync,
@@ -93,10 +96,17 @@ public sealed class SplitScreenUI : ITerminalUI
     public async Task WriteOutputAsync(string text)
     {
         // Handle multi-line text
-        var lines = text.Split('\n');
-        foreach (var line in lines)
+        // Every row is written on its own, and restoring the cursor also restores the colour,
+        // so a colour that spans several rows has to be opened again on each of them.
+        var style = "";
+        foreach (var line in text.Split('\n'))
         {
-            await WriteOutputLineAsync(line.TrimEnd('\r'));
+            foreach (var row in WordWrap(line.TrimEnd('\r'), Width - 1))
+            {
+                var opened = style;
+                style = StyleAfter(style, row);
+                await WriteRowAsync(opened + row + (style.Length > 0 ? AnsiSequences.Reset : ""));
+            }
         }
     }
 
@@ -108,30 +118,35 @@ public sealed class SplitScreenUI : ITerminalUI
         }
     }
 
-    private async Task WriteOutputLineAsync(string text)
+    private async Task WriteRowAsync(string row)
     {
-        // Word-wrap if needed
-        var wrappedLines = WordWrap(text, Width - 1);
+        var sb = new StringBuilder();
 
-        foreach (var line in wrappedLines)
+        // Save cursor position
+        sb.Append(AnsiSequences.SaveCursor);
+
+        // Move to bottom of scroll region
+        sb.Append(AnsiSequences.CursorTo(OutputAreaBottom, 1));
+
+        // Write text with newline (causes scroll within region)
+        sb.Append(row);
+        sb.Append(AnsiSequences.CRLF);
+
+        // Restore cursor position
+        sb.Append(AnsiSequences.RestoreCursor);
+
+        await _writeAsync(sb.ToString());
+    }
+
+    /// <summary>The colour and weight codes still in effect at the end of a row.</summary>
+    private static string StyleAfter(string style, string row)
+    {
+        foreach (Match code in Sgr.Matches(row))
         {
-            var sb = new StringBuilder();
-
-            // Save cursor position
-            sb.Append(AnsiSequences.SaveCursor);
-
-            // Move to bottom of scroll region
-            sb.Append(AnsiSequences.CursorTo(OutputAreaBottom, 1));
-
-            // Write text with newline (causes scroll within region)
-            sb.Append(line);
-            sb.Append(AnsiSequences.CRLF);
-
-            // Restore cursor position
-            sb.Append(AnsiSequences.RestoreCursor);
-
-            await _writeAsync(sb.ToString());
+            style = code.Value is "\u001b[0m" or "\u001b[m" ? "" : style + code.Value;
         }
+
+        return style;
     }
 
     public async Task UpdateStatusBarAsync(StatusBarData data)
