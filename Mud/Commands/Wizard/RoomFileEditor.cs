@@ -227,7 +227,7 @@ public static class RoomFileEditor
         var suffix = match.Groups[3].Value;
 
         // Determine formatting based on existing content
-        var newEntry = $@"[""{direction}""] = ""{targetRoom}""";
+        var newEntry = $"[\"{direction}\"] = \"{targetRoom}\"";
 
         string newContent;
         if (string.IsNullOrWhiteSpace(existingContent))
