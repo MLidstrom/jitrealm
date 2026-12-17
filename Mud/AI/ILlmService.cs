@@ -120,6 +120,9 @@ public sealed class NpcContext
     // What the NPC has seen, heard and done, oldest first, each with when it happened
     public required IReadOnlyList<string> RecentEvents { get; init; }
 
+    /// <summary>The time now, written like the times in <see cref="RecentEvents"/>.</summary>
+    public string? Now { get; init; }
+
     // Persistent memory and goals (optional)
     public IReadOnlyList<string> LongTermMemories { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> WorldKnowledge { get; init; } = Array.Empty<string>();
@@ -207,9 +210,20 @@ public sealed class NpcContext
             lines.Add($"Items: {string.Join(", ", RoomView.Group(ItemsInRoom.Select(i => (i, false))))}");
         }
 
+        // Older memories come first, so that what is listed last is what happened last
+        if (LongTermMemories.Count > 0)
+        {
+            lines.Add($"\n[Older memories, oldest first - do NOT repeat them:]");
+            foreach (var mem in LongTermMemories.TakeLast(10))
+            {
+                lines.Add($"- {mem}");
+            }
+        }
+
         if (RecentEvents.Count > 0)
         {
-            lines.Add($"\n[What you have seen and heard, oldest first:]");
+            var now = Now is null ? "" : $" It is now {Now}.";
+            lines.Add($"\n[What you have seen and heard lately, oldest first, the last line is the newest.{now}]");
             foreach (var evt in RecentEvents)
             {
                 lines.Add($"- {evt}");
@@ -244,19 +258,11 @@ public sealed class NpcContext
         // Show what the NPC has ALREADY said recently (critical for avoiding repetition)
         if (RecentSpeech.Count > 0)
         {
-            lines.Add($"\n[You ALREADY said these things recently - NEVER repeat them:]");
-            foreach (var speech in RecentSpeech.Take(5))
+            lines.Add($"\n[You ALREADY said these things recently, oldest first - NEVER repeat them:]");
+            // The list comes newest first
+            foreach (var speech in RecentSpeech.Take(5).Reverse())
             {
                 lines.Add($"- \"{speech}\"");
-            }
-        }
-
-        if (LongTermMemories.Count > 0)
-        {
-            lines.Add($"\n[Your memories - CONTINUE the conversation, do NOT repeat:]");
-            foreach (var mem in LongTermMemories.Take(10))
-            {
-                lines.Add($"- {mem}");
             }
         }
 

@@ -140,21 +140,18 @@ public sealed class NpcHistory(WorldState state)
         || string.Equals(entry.TargetName, playerName, StringComparison.OrdinalIgnoreCase)
         || mention.IsMatch(entry.Text);
 
-    /// <summary>When something happened, as told to an NPC: "just now", "5 min ago", "yesterday 18:42".</summary>
+    /// <summary>
+    /// When something happened, as told to an NPC: "today 20:06:16", "yesterday 18:42". The clock, not
+    /// "a minute ago", so that lines close in time can be told apart.
+    /// </summary>
     public static string When(DateTimeOffset at, DateTimeOffset now)
     {
-        var age = now - at;
-        if (age < TimeSpan.FromMinutes(1))
-            return "just now";
-        if (age < TimeSpan.FromHours(1))
-            return $"{(int)age.TotalMinutes} min ago";
-
         var then = at.ToLocalTime();
         var days = (now.ToLocalTime().Date - then.Date).Days;
         var clock = then.ToString("HH:mm", CultureInfo.InvariantCulture);
         return days switch
         {
-            <= 0 => $"today {clock}",
+            <= 0 => $"today {then.ToString("HH:mm:ss", CultureInfo.InvariantCulture)}",
             1 => $"yesterday {clock}",
             _ => $"{then.ToString("d MMM", CultureInfo.InvariantCulture)} {clock}"
         };

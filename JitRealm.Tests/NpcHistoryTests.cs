@@ -66,6 +66,28 @@ public sealed class NpcHistoryTests
     }
 
     [Fact]
+    public void ThePromptEndsItsListsWithWhatHappenedLast()
+    {
+        var context = new NpcContext
+        {
+            NpcId = "npcs/a.cs#000001", NpcName = "a", CurrentHP = 1, MaxHP = 1, InCombat = false,
+            CombatTargetId = null, CombatTargetName = null, Inventory = [], RoomId = "r", RoomName = "R",
+            RoomDescription = "", RoomExits = [], PlayersInRoom = [], NpcsInRoom = [], ItemsInRoom = [],
+            LocalRoomCommands = [], Now = "today 12:00:00",
+            RecentEvents = ["[today 11:59:00] first", "[today 11:59:30] second"],
+            LongTermMemories = ["[yesterday 10:00] old one"],
+            RecentSpeech = ["said last", "said first"]
+        };
+
+        var text = context.BuildEnvironmentDescription();
+
+        Assert.True(text.IndexOf("old one", StringComparison.Ordinal) < text.IndexOf("] first", StringComparison.Ordinal));
+        Assert.True(text.IndexOf("] first", StringComparison.Ordinal) < text.IndexOf("] second", StringComparison.Ordinal));
+        Assert.True(text.IndexOf("said first", StringComparison.Ordinal) < text.IndexOf("said last", StringComparison.Ordinal));
+        Assert.Contains("It is now today 12:00:00.", text);
+    }
+
+    [Fact]
     public async Task TheRepetitionGuardReadsWhatTheNpcSaidAndDid()
     {
         using var world = await TestWorld.CreateAsync();
@@ -82,22 +104,13 @@ public sealed class NpcHistoryTests
         Assert.Equal(["Welcome, traveller!"], recent.GetRecentSpeech(npc));
     }
 
-    [Theory]
-    [InlineData(20, "just now")]
-    [InlineData(125, "2 min ago")]
-    public void RecentTimesAreRelative(int secondsAgo, string expected)
-    {
-        var now = DateTimeOffset.Now;
-
-        Assert.Equal(expected, NpcHistory.When(now.AddSeconds(-secondsAgo), now));
-    }
-
     [Fact]
-    public void OlderTimesAreGivenByDayAndClock()
+    public void TimesAreGivenByDayAndClock()
     {
         var now = new DateTimeOffset(new DateTime(2026, 12, 17, 12, 0, 0, DateTimeKind.Local));
 
-        Assert.Equal("today 09:30", NpcHistory.When(now.AddHours(-2.5), now));
+        Assert.Equal("today 09:30:00", NpcHistory.When(now.AddHours(-2.5), now));
+        Assert.Equal("today 11:59:40", NpcHistory.When(now.AddSeconds(-20), now));
         Assert.Equal("yesterday 18:42", NpcHistory.When(new DateTimeOffset(new DateTime(2026, 12, 16, 18, 42, 0, DateTimeKind.Local)), now));
         Assert.Equal("14 Dec 08:00", NpcHistory.When(new DateTimeOffset(new DateTime(2026, 12, 14, 8, 0, 0, DateTimeKind.Local)), now));
     }

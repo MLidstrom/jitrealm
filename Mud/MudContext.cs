@@ -739,6 +739,7 @@ public sealed class MudContext : IMudContext
             ItemsInRoom = items,
             LocalRoomCommands = localRoomCommands,
             RecentEvents = recentEvents,
+            Now = NpcHistory.When(now, now),
             LongTermMemories = longTermMemories,
             WorldKnowledge = worldFacts,
             Drives = drives,
