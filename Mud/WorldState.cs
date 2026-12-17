@@ -75,6 +75,10 @@ public sealed class WorldState
     public CombatScheduler Combat { get; } = new();
     public MessageQueue Messages { get; } = new();
 
+    /// <summary>The one way something that happens in a room reaches those in it.</summary>
+    public RoomNotifier Notifier => _notifier ??= new RoomNotifier(this);
+    private RoomNotifier? _notifier;
+
     /// <summary>Groups of players who play together (in memory).</summary>
     public JitRealm.Mud.Social.PartyService Parties { get; } = new();
     public HeartbeatScheduler Heartbeats { get; }

@@ -7,7 +7,7 @@ using JitRealm.Mud;
 /// Items are spawned here via ISpawner and are available for purchase.
 /// This room is not accessible to players directly.
 /// </summary>
-public sealed class ShopStorage : IndoorRoomBase, ISpawner
+public sealed class ShopStorage : IndoorRoomBase, ISpawner, IQuietRoom
 {
     protected override string GetDefaultName() => "Shop Storage";
 

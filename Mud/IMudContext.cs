@@ -44,6 +44,16 @@ public interface IMudContext
     void Emote(string action);
 
     /// <summary>
+    /// A living does something that others can perceive: "$N $vsmile at $t." reads "You smile at
+    /// Tom." for the one smiling, "Mats smiles at you." for Tom and "Mats smiles at Tom." for the
+    /// rest (<see cref="MessageTemplate"/>). It happens where the actor is, so an item that is
+    /// carried says what its user does. Put text written by a player or a model in
+    /// <paramref name="text"/> and $s in the template, never in the template itself.
+    /// </summary>
+    void Act(string actorId, string template, string? targetId = null, string? thing = null,
+        string? text = null, HappeningKind kind = HappeningKind.Action);
+
+    /// <summary>
     /// Schedule a delayed method call on the current object.
     /// </summary>
     /// <param name="methodName">Name of the method to call (must accept IMudContext)</param>

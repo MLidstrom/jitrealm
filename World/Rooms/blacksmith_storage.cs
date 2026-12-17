@@ -6,7 +6,7 @@ using JitRealm.Mud;
 /// Items are spawned here via ISpawner and are available for purchase.
 /// This room is not accessible to players directly.
 /// </summary>
-public sealed class BlacksmithStorage : IndoorRoomBase, ISpawner
+public sealed class BlacksmithStorage : IndoorRoomBase, ISpawner, IQuietRoom
 {
     protected override string GetDefaultName() => "Smithy Stockroom";
 

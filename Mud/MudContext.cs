@@ -83,6 +83,24 @@ public sealed class MudContext : IMudContext
         _internalWorld.Messages.Enqueue(new MudMessage(fromId, null, MessageType.Emote, action, roomId));
     }
 
+    public void Act(string actorId, string template, string? targetId = null, string? thing = null,
+        string? text = null, HappeningKind kind = HappeningKind.Action)
+    {
+        if (_internalWorld.Containers.GetContainer(actorId) is not { } roomId)
+            return;
+
+        _internalWorld.Notifier.Publish(new Happening
+        {
+            Kind = kind,
+            RoomId = roomId,
+            Template = template,
+            ActorId = actorId,
+            TargetId = targetId,
+            Object = thing,
+            Text = text
+        });
+    }
+
     public long CallOut(string methodName, TimeSpan delay, params object?[] args)
     {
         var targetId = CurrentObjectId ?? throw new InvalidOperationException("No current object for CallOut");

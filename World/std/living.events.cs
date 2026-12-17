@@ -10,6 +10,12 @@ using JitRealm.Mud.AI;
 public abstract partial class LivingBase
 {
     /// <summary>
+    /// What happens in the room, in this living's own words ("You smile.", "Mats smiles."). Override
+    /// to take note of it; return at once, and never wait for a model here.
+    /// </summary>
+    public virtual void Perceive(Perception perception, IMudContext ctx) { }
+
+    /// <summary>
     /// Whether there's a pending LLM event to process.
     /// Useful for subclasses to check before/after base.Heartbeat().
     /// </summary>

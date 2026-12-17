@@ -89,6 +89,7 @@ public sealed class SecurityPolicy
         "JitRealm.Mud.MudObjectBase",
         "JitRealm.Mud.Names",
         "JitRealm.Mud.PathResult",
+        "JitRealm.Mud.Perception",
         "JitRealm.Mud.WorldLog",
     };
 

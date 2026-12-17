@@ -4,7 +4,7 @@ namespace JitRealm.Mud;
 /// Interface for living objects that have health and can take damage.
 /// This is the foundation for players, NPCs, and monsters.
 /// </summary>
-public interface ILiving : IMudObject
+public interface ILiving : IMudObject, IPerceiver
 {
     /// <summary>
     /// Detailed description shown when examining this living being.
