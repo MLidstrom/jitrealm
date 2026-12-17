@@ -103,7 +103,11 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         var maskedConnStr = MaskPassword(connectionString);
         Log.For("Memory").LogInformation("Connecting to: {ConnectionString}", maskedConnStr);
         if (UnverifiedConnectionWarning(connectionString) is { } warning)
+        {
+            if (!settings.AllowUnverifiedRemote)
+                throw new InvalidOperationException($"{warning} To connect anyway, set Memory.AllowUnverifiedRemote=true.");
             Log.For("Memory").LogWarning("{Warning}", warning);
+        }
 
         // Try to create database if it doesn't exist
         await EnsureDatabaseExistsAsync(connectionString, cancellationToken);

@@ -60,6 +60,7 @@ The stunnel settings above follow its documentation but have not been run agains
 - Each address gets at most three new accounts per hour, over telnet and SSH alike. The local console is not limited.
 - Wrong passwords are throttled per address, and after ten in 15 minutes per account for five minutes. This means
   someone can keep a known account's password login locked; public key login is not affected.
+- A port out of range or a negative limit in the configuration stops the server at start.
 - New players cannot take the villagers' names or words that sound like staff (`Server.ReservedNames`).
 
 ## Secrets
@@ -68,7 +69,20 @@ Keep API keys and database passwords in `.env` (gitignored) or in environment va
 Never put them in `appsettings.json`, source code or other tracked files.
 If a key has been exposed, revoke it with the provider and issue a new one.
 
-If PostgreSQL runs on another machine, set `JITREALM_PG_SSLMODE=VerifyFull`. Npgsql's default (`Prefer`) falls back to an unencrypted connection and does not verify the server. The server warns at startup when this applies.
+If PostgreSQL runs on another machine, set `JITREALM_PG_SSLMODE=VerifyFull`. Npgsql's default (`Prefer`) falls back to an unencrypted connection and does not verify the server. Without it the server starts without NPC memory and says why; `Memory.AllowUnverifiedRemote=true` connects anyway.
+
+## Wizard rights
+
+A player is a wizard when `IsWizard` is true in their account file under `players/`. No command in
+the game sets it, and new accounts never have it; the local console plays as the account says. So
+whoever can write those files can make a wizard: keep `players/`, `save/`, `hostkeys/` and `.env`
+readable and writable by the server's user only.
+
+## Logs
+
+`Llm.DebugEnabled` is off by default. When on, `llm_debug.log` holds NPC prompts and answers,
+including player names and what players said (`DebugVerbose` writes them in full). Treat the file as
+private and delete it when you are done. API keys are sent as a header and are not written to it.
 
 ## LLM NPCs
 

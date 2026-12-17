@@ -57,6 +57,12 @@ public sealed class MemorySettings
     }
 
     /// <summary>
+    /// Allow a database on another machine without VerifyFull, where the server is not checked
+    /// and the connection may be unencrypted. Off: the memory system does not start then.
+    /// </summary>
+    public bool AllowUnverifiedRemote { get; set; }
+
+    /// <summary>
     /// If true, the driver will attempt to create/use the pgvector extension and store embeddings.
     /// </summary>
     public bool UsePgvector { get; set; } = true;

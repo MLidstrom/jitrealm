@@ -6,6 +6,33 @@ namespace JitRealm.Mud.Configuration;
 /// </summary>
 public sealed class DriverSettings
 {
+    /// <summary>What is wrong with the configuration; empty when the server can start with it.</summary>
+    public IReadOnlyList<string> Validate()
+    {
+        var errors = new List<string>();
+
+        void Port(string name, int value)
+        {
+            if (value is < 1 or > 65535)
+                errors.Add($"{name} is {value}; a port is between 1 and 65535.");
+        }
+
+        void NotNegative(string name, int value)
+        {
+            if (value < 0)
+                errors.Add($"{name} is {value}; it cannot be negative (0 turns the limit off).");
+        }
+
+        Port("Server.Port", Server.Port);
+        Port("Ssh.Port", Ssh.Port);
+        NotNegative("Server.MaxConnections", Server.MaxConnections);
+        NotNegative("Server.LoginTimeoutSeconds", Server.LoginTimeoutSeconds);
+        NotNegative("Llm.MaxConcurrentRequests", Llm.MaxConcurrentRequests);
+        NotNegative("Llm.MaxQueuedRequests", Llm.MaxQueuedRequests);
+        NotNegative("Llm.RepliesPerPlayerPerMinute", Llm.RepliesPerPlayerPerMinute);
+        return errors;
+    }
+
     /// <summary>
     /// Server network settings.
     /// </summary>
@@ -184,7 +211,7 @@ public sealed class ServerSettings
     /// <summary>
     /// Version string displayed in startup messages.
     /// </summary>
-    public string Version { get; set; } = "0.15";
+    public string Version { get; set; } = "0.28";
 }
 
 /// <summary>

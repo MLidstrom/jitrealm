@@ -51,6 +51,13 @@ var perfBenchMode = args.Contains("--perfbench");
 var seedKbMode = args.Contains("--seed-kb");
 var backfillEmbeddingsMode = args.Contains("--backfill-embeddings");
 var (autoPlayer, autoPassword) = CommandLineOptions.Apply(args, settings, Console.WriteLine);
+if (settings.Validate() is { Count: > 0 } configurationErrors)
+{
+    foreach (var error in configurationErrors)
+        Console.Error.WriteLine($"Configuration error: {error}");
+    Environment.ExitCode = 1;
+    return;
+}
 
 // dotnet run -- --set-password <player>: change a password and exit
 var setPasswordAt = Array.IndexOf(args, "--set-password");
