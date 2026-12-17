@@ -269,11 +269,14 @@ public sealed class CombatScheduler
             return null;
 
         var room = state.Objects?.Get<IRoom>(roomId);
-        if (room is null || room.Exits.Count == 0)
+        if (room is null)
             return null;
 
-        // Pick a random exit
-        var exits = room.Exits.Keys.ToList();
+        // Pick a random exit. Nobody stumbles on a hidden one while running for their life
+        var exits = room.Exits.Keys.Where(e => !room.HiddenExits.Contains(e)).ToList();
+        if (exits.Count == 0)
+            return null;
+
         var exitDir = exits[_random.Next(exits.Count)];
 
         // End combat

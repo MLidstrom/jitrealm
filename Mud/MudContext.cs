@@ -432,7 +432,7 @@ public sealed class MudContext : IMudContext
         var room = roomId is not null ? _internalWorld.Objects?.Get<IRoom>(roomId) : null;
         var roomName = room?.Name ?? "Unknown Location";
         var roomDescription = room?.Description ?? "You cannot see anything.";
-        var roomExits = room?.Exits.Keys.ToList() ?? new List<string>();
+        var roomExits = room?.Exits.Keys.Where(e => !room.HiddenExits.Contains(e)).ToList() ?? new List<string>();
 
         // Get local room commands (e.g., "draw" for well)
         var localRoomCommands = (room is IHasCommands roomWithCommands)

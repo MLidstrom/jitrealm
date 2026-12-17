@@ -146,7 +146,7 @@ public sealed partial class NpcCommandExecutor
 
         if (exitKey is null)
         {
-            var availableExits = string.Join(", ", room.Exits.Keys);
+            var availableExits = string.Join(", ", room.Exits.Keys.Where(e => !room.HiddenExits.Contains(e)));
             return GoFail(npcId, $"no exit '{direction}' in room (available: {availableExits})",
                 $"no exit '{direction}' (valid: {availableExits})");
         }
@@ -279,7 +279,12 @@ public sealed partial class NpcCommandExecutor
 
         // Get room exits
         var room = _state.Objects?.Get<IRoom>(roomId);
-        if (room is null || room.Exits.Count == 0)
+        if (room is null)
+            return false;
+
+        // A hidden exit is no way out of a fight
+        var exits = room.Exits.Where(e => !room.HiddenExits.Contains(e.Key)).ToList();
+        if (exits.Count == 0)
             return false;
 
         // Random flee chance (50%)
@@ -291,7 +296,6 @@ public sealed partial class NpcCommandExecutor
         }
 
         // Pick random exit
-        var exits = room.Exits.ToList();
         var exit = exits[Random.Shared.Next(exits.Count)];
 
         // End combat
