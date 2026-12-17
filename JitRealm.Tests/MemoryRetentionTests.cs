@@ -8,7 +8,6 @@ public sealed class MemoryRetentionTests
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
     [Theory]
-    [InlineData("own_dialog", 1)]
     [InlineData("conversation", 7)]
     [InlineData("combat", 90)]
     [InlineData("witnessed_death", 180)]

@@ -49,6 +49,15 @@ JitRealm.Mud.Security.SafeInvoker.Policy = JitRealm.Mud.Security.SecurityPolicy.
 var serverMode = args.Contains("--server") || args.Contains("-s");
 var perfBenchMode = args.Contains("--perfbench");
 var seedKbMode = args.Contains("--seed-kb");
+
+// dotnet run -- --forget-player <player>: erase a player from the NPC histories and exit
+var forgetPlayerAt = Array.IndexOf(args, "--forget-player");
+var forgetPlayer = forgetPlayerAt >= 0 && forgetPlayerAt + 1 < args.Length ? args[forgetPlayerAt + 1] : null;
+if (forgetPlayerAt >= 0 && (forgetPlayer is null || !NpcHistory.IsPlayerName(forgetPlayer)))
+{
+    Console.WriteLine("Usage: --forget-player <player> (stop the server first, or use the forgetplayer command)");
+    return;
+}
 var backfillEmbeddingsMode = args.Contains("--backfill-embeddings");
 var (autoPlayer, autoPassword) = CommandLineOptions.Apply(args, settings, Console.WriteLine);
 var configurationErrors = settings.Validate().ToList();
@@ -197,6 +206,20 @@ if (seedKbMode)
     return;
 }
 
+if (forgetPlayer is not null)
+{
+    if (memorySystem is null)
+    {
+        Console.WriteLine("Error: Memory system is not available, so no histories are stored.");
+        return;
+    }
+
+    var removed = await state.History.ErasePlayerAsync(forgetPlayer);
+    Console.WriteLine($"Erased {removed} rows about {forgetPlayer} from the NPC histories. Long-term memories are not touched.");
+    await memorySystem.DisposeAsync();
+    return;
+}
+
 if (backfillEmbeddingsMode)
 {
     // Give memories and knowledge stored without an embedding one now, and exit.
@@ -222,6 +245,7 @@ if (backfillEmbeddingsMode)
 }
 
 memorySystem?.StartPurging();
+await state.History.LoadAsync();
 
 if (serverMode)
 {

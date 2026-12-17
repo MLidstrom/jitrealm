@@ -116,6 +116,9 @@ public sealed class MemorySettings
     /// How long each kind of memory is kept.
     /// </summary>
     public MemoryRetentionSettings Retention { get; set; } = new();
+
+    /// <summary>History rows kept per NPC in the database (0 = no limit).</summary>
+    public int MaxEventsPerNpc { get; set; } = 2000;
 }
 
 /// <summary>

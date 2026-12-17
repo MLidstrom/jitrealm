@@ -88,6 +88,9 @@ public sealed class RoomNotifier(WorldState state)
             if (quiet)
                 continue;
 
+            if (living is ILlmNpc)
+                Record(id, happening, line, isOwn, at);
+
             var heard = isOwn ? null : happening.HeardByViewer?.GetValueOrDefault(id) ?? heardByAll;
             if (heard is not null && living is ILlmNpc)
             {
@@ -142,6 +145,27 @@ public sealed class RoomNotifier(WorldState state)
             TargetId = happening.TargetId
         };
     }
+
+    // Everything an LLM NPC sees, hears and does goes into its history
+    private void Record(string npcId, Happening happening, string line, bool isOwn, DateTimeOffset at)
+    {
+        if (string.IsNullOrWhiteSpace(line))
+            return;
+
+        var kind = !isOwn ? happening.Kind.ToString().ToLowerInvariant()
+            : happening.Kind == HappeningKind.Speech ? NpcEventKind.OwnSpeech
+            : happening.Kind == HappeningKind.Action && happening.Text is not null ? NpcEventKind.OwnEmote
+            : NpcEventKind.Own;
+
+        state.History.Record(new NpcEvent(
+            npcId, at, kind,
+            KnownName(happening.ActorId), KnownName(happening.TargetId),
+            happening.RoomId,
+            PromptText.Neutralize(line)));
+    }
+
+    private string? KnownName(string? id) =>
+        id is null ? null : state.Sessions.GetByPlayerId(id)?.PlayerName ?? Names.ForId(state, id, NameStyle.Definite);
 
     // Persistent per-NPC memory of what was seen (best-effort, never blocks)
     private void Remember(string npcId, IMudObject npc, RoomEvent heard, string roomId)

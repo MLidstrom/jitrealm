@@ -5,7 +5,8 @@ namespace JitRealm.Mud.Configuration;
 /// </summary>
 public sealed class MemoryRetentionSettings
 {
-    public int OwnDialogHours { get; set; } = 24;
+    /// <summary>How long the history of what an NPC has seen and heard is kept (0 = forever).</summary>
+    public int EventDays { get; set; } = 7;
     public int ConversationDays { get; set; } = 7;
     public int CombatDays { get; set; } = 90;
     public int WitnessedDeathDays { get; set; } = 180;
@@ -20,7 +21,6 @@ public sealed class MemoryRetentionSettings
     {
         var lifetime = kind switch
         {
-            "own_dialog" => TimeSpan.FromHours(OwnDialogHours),
             "conversation" => TimeSpan.FromDays(ConversationDays),
             "combat" => TimeSpan.FromDays(CombatDays),
             "witnessed_death" => TimeSpan.FromDays(WitnessedDeathDays),

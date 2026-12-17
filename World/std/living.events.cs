@@ -83,11 +83,6 @@ public abstract partial class LivingBase
             _lastAmbientReactionTime = GameNow;
         }
 
-        // Only what is aimed at us or catches our attention goes into working memory;
-        // the rest of what happens in the room is not worth a row
-        if (priority != EventPriority.Normal)
-            await ctx.RecordWorkingMemoryAsync("observed", @event.Description, @event.ActorName);
-
         // NPCs answering each other would otherwise never stop
         var fromPlayer = ctx.World.GetObject<IPlayer>(@event.ActorId) is not null;
         if (fromPlayer)

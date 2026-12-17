@@ -65,7 +65,7 @@ public sealed class ForbiddenSymbolValidatorTests
 
     [Theory]
     [InlineData("using JitRealm.Mud; class C : MudObjectBase { public override string Name => Grammar.Capitalize(\"x\"); }")]
-    [InlineData("using JitRealm.Mud; class C { IMudContext? Ctx; RoomEventLog? M() => null; }", false)]
+    [InlineData("using JitRealm.Mud; class C { IMudContext? Ctx; JitRealm.Mud.AI.NpcHistory? M() => null; }", false)]
     // Accepted: whoever writes world code is trusted with the server (SECURITY.md)
     [InlineData("using System.Threading.Tasks; class C { Task M() => Task.Run(() => { }); }")]
     public void Validate_AllowsOnlyListedDriverClasses(string code, bool allowed = true)

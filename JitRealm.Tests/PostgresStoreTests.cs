@@ -162,18 +162,36 @@ public sealed class PostgresStoreTests(PostgresFixture database) : IClassFixture
     }
 
     [PostgresFact]
-    public async Task WorkingMemoryReturnsOnlyLiveEntriesAndCanBeCleared()
+    public async Task HistoryIsLoadedNewestPerNpcAndPurgedByAgeAndCount()
     {
         var npc = NewNpc();
-        var store = new PostgresNpcWorkingMemoryStore(database.DataSource);
+        var store = new PostgresNpcEventStore(database.DataSource);
         var now = DateTimeOffset.UtcNow;
-        await store.AddAsync(new NpcWorkingMemoryEntry(npc, "action", "live", null, null, now, now.AddMinutes(10)));
-        await store.AddAsync(new NpcWorkingMemoryEntry(npc, "action", "expired", null, null, now, now.AddMinutes(-1)));
+        await store.AddAsync(new NpcEvent(npc, now.AddDays(-8), "speech", "Mats", null, null, "old"));
+        foreach (var i in new[] { 1, 2, 3 })
+            await store.AddAsync(new NpcEvent(npc, now.AddMinutes(i - 10), "speech", "Mats", null, "Rooms/start.cs", $"line {i}"));
 
-        Assert.Equal("live", Assert.Single(await store.GetRecentAsync(npc)).Content);
+        var loaded = await store.LoadRecentAsync(2, now.AddDays(-7));
+        Assert.Equal(["line 2", "line 3"], loaded.Where(e => e.NpcId == npc).Select(e => e.Text));
 
-        await store.ClearAsync(npc);
-        Assert.Empty(await store.GetRecentAsync(npc));
+        await store.PurgeAsync(now.AddDays(-7), 2);
+        Assert.Equal(2, await CountAsync("npc_events", npc));
+    }
+
+    [PostgresFact]
+    public async Task ErasingAPlayerTakesTheRowsWhereTheyActOrAreNamed()
+    {
+        var npc = NewNpc();
+        var name = "Zed" + Guid.NewGuid().ToString("N")[..8];
+        var store = new PostgresNpcEventStore(database.DataSource);
+        var now = DateTimeOffset.UtcNow;
+        await store.AddAsync(new NpcEvent(npc, now, "speech", name, null, null, $"{name} says: hi"));
+        await store.AddAsync(new NpcEvent(npc, now, "action", "Eve", name, null, "Eve waves."));
+        await store.AddAsync(new NpcEvent(npc, now, "speech", "Eve", null, null, $"Eve says: where is {name.ToLowerInvariant()}?"));
+        await store.AddAsync(new NpcEvent(npc, now, "speech", "Eve", null, null, $"Eve says: {name}son is here"));
+
+        Assert.Equal(3, await store.ErasePlayerAsync(name));
+        Assert.Equal(1, await CountAsync("npc_events", npc));
     }
 
     [PostgresFact]
@@ -237,19 +255,14 @@ public sealed class PostgresStoreTests(PostgresFixture database) : IClassFixture
     public async Task PurgingDeletesExpiredMemoriesAndKeepsTheRest()
     {
         var npc = NewNpc();
-        var working = new PostgresNpcWorkingMemoryStore(database.DataSource);
         var now = DateTimeOffset.UtcNow;
         await MemoryStore().AddAsync(Memory(npc, "forever"));
         await MemoryStore().AddAsync(Memory(npc, "later", expiresAt: now.AddDays(1)));
         await MemoryStore().AddAsync(Memory(npc, "gone", expiresAt: now.AddMinutes(-1)));
-        await working.AddAsync(new NpcWorkingMemoryEntry(npc, "action", "live", null, null, now, now.AddMinutes(10)));
-        await working.AddAsync(new NpcWorkingMemoryEntry(npc, "action", "expired", null, null, now, now.AddMinutes(-1)));
 
         Assert.True(await MemoryStore().PurgeExpiredAsync() >= 1);
-        Assert.True(await working.PurgeExpiredAsync() >= 1);
 
         Assert.Equal(2, await CountAsync("npc_memories", npc));
-        Assert.Equal(1, await CountAsync("npc_working_memory", npc));
     }
 
     [PostgresFact]
@@ -258,18 +271,19 @@ public sealed class PostgresStoreTests(PostgresFixture database) : IClassFixture
         var npc = NewNpc();
         var rows = PostgresBatchDelete.BatchSize + 10;
         await using (var cmd = database.DataSource.CreateCommand(@"
-INSERT INTO npc_working_memory (npc_id, event_type, content, created_at, expires_at)
-SELECT $1, 'action', 'old', now(), now() - interval '1 minute' FROM generate_series(1, $2);"))
+INSERT INTO npc_events (npc_id, occurred_at, kind, text)
+SELECT $1, now() - interval '30 days', 'speech', 'old' FROM generate_series(1, $2);"))
         {
             cmd.Parameters.AddWithValue(npc);
             cmd.Parameters.AddWithValue(rows);
             await cmd.ExecuteNonQueryAsync();
         }
 
-        var deleted = await new PostgresNpcWorkingMemoryStore(database.DataSource).PurgeExpiredAsync();
+        var deleted = await new PostgresNpcEventStore(database.DataSource)
+            .PurgeAsync(DateTimeOffset.UtcNow.AddDays(-7), 0);
 
         Assert.True(deleted >= rows);
-        Assert.Equal(0, await CountAsync("npc_working_memory", npc));
+        Assert.Equal(0, await CountAsync("npc_events", npc));
     }
 
     [PostgresFact]

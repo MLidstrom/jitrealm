@@ -23,9 +23,6 @@ public sealed partial class NpcCommandExecutor
             return false; // Silently reject the repetition
         }
 
-        // Track this speech in the in-memory buffer
-        _state.NpcRecentActions.TrackSpeech(npcId, message);
-
         _state.Notifier.Publish(new Happening
         {
             Kind = HappeningKind.Speech,
@@ -35,10 +32,6 @@ public sealed partial class NpcCommandExecutor
             ActorId = npcId,
             Text = message
         });
-        _state.EventLog.Record(roomId, Grammar.Capitalize($"{npcName} said: {message}"));
-
-        // Store dialog memory so NPC remembers what it said (to avoid repetition)
-        StoreDialogMemory(npcId, message, roomId);
 
         return true;
     }
@@ -46,47 +39,6 @@ public sealed partial class NpcCommandExecutor
     private static string TruncateForLog(string text, int maxLen)
     {
         return text.Length <= maxLen ? text : text[..maxLen] + "...";
-    }
-
-    /// <summary>
-    /// Store a memory of what the NPC said for dialog continuity.
-    /// Uses the npc_memories table with Kind = "own_dialog".
-    /// </summary>
-    private void StoreDialogMemory(string npcId, string message, string roomId)
-    {
-        var memorySystem = _state.MemorySystem;
-        if (memorySystem is null)
-            return;
-
-        // Determine who the NPC is talking to
-        string? subjectPlayer = null;
-        if (_currentInteractorId is not null)
-        {
-            var session = _state.Sessions.GetByPlayerId(_currentInteractorId);
-            subjectPlayer = session?.PlayerName;
-        }
-
-        // Bound message length
-        var boundedMessage = message.Length > 300 ? message[..300] + "..." : message;
-
-        var content = subjectPlayer is not null
-            ? $"I said to {subjectPlayer}: \"{boundedMessage}\""
-            : $"I said: \"{boundedMessage}\"";
-
-        var memoryWrite = new NpcMemoryWrite(
-            Id: Guid.NewGuid(),
-            NpcId: npcId,
-            SubjectPlayer: subjectPlayer,
-            RoomId: roomId,
-            AreaId: null,
-            Kind: "own_dialog",
-            Importance: 40, // Slightly higher than incoming conversation (30)
-            Tags: new[] { "dialog", $"room:{roomId}" },
-            Content: content,
-            ExpiresAt: memorySystem.Retention.ExpiresAt("own_dialog", DateTimeOffset.UtcNow),
-            Embedding: null);
-
-        memorySystem.TryEnqueueMemoryWrite(memoryWrite);
     }
 
     private bool ExecuteEmote(string npcId, string npcName, string roomId, string[] args, NpcCapabilities capabilities)
@@ -107,12 +59,8 @@ public sealed partial class NpcCommandExecutor
             return false; // Silently reject the repetition
         }
 
-        // Track this emote in the in-memory buffer
-        _state.NpcRecentActions.TrackEmote(npcId, action);
-
-        Commands.Social.Mentions.Publish(_state, roomId, npcId, "$s", action,
+        Commands.Social.Mentions.Publish(_state, roomId, npcId, "$s", action, ownTemplate: "$N $vemote: $s",
             heard: new RoomEvent { Type = RoomEventType.Emote, ActorId = npcId, ActorName = npcName, Message = action });
-        _state.EventLog.Record(roomId, Grammar.Capitalize($"{npcName} {action}"));
 
         return true;
     }
@@ -230,9 +178,6 @@ public sealed partial class NpcCommandExecutor
         _state.Combat.StartCombat(npcId, targetId, _clock.Now);
         CombatLines.Attack(_state, npcId, targetId, roomId,
             new RoomEvent { Type = RoomEventType.Combat, ActorId = npcId, ActorName = npcName, Target = targetDisplayName, TargetId = targetId });
-
-        // Record event
-        _state.EventLog.Record(roomId, Grammar.Capitalize($"{npcName} attacks {targetDisplayName}!"));
 
         return true;
     }

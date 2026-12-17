@@ -117,9 +117,6 @@ public sealed partial class NpcCommandExecutor
         // Record result for feedback to NPC on next turn (include failure reason if any)
         RecordCommandResult(npcId, cmd, args, result, _lastFailureReason);
 
-        if (result)
-            RecordWorkingMemory(npcId, command, roomId);
-
         return result;
     }
 
@@ -160,19 +157,6 @@ public sealed partial class NpcCommandExecutor
             // Any other command - try as a local room command (well, shop, etc.)
             _ => await ExecuteLocalCommandAsync(npcId, npcName, roomId, cmd, args, capabilities)
         };
-    }
-
-    // Record successful actions into working memory
-    private void RecordWorkingMemory(string npcId, string command, string roomId)
-    {
-        _state.MemorySystem?.TryEnqueueWorkingMemory(new NpcWorkingMemoryEntry(
-            NpcId: npcId,
-            EventType: "action",
-            Content: command,
-            ActorName: null,
-            RoomId: roomId,
-            CreatedAt: DateTimeOffset.UtcNow,
-            ExpiresAt: DateTimeOffset.UtcNow.AddMinutes(10)));
     }
 
     /// <summary>
@@ -351,9 +335,6 @@ public sealed partial class NpcCommandExecutor
             };
 
             await roomWithCommands.HandleLocalCommandAsync(localCmd.Name, args, npcId, ctx);
-
-            // Record the action
-            _state.EventLog.Record(roomId, $"{npcName} uses the {localCmd.Name}.");
 
             return true;
         }

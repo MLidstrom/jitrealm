@@ -173,7 +173,6 @@ public sealed partial class ObjectManager
 
         // Unregister heartbeat if applicable
         state.Heartbeats.Unregister(instanceId);
-        state.NpcRecentActions.Forget(instanceId);
 
         _instances.Remove(instanceId);
         handle.Blueprint.InstanceCount--;
@@ -221,7 +220,6 @@ public sealed partial class ObjectManager
 
             // Unregister heartbeat if applicable
             state.Heartbeats.Unregister(id);
-            state.NpcRecentActions.Forget(id);
             _instances.Remove(id);
         }
 

@@ -90,7 +90,12 @@ What players say and do near an LLM NPC is part of the prompt, together with the
 cloud model (a name ending in "cloud") it leaves the machine. Treat what the model answers as
 untrusted:
 
-- `cmd:`, `goal:`, `plan:` and `step:` are broken up in events, the room's recent events and
+- With a memory database, everything an LLM NPC sees and hears is stored for 7 days
+  (`Memory.Retention.EventDays`), at most 2,000 rows per NPC: what players say, tell each other
+  in the room and do, not whispers or the chat channel. A wizard erases a player from these
+  histories with `forgetplayer <player>` (or `--forget-player <player>` with the server stopped).
+  Long-term memories are separate and keep their own times.
+- `cmd:`, `goal:`, `plan:` and `step:` are broken up in events, the NPC's history and
   recalled memories before the model sees them, so repeating a player's words gives no command.
   A player can still talk a model into writing a command of its own, so an NPC should have no
   capability you would not let a player use through it.

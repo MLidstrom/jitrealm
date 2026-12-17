@@ -15,7 +15,9 @@ internal static class PostgresMigrations
         new(1, BaseSchema),
         new(2, ExpireOldMemories(settings.Retention)),
         new(3, ValueConstraints),
-        new(4, DropVectorIndexes)
+        new(4, DropVectorIndexes),
+        new(5, NpcEvents),
+        new(6, DropWorkingMemory)
     ];
 
     /// <summary>
@@ -69,6 +71,27 @@ CREATE TABLE IF NOT EXISTS schema_version (
         await using var cmd = new NpgsqlCommand(sql, conn);
         await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
+
+    /// <summary>What each NPC has seen, heard and done (NpcHistory).</summary>
+    private const string NpcEvents = @"
+CREATE TABLE IF NOT EXISTS npc_events (
+  id          bigserial PRIMARY KEY,
+  npc_id      text NOT NULL,
+  occurred_at timestamptz NOT NULL,
+  kind        text NOT NULL,
+  actor_name  text NULL,
+  target_name text NULL,
+  room_id     text NULL,
+  text        text NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_npc_events_npc_occurred ON npc_events (npc_id, occurred_at);
+CREATE INDEX IF NOT EXISTS idx_npc_events_occurred ON npc_events (occurred_at);
+";
+
+    /// <summary>The ten-minute working memory is replaced by npc_events.</summary>
+    private const string DropWorkingMemory = @"
+DROP TABLE IF EXISTS npc_working_memory;
+";
 
     /// <summary>
     /// Vector search is exact. The index on memories was never used, as they are picked by NPC and

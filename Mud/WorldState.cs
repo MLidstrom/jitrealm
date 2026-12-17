@@ -92,15 +92,15 @@ public sealed class WorldState
     /// </summary>
     public SessionManager Sessions { get; } = new();
 
-    /// <summary>
-    /// Event log for NPC awareness. Stores recent events per room.
-    /// </summary>
-    public RoomEventLog EventLog { get; } = new();
+    /// <summary>What each LLM NPC has seen, heard and done.</summary>
+    public NpcHistory History => _history ??= new NpcHistory(this);
+    private NpcHistory? _history;
 
     /// <summary>
     /// What NPCs have recently said and done (repetition filter).
     /// </summary>
-    public NpcRecentActions NpcRecentActions { get; } = new();
+    public NpcRecentActions NpcRecentActions => _recentActions ??= new NpcRecentActions(this);
+    private NpcRecentActions? _recentActions;
 
     /// <summary>
     /// Registry for daemon singleton instances.

@@ -12,6 +12,10 @@ namespace JitRealm.Mud;
 /// </summary>
 public sealed class MudContext : IMudContext
 {
+    // How much of its history an NPC is shown
+    private const int PromptEvents = 30;
+    private const int PromptEventChars = 3000;
+
     /// <summary>
     /// Internal reference to the full WorldState (not exposed to world code).
     /// </summary>
@@ -533,10 +537,18 @@ public sealed class MudContext : IMudContext
             }
         }
 
-        // Get recent events
-        var recentEvents = roomId is not null
-            ? _internalWorld.EventLog.GetEvents(roomId, 10).Select(PromptText.Neutralize).ToArray()
-            : Array.Empty<string>();
+        // What the NPC has seen, heard and done, with when it happened
+        var now = _internalWorld.Clock.Now;
+        var seen = _internalWorld.History.Recent(npcId, PromptEvents).ToList();
+        var recentEvents = seen.Select(e => $"[{NpcHistory.When(e.OccurredAt, now)}] {PromptText.Neutralize(e.Text)}").ToList();
+        while (recentEvents.Count > 1 && recentEvents.Sum(l => l.Length) > PromptEventChars)
+        {
+            recentEvents.RemoveAt(0);
+            seen.RemoveAt(0);
+        }
+
+        // A memory from the time the list covers is about something already in it
+        var listedSince = seen.Count > 0 ? seen[0].OccurredAt.AddSeconds(-2) : DateTimeOffset.MaxValue;
 
         // Get capabilities if NPC implements ILlmNpc
         var capabilities = (npc is ILlmNpc llmNpc)
@@ -609,12 +621,11 @@ public sealed class MudContext : IMudContext
                     TopK: memTopK,
                     CandidateLimit: memorySystem.CandidateLimit,
                     QueryEmbedding: queryEmbedding));
-                if (mems.Count > 0)
-                {
-                    longTermMemories = mems
-                        .Select(m => $"{m.Kind}: {PromptText.Neutralize(m.Content)}")
-                        .ToArray();
-                }
+                longTermMemories = mems
+                    .Where(m => m.CreatedAt < listedSince)
+                    .OrderBy(m => m.CreatedAt)
+                    .Select(m => $"[{NpcHistory.When(m.CreatedAt, now)}] {m.Kind}: {PromptText.Neutralize(m.Content)}")
+                    .ToArray();
 
                 // World KB (semantic search with NPC + area filtering)
                 var kbTags = new List<string>();
@@ -700,24 +711,6 @@ public sealed class MudContext : IMudContext
             needCount: drives.Count,
             kbCount: worldFacts.Length);
 
-        // Working memory (ephemeral short-term context)
-        var workingMemory = Array.Empty<string>();
-        try
-        {
-            var memorySystem3 = _internalWorld.MemorySystem;
-            if (memorySystem3 is not null)
-            {
-                var wmEntries = await memorySystem3.WorkingMemory.GetRecentAsync(npcId, limit: 10);
-                workingMemory = wmEntries
-                    .Select(e => e.EventType == "action" ? $"You {e.Content}" : $"You observed: {e.Content}")
-                    .ToArray();
-            }
-        }
-        catch
-        {
-            // Ignore working memory errors
-        }
-
         // Get last command results for feedback (and clear them so they're only shown once)
         var npcStateStore = _internalWorld.Objects?.GetStateStore(npcId);
         var lastActionResults = NpcCommandExecutor.GetAndClearCommandResults(npcStateStore);
@@ -745,51 +738,14 @@ public sealed class MudContext : IMudContext
             NpcsInRoom = npcs,
             ItemsInRoom = items,
             LocalRoomCommands = localRoomCommands,
-            RecentEvents = recentEvents.ToList(),
+            RecentEvents = recentEvents,
             LongTermMemories = longTermMemories,
             WorldKnowledge = worldFacts,
             Drives = drives,
             GoalSummary = goalSummary,
             LastActionResults = lastActionResults,
-            RecentSpeech = recentSpeech,
-            WorkingMemory = workingMemory
+            RecentSpeech = recentSpeech
         };
-    }
-
-    public void RecordEvent(string eventDescription)
-    {
-        var roomId = RoomId ?? (CurrentObjectId is not null
-            ? _internalWorld.Containers.GetContainer(CurrentObjectId)
-            : null);
-
-        if (roomId is not null)
-        {
-            _internalWorld.EventLog.Record(roomId, eventDescription);
-        }
-    }
-
-    public Task RecordWorkingMemoryAsync(string eventType, string content, string? actorName = null)
-    {
-        var npcId = CurrentObjectId;
-        if (npcId is null)
-            return Task.CompletedTask;
-
-        var roomId = RoomId ?? _internalWorld.Containers.GetContainer(npcId);
-        var memorySystem = _internalWorld.MemorySystem;
-        if (memorySystem is null)
-            return Task.CompletedTask;
-
-        var entry = new NpcWorkingMemoryEntry(
-            NpcId: npcId,
-            EventType: eventType,
-            Content: content,
-            ActorName: actorName,
-            RoomId: roomId,
-            CreatedAt: DateTimeOffset.UtcNow,
-            ExpiresAt: DateTimeOffset.UtcNow.AddMinutes(10));
-
-        memorySystem.TryEnqueueWorkingMemory(entry);
-        return Task.CompletedTask;
     }
 
     public void RememberInteraction(RoomEvent roomEvent)

@@ -22,7 +22,7 @@ public sealed class NpcMemorySystem : IAsyncDisposable
     public IWorldKnowledgeBase WorldKnowledge { get; }
     public INpcGoalStore Goals { get; }
     public INpcNeedStore Needs { get; }
-    public INpcWorkingMemoryStore WorkingMemory { get; }
+    public INpcEventStore Events { get; }
 
     public int DefaultMemoryTopK => _settings.DefaultMemoryTopK;
     public int DefaultKbTopK => _settings.DefaultKbTopK;
@@ -30,10 +30,12 @@ public sealed class NpcMemorySystem : IAsyncDisposable
     public MemoryRetentionSettings Retention => _settings.Retention;
 
     private readonly Channel<NpcMemoryWrite> _writeQueue;
-    private readonly Channel<NpcWorkingMemoryEntry> _workingMemoryQueue;
+    private readonly Channel<NpcEvent> _eventQueue;
+    private long _eventsQueued;
+    private long _eventsWritten;
     private readonly CancellationTokenSource _cts = new();
     private readonly Task _writerTask;
-    private readonly Task _workingMemoryWriterTask;
+    private readonly Task _eventWriterTask;
     private Task? _purgeTask;
 
     /// <summary>How long shutdown waits for queued writes to reach the database.</summary>
@@ -47,7 +49,7 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         IWorldKnowledgeBase worldKnowledge,
         INpcGoalStore goals,
         INpcNeedStore needs,
-        INpcWorkingMemoryStore workingMemory)
+        INpcEventStore events)
     {
         _settings = settings;
         _dataSource = dataSource;
@@ -57,7 +59,7 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         WorldKnowledge = worldKnowledge;
         Goals = goals;
         Needs = needs;
-        WorkingMemory = workingMemory;
+        Events = events;
 
         _writeQueue = Channel.CreateBounded<NpcMemoryWrite>(new BoundedChannelOptions(Math.Max(100, _settings.MaxWriteQueue))
         {
@@ -68,14 +70,14 @@ public sealed class NpcMemorySystem : IAsyncDisposable
 
         _writerTask = Task.Run(() => MemoryWriterLoopAsync(_cts.Token));
 
-        _workingMemoryQueue = Channel.CreateBounded<NpcWorkingMemoryEntry>(new BoundedChannelOptions(1000)
+        _eventQueue = Channel.CreateBounded<NpcEvent>(new BoundedChannelOptions(Math.Max(100, _settings.MaxWriteQueue))
         {
             FullMode = BoundedChannelFullMode.DropOldest,
             SingleReader = true,
             SingleWriter = false
-        });
+        }, _ => Interlocked.Increment(ref _eventsWritten));
 
-        _workingMemoryWriterTask = Task.Run(() => WorkingMemoryWriterLoopAsync(_cts.Token));
+        _eventWriterTask = Task.Run(() => EventWriterLoopAsync(_cts.Token));
     }
 
     /// <summary>
@@ -86,9 +88,9 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         IWorldKnowledgeBase worldKnowledge,
         INpcGoalStore goals,
         INpcNeedStore needs,
-        INpcWorkingMemoryStore workingMemory,
+        INpcEventStore events,
         MemorySettings? settings = null) =>
-        new(settings ?? new MemorySettings(), null, null, npcMemory, worldKnowledge, goals, needs, workingMemory);
+        new(settings ?? new MemorySettings(), null, null, npcMemory, worldKnowledge, goals, needs, events);
 
     public static async Task<NpcMemorySystem> CreateAsync(MemorySettings settings, ILlmService? llmService = null, CancellationToken cancellationToken = default)
     {
@@ -138,7 +140,7 @@ public sealed class NpcMemorySystem : IAsyncDisposable
             new PostgresWorldKnowledgeBase(dataSource, pgvectorEnabled, embedder, settings.Recall),
             new PostgresNpcGoalStore(dataSource),
             new PostgresNpcNeedStore(dataSource),
-            new PostgresNpcWorkingMemoryStore(dataSource));
+            new PostgresNpcEventStore(dataSource));
     }
 
     /// <summary>The connection string as it may be logged.</summary>
@@ -222,38 +224,26 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         _writeQueue.Writer.TryWrite(write);
 
     /// <summary>
-    /// Enqueue a working memory entry to be persisted asynchronously.
+    /// Enqueue a history row to be persisted asynchronously.
     /// Uses a bounded queue (DropOldest) to protect the game loop.
     /// </summary>
-    public bool TryEnqueueWorkingMemory(NpcWorkingMemoryEntry entry)
+    public bool TryEnqueueEvent(NpcEvent entry)
     {
-        // The same thing seen again within a minute ("Botolf looks at young woman" five times) is one row
-        if (IsRepeat(entry))
-            return false;
+        Interlocked.Increment(ref _eventsQueued);
+        if (_eventQueue.Writer.TryWrite(entry))
+            return true;
 
-        return _workingMemoryQueue.Writer.TryWrite(entry);
+        Interlocked.Increment(ref _eventsWritten);
+        return false;
     }
 
-    private readonly Dictionary<(string Npc, string Type, string Content, string? Actor), DateTimeOffset> _recentWorkingMemory = new();
-    private static readonly TimeSpan RepeatWindow = TimeSpan.FromMinutes(1);
-
-    private bool IsRepeat(NpcWorkingMemoryEntry entry)
+    /// <summary>Wait until what is queued now has been written, at most for the shutdown timeout.</summary>
+    public async Task FlushEventsAsync(CancellationToken cancellationToken = default)
     {
-        lock (_recentWorkingMemory)
-        {
-            var key = (entry.NpcId, entry.EventType, entry.Content, entry.ActorName);
-            if (_recentWorkingMemory.TryGetValue(key, out var seen) && entry.CreatedAt - seen < RepeatWindow)
-                return true;
-
-            _recentWorkingMemory[key] = entry.CreatedAt;
-
-            // Forget what is older than the window now and then
-            if (_recentWorkingMemory.Count > 2000)
-                foreach (var old in _recentWorkingMemory.Where(kv => entry.CreatedAt - kv.Value >= RepeatWindow).Select(kv => kv.Key).ToList())
-                    _recentWorkingMemory.Remove(old);
-
-            return false;
-        }
+        var target = Interlocked.Read(ref _eventsQueued);
+        var deadline = DateTime.UtcNow + ShutdownDrainTimeout;
+        while (Interlocked.Read(ref _eventsWritten) < target && DateTime.UtcNow < deadline)
+            await Task.Delay(20, cancellationToken);
     }
 
     /// <summary>
@@ -319,17 +309,20 @@ public sealed class NpcMemorySystem : IAsyncDisposable
 
     private async Task PurgeOnceAsync(CancellationToken cancellationToken)
     {
-        var working = await WorkingMemory.PurgeExpiredAsync(cancellationToken);
+        var days = _settings.Retention.EventDays;
+        var events = await Events.PurgeAsync(
+            days > 0 ? DateTimeOffset.UtcNow.AddDays(-days) : DateTimeOffset.MinValue,
+            _settings.MaxEventsPerNpc, cancellationToken);
         var expired = await NpcMemory.PurgeExpiredAsync(cancellationToken);
         var surplus = _settings.MaxMemoriesPerNpc > 0
             ? await NpcMemory.TrimPerNpcAsync(_settings.MaxMemoriesPerNpc, cancellationToken)
             : 0;
 
-        if (working + expired + surplus > 0)
+        if (events + expired + surplus > 0)
         {
             Log.For("Memory").LogInformation(
-                "Purged {Working} working memory entries, {Expired} expired memories and {Surplus} over the per-NPC limit",
-                working, expired, surplus);
+                "Purged {Events} history rows, {Expired} expired memories and {Surplus} over the per-NPC limit",
+                events, expired, surplus);
         }
     }
 
@@ -339,8 +332,8 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         {
             // Let the writers finish what is queued before they are told to stop
             _writeQueue.Writer.TryComplete();
-            _workingMemoryQueue.Writer.TryComplete();
-            var drained = Task.WhenAll(_writerTask, _workingMemoryWriterTask);
+            _eventQueue.Writer.TryComplete();
+            var drained = Task.WhenAll(_writerTask, _eventWriterTask);
             await Task.WhenAny(drained, Task.Delay(ShutdownDrainTimeout));
 
             _cts.Cancel();
@@ -405,14 +398,14 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         }
     }
 
-    private async Task WorkingMemoryWriterLoopAsync(CancellationToken cancellationToken)
+    private async Task EventWriterLoopAsync(CancellationToken cancellationToken)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
-            NpcWorkingMemoryEntry entry;
+            NpcEvent entry;
             try
             {
-                entry = await _workingMemoryQueue.Reader.ReadAsync(cancellationToken);
+                entry = await _eventQueue.Reader.ReadAsync(cancellationToken);
             }
             catch
             {
@@ -421,14 +414,16 @@ public sealed class NpcMemorySystem : IAsyncDisposable
 
             try
             {
-                await WorkingMemory.AddAsync(entry, cancellationToken);
+                await Events.AddAsync(entry, cancellationToken);
             }
             catch (Exception ex)
             {
-                Log.For("Memory").LogError(ex, "Working memory write failed");
+                Log.For("Memory").LogError(ex, "History write failed");
+            }
+            finally
+            {
+                Interlocked.Increment(ref _eventsWritten);
             }
         }
     }
 }
-
-

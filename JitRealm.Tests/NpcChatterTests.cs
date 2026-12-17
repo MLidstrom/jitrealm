@@ -105,6 +105,13 @@ public sealed class NpcChatterTests : IAsyncLifetime
         Heartbeat(_npc);
     }
 
+    // What the NPC has said and done itself
+    private List<string> OwnLines(string npcId) =>
+        _world.State.History.Recent(npcId, 50)
+            .Where(e => e.Kind.StartsWith(NpcEventKind.Own, StringComparison.Ordinal))
+            .Select(e => e.Text)
+            .ToList();
+
     private Task<string> SpawnPlayerAsync() => _world.SpawnAsync("std/player.cs", TestWorld.Hub);
 
     private static async Task WaitForAsync(Func<bool> condition)
@@ -225,7 +232,7 @@ public sealed class NpcChatterTests : IAsyncLifetime
         Assert.Single(_llm.Prompts);
 
         gate.SetResult("\"First answer.\"");
-        await WaitForAsync(() => _world.State.EventLog.GetEvents(TestWorld.Hub).Count > 0);
+        await WaitForAsync(() => OwnLines(_npc).Count > 0);
         await Task.Delay(50);
         Heartbeat(_npc);
 
@@ -259,7 +266,7 @@ public sealed class NpcChatterTests : IAsyncLifetime
         gate.SetResult("\"Back to my chores.\"");
         await Task.Delay(100);
 
-        Assert.Empty(_world.State.EventLog.GetEvents(TestWorld.Hub));
+        Assert.Empty(OwnLines(thinker));
     }
 
     [Fact]
@@ -268,9 +275,7 @@ public sealed class NpcChatterTests : IAsyncLifetime
         await _world.State.NpcCommands.ExecuteLlmResponseAsync(
             _npc, "[cmd:emote waves] [cmd:say \"Good day to ye.\"]", canSpeak: true, canEmote: true);
 
-        Assert.Equal(
-            new[] { "A chatter waves", "A chatter said: Good day to ye." },
-            _world.State.EventLog.GetEvents(TestWorld.Hub));
+        Assert.Equal(new[] { "You emote: waves", "You say: Good day to ye." }, OwnLines(_npc));
     }
 
     private sealed class FakeLlm : ILlmService

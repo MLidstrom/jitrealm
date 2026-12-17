@@ -9,19 +9,12 @@ public sealed class MemoryShutdownTests
     private sealed class RecordingMemory : InMemoryNpcMemory
     {
         public List<NpcMemoryWrite> Written { get; } = new();
-        public List<NpcWorkingMemoryEntry> WorkingWritten { get; } = new();
-
-        public override Task AddAsync(NpcMemoryWrite write, CancellationToken cancellationToken = default)
+                public override Task AddAsync(NpcMemoryWrite write, CancellationToken cancellationToken = default)
         {
             lock (Written) Written.Add(write);
             return Task.CompletedTask;
         }
 
-        public override Task AddAsync(NpcWorkingMemoryEntry entry, CancellationToken cancellationToken = default)
-        {
-            lock (WorkingWritten) WorkingWritten.Add(entry);
-            return Task.CompletedTask;
-        }
     }
 
     [Fact]
@@ -34,14 +27,14 @@ public sealed class MemoryShutdownTests
         {
             Assert.True(system.TryEnqueueMemoryWrite(
                 new NpcMemoryWrite(Guid.NewGuid(), "npc", null, null, null, "conversation", 30, [], $"memory {i}", null, null)));
-            Assert.True(system.TryEnqueueWorkingMemory(
-                new NpcWorkingMemoryEntry("npc", "observed", $"event {i}", null, null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMinutes(10))));
+            Assert.True(system.TryEnqueueEvent(
+                new NpcEvent("npc", DateTimeOffset.UtcNow, "speech", null, null, null, $"event {i}")));
         }
 
         await system.DisposeAsync();
 
         Assert.Equal(30, store.Written.Count);
-        Assert.Equal(30, store.WorkingWritten.Count);
+        Assert.Equal(30, store.Events.Count);
     }
 
     [Fact]

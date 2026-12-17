@@ -26,7 +26,8 @@ public static class HelpTopics
             Talking:
               say <text>             speak to the room
                                      (what you say or do near some characters is sent to an AI
-                                     service, possibly outside this server, to write their answers)
+                                     service, possibly outside this server, to write their answers;
+                                     they remember what they see and hear for about a week)
               tell <person> <text>   speak to one person in the room, who answers you
               ask <person> <question>  put a question to one person in the room
               whisper <player> <text>  a private message to a player anywhere

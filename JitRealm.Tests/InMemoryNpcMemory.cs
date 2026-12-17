@@ -5,13 +5,14 @@ using JitRealm.Mud.Configuration;
 namespace JitRealm.Tests;
 
 /// <summary>
-/// Goals and needs kept in lists; the other memory stores are always empty.
+/// Goals, needs and history rows kept in lists; the other memory stores are always empty.
 /// </summary>
 internal class InMemoryNpcMemory :
-    INpcMemoryStore, IWorldKnowledgeBase, INpcGoalStore, INpcNeedStore, INpcWorkingMemoryStore
+    INpcMemoryStore, IWorldKnowledgeBase, INpcGoalStore, INpcNeedStore, INpcEventStore
 {
     public List<NpcGoal> Goals { get; } = new();
     public List<NpcNeed> Needs { get; } = new();
+    public List<NpcEvent> Events { get; } = new();
 
     /// <summary>Completes with the limit when the memory system trims.</summary>
     public TaskCompletionSource<int> Trimmed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -96,7 +97,7 @@ internal class InMemoryNpcMemory :
         return Task.CompletedTask;
     }
 
-    // === memories, knowledge base and working memory ===
+    // === memories and knowledge base ===
 
     public virtual Task AddAsync(NpcMemoryWrite write, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
@@ -116,10 +117,32 @@ internal class InMemoryNpcMemory :
 
     public Task DeleteAsync(string key, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-    public virtual Task AddAsync(NpcWorkingMemoryEntry entry, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    // === history ===
 
-    public Task<IReadOnlyList<NpcWorkingMemoryEntry>> GetRecentAsync(string npcId, int limit = 10, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<NpcWorkingMemoryEntry>>(Array.Empty<NpcWorkingMemoryEntry>());
+    public virtual Task AddAsync(NpcEvent entry, CancellationToken cancellationToken = default)
+    {
+        lock (Events)
+            Events.Add(entry);
+        return Task.CompletedTask;
+    }
 
-    Task INpcWorkingMemoryStore.ClearAsync(string npcId, CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task<IReadOnlyList<NpcEvent>> LoadRecentAsync(int perNpc, DateTimeOffset since, CancellationToken cancellationToken = default)
+    {
+        lock (Events)
+            return Task.FromResult<IReadOnlyList<NpcEvent>>(Events
+                .Where(e => e.OccurredAt >= since)
+                .GroupBy(e => e.NpcId)
+                .SelectMany(g => g.OrderBy(e => e.OccurredAt).TakeLast(perNpc))
+                .ToList());
+    }
+
+    public Task<int> PurgeAsync(DateTimeOffset olderThan, int maxPerNpc, CancellationToken cancellationToken = default) =>
+        Task.FromResult(0);
+
+    public Task<int> ErasePlayerAsync(string playerName, CancellationToken cancellationToken = default)
+    {
+        var mention = NpcHistory.NameMention(playerName);
+        lock (Events)
+            return Task.FromResult(Events.RemoveAll(e => NpcHistory.IsAbout(e, playerName, mention)));
+    }
 }

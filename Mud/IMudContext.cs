@@ -175,22 +175,6 @@ public interface IMudContext
     bool TryUseLlmReply(string actorId);
 
     /// <summary>
-    /// Record an event that NPCs in the room can observe.
-    /// Events are stored temporarily for LLM context building.
-    /// </summary>
-    /// <param name="eventDescription">Description of what happened.</param>
-    void RecordEvent(string eventDescription);
-
-    /// <summary>
-    /// Record a working memory entry for the current NPC.
-    /// Short-term ephemeral context persisted in PostgreSQL with a TTL.
-    /// </summary>
-    /// <param name="eventType">"observed" or "action".</param>
-    /// <param name="content">Human-readable description.</param>
-    /// <param name="actorName">For observed events: who did it.</param>
-    Task RecordWorkingMemoryAsync(string eventType, string content, string? actorName = null);
-
-    /// <summary>
     /// Keep what a player did to the current NPC, and that the NPC reacted to, as a long-term
     /// memory (kind <c>interaction</c>), so it is remembered the next day. Does nothing if the
     /// actor is not a player.

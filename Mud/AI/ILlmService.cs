@@ -117,7 +117,7 @@ public sealed class NpcContext
     // Local room commands (e.g., "draw water" from well)
     public IReadOnlyList<LocalCommandInfo> LocalRoomCommands { get; init; } = Array.Empty<LocalCommandInfo>();
 
-    // Recent events the NPC witnessed
+    // What the NPC has seen, heard and done, oldest first, each with when it happened
     public required IReadOnlyList<string> RecentEvents { get; init; }
 
     // Persistent memory and goals (optional)
@@ -131,9 +131,6 @@ public sealed class NpcContext
 
     // Recent speech by this NPC (in-memory buffer for immediate repetition prevention)
     public IReadOnlyList<string> RecentSpeech { get; init; } = Array.Empty<string>();
-
-    // Ephemeral working memory (short-term observations and actions)
-    public IReadOnlyList<string> WorkingMemory { get; init; } = Array.Empty<string>();
 
     /// <summary>
     /// Check if this NPC has a specific capability.
@@ -210,21 +207,10 @@ public sealed class NpcContext
             lines.Add($"Items: {string.Join(", ", RoomView.Group(ItemsInRoom.Select(i => (i, false))))}");
         }
 
-        // Working memory (short-term context)
-        if (WorkingMemory.Count > 0)
-        {
-            lines.Add($"\n[Working Memory / Short-Term Context:]");
-            foreach (var wm in WorkingMemory.TakeLast(10))
-            {
-                lines.Add($"- {wm}");
-            }
-        }
-
-        // Recent events
         if (RecentEvents.Count > 0)
         {
-            lines.Add($"\n[Recent events:]");
-            foreach (var evt in RecentEvents.TakeLast(5))
+            lines.Add($"\n[What you have seen and heard, oldest first:]");
+            foreach (var evt in RecentEvents)
             {
                 lines.Add($"- {evt}");
             }
