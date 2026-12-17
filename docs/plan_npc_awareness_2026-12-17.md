@@ -13,7 +13,7 @@
 3. LLM-NPC:er sparar det de uppfattar i databasen, med NPC:n som nyckel och med datum och tid.
 4. Prompten visar händelserna i tidsordning, så att NPC:n vet vad som hände och när.
 
-Spelaren ska inte märka någon skillnad i fas 1.
+**Spelarna märker en skillnad.** I dag får bara NPC:er veta att någon tittar, undersöker, läser, utrustar, tar av, äter, dricker eller viskar (`ObservedActions`). Andra spelare ser ingenting. Med en gemensam väg ser de det också, och den som handlar får en du-rad. Det som inte syns utifrån (`score`, `help`, `who` med flera) förblir privat. Innehållet i en viskning hörs bara av mottagaren.
 
 ---
 
@@ -64,7 +64,7 @@ något händer i rummet
 
 - **Vem som gör något behöver inte vara en living.** Föremål och rum använder också `ctx.Say` och `ctx.Emote`.
 - **Raden formuleras per mottagare.** Den som handlar får ”du säger …”, den som pekas ut får ”… dig”, övriga får namnen. Det bygger på `MessageText`, `Names` och det `Mentions` redan gör.
-- **Den som handlar får händelsen** men den skrivs inte ut igen, eftersom kommandot redan har svarat.
+- **Den som handlar ser sin handling i du-form**, till exempel ”You look around.”, aldrig sitt eget namn. Andra ser ”Mats looks around.” Raden skrivs en gång: kommandon som redan svarar så (till exempel ”You say: …”) använder händelsens rad i stället för en egen. Kommandots övriga svar (rumsbeskrivningen efter `look`) kommer efter raden.
 - **Drivrutinen skriver till sessionen**, eftersom världskod inte kommer åt sessioner.
 - **Utskriften sker direkt** som i dag. `Perceive` får inte fördröja den, och den körs med samma tidsgräns som andra hooks (`SafeInvoker`).
 - `ILiving` utökas med `IPerceiver` (metoden `Perceive`). `IRoomObserver.OnRoomEventAsync` tas bort när Lily, Tom och värdshusvärden är anpassade.
@@ -143,7 +143,7 @@ Det man ser med `look` är inte händelser utan rummets läge just nu. NPC:n få
 5. Enspelarläget (`CommandLoop`) går samma väg.
 6. Gemensam rumsbild för `look` och NPC-prompten (3.5).
 
-**Klart när:** spelarnas utskrifter är oförändrade (befintliga tester och nya för varje flyttad källa), en NPC får varje händelse som en spelare i samma rum får, och NPC:ns rumsbild innehåller samma saker som `look`.
+**Klart när:** spelarnas utskrifter är oförändrade utom de nya raderna för handlingar (befintliga tester och nya för varje flyttad källa), den som handlar ser du-form, en NPC och en spelare i samma rum får samma händelser, och NPC:ns rumsbild innehåller samma saker som `look`.
 
 ### Fas 2 — historiken och prompten
 
