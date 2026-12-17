@@ -81,6 +81,8 @@ något händer i rummet
                 └── övriga: inget, om inte klassen gör något eget
 ```
 
+**Ordningen bevaras.** Alla händelser levereras genom samma kö i den ordning de skapas, så att historiken aldrig säger att ett svar kom före frågan. I dag skickas vissa meddelanden direkt och andra först vid nästa varv.
+
 **Händelsen** innehåller tid, rum, typ, vem som handlar (kan vara tom), mål, föremål, mall eller fri text, och för tal det som sägs.
 
 | Typ | Exempel |
@@ -92,6 +94,10 @@ något händer i rummet
 | Strid | start, slag, miss |
 | Död | |
 | Omgivning | rummets och föremålens egna ljud och rörelser |
+
+**Saker som dyker upp eller försvinner** (en varelse som spawnar eller återvänder, ett föremål som skapas, förstörs eller delas ut av en affär) är händelser när det märks i rummet.
+
+**Väntrum uppfattar inget.** `Rooms/limbo.cs` och lager som `shop_storage.cs` undantas, så att döda monster som väntar på att återvända inte uppfattar och sparar varandra. Rummet anger det själv med ett gränssnitt i drivrutinen.
 
 **Inte rumshändelser:** innehållet i `whisper`, `gt`, `chat`, post och `ctx.Notify` till en enskild spelare.
 
@@ -105,18 +111,25 @@ ctx.Act(actorId, "$N $vtear off a chunk of $o and $veat it.", object: breadId);
 
 | Tecken | Den som handlar | Övriga |
 |---|---|---|
-| `$N` | You | Mats |
+| `$N` | You (först i raden), annars you | Mats |
 | `$vtear` | tear | tears |
 | `$p` | your | their |
 | `$t` | målet; ”you” för den det gäller | namnet |
 | `$o` | föremålet | föremålet |
+| `$q` | målets: ”your” för den det gäller | ”Toms”, ”the farmer's” |
 
-- Böjningen byggs på `Grammar` och namnen på `Names`.
+`$o` tar med artikel och antal (”a loaf of bread”, ”5 arrows”).
+
+**Fri text tolkas aldrig som mall.** Det en spelare eller modell skriver (tal, fri `emote`, titlar, föremålsnamn satta av spelare) sätts in som det är, efter att mallen har tolkats. `say $N $vdie` ska komma fram exakt så.
+
+- Böjningen byggs på `Grammar` (`Grammar.Verb` finns) och namnen på `Names`.
 - `ctx.Say` fungerar som förut för den som talar: ”You say: …” och ”Mats says: …”.
 - `ctx.Emote` med fri text finns kvar för sådant som inte har någon som handlar (vinden, ett rum, ett monsters dödsskrik).
 - **Föremål låter användaren handla.** `OnEquip`, `OnUse` med flera anropar `ctx.Act(userId, …)`, inte `ctx.Emote`. Världskoden i `World/Items` och `World/std` skrivs om.
 - **En rad per handling.** Standardraden (”Mats equips the iron sword.”) kommer från en metod på föremålet som kan ersättas. Ett föremål med egen text ger alltså inte två rader.
+- **Kommandots egen kvittens ersätts.** Där ett kommando i dag skriver ”You equip the iron sword (MainHand).” eller ”You get …” kommer du-raden från händelsen i stället. Det kommandot vill säga utöver det (plats, rumsbeskrivning, fel) skrivs efter raden.
 - **Fri `emote`** från spelare och LLM-NPC:er kan inte böjas om säkert, se beslut 6.1.
+- **Den som nämns i en fri `emote`** får fortfarande sin egen rad med ”you” i stället för namnet (`Mentions`), och för en NPC räknas händelsen som riktad till den.
 
 ### 3.4 `Perceive`
 
@@ -150,6 +163,7 @@ index (npc_id, occurred_at)
 - **7 dagar** (`Memory.Retention.EventDays`), högst 2 000 rader per NPC.
 - Likadana rader i tät följd slås ihop.
 - Utan databas finns bara historiken i RAM.
+- **En spelares rader kan raderas** ur alla NPC:ers historik, i databasen och i RAM: där spelaren handlar, är målet eller nämns i texten. Kommandot körs av en wizard eller från kommandoraden.
 
 ### 3.6 Prompten
 
@@ -195,14 +209,14 @@ Det man ser med `look` är rummets läge, inte händelser. NPC:ns prompt byggs i
 
 1. Test som visar om burna föremåls texter når någon.
 2. Händelsen, typerna, mallarna, `RoomNotifier` och `Perceive`. Tester för du-form och övrigas form.
-3. Fånga dagens utskrifter i tester, och flytta sedan källorna en i taget: kommandon, `ctx.Say`/`Emote`, `ObservedActions`, NPC-kommandon, strid, död, förflyttning (även flykt och `ctx.Move` av livings), rummens lokala kommandon, utloggning, wizard-kommandon (`goto`, `summon`, `zap`, `move`).
+3. Fånga dagens utskrifter i tester, och flytta sedan källorna en i taget: kommandon, `ctx.Say`/`Emote`, `ObservedActions`, NPC-kommandon, strid, död, förflyttning (även flykt och `ctx.Move` av livings), rummens lokala kommandon, utloggning, wizard-kommandon (`goto`, `summon`, `zap`, `move`, `destruct`), spawn och försvinnande. Kommandonas egna kvittenser tas bort i samma steg.
 4. Skriv om föremålens och `World/std`:s texter till `ctx.Act`.
 5. Anpassa `LivingBase`, Lily, Tom och värdshusvärden, med reaktionsreglerna i 3.4.
 6. Ett test som stoppar kod som skickar rumstext förbi `RoomNotifier`.
 7. Enspelarläget (`CommandLoop`) går samma väg.
 8. Gemensam rumsbild (3.7).
 
-**Klart när:** en spelare och en NPC i samma rum får samma händelser, den som handlar ser du-form, och antalet anrop till modellen för en given händelseföljd inte har ökat.
+**Klart när:** en spelare och en NPC i samma rum får samma händelser, den som handlar ser du-form och bara en rad, spelares text kommer fram oförändrad, väntrummen är tysta, och antalet anrop till modellen för en given händelseföljd inte har ökat.
 
 ### Fas 2 — historiken och prompten
 
