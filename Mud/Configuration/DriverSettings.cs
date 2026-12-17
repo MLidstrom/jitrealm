@@ -230,7 +230,7 @@ public sealed class ServerSettings
     /// <summary>
     /// Version string displayed in startup messages.
     /// </summary>
-    public string Version { get; set; } = "0.28";
+    public string Version { get; set; } = "0.29";
 }
 
 /// <summary>

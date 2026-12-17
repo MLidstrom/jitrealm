@@ -40,7 +40,7 @@ that are compiled and loaded **at runtime**, and can be **unloaded/reloaded** wi
 
 ## Requirements
 
-- .NET SDK **10.0+**
+- .NET SDK **11.0+**
 
 ## Platforms
 
@@ -308,7 +308,7 @@ Edit `appsettings.json` to customize driver settings:
     "MaxConnections": 0,
     "WelcomeMessage": "Welcome to JitRealm, {PlayerName}!",
     "MudName": "JitRealm",
-    "Version": "0.28"
+    "Version": "0.29"
   },
   "Ssh": {
     "Enabled": false,
