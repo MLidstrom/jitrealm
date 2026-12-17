@@ -278,6 +278,30 @@ public sealed class NpcChatterTests : IAsyncLifetime
         Assert.Equal(new[] { "You emote: waves", "You say: Good day to ye." }, OwnLines(_npc));
     }
 
+    [Theory]
+    [InlineData("A boat at the docks, ye say? Reckon I've not laid eyes on one since I was a lad.")]
+    [InlineData("Aye, the frost came early.")]
+    [InlineData("Reckon that goblin is still about.")]
+    [InlineData("I've seen enough for one day.")]
+    [InlineData("That field and I are old friends.")]
+    public async Task WordsBetweenAsterisksAreSaid(string words)
+    {
+        await _world.State.NpcCommands.ExecuteLlmResponseAsync(_npc, $"*{words}*", canSpeak: true, canEmote: true);
+
+        Assert.Equal(new[] { $"You say: {words}" }, OwnLines(_npc));
+    }
+
+    [Theory]
+    [InlineData("scratches his head and frowns a little", "scratches his head and frowns a little")]
+    [InlineData("looks at the well, wondering about the water.", "looks at the well, wondering about the water.")]
+    [InlineData("I smile warmly", "smiles warmly")]
+    public async Task ActionsBetweenAsterisksStayEmotes(string written, string shown)
+    {
+        await _world.State.NpcCommands.ExecuteLlmResponseAsync(_npc, $"*{written}*", canSpeak: true, canEmote: true);
+
+        Assert.Equal(new[] { $"You emote: {shown}" }, OwnLines(_npc));
+    }
+
     private sealed class FakeLlm : ILlmService
     {
         private TaskCompletionSource<string?>? _held;

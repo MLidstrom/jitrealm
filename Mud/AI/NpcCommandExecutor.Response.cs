@@ -223,8 +223,15 @@ public sealed partial class NpcCommandExecutor
         if (trimmed.EndsWith('"') || trimmed.EndsWith('"') || trimmed.EndsWith('\''))
             return true;
 
-        return false;
+        // Words without quotes: an action is told in the third person and asks nothing
+        return SpokenPattern.IsMatch(trimmed);
     }
+
+    // A question, "I" anywhere but first ("I smile" is an emote in the wrong person), or an opening
+    // that only speech has
+    private static readonly Regex SpokenPattern = new(
+        @"\?(\s|$)|(?<=\s)(?-i:I)(?![\w])|^I['’](m|ve|ll|d)(?![\w])|^(aye|nay|reckon|well,|ah,|oh,|hello|good (day|morning|evening))(?![\w])",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     /// <summary>
     /// Clean and prepare speech text for the say command.
