@@ -1,7 +1,7 @@
 # Plan: säkerhetshärdning av JitRealm
 
 **Skapad:** 2026-12-16
-**Status:** Påbörjad — S2, S3, S4, S5 (alternativ A), S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17, S18 och S19 är genomförda 2026-12-16 (se avsnitt 12). Övrigt återstår.
+**Status:** Genomförd — S1–S19 är klara 2026-12-17 (S5 med alternativ A). Avvikelser och kvarvarande begränsningar står i avsnitt 12.
 **Reviderad:** 2026-12-16 efter kontroll mot koden (se avsnitt 11)
 **Underlag:** Säkerhetsgranskningen 2026-12-16 av koden på `main` (efter `2a73192`) samt `SECURITY.md`, `appsettings.json` och befintliga tester.
 **Mål:** Stäng de identifierade säkerhetsluckorna och gör gränserna tydliga, utan att ändra spelupplevelsen eller bryta kompatibilitet med `World/`.
@@ -515,6 +515,7 @@ Rollback sker enklast per fas via git; nya inställningar ska ha bakåtkompatibl
 
 | ID | Gjort | Avvikelser från planen |
 |---|---|---|
+| S1 | Den gamla OpenAI-nyckeln är återkallad (bekräftat av ägaren 2026-12-17) | Ingen ny nyckel skapad (JitRealm använder bara Ollama). Ingen skanning med gitleaks/trufflehog. |
 | S2 | `MaxConnections` (100) gäller telnet, `LoginTimeoutSeconds` (120) även SSH-registrering, raden högst 4096 tecken, högst 100 väntande rader, ett block läses per anrop | Ingen separat kommandobudget (loopen tar redan högst en rad per session och varv). Ingen idle-timeout. Radlängden är en konstant. |
 | S3 | Samma registreringsgräns för telnet och SSH, kontrollerad även strax före kontot skapas | Inget totalt tak för nya konton. |
 | S4 | Kontospärr (10 fel/15 min ger 5 min), PBKDF2 på trådpoolen med begränsat antal samtidiga | SSH väntar fortfarande synkront på FxSsh-tråden. `password` håller kvar spelloopens varv medan det hashar. |
