@@ -1,7 +1,7 @@
 # Plan: säkerhetshärdning av JitRealm
 
 **Skapad:** 2026-12-16
-**Status:** Påbörjad — S2, S3, S4, S5 (alternativ A), S6, S7, S8, S9, S10, S11, S12, S13, S15, S16, S17, S18 och S19 är genomförda 2026-12-16 (se avsnitt 12). Övrigt återstår.
+**Status:** Påbörjad — S2, S3, S4, S5 (alternativ A), S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17, S18 och S19 är genomförda 2026-12-16 (se avsnitt 12). Övrigt återstår.
 **Reviderad:** 2026-12-16 efter kontroll mot koden (se avsnitt 11)
 **Underlag:** Säkerhetsgranskningen 2026-12-16 av koden på `main` (efter `2a73192`) samt `SECURITY.md`, `appsettings.json` och befintliga tester.
 **Mål:** Stäng de identifierade säkerhetsluckorna och gör gränserna tydliga, utan att ändra spelupplevelsen eller bryta kompatibilitet med `World/`.
@@ -526,6 +526,7 @@ Rollback sker enklast per fas via git; nya inställningar ska ha bakåtkompatibl
 | S10 | Gränsen dokumenterad i `SECURITY.md`; test att nya konton inte blir wizard | Ingen admin-lista, audit-logg eller ändring av filrättigheter. |
 | S11 | `DebugVerbose` av i `appsettings.json`; `SECURITY.md` säger vad loggen innehåller | Ingen rödaktion eller ändring av loggfilens rättigheter. |
 | S12 | Utan `VerifyFull` mot en annan maskin startar minnessystemet inte (`Memory.AllowUnverifiedRemote` undantar) | Servern startar ändå, utan NPC-minne. |
+| S14 | Telnet mot andra maskiner kräver `Server.AllowPlaintextRemote=true` (beslutat 2026-12-17) | SSH berörs inte. |
 | S15 | Version 0.28 som standard, portar och negativa gränser kontrolleras vid start, `README.md` och `SECURITY.md` uppdaterade | |
 | S13 | Prefixkontrollen kräver katalogavgränsare | Hålet gick att nå på Windows med bakåtsnedstreck (`..\\World2`). |
 | S19 | Styrtecken stoppas i inmatningen och rensas ur meddelanden som visas för andra (även NPC:ers) | Post och profil rensas inte vid utskrift; de matas in via radredigeraren. |

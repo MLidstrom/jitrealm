@@ -6,6 +6,19 @@ namespace JitRealm.Mud.Configuration;
 /// </summary>
 public sealed class DriverSettings
 {
+    /// <summary>Why the telnet server may not be opened as configured, or null when it may.</summary>
+    public string? PlaintextRemoteError()
+    {
+        if (!Server.TelnetEnabled || Server.AllowPlaintextRemote)
+            return null;
+
+        var address = Network.TelnetServer.ParseBindAddress(Server.BindAddress, _ => { });
+        return System.Net.IPAddress.IsLoopback(address)
+            ? null
+            : $"Telnet is not encrypted, and Server.BindAddress '{Server.BindAddress}' lets other machines reach it. " +
+              "Use SSH for them, or set Server.AllowPlaintextRemote=true to allow passwords in clear text.";
+    }
+
     /// <summary>What is wrong with the configuration; empty when the server can start with it.</summary>
     public IReadOnlyList<string> Validate()
     {
@@ -175,6 +188,12 @@ public sealed class ServerSettings
     /// machine; use "any" (or 0.0.0.0) to listen on all interfaces. Telnet is not encrypted.
     /// </summary>
     public string BindAddress { get; set; } = "127.0.0.1";
+
+    /// <summary>
+    /// Allow telnet on an address other machines can reach. Off: the server does not start then,
+    /// because passwords would cross the network in clear text.
+    /// </summary>
+    public bool AllowPlaintextRemote { get; set; }
 
     /// <summary>
     /// Maximum concurrent telnet connections (0 = unlimited). SSH has its own limit.

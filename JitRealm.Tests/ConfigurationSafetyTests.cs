@@ -37,6 +37,23 @@ public class ConfigurationSafetyTests
         Assert.Equal(2, settings.Validate().Count);
     }
 
+    [Theory]
+    [InlineData("127.0.0.1", true, false, true)]
+    [InlineData("localhost", true, false, true)]
+    [InlineData("any", true, false, false)]
+    [InlineData("192.168.1.10", true, false, false)]
+    [InlineData("any", true, true, true)]
+    [InlineData("any", false, false, true)]
+    public void TelnetOpensToOtherMachinesOnlyWhenAllowed(string bind, bool telnet, bool allowed, bool starts)
+    {
+        var settings = new DriverSettings();
+        settings.Server.BindAddress = bind;
+        settings.Server.TelnetEnabled = telnet;
+        settings.Server.AllowPlaintextRemote = allowed;
+
+        Assert.Equal(starts, settings.PlaintextRemoteError() is null);
+    }
+
     [Fact]
     public async Task ANewAccountIsNeverAWizard()
     {

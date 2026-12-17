@@ -51,7 +51,10 @@ var perfBenchMode = args.Contains("--perfbench");
 var seedKbMode = args.Contains("--seed-kb");
 var backfillEmbeddingsMode = args.Contains("--backfill-embeddings");
 var (autoPlayer, autoPassword) = CommandLineOptions.Apply(args, settings, Console.WriteLine);
-if (settings.Validate() is { Count: > 0 } configurationErrors)
+var configurationErrors = settings.Validate().ToList();
+if (serverMode && settings.PlaintextRemoteError() is { } plaintextError)
+    configurationErrors.Add(plaintextError);
+if (configurationErrors.Count > 0)
 {
     foreach (var error in configurationErrors)
         Console.Error.WriteLine($"Configuration error: {error}");
