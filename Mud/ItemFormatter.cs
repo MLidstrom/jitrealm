@@ -7,7 +7,7 @@ public static class ItemFormatter
 {
     /// <summary>
     /// Format a list of item names with grouping and proper grammar.
-    /// Examples: "A rusty sword", "2 rusty swords", "An iron helmet"
+    /// Examples: "a rusty sword", "2 rusty swords" (from two "a rusty sword"), "an iron helmet"
     /// </summary>
     public static IEnumerable<string> FormatGrouped(IEnumerable<string> names)
     {
@@ -26,7 +26,7 @@ public static class ItemFormatter
             }
             else
             {
-                yield return $"{count} {Pluralize(name)}";
+                yield return $"{count} {Pluralize(Grammar.StripArticle(name))}";
             }
         }
     }

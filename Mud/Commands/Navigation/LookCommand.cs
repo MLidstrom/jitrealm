@@ -1,4 +1,3 @@
-using JitRealm.Mud.Commands.Social;
 namespace JitRealm.Mud.Commands.Navigation;
 
 /// <summary>
@@ -43,74 +42,26 @@ public class LookCommand : CommandBase
             room = await context.State.Objects!.LoadAsync<IRoom>(roomId, context.State);
         }
 
+        var view = RoomView.Of(context.State, room, context.PlayerId);
         var fmt = context.Session.Formatter;
         context.Output("");
-        context.Output(fmt.FormatRoomName(room.Name));
-        context.Output(fmt.FormatRoomDescription(room.Description));
+        context.Output(fmt.FormatRoomName(view.Name));
+        context.Output(fmt.FormatRoomDescription(view.Description));
+        if (view.Sky is not null)
+            context.Output(fmt.FormatRoomDescription(view.Sky));
+        if (view.Exits.Count > 0)
+            context.Output(fmt.FormatExits(view.Exits.ToList()));
 
-        // Show time and weather for outdoor rooms
-        if (room.IsOutdoors)
-        {
-            var timeWeatherLine = GetTimeWeatherDescription(context);
-            if (!string.IsNullOrEmpty(timeWeatherLine))
-            {
-                context.Output(fmt.FormatRoomDescription(timeWeatherLine));
-            }
-        }
-
-        // Filter out hidden exits
-        var visibleExits = room.Exits.Keys.Where(e => !room.HiddenExits.Contains(e)).ToList();
-        if (visibleExits.Count > 0)
-            context.Output(fmt.FormatExits(visibleExits));
-
-        // Get contents from container registry
-        var players = new List<string>();
-        var properNames = new List<string>();
-        var names = new List<string>();
-        foreach (var objId in context.State.Containers.GetContents(room.Id))
-        {
-            // Don't show the player themselves
-            if (objId == context.PlayerId) continue;
-
-            var obj = context.State.Objects!.Get<IMudObject>(objId);
-            if (obj is null)
-            {
-                names.Add(objId);
-            }
-            else if (obj is IPlayer)
-            {
-                // Show player name (not "a <name>")
-                var session = context.State.Sessions.GetByPlayerId(objId);
-                var playerName = session?.PlayerName ?? obj.Name;
-                var pose = PoseCommand.CurrentPose(context.State.CreateContext(objId).State, room.Id);
-                players.Add(pose is null ? playerName : $"{playerName} ({pose})");
-            }
-            else if (obj is IHasDisplayName { ProperName: { Length: > 0 } properName } && obj is ILiving)
-            {
-                // Lily and Tom are listed by name; kept apart so no article is added
-                properNames.Add(properName);
-            }
-            else if (obj is ILiving living)
-            {
-                // Use ShortDescription for non-player living entities (includes article)
-                names.Add(living.ShortDescription);
-            }
-            else if (obj is IItem item)
-            {
-                // Use ShortDescription for items (includes article)
-                names.Add(item.ShortDescription);
-            }
-            else
-            {
-                names.Add(obj.Name);
-            }
-        }
-
+        var players = view.Present.Where(e => e.Kind == RoomViewKind.Player)
+            .Select(e => e.Pose is null ? e.Name : $"{e.Name} ({e.Pose})")
+            .ToList();
         if (players.Count > 0)
             context.Output(fmt.FormatPlayersHere(players));
-        if (properNames.Count + names.Count > 0)
-            context.Output(fmt.FormatObjectsHere(string.Join(", ",
-                properNames.Order().Concat(ItemFormatter.FormatGrouped(names)))));
+
+        var others = RoomView.Group(view.Present.Where(e => e.Kind != RoomViewKind.Player)
+            .Select(e => (e.Name, e.IsProperName))).ToList();
+        if (others.Count > 0)
+            context.Output(fmt.FormatObjectsHere(string.Join(", ", others)));
     }
 
     private Task LookAtTargetAsync(CommandContext context, string target)
@@ -295,29 +246,5 @@ public class LookCommand : CommandBase
                 context.Output($"    {slot}: {eqItem?.ShortDescription ?? eqItemId}");
             }
         }
-    }
-
-    /// <summary>
-    /// Gets a combined time and weather description for outdoor rooms.
-    /// </summary>
-    private static string GetTimeWeatherDescription(CommandContext context)
-    {
-        var parts = new List<string>();
-
-        // Get time from TIME_D daemon (using interface for runtime type resolution)
-        var timeD = context.State.Daemons.Get<ITimeDaemon>("TIME_D");
-        if (timeD is not null)
-        {
-            parts.Add(timeD.PeriodDescription);
-        }
-
-        // Get weather from WEATHER_D daemon (using interface for runtime type resolution)
-        var weatherD = context.State.Daemons.Get<IWeatherDaemon>("WEATHER_D");
-        if (weatherD is not null)
-        {
-            parts.Add(weatherD.WeatherDescription);
-        }
-
-        return string.Join(" ", parts);
     }
 }

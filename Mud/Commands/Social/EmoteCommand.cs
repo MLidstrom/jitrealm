@@ -27,12 +27,7 @@ public class EmoteCommand : CommandBase
             return;
         }
 
-        var playerName = context.Session.PlayerName ?? "Someone";
-
-        // Message to the player
-        context.Output($"{playerName} {action}");
-
-        // The room sees it, each named one as aimed at them, and the livings can react
-        await Mentions.PerformAsync(context, roomId, action);
+        // The one doing it reads "You emote: ...", as a free text cannot be turned into "you"
+        Mentions.Perform(context, roomId, "$s", action, ownTemplate: "$N $vemote: $s");
     }
 }

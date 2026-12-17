@@ -29,25 +29,20 @@ public class SayCommand : CommandBase
 
         var playerName = context.Session.PlayerName ?? "Someone";
 
-        // Message to the player
-        context.Output($"You say: {message}");
-
-        // Message to the room
-        context.State.Messages.Enqueue(new MudMessage(
-            context.PlayerId,
-            null,
-            MessageType.Say,
-            message,
-            roomId
-        ));
-
-        // Trigger room event for NPC reactions
-        await context.TriggerRoomEventAsync(new RoomEvent
+        context.State.Notifier.Publish(new Happening
         {
-            Type = RoomEventType.Speech,
+            Kind = HappeningKind.Speech,
+            RoomId = roomId,
+            Heard = new RoomEvent
+            {
+                Type = RoomEventType.Speech,
+                ActorId = context.PlayerId,
+                ActorName = playerName,
+                Message = message
+            },
+            Template = "$N $vsay: $s",
             ActorId = context.PlayerId,
-            ActorName = playerName,
-            Message = message
-        }, roomId);
+            Text = message
+        });
     }
 }

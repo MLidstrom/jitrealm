@@ -46,6 +46,7 @@ public class DropCommand : CommandBase
 
         var playerName = context.Session.PlayerName ?? "Someone";
         var itemDisplayName = item.ShortDescription;
+        var line = ItemActions.TemplateFor(item, ItemAction.Drop);
 
         // Handle stackable items - merge with existing piles in room
         if (item is IStackable stackable && StackHelper.CanStack(stackable))
@@ -76,15 +77,7 @@ public class DropCommand : CommandBase
             ctx.Move(itemId, roomId);
         }
 
-        context.Output($"You drop {itemDisplayName}.");
-
-        // Trigger room event for NPC reactions
-        await context.TriggerRoomEventAsync(new RoomEvent
-        {
-            Type = RoomEventType.ItemDropped,
-            ActorId = context.PlayerId,
-            ActorName = playerName,
-            Target = itemDisplayName
-        }, roomId);
+        ItemActions.Announce(context.State, context.PlayerId, roomId, line, itemDisplayName,
+            new RoomEvent { Type = RoomEventType.ItemDropped, ActorId = context.PlayerId, ActorName = playerName, Target = itemDisplayName });
     }
 }

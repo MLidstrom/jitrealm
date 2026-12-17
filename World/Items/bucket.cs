@@ -73,9 +73,7 @@ public class Bucket : JitRealm.World.Std.ItemBase, IKeptAfterUse, IFillable
         // Empty the bucket after drinking
         ctx.State.Set("has_water", false);
 
-        ctx.Notify(userId, "You drink the cool well water from the bucket. You feel refreshed, and the bucket is empty.");
-
-        // Announce consumption
-        ctx.Emote("drinks deeply from the bucket of water.");
+        ctx.Act(userId, "$N $vdrink deeply from the bucket of cool well water.");
+        ctx.Notify(userId, "You feel refreshed, and the bucket is empty.");
     }
 }

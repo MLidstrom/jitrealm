@@ -17,9 +17,12 @@ public class ArmorBase : ItemBase, IArmor
     public virtual int ArmorClass => Ctx?.State.Get<int>("armor_class") ?? 1;
     public virtual string ArmorType => Ctx?.State.Get<string>("armor_type") ?? "cloth";
 
+    public override string? ActionText(ItemAction action) =>
+        action == ItemAction.Equip ? "$N $vput on $o." : null;
+
     public virtual void OnEquip(string whoId, IMudContext ctx)
     {
-        ctx.Say($"puts on {ShortDescription}.");
+        // The driver says that it is put on (ActionText)
     }
 
     public virtual void OnUnequip(string whoId, IMudContext ctx)

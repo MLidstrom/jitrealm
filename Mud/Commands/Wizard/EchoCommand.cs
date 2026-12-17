@@ -81,11 +81,14 @@ public class EchoCommand : WizardCommandBase
             return;
         }
 
-        // Send message to all players in room (including the wizard if they're there)
-        foreach (var session in sessions)
+        // As a sound of the room itself: all there perceive it, including the wizard if they're there
+        context.State.Notifier.Publish(new Happening
         {
-            await session.WriteLineAsync(message);
-        }
+            Kind = HappeningKind.Ambient,
+            RoomId = targetRoomId,
+            Template = "$s",
+            Text = message
+        });
 
         // Confirm to wizard if they're not in the target room
         var wizardRoom = context.GetPlayerLocation();

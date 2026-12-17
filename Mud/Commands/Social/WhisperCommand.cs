@@ -38,12 +38,25 @@ public class WhisperCommand : CommandBase
         context.State.Messages.Enqueue(new MudMessage(
             context.PlayerId,
             targetPlayerId,
-            MessageType.Tell,
-            message,
+            MessageType.Notice,
+            $"{context.Session.PlayerName ?? "Someone"} whispers to you: {message}",
             null
         ));
 
         context.Output($"You whisper to {targetSession.PlayerName}: {message}");
+
+        if (context.GetPlayerLocation() is { } roomId)
+        {
+            context.State.Notifier.Publish(new Happening
+            {
+                Kind = HappeningKind.Action,
+                RoomId = roomId,
+                Template = "$N $vwhisper something to $o.",
+                ActorId = context.PlayerId,
+                Object = targetSession.PlayerName,
+                Unseen = [context.PlayerId, targetPlayerId]
+            });
+        }
         return Task.CompletedTask;
     }
 }

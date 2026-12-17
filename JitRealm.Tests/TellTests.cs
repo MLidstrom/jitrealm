@@ -34,11 +34,10 @@ public sealed class TellTests : IAsyncLifetime
 
         await _world.RunAsync(new TellCommand(), alice, "tell Bob meet me at the well");
 
-        Assert.Contains("You tell Bob: meet me at the well", _world.Output);
         var sent = State.Messages.Drain();
-        Assert.Contains(sent, m => m.ToId == bob && m.Type == MessageType.Tell && m.Content == "meet me at the well");
+        Assert.Contains(sent, m => m.ToId == alice && m.Content == "You tell Bob: meet me at the well");
+        Assert.Contains(sent, m => m.ToId == bob && m.Content == "Alice tells you: meet me at the well");
         Assert.Contains(sent, m => m.ToId == carol && m.Type == MessageType.Notice && m.Content == "Alice tells Bob: meet me at the well");
-        Assert.DoesNotContain(sent, m => m.ToId == alice);
     }
 
     [Fact]
@@ -49,7 +48,7 @@ public sealed class TellTests : IAsyncLifetime
 
         await _world.RunAsync(new TellCommand(), alice, "tell dummy hello there");
 
-        Assert.Contains("You tell the dummy: hello there", _world.Output);
+        Assert.Contains(State.Messages.Drain(), m => m.ToId == alice && m.Content == "You tell the dummy: hello there");
     }
 
     [Fact]
@@ -79,8 +78,8 @@ public sealed class TellTests : IAsyncLifetime
 
         await _world.RunAsync(new AskCommand(), alice, "ask Bob where is the well");
 
-        Assert.Contains("You ask Bob: where is the well", _world.Output);
         var sent = State.Messages.Drain();
+        Assert.Contains(sent, m => m.ToId == alice && m.Content == "You ask Bob: where is the well");
         Assert.Contains(sent, m => m.ToId == bob && m.Type == MessageType.Notice && m.Content == "Alice asks you: where is the well");
         Assert.Contains(sent, m => m.ToId == carol && m.Type == MessageType.Notice && m.Content == "Alice asks Bob: where is the well");
     }

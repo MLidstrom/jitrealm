@@ -111,7 +111,7 @@ public sealed class VillageSquare : OutdoorRoomBase, ISpawner, IHasCommands
 
         // Fill the bucket
         bucket.Fill();
-        ctx.Tell(playerId, "You lower the bucket into the well and draw up cool, clear water.");
-        ctx.Emote("draws water from the well.");
+        ctx.Act(playerId, "$N $vdraw water from the well.",
+            own: "$N $vlower the bucket into the well and $vdraw up cool, clear water.");
     }
 }

@@ -143,11 +143,14 @@ public sealed class Blacksmith : IndoorRoomBase, ISpawner, IHasCommands, IHasLin
         }
 
         // Deduct coins from player
+        // Named before it changes hands: a pile that merges with another is gone afterwards
+        var bought = item.ShortDescription;
         await ctx.DeductCoinsAsync(playerId, priceCopper);
         ctx.Move(itemId, playerId);
 
-        ctx.Tell(playerId, $"You purchase {item.ShortDescription} for {FormatPrice(priceCopper)}.");
-        ctx.Say($"Good steel. Take care of it.");
+        ctx.Act(playerId, "$N $vbuy $o.", thing: bought, text: $"{FormatPrice(priceCopper)}",
+            own: "$N $vpurchase $o for $s.", kind: HappeningKind.Item);
+        SayAs(ctx, "npcs/blacksmith.cs", "Good steel. Take care of it.");
     }
 
     private async Task HandleSellAsync(string[] args, string playerId, IMudContext ctx)
@@ -188,6 +191,8 @@ public sealed class Blacksmith : IndoorRoomBase, ISpawner, IHasCommands, IHasLin
         // Find storage room to move item to
         var storageId = FindStorageRoom(ctx);
 
+        var sold = item.ShortDescription;
+
         // Give coins to player
         await ctx.AddCoinsAsync(playerId, sellPriceCopper);
 
@@ -201,8 +206,9 @@ public sealed class Blacksmith : IndoorRoomBase, ISpawner, IHasCommands, IHasLin
             ctx.Move(itemId, Id);
         }
 
-        ctx.Tell(playerId, $"You sell {item.ShortDescription} for {FormatPrice(sellPriceCopper)}.");
-        ctx.Say($"*grunts* Fair price.");
+        ctx.Act(playerId, "$N $vsell $o.", thing: sold, text: FormatPrice(sellPriceCopper),
+            own: "$N $vsell $o for $s.", kind: HappeningKind.Item);
+        SayAs(ctx, "npcs/blacksmith.cs", "*grunts* Fair price.");
     }
 
     /// <summary>

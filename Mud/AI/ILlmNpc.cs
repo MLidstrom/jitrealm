@@ -148,7 +148,7 @@ public sealed class RoomEvent
         RoomEventType.Speech => Target is null ? $"{ActorName} says: {Message}" : Asking ? $"{ActorName} asks {Target}: {Message}" : $"{ActorName} says to {Target}: {Message}",
         RoomEventType.Emote => $"{ActorName} {Message}",
         RoomEventType.Arrival => Direction is not null
-            ? $"{ActorName} arrives from the {Direction}."
+            ? $"{ActorName} arrives{MovementLines.ComingFrom(Direction)}."
             : $"{ActorName} has arrived.",
         RoomEventType.Departure => Direction is not null
             ? $"{ActorName} leaves {Direction}."

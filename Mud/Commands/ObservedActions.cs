@@ -1,133 +1,93 @@
-using JitRealm.Mud.AI;
-
 namespace JitRealm.Mud.Commands;
 
 /// <summary>
-/// What the others in the room see of a command: an emote such as "eats the bread." that every
-/// living there can react to. Commands that tell the room themselves (say, go, get, the social
-/// emotes, kill) are not in the table, and neither are private ones (score, who, help, ...).
+/// The line for a command that only looks at something (look, examine, read, consider, inventory,
+/// equipment). Commands that do something publish their own line, and private ones (score, who,
+/// help, ...) have none.
 /// </summary>
 public static class ObservedActions
 {
-    /// <summary>The emote others see for a registered command, or null if nobody sees it.</summary>
-    public static string? Describe(string commandName, string[] args)
+    /// <summary>
+    /// What players see of a command that only looks at something. Called before the command runs, so
+    /// that the line comes before what the command answers. Commands that do something publish their
+    /// own line.
+    /// </summary>
+    public static void Show(CommandContext context, ICommand command, string[] args)
     {
-        var what = string.Join(' ', args);
+        if (context.GetPlayerLocation() is not { } roomId)
+            return;
 
-        return commandName switch
+        var happening = new Happening
         {
-            "look" => Look(args),
-            "examine" => args.Length == 0 ? null : $"examines {what}.",
-            "read" => args.Length == 0 ? null : $"reads {what}.",
-            "consider" => args.Length == 0 ? null : $"sizes up {what}.",
-            "inventory" => "checks what they are carrying.",
-            "equipment" => "checks their equipment.",
-            "equip" => args.Length == 0 ? null : $"equips {what}.",
-            "unequip" => args.Length == 0 ? null : $"takes off {what}.",
-            "eat" => args.Length == 0 ? null : $"eats {what}.",
-            "drink" => args.Length == 0 ? null : $"drinks {what}.",
-            "flee" => "tries to flee.",
-            "exchange" => "exchanges some coins.",
-            // Who is whispered to is seen, what is whispered is not
-            "whisper" => args.Length == 0 ? null : $"whispers something to {args[0]}.",
-            _ => null
+            Kind = HappeningKind.Action,
+            RoomId = roomId,
+            Template = "",
+            ActorId = context.PlayerId
         };
-    }
-
-    // "look", "look around", "look at the sword", "look sword"
-    private static string Look(string[] args)
-    {
-        var target = args.Length > 0 && args[0].Equals("at", StringComparison.OrdinalIgnoreCase)
-            ? string.Join(' ', args.Skip(1))
-            : string.Join(' ', args);
-
-        return target.Length == 0 || target.Equals("around", StringComparison.OrdinalIgnoreCase)
-            ? "looks around."
-            : $"looks at {target}.";
-    }
-
-    /// <summary>What a command is aimed at, when it has to exist for the command to do anything.</summary>
-    public static string? TargetOf(string commandName, string[] args)
-    {
-        if (commandName is not ("look" or "examine" or "read" or "consider" or "equip" or "eat" or "drink"))
-            return null;
 
         var words = args.Length > 0 && args[0].Equals("at", StringComparison.OrdinalIgnoreCase) ? args.Skip(1) : args;
-        var target = string.Join(' ', words);
-        return target.Length == 0 || target.Equals("around", StringComparison.OrdinalIgnoreCase) ? null : target;
-    }
+        var what = string.Join(' ', words);
 
-    // Something in the room, in the hands or among the room's details has that name
-    private static bool Exists(CommandContext context, string target)
-    {
-        var wanted = target.ToLowerInvariant();
-        bool Matches(string? name) => name is not null && name.Length > 0 && name.ToLowerInvariant().Contains(wanted);
-
-        if (context.CreateContext(context.PlayerId).FindItem(target, context.PlayerId) is not null)
-            return true;
-
-        var room = context.GetCurrentRoom();
-        if (room is null)
-            return false;
-        if (room.Details.Keys.Any(k => Matches(k) || wanted.Contains(k.ToLowerInvariant())))
-            return true;
-
-        foreach (var id in context.State.Containers.GetContents(room.Id))
+        switch (command.Name)
         {
-            if (id == context.PlayerId || context.State.Objects?.Get<IMudObject>(id) is not { } obj)
-                continue;
+            case "inventory":
+                happening = happening with
+                {
+                    Template = "$N $vcheck what they are carrying.",
+                    OwnTemplate = "$N $vcheck what $N $vbe carrying."
+                };
+                break;
+            case "equipment":
+                happening = happening with { Template = "$N $vcheck $p equipment." };
+                break;
+            case "look" when what.Length == 0 || what.Equals("around", StringComparison.OrdinalIgnoreCase):
+                happening = happening with { Template = "$N $vlook around." };
+                break;
+            case "look" or "examine" or "read" or "consider" when what.Length > 0:
+                var (targetId, thing) = Resolve(context, roomId, what);
+                if (targetId is null && thing is null)
+                    return;
+                if (command.Name == "consider" && targetId is null)
+                    return;
+                if (command.Name == "read" && targetId is not null)
+                    return;
 
-            if (Matches(obj.Name))
-                return true;
-            if (obj is ILiving living && (Matches(living.ShortDescription) || living.Aliases.Any(Matches)))
-                return true;
-            if (obj is IItem item && (Matches(item.ShortDescription) || item.Aliases.Any(Matches)))
-                return true;
+                var verb = command.Name switch
+                {
+                    "look" => "$vlook at",
+                    "examine" => "$vexamine",
+                    "read" => "$vread",
+                    _ => "$vsize up"
+                };
+                happening = happening with
+                {
+                    Template = $"$N {verb} {(targetId is null ? "$o" : "$t")}.",
+                    TargetId = targetId,
+                    Object = thing
+                };
+                break;
+            default:
+                return;
         }
 
-        return false;
+        context.State.Notifier.Publish(happening);
     }
 
-    /// <summary>The emote others see for a local command from a room or an item ("buy bread").</summary>
-    public static string DescribeLocal(string command, string[] args)
+    // The living or the thing that is meant, named as the game names it rather than as it was typed
+    private static (string? TargetId, string? Thing) Resolve(CommandContext context, string roomId, string what)
     {
-        var what = string.Join(' ', args);
-        var phrase = command switch
-        {
-            "quest" => "studies the bounties.",
-            "spells" => "studies the sky spells.",
-            "cast" => args.Length == 0 ? "casts a spell." : $"casts {what}.",
-            _ => null
-        };
+        var finder = context.CreateContext(context.PlayerId);
+        if (finder.FindItem(what, context.PlayerId) is { } carried)
+            return (null, context.State.Objects?.Get<IItem>(carried)?.ShortDescription);
 
-        return phrase ?? (args.Length == 0 ? $"{command}s." : $"{command}s {what}.");
-    }
+        if (LivingFinder.InRoom(context.State, roomId, what, excludeId: context.PlayerId) is { } living)
+            return (living, null);
 
-    /// <summary>Tell the livings in the player's room what the player just did.</summary>
-    public static async Task AnnounceAsync(CommandContext context, ICommand command, string[] args)
-    {
-        if (Describe(command.Name, args) is not { } emote)
-            return;
+        if (finder.FindItem(what, roomId) is { } lying && context.State.Objects?.Get<IItem>(lying) is { } item)
+            return (null, item.ShortDescription);
 
-        // A command that found nothing to act on did not happen
-        if (TargetOf(command.Name, args) is { } target && !Exists(context, target))
-            return;
-
-        await AnnounceAsync(context, emote);
-    }
-
-    public static async Task AnnounceAsync(CommandContext context, string emote)
-    {
-        var roomId = context.GetPlayerLocation();
-        if (roomId is null)
-            return;
-
-        await context.TriggerRoomEventAsync(new RoomEvent
-        {
-            Type = RoomEventType.Emote,
-            ActorId = context.PlayerId,
-            ActorName = context.Session.PlayerName ?? "Someone",
-            Message = emote
-        }, roomId);
+        var detail = context.GetCurrentRoom()?.Details.Keys
+            .FirstOrDefault(k => what.Contains(k, StringComparison.OrdinalIgnoreCase));
+        return (null, detail is null ? null : $"the {detail}");
     }
 }

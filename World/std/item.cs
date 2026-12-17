@@ -7,7 +7,7 @@ using JitRealm.Mud;
 /// Extend this class to create items that can be picked up, dropped, and traded.
 /// Items are stackable by default - identical items merge when placed in the same container.
 /// </summary>
-public class ItemBase : MudObjectBase, ICarryable, IStackable, IHasDisplayName, IOnLoad
+public class ItemBase : MudObjectBase, ICarryable, IStackable, IHasDisplayName, IActionText, IOnLoad
 {
     protected IMudContext? Ctx { get; private set; }
 
@@ -96,6 +96,9 @@ public class ItemBase : MudObjectBase, ICarryable, IStackable, IHasDisplayName, 
             ctx.State.Set("amount", 1);
         }
     }
+
+    /// <summary>Own words for taking, dropping, equipping or removing the item; null for the ordinary line.</summary>
+    public virtual string? ActionText(ItemAction action) => null;
 
     public virtual void OnGet(IMudContext ctx, string pickerId)
     {

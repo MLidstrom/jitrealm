@@ -14,17 +14,20 @@ public static class CombatRewards
 
         if (roomId is not null)
         {
-            var victimName = Names.ForId(state, victimId, NameStyle.Definite, sentenceStart: true);
-            foreach (var session in state.Sessions.GetSessionsInRoom(roomId, state.Containers.GetContainer))
-                state.Messages.Enqueue(new MudMessage(victimId, session.PlayerId, MessageType.Notice, $"{victimName} has been slain!", null));
-
-            // The livings in the room can react to the death too
-            RoomEvents.Announce(state, new RoomEvent
+            state.Notifier.Publish(new Happening
             {
-                Type = RoomEventType.Death,
-                ActorId = victimId,
-                ActorName = RoomEvents.NameOf(state, victimId)
-            }, roomId);
+                Kind = HappeningKind.Death,
+                RoomId = roomId,
+                Heard = new RoomEvent
+                {
+                    Type = RoomEventType.Death,
+                    ActorId = victimId,
+                    ActorName = RoomEvents.NameOf(state,
+                    victimId)
+                },
+                Template = "$N $vhave been slain!",
+                ActorId = victimId
+            });
         }
 
         if (killerId is null || state.Objects?.Get<IPlayer>(killerId) is not { } player)

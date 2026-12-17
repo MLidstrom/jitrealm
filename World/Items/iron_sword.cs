@@ -30,23 +30,12 @@ public class IronSword : JitRealm.World.Std.WeaponBase
         ctx.State.Set("name", "iron sword");
     }
 
-    public override void OnGet(IMudContext ctx, string pickerId)
+    public override string? ActionText(ItemAction action) => action switch
     {
-        ctx.Emote("rings softly as you pick it up.");
-    }
-
-    public override void OnDrop(IMudContext ctx, string dropperId)
-    {
-        ctx.Emote("clatters to the ground with a metallic ring.");
-    }
-
-    public override void OnEquip(string whoId, IMudContext ctx)
-    {
-        ctx.Emote("draws the iron sword, testing its balance.");
-    }
-
-    public override void OnUnequip(string whoId, IMudContext ctx)
-    {
-        ctx.Emote("sheathes the iron sword.");
-    }
+        ItemAction.Get => "$N $vpick up the iron sword, and it rings softly.",
+        ItemAction.Drop => "$N $vdrop the iron sword, and it clatters to the ground with a metallic ring.",
+        ItemAction.Equip => "$N $vdraw the iron sword, testing its balance.",
+        ItemAction.Unequip => "$N $vsheathe the iron sword.",
+        _ => base.ActionText(action)
+    };
 }

@@ -112,50 +112,26 @@ public sealed class RoomObservationTests : IAsyncLifetime
         Assert.Contains("Tester smiles", Seen());
     }
 
-    [Theory]
-    [InlineData("look", new string[0], "looks around.")]
-    [InlineData("look", new[] { "around" }, "looks around.")]
-    [InlineData("look", new[] { "at", "the", "sword" }, "looks at the sword.")]
-    [InlineData("look", new[] { "sword" }, "looks at sword.")]
-    [InlineData("eat", new[] { "bread" }, "eats bread.")]
-    [InlineData("equip", new[] { "sword" }, "equips sword.")]
-    [InlineData("whisper", new[] { "alice", "a", "secret" }, "whispers something to alice.")]
-    public void ThingsAPlayerDoesAreSeen(string command, string[] args, string expected) =>
-        Assert.Equal(expected, ObservedActions.Describe(command, args));
-
-    [Theory]
-    [InlineData("save")]
-    [InlineData("load")]
-    [InlineData("goto")]
-    [InlineData("score")]
-    [InlineData("who")]
-    [InlineData("help")]
-    [InlineData("time")]
-    [InlineData("colors")]
-    [InlineData("password")]
-    [InlineData("say")]
-    [InlineData("go")]
-    public void CommandsOutsideTheGameWorldAndOnesThatAlreadyTellTheRoomAreNotAnnouncedAgain(string command) =>
-        Assert.Null(ObservedActions.Describe(command, new[] { "x" }));
-
     [Fact]
-    public async Task ACommandAimedAtSomethingThatIsNotThereIsNotSeen()
+    public void LookingAtSomethingThatIsNotThereIsNotSeen()
     {
         var look = new JitRealm.Mud.Commands.Navigation.LookCommand();
         var context = _world.CommandContextFor(_player);
 
-        await ObservedActions.AnnounceAsync(context, look, new[] { "dragon" });
-        await ObservedActions.AnnounceAsync(context, look, new[] { "around" });
+        ObservedActions.Show(context, look, new[] { "dragon" });
+        ObservedActions.Show(context, look, new[] { "around" });
 
         Assert.DoesNotContain("dragon", Seen());
         Assert.Contains("looks around.", Seen());
     }
 
     [Fact]
-    public void ALocalCommandBecomesAnEmote()
+    public void WhatAPlayerDoesReachesTheLivingsAsAnEvent()
     {
-        Assert.Equal("buys bread.", ObservedActions.DescribeLocal("buy", new[] { "bread" }));
-        Assert.Equal("studies the bounties.", ObservedActions.DescribeLocal("quest", Array.Empty<string>()));
+        _world.AddSession(_player, "Tester");
+        _world.State.CreateContext(_player).Act(_player, "$N $veat $o.", thing: "a loaf of bread");
+
+        Assert.Contains("Tester eats a loaf of bread.", Seen());
     }
 
     [Fact]

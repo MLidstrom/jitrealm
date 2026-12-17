@@ -31,7 +31,14 @@ public sealed class CharacterNpcTests : IAsyncLifetime
         return Task.CompletedTask;
     }
 
-    private Task<string> SpawnPlayerAsync() => _world.SpawnAsync("std/player.cs", TestWorld.Hub);
+    private async Task<string> SpawnPlayerAsync(string roomId = TestWorld.Hub)
+    {
+        var id = await _world.SpawnAsync("std/player.cs", roomId);
+        // What happens in a room is shown to those who are connected
+        if (_world.State.Sessions.GetByPlayerId(id) is null)
+            _world.AddSession(id, "Alice");
+        return id;
+    }
 
     private void Heartbeat(string npcId) =>
         ((IHeartbeat)_world.State.Objects!.Get<IMudObject>(npcId)!).Heartbeat(_world.State.CreateContext(npcId));
@@ -170,8 +177,8 @@ public sealed class CharacterNpcTests : IAsyncLifetime
 
         await InvokeAsync("TryAmbientEmote");
 
-        var emote = Assert.Single(Messages(), m => m.Type == MessageType.Emote);
-        Assert.Equal("glances out of the window.", emote.Content);
+        var emote = Assert.Single(Messages(), IsLine);
+        Assert.Equal("Lily glances out of the window.", emote.Content);
     }
 
     [Theory]
@@ -185,8 +192,8 @@ public sealed class CharacterNpcTests : IAsyncLifetime
 
         await InvokeAsync("TryAmbientEmote");
 
-        var emote = Assert.Single(Messages(), m => m.Type == MessageType.Emote);
-        Assert.NotEqual(badReply, emote.Content);
+        var emote = Assert.Single(Messages(), IsLine);
+        Assert.DoesNotContain(badReply, emote.Content);
     }
 
     [Fact]
@@ -197,7 +204,7 @@ public sealed class CharacterNpcTests : IAsyncLifetime
 
         await InvokeAsync("TryAmbientEmote");
 
-        Assert.Equal("tilts her head and smiles.", Assert.Single(Messages(), m => m.Type == MessageType.Emote).Content);
+        Assert.Equal("Lily tilts her head and smiles.", Assert.Single(Messages(), IsLine).Content);
     }
 
     [Fact]
@@ -208,11 +215,11 @@ public sealed class CharacterNpcTests : IAsyncLifetime
 
         // Chance 0.05 per heartbeat: with nobody there, a thousand beats stay silent
         for (var i = 0; i < 1000; i++) Heartbeat(keeper);
-        Assert.DoesNotContain(Messages(), m => m.Type == MessageType.Emote && m.FromId == keeper);
+        Assert.DoesNotContain(Messages(), m => IsLine(m) && m.FromId == keeper);
 
         await SpawnPlayerAsync();
         for (var i = 0; i < 1000; i++) Heartbeat(keeper);
-        Assert.Contains(Messages(), m => m.Type == MessageType.Emote && m.FromId == keeper);
+        Assert.Contains(Messages(), m => IsLine(m) && m.FromId == keeper);
     }
 
     [Fact]
@@ -231,12 +238,12 @@ public sealed class CharacterNpcTests : IAsyncLifetime
         Assert.Empty(Messages());
         Assert.Empty(_llm.Prompts);
 
-        await _world.SpawnAsync("std/player.cs", "Rooms/other.cs");
+        await SpawnPlayerAsync("Rooms/other.cs");
         _llm.Reply = "walks to the door.";
         await Emote();
 
-        var emote = Assert.Single(Messages(), m => m.Type == MessageType.Emote);
-        Assert.NotEqual("walks to the door.", emote.Content);
+        var emote = Assert.Single(Messages(), IsLine);
+        Assert.DoesNotContain("walks to the door.", emote.Content);
     }
 
     [Theory]
@@ -250,11 +257,15 @@ public sealed class CharacterNpcTests : IAsyncLifetime
         _world.State.Containers.Move(_lily, TestWorld.Other);
         var player = await _world.SpawnAsync("std/player.cs", TestWorld.Other);
         _llm.Reply = reply;
+        _world.AddSession(player, "Alice");
 
         await SayToLilyAsync(player, "hello lily");
 
-        Assert.Equal(spoken, Messages().Any(m => m.FromId == _lily && m.Type is MessageType.Say or MessageType.Emote));
+        // What Lily says or does reaches the player as a line from Lily
+        Assert.Equal(spoken, Messages().Any(m => m.FromId == _lily && m.ToId == player));
     }
+
+    private static bool IsLine(MudMessage m) => m.Type == MessageType.Notice && m.ToId is not null;
 
     private sealed class FakeLlm : ILlmService
     {

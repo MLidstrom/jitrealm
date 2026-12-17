@@ -26,7 +26,10 @@ public partial class PlayerBase
         switch (command)
         {
             case "quest": HandleQuest(args, ctx); break;
-            case "spells": ShowSpells(ctx); break;
+            case "spells":
+                ctx.Act(Id, "$N $vstudy the sky spells.");
+                ShowSpells(ctx);
+                break;
             case "cast": Cast(args, ctx); break;
         }
         return Task.CompletedTask;
@@ -40,6 +43,7 @@ public partial class PlayerBase
     {
         if (args.Length == 0)
         {
+            ctx.Act(Id, "$N $vstudy the bounties.");
             ListBounties(ctx);
             return;
         }
@@ -72,7 +76,8 @@ public partial class PlayerBase
         else
         {
             ctx.State.Set(key, 0);
-            ctx.Notify(Id, $"You take the bounty '{bounty.Title}'. {bounty.Pitch}");
+            ctx.Act(Id, "$N $vtake a bounty from the board.", thing: bounty.Title, text: bounty.Pitch,
+                own: "$N $vtake the bounty '$o'. $s");
         }
     }
 
@@ -207,14 +212,14 @@ public partial class PlayerBase
 
         if (targetId is null)
         {
-            ctx.Emote("draws light down from the sky and their wounds close.");
+            ctx.Act(Id, "$N $vdraw light down from the sky and $p wounds close.");
             ctx.HealTarget(Id, amount);
             ctx.Notify(Id, $"You mend {amount} HP.");
             return;
         }
 
         var target = ctx.World.GetObject<IFoe>(targetId)!;
-        ctx.Emote($"hurls {spell.Name} at {Names.For(target, NameStyle.Definite)}!");
+        ctx.Act(Id, "$N $vhurl $o at $t!", targetId, thing: spell.Name, kind: HappeningKind.Combat);
         ctx.Notify(Id, $"Your {spell.Name} hits {Names.For(target, NameStyle.Definite)} for {amount}!");
         ctx.Attack(targetId);
         ctx.DealDamage(targetId, amount);

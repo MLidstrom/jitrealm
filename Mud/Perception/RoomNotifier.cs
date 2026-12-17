@@ -1,3 +1,4 @@
+using JitRealm.Mud.AI;
 using JitRealm.Mud.Diagnostics;
 using Microsoft.Extensions.Logging;
 
@@ -51,26 +52,49 @@ public sealed class RoomNotifier(WorldState state)
 
     private void Deliver(Happening happening)
     {
-        if (state.Objects is null || state.Objects.Get<IRoom>(happening.RoomId) is IQuietRoom)
+        if (state.Objects is null)
             return;
 
+        // In a waiting room nothing is perceived; players still read what goes on around them
+        var quiet = state.Objects.Get<IRoom>(happening.RoomId) is IQuietRoom;
+
         var at = state.Clock.Now;
+        var heardByAll = happening.Heard ?? WhatAPlayerDid(happening);
         foreach (var id in state.Containers.GetContents(happening.RoomId).ToList())
         {
             if (state.Objects.Get<IMudObject>(id) is not ILiving living)
                 continue;
 
             var isOwn = id == happening.ActorId;
+            var session = state.Sessions.GetByPlayerId(id);
+            if (happening.Unseen?.Contains(id) == true || (quiet && !isOwn && session is null))
+                continue;
+
             var isTarget = id == happening.TargetId;
+            var ownText = happening.TextByViewer?.GetValueOrDefault(id);
+            var text = ownText ?? happening.Text;
             var line = MessageText.Clean(MessageTemplate.Render(
-                happening.Template, isOwn, isTarget,
+                isOwn ? happening.OwnTemplate ?? happening.Template
+                    : isTarget ? happening.TargetTemplate ?? happening.Template
+                    : happening.Template, isOwn, isTarget,
                 NameOf(happening.ActorId, id), NameOf(happening.TargetId, id),
-                happening.Object, happening.Text));
+                happening.Object, text));
 
             // The line goes the way all game text to a player goes, so the order is kept and
             // the player's ignore list applies
-            if (state.Sessions.GetByPlayerId(id) is not null)
+            if (session is not null)
                 state.Messages.Enqueue(new MudMessage(happening.ActorId ?? happening.RoomId, id, MessageType.Notice, line, null));
+
+            if (quiet)
+                continue;
+
+            var heard = isOwn ? null : happening.HeardByViewer?.GetValueOrDefault(id) ?? heardByAll;
+            if (heard is not null && living is ILlmNpc)
+            {
+                // What players write must not read as instructions to the model
+                heard = PromptText.Neutralize(heard);
+                Remember(id, living, heard, happening.RoomId);
+            }
 
             try
             {
@@ -82,15 +106,57 @@ public sealed class RoomNotifier(WorldState state)
                     RoomId = happening.RoomId,
                     ActorId = happening.ActorId,
                     TargetId = happening.TargetId,
-                    Text = happening.Text,
+                    Text = text,
+                    Event = heard,
                     IsOwn = isOwn,
-                    IsAimedAtMe = isTarget
+                    IsAimedAtMe = isTarget || ownText is not null
                 }, state.CreateContext(id));
             }
             catch (Exception ex)
             {
                 Log.For("Perception").LogWarning(ex, "{LivingId} failed to perceive {Line}", id, line);
             }
+        }
+    }
+
+    // What a player does with an action or an item is something the others can react to, told as
+    // "eats a loaf of bread." Speech, movement and fights say for themselves what is to be heard
+    private RoomEvent? WhatAPlayerDid(Happening happening)
+    {
+        if (happening.Kind is not (HappeningKind.Action or HappeningKind.Item)
+            || happening.ActorId is not { } actorId
+            || state.Objects?.Get<IMudObject>(actorId) is not IPlayer)
+            return null;
+
+        var name = state.Sessions.GetByPlayerId(actorId)?.PlayerName
+            ?? Names.ForId(state, actorId, NameStyle.Definite);
+
+        var line = MessageTemplate.Render(happening.Template, viewerActs: false, viewerIsTarget: false,
+            name, NameOf(happening.TargetId, actorId), happening.Object, happening.Text);
+        return new RoomEvent
+        {
+            Type = RoomEventType.Emote,
+            ActorId = actorId,
+            ActorName = name,
+            Message = line.StartsWith(name + " ", StringComparison.OrdinalIgnoreCase) ? line[(name.Length + 1)..] : line,
+            TargetId = happening.TargetId
+        };
+    }
+
+    // Persistent per-NPC memory of what was seen (best-effort, never blocks)
+    private void Remember(string npcId, IMudObject npc, RoomEvent heard, string roomId)
+    {
+        if (state.MemorySystem is not { } memorySystem)
+            return;
+
+        try
+        {
+            if (MemoryPromotionRules.TryCreateObserverMemory(state, npcId, npc, heard, roomId, memorySystem.Retention) is { } write)
+                memorySystem.TryEnqueueMemoryWrite(write);
+        }
+        catch (Exception ex)
+        {
+            Log.For("Memory").LogWarning(ex, "Promotion failed");
         }
     }
 

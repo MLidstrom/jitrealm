@@ -246,10 +246,6 @@ public sealed partial class GameServer
                 SafeInvoker.TryInvokeHook(() => player.OnLogout(ctx), $"OnLogout in {playerId}");
             }
 
-            var location = _state.Containers.GetContainer(playerId);
-            if (location is not null)
-                BroadcastToRoom(location, $"{playerName} has left the realm.", session);
-
             _state.Combat.EndCombat(playerId);
             PartyActions.PlayerGone(_state, playerId, playerName);
             _state.Reputation?.Forget(playerName);

@@ -28,42 +28,26 @@ public class ShoutCommand : CommandBase
             return;
         }
 
-        // Message to the player
-        context.Output($"You shout: {message}");
+        Shout(context, roomId, "$N $vshout: $s", message,
+            new RoomEvent { Type = RoomEventType.Speech, ActorId = context.PlayerId, ActorName = playerName, Message = message });
 
-        // Message to current room
-        context.State.Messages.Enqueue(new MudMessage(
-            context.PlayerId,
-            null,
-            MessageType.Emote,
-            $"shouts: {message}",
-            roomId
-        ));
-
-        // Trigger room event for NPC reactions (use Speech type since shouting is speech)
-        await context.TriggerRoomEventAsync(new RoomEvent
-        {
-            Type = RoomEventType.Speech,
-            ActorId = context.PlayerId,
-            ActorName = playerName,
-            Message = message
-        }, roomId);
-
-        // Get adjacent rooms and send messages there too
+        // Those in the adjacent rooms hear it too
         var currentRoom = context.GetCurrentRoom();
         if (currentRoom is not null)
         {
             foreach (var exit in currentRoom.Exits)
-            {
-                var adjacentRoomId = exit.Value;
-                context.State.Messages.Enqueue(new MudMessage(
-                    context.PlayerId,
-                    null,
-                    MessageType.Emote,
-                    $"shouts from nearby: {message}",
-                    adjacentRoomId
-                ));
-            }
+                Shout(context, exit.Value, "$N $vshout from nearby: $s", message);
         }
     }
+
+    private static void Shout(CommandContext context, string roomId, string template, string message, RoomEvent? heard = null) =>
+        context.State.Notifier.Publish(new Happening
+        {
+            Kind = HappeningKind.Speech,
+            RoomId = roomId,
+            Template = template,
+            Heard = heard,
+            ActorId = context.PlayerId,
+            Text = message
+        });
 }

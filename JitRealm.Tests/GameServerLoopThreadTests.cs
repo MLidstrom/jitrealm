@@ -163,7 +163,7 @@ public sealed class GameServerLoopThreadTests : IAsyncLifetime
         await alice.SendAsync("emote pinches Lily's butt.");
         await bobby.ExpectAsync("Alice pinches Lily's butt.");
         await carol.ExpectAsync("Alice pinches Lily's butt.");
-        await alice.ExpectAsync("Alice pinches Lily's butt.");
+        await alice.ExpectAsync("You emote: pinches Lily's butt.");
 
         await alice.SendAsync("emote pats Bobby on the head.");
         await bobby.ExpectAsync("Alice pats you on the head.");

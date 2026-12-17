@@ -29,7 +29,8 @@ public sealed class StackTextTests : IAsyncLifetime
         await _world.RunAsync(new DropCommand(), id, "drop 1 pie");
         await _world.RunAsync(new DropCommand(), id, "drop 2 pie");
 
-        Assert.Contains("You drop a meat pie.", _world.Output);
-        Assert.Contains("You drop 2 meat pies.", _world.Output);
+        var lines = State.Messages.Drain().Where(m => m.ToId == id).Select(m => m.Content).ToList();
+        Assert.Contains("You drop a meat pie.", lines);
+        Assert.Contains("You drop 2 meat pies.", lines);
     }
 }

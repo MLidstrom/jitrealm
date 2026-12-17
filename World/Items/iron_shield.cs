@@ -29,13 +29,10 @@ public class IronShield : JitRealm.World.Std.ShieldBase
         ctx.State.Set("name", "iron shield");
     }
 
-    public override void OnEquip(string whoId, IMudContext ctx)
+    public override string? ActionText(ItemAction action) => action switch
     {
-        ctx.Emote("straps the iron shield to their arm.");
-    }
-
-    public override void OnUnequip(string whoId, IMudContext ctx)
-    {
-        ctx.Emote("removes the iron shield from their arm.");
-    }
+        ItemAction.Equip => "$N $vstrap the iron shield to $p arm.",
+        ItemAction.Unequip => "$N $vremove the iron shield from $p arm.",
+        _ => base.ActionText(action)
+    };
 }

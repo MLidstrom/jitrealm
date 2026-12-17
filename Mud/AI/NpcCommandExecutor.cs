@@ -315,9 +315,6 @@ public sealed partial class NpcCommandExecutor
         return _state.CreateContext(containerId, _clock).FindItem(name, containerId);
     }
 
-    private Task TriggerRoomEventAsync(RoomEvent roomEvent, string roomId) =>
-        RoomEvents.BroadcastAsync(_state, id => _state.CreateContext(id, _clock), roomEvent, roomId);
-
     /// <summary>
     /// Execute a local room command (like "draw" for well).
     /// </summary>

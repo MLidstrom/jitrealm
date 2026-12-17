@@ -11,9 +11,13 @@ public static class Movement
     /// <summary>
     /// Leave <paramref name="from"/> and arrive in the room <paramref name="destId"/>: the leave and enter hooks,
     /// the spawns of the destination, and the departure and arrival events the livings react to.
-    /// The directions are only for how those events read; null when there is no way (<c>join</c>).
+    /// The directions are only for how it reads; null when there is no way (<c>join</c>). <paramref name="leaving"/>
+    /// and <paramref name="arriving"/> replace the ordinary lines, where <c>$t</c> in the latter is
+    /// <paramref name="arrivingAt"/>.
     /// </summary>
-    public static async Task<bool> TravelAsync(CommandContext context, IRoom from, string destId, string? departureDirection, string? arrivalDirection)
+    public static async Task<bool> TravelAsync(
+        CommandContext context, IRoom from, string destId, string? departureDirection, string? arrivalDirection,
+        string? leaving = null, string? arriving = null, string? arrivingAt = null)
     {
         var playerName = context.Session.PlayerName ?? "Someone";
 
@@ -38,14 +42,12 @@ public static class Movement
             SafeInvoker.TryInvokeHook(() => onLeave.OnLeave(ctx, context.PlayerId), $"OnLeave in {from.Id}");
         }
 
-        // Trigger departure event for NPCs in the old room
-        await context.TriggerRoomEventAsync(new RoomEvent
-        {
-            Type = RoomEventType.Departure,
-            ActorId = context.PlayerId,
-            ActorName = playerName,
-            Direction = departureDirection
-        }, from.Id);
+        // A hidden exit is not given away
+        var shown = MovementLines.Visible(from, departureDirection);
+        var cameFrom = shown is null ? null : arrivalDirection;
+        MovementLines.Leave(context.State, context.PlayerId, from.Id,
+            leaving ?? MovementLines.Leaving(shown), shown ?? departureDirection,
+            heard: new RoomEvent { Type = RoomEventType.Departure, ActorId = context.PlayerId, ActorName = playerName, Direction = shown });
 
         // Process spawns for the destination room
         await context.State.ProcessSpawnsAsync(dest.Id, context.State.Clock);
@@ -70,6 +72,8 @@ public static class Movement
             SafeInvoker.TryInvokeHook(() => onEnter.OnEnter(ctx, context.PlayerId), $"OnEnter in {dest.Id}");
         }
 
+        Welcome(context, dest.Id);
+
         // At the post office the postmaster has a word about letters that are waiting
         if (dest is IPostOffice && context.State.Mail is { } mail && context.Session.PlayerName is { } me)
         {
@@ -78,15 +82,23 @@ public static class Movement
                 context.Output($"The postmaster looks up from the counter. \"{(waiting == 1 ? "One letter" : $"{waiting} letters")} for you. Type 'mail' to read {(waiting == 1 ? "it" : "them")}.\"");
         }
 
-        // Trigger arrival event for NPCs in the new room
-        await context.TriggerRoomEventAsync(new RoomEvent
-        {
-            Type = RoomEventType.Arrival,
-            ActorId = context.PlayerId,
-            ActorName = playerName,
-            Direction = arrivalDirection
-        }, dest.Id);
+        MovementLines.Arrive(context.State, context.PlayerId, dest.Id,
+            arriving ?? $"$N $varrive{MovementLines.ComingFrom(cameFrom)}.", arrivingAt,
+            heard: new RoomEvent { Type = RoomEventType.Arrival, ActorId = context.PlayerId, ActorName = playerName, Direction = cameFrom });
 
         return true;
+    }
+
+    /// <summary>Let those already in the room know that the player came in, so that they can greet.</summary>
+    internal static void Welcome(CommandContext context, string roomId)
+    {
+        foreach (var id in context.State.Containers.GetContents(roomId).ToList())
+        {
+            if (id != context.PlayerId && context.State.Objects?.Get<IMudObject>(id) is ILiving and IOnEnter greeter)
+            {
+                var ctx = context.CreateContext(id);
+                SafeInvoker.TryInvokeHook(() => greeter.OnEnter(ctx, context.PlayerId), $"OnEnter in {id}");
+            }
+        }
     }
 }

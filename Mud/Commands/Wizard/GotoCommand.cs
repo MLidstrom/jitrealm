@@ -135,8 +135,7 @@ public class GotoCommand : WizardCommandBase
                 SafeInvoker.TryInvokeHook(() => onLeave.OnLeave(ctx, playerId), $"OnLeave in {currentRoomId}");
             }
 
-            // Notify others in current room
-            BroadcastToRoom(context, currentRoomId, $"{context.Session.PlayerName} vanishes in a puff of smoke.");
+            MovementLines.Leave(context.State, playerId, currentRoomId, "$N $vvanish in a puff of smoke.");
         }
 
         // Process spawns for the destination room
@@ -155,6 +154,8 @@ public class GotoCommand : WizardCommandBase
         // Move player to destination
         context.State.Containers.Move(playerId, destRoom.Id);
 
+        Navigation.Movement.Welcome(context, destRoom.Id);
+
         // Call IOnEnter hook on destination room
         if (destRoom is IOnEnter onEnter)
         {
@@ -162,24 +163,7 @@ public class GotoCommand : WizardCommandBase
             SafeInvoker.TryInvokeHook(() => onEnter.OnEnter(ctx, playerId), $"OnEnter in {destRoom.Id}");
         }
 
-        // Notify others in destination room
-        BroadcastToRoom(context, destRoom.Id, $"{context.Session.PlayerName} appears in a puff of smoke.");
-    }
-
-    private static void BroadcastToRoom(CommandContext context, string roomId, string message)
-    {
-        var sessions = context.State.Sessions.GetAll();
-        foreach (var session in sessions)
-        {
-            if (session.PlayerId is null || session.PlayerId == context.PlayerId)
-                continue;
-
-            var playerRoom = context.State.Containers.GetContainer(session.PlayerId);
-            if (playerRoom == roomId)
-            {
-                _ = session.WriteLineAsync(message);
-            }
-        }
+        MovementLines.Arrive(context.State, playerId, destRoom.Id, "$N $vappear in a puff of smoke.");
     }
 
 }

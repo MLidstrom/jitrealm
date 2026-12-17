@@ -1,6 +1,5 @@
 using JitRealm.Mud;
 using JitRealm.Mud.AI;
-using JitRealm.Mud.Social;
 
 namespace JitRealm.Mud.Commands.Social;
 
@@ -44,39 +43,26 @@ public class TellCommand : CommandBase
         var speaker = context.Session.PlayerName ?? "Someone";
         var targetName = Names.For(target, NameStyle.Definite);
 
-        context.Output($"You {Verb} {targetName}: {message}");
-
-        // The one told hears it as meant for them; the other players in the room hear who it is for
-        var ignoredByTarget = IgnoreList.Blocks(context.State, targetId, context.PlayerId);
-        if (target is IPlayer && !ignoredByTarget)
+        // "You tell Bob:", "Mats tells you:" for the one told, "Mats tells Bob:" for the others
+        context.State.Notifier.Publish(new Happening
         {
-            // A tell has its own message type ("Mats tells you: ..."); a question is shown as it is
-            context.State.Messages.Enqueue(IsQuestion
-                ? new MudMessage(context.PlayerId, targetId, MessageType.Notice, $"{speaker} asks you: {message}", roomId)
-                : new MudMessage(context.PlayerId, targetId, MessageType.Tell, message, roomId));
-        }
-
-        foreach (var other in context.State.Sessions.GetSessionsInRoom(roomId, context.State.Containers.GetContainer))
-        {
-            if (other.PlayerId is not { } otherId || otherId == context.PlayerId || otherId == targetId)
-                continue;
-            if (IgnoreList.Blocks(context.State, otherId, context.PlayerId))
-                continue;
-
-            context.State.Messages.Enqueue(new MudMessage(
-                context.PlayerId, otherId, MessageType.Notice, $"{speaker} {(IsQuestion ? "asks" : "tells")} {targetName}: {message}", roomId));
-        }
-
-        await context.TriggerRoomEventAsync(new RoomEvent
-        {
-            Type = RoomEventType.Speech,
+            Kind = HappeningKind.Speech,
+            RoomId = roomId,
+            Heard = new RoomEvent
+            {
+                Type = RoomEventType.Speech,
+                ActorId = context.PlayerId,
+                ActorName = speaker,
+                Message = message,
+                Target = targetName,
+                TargetId = targetId,
+                Asking = IsQuestion
+            },
+            Template = $"$N $v{Verb} $t: $s",
             ActorId = context.PlayerId,
-            ActorName = speaker,
-            Message = message,
-            Target = targetName,
             TargetId = targetId,
-            Asking = IsQuestion
-        }, roomId);
+            Text = message
+        });
     }
 }
 

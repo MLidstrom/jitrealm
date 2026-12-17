@@ -70,15 +70,7 @@ public class KillCommand : CommandBase
 
         // Start combat; the target fights back
         context.State.Combat.Engage(context.PlayerId, targetId, context.State.Clock.Now);
-        context.Output($"You attack {Names.For(target, NameStyle.Definite)}!");
-
-        await context.TriggerRoomEventAsync(new RoomEvent
-        {
-            Type = RoomEventType.Combat,
-            ActorId = context.PlayerId,
-            ActorName = context.Session.PlayerName ?? "Someone",
-            Target = target.ShortDescription,
-            TargetId = targetId
-        }, roomId);
+        CombatLines.Attack(context.State, context.PlayerId, targetId, roomId,
+            new RoomEvent { Type = RoomEventType.Combat, ActorId = context.PlayerId, ActorName = context.Session.PlayerName ?? "Someone", Target = target.ShortDescription, TargetId = targetId });
     }
 }

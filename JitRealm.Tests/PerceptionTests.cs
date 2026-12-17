@@ -116,7 +116,7 @@ public sealed class PerceptionTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task NothingIsPerceivedInAQuietRoom()
+    public async Task InAQuietRoomOnlyTheOneActingGetsALine()
     {
         _world.Write("Rooms/quiet.cs", """
             using System.Collections.Generic;
@@ -135,7 +135,9 @@ public sealed class PerceptionTests : IAsyncLifetime
 
         Act(_alice, "$N $vsigh.");
 
-        Assert.Empty(Sent());
+        var sent = Assert.Single(Sent());
+        Assert.Equal(_alice, sent.ToId);
+        Assert.Equal("You sigh.", sent.Content);
         Assert.Equal("", Seen);
     }
 }

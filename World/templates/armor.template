@@ -29,9 +29,7 @@ public sealed class {{CLASS_NAME}} : ArmorBase
     protected override int GetDefaultWeight() => 5;
     protected override int GetDefaultValue() => 75;
 
-    // === Optional: Custom equip message ===
-    // public override void OnEquip(string whoId, IMudContext ctx)
-    // {
-    //     ctx.Say($"puts on the {{NAME}}, feeling protected!");
-    // }
+    // === Optional: Custom equip message ($N = who, $v = verb that agrees with who) ===
+    // public override string? ActionText(ItemAction action) =>
+    //     action == ItemAction.Equip ? "$N $vput on the {{NAME}}, feeling protected!" : base.ActionText(action);
 }

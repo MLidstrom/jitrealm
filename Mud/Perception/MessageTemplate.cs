@@ -24,7 +24,20 @@ public static partial class MessageTemplate
         string template, bool viewerActs, bool viewerIsTarget,
         string actor, string? target = null, string? thing = null, string? text = null)
     {
-        var line = Tokens().Replace(template, match =>
+        var line = Fill(template, viewerActs, viewerIsTarget, actor, target, thing, text);
+
+        // A line that begins with what somebody wrote is still left as it was written
+        return template.StartsWith("$s", StringComparison.Ordinal) ? line : Grammar.Capitalize(line);
+    }
+
+    /// <summary>What someone does, without saying who: "bows to Bob." from "$vbow to $s.".</summary>
+    public static string Predicate(string template, string? text = null) =>
+        Fill(template, viewerActs: false, viewerIsTarget: false, "", null, null, text);
+
+    private static string Fill(
+        string template, bool viewerActs, bool viewerIsTarget,
+        string actor, string? target, string? thing, string? text) =>
+        Tokens().Replace(template, match =>
         {
             if (match.Groups["verb"] is { Success: true } verb)
                 return Conjugate(verb.Value, viewerActs);
@@ -40,10 +53,6 @@ public static partial class MessageTemplate
                 _ => text ?? ""
             };
         });
-
-        // A line that begins with what somebody wrote is still left as it was written
-        return template.StartsWith("$s", StringComparison.Ordinal) ? line : Grammar.Capitalize(line);
-    }
 
     private static string Conjugate(string verb, bool you) => (verb, you) switch
     {

@@ -36,10 +36,8 @@ public class AleMug : JitRealm.World.Std.ItemBase, IConsumable
         // Heal 5 HP
         ctx.HealTarget(userId, 5);
 
-        ctx.Notify(userId, "You drain the ale mug and wipe the foam from your lips. You feel better.");
-
-        // Announce consumption
-        ctx.Emote("drains the ale mug and wipes foam from their lips.");
+        ctx.Act(userId, "$N $vdrain the ale mug and $vwipe the foam from $p lips.");
+        ctx.Notify(userId, "You feel better.");
 
         // Mark as consumed (set amount to 0, driver will clean up empty items)
         ctx.State.Set("consumed", true);

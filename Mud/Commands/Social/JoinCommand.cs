@@ -65,13 +65,8 @@ public sealed class JoinCommand : CommandBase
             return;
         }
 
-        context.State.Messages.Enqueue(new MudMessage(context.PlayerId, null, MessageType.Emote,
-            $"leaves to join {target.PlayerName}.", from.Id));
-
-        await Movement.TravelAsync(context, from, destId, null, null);
-
-        context.State.Messages.Enqueue(new MudMessage(context.PlayerId, null, MessageType.Emote,
-            $"arrives to join {target.PlayerName}.", destId));
+        await Movement.TravelAsync(context, from, destId, null, null,
+            leaving: $"$N $vleave to join {target.PlayerName}.", arriving: "$N $varrive to join $t.", arrivingAt: targetId);
 
         await new LookCommand().ExecuteAsync(context, Array.Empty<string>());
     }

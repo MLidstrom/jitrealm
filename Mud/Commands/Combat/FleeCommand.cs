@@ -25,13 +25,20 @@ public class FleeCommand : CommandBase
 
         if (exitDir is null)
         {
-            context.Output("You fail to escape!");
+            if (context.GetPlayerLocation() is { } roomId)
+            {
+                context.State.Notifier.Publish(new Happening
+                {
+                    Kind = HappeningKind.Movement,
+                    RoomId = roomId,
+                    Template = "$N $vtry to flee but $vfail!",
+                    ActorId = context.PlayerId
+                });
+            }
+
             return;
         }
 
-        context.Output($"You flee to the {exitDir}!");
-
-        // Actually move the player using GoCommand
-        await new GoCommand().ExecuteAsync(context, new[] { exitDir });
+        await GoCommand.WalkAsync(context, exitDir, leaving: "$N $vflee $o!");
     }
 }

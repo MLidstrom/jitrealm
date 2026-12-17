@@ -25,23 +25,12 @@ public class RustySword : JitRealm.World.Std.WeaponBase
         ctx.State.Set("name", "rusty sword");
     }
 
-    public override void OnGet(IMudContext ctx, string pickerId)
+    public override string? ActionText(ItemAction action) => action switch
     {
-        ctx.Emote("clanks as you pick it up.");
-    }
-
-    public override void OnDrop(IMudContext ctx, string dropperId)
-    {
-        ctx.Emote("clatters to the ground.");
-    }
-
-    public override void OnEquip(string whoId, IMudContext ctx)
-    {
-        ctx.Emote("grips the rusty sword despite its worn condition.");
-    }
-
-    public override void OnUnequip(string whoId, IMudContext ctx)
-    {
-        ctx.Emote("sheathes the rusty sword.");
-    }
+        ItemAction.Get => "$N $vpick up the rusty sword, and it clanks.",
+        ItemAction.Drop => "$N $vdrop the rusty sword, and it clatters to the ground.",
+        ItemAction.Equip => "$N $vgrip the rusty sword despite its worn condition.",
+        ItemAction.Unequip => "$N $vsheathe the rusty sword.",
+        _ => base.ActionText(action)
+    };
 }

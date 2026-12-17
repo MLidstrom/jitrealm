@@ -94,12 +94,12 @@ public abstract class MonsterBase : LivingBase, IOnDeath, IHasEquipment, IFoe
         {
             _preyId = prey;
             _preySince = ctx.Clock.Now;
-            ctx.Notify(prey, $"{Names.For(this, NameStyle.Definite, null, true)} snarls at you!");
+            ctx.Act(Id, "$N $vsnarl at $t!", targetId: prey);
         }
 
         // Attack is false while the fight is already on
-        if (ctx.Clock.Now - _preySince >= TimeSpan.FromSeconds(AggroDelaySeconds) && ctx.Attack(prey))
-            ctx.Notify(prey, $"{Names.For(this, NameStyle.Definite, null, true)} attacks you!");
+        if (ctx.Clock.Now - _preySince >= TimeSpan.FromSeconds(AggroDelaySeconds))
+            ctx.Attack(prey);
     }
 
     private string? FindPrey(IMudContext ctx, string roomId)
@@ -121,7 +121,7 @@ public abstract class MonsterBase : LivingBase, IOnDeath, IHasEquipment, IFoe
         ctx.State.Set("died_at", ctx.Clock.Now.UtcTicks);
         _preyId = null;
 
-        ctx.Emote(DeathCry);
+        ctx.Act(Id, "$N $s", text: DeathCry, kind: HappeningKind.Death);
 
         if (killerId is not null)
             Credit(killerId, ctx);
@@ -172,7 +172,7 @@ public abstract class MonsterBase : LivingBase, IOnDeath, IHasEquipment, IFoe
             }
 
             if (dropped.Count > 0)
-                TellRoom(ctx, roomId, $"{Names.For(this, NameStyle.Definite, null, true)} drops {string.Join(", ", dropped)}.");
+                ctx.Act(Id, "$N $vdrop $o.", thing: string.Join(", ", dropped), kind: HappeningKind.Item);
 
             ctx.Move(Id, Limbo);
         }
@@ -197,16 +197,7 @@ public abstract class MonsterBase : LivingBase, IOnDeath, IHasEquipment, IFoe
         if (ctx.World.GetObjectLocation(Id) != home)
             ctx.Move(Id, home);
 
-        TellRoom(ctx, home, $"{Names.For(this, NameStyle.Definite, null, true)} {ReturnMessage}");
-    }
-
-    private static void TellRoom(IMudContext ctx, string roomId, string message)
-    {
-        foreach (var id in ctx.World.GetRoomContents(roomId))
-        {
-            if (ctx.World.GetObject<IPlayer>(id) is not null)
-                ctx.Notify(id, message);
-        }
+        ctx.Act(Id, "$N $s", text: ReturnMessage, kind: HappeningKind.Movement);
     }
 
     // Wandering is handled by LivingBase.TryWander() which actually moves the NPC

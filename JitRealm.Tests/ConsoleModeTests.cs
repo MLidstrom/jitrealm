@@ -42,6 +42,24 @@ public sealed class ConsoleModeTests : IAsyncLifetime
         Assert.Contains("The Test Hub", after);
     }
 
+    [Fact]
+    public async Task ThePlayerReadsTheirOwnActionsOnce()
+    {
+        var output = await PlayAsync("2", "Consoler", "secret-pw", "secret-pw",
+            "say hello", "emote waves.", "drop 1 gold coin", "get gold coin", "quit");
+
+        int Times(string line) => Regex.Matches(output, Regex.Escape(line)).Count;
+        Assert.Equal(1, Times("You have entered the realm."));
+        Assert.Equal(1, Times("You say: hello"));
+        Assert.Equal(1, Times("You emote: waves."));
+        Assert.Equal(1, Times("You drop "));
+        Assert.Equal(1, Times("You pick up "));
+        Assert.Equal(1, Times("You have left the realm."));
+        // The room shown at login is not something the player did
+        Assert.Equal(0, Times("You look around."));
+        Assert.DoesNotContain("Consoler says", output);
+    }
+
     private async Task<string> PlayAsync(params string[] lines)
     {
         var start = new ProcessStartInfo("dotnet")

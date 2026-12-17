@@ -45,7 +45,7 @@ public class UnequipCommand : CommandBase
                 // Unequip the item
                 context.State.Equipment.Unequip(context.PlayerId, slot);
 
-                context.Output($"You unequip {equippedItem.ShortDescription}.");
+                ItemActions.Announce(context.State, context.PlayerId, equippedItem, ItemAction.Unequip);
                 return Task.CompletedTask;
             }
         }
@@ -93,7 +93,8 @@ public class UnequipCommand : CommandBase
         }
 
         context.State.Equipment.Unequip(context.PlayerId, slot);
-        context.Output($"You unequip {item?.ShortDescription ?? itemId}.");
+        if (item is not null)
+            ItemActions.Announce(context.State, context.PlayerId, item, ItemAction.Unequip);
         return Task.CompletedTask;
     }
 }

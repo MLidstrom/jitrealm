@@ -101,6 +101,9 @@ public sealed class NpcContext
     public required string RoomDescription { get; init; }
     public required IReadOnlyList<string> RoomExits { get; init; }
 
+    /// <summary>For a room outdoors.</summary>
+    public string? TimeAndWeather { get; init; }
+
     /// <summary>
     /// Maps direction to destination room name (e.g., "north" → "General Store").
     /// </summary>
@@ -170,6 +173,8 @@ public sealed class NpcContext
         // Room description
         lines.Add($"\n[Location: {RoomName}]");
         lines.Add(RoomDescription);
+        if (TimeAndWeather is not null)
+            lines.Add(TimeAndWeather);
 
         if (RoomExits.Count > 0)
         {
@@ -185,20 +190,24 @@ public sealed class NpcContext
                 return p.Reputation is null ? name : $"{name} ({p.Reputation})";
             });
             lines.Add($"\nPlayers here: {string.Join(", ", playerDescs)}");
+            // On lines of their own: what is in brackets after a name is the village's opinion
+            foreach (var p in PlayersInRoom.Where(p => p.Pose is not null))
+                lines.Add($"{p.Name}'s pose: \"{p.Pose}\"");
             if (PlayersInRoom.Any(p => p.Reputation is not null))
                 lines.Add("[What is said in brackets after a player is what the village thinks of them. Let it colour your tone a little (warmer to those who are liked, more careful with those who are distrusted), but never mention it or any score, and never refuse help only because of it.]");
         }
 
         if (NpcsInRoom.Count > 0)
         {
-            var npcDescs = NpcsInRoom.Select(n =>
-                n.InCombat ? $"{n.Name} (fighting)" : n.Name);
+            // Those fighting are named one by one; the rest as look counts them ("two goblins")
+            var npcDescs = RoomView.Group(NpcsInRoom.Where(n => !n.InCombat).Select(n => (n.Name, n.IsProperName)))
+                .Concat(NpcsInRoom.Where(n => n.InCombat).Select(n => $"{n.Name} (fighting)"));
             lines.Add($"Others here: {string.Join(", ", npcDescs)}");
         }
 
         if (ItemsInRoom.Count > 0)
         {
-            lines.Add($"Items: {string.Join(", ", ItemsInRoom)}");
+            lines.Add($"Items: {string.Join(", ", RoomView.Group(ItemsInRoom.Select(i => (i, false))))}");
         }
 
         // Working memory (short-term context)
@@ -388,6 +397,11 @@ public sealed class EntityInfo
 {
     public required string Id { get; init; }
     public required string Name { get; init; }
+
+    /// <summary>Listed by name ("Lily"), not counted with others like it.</summary>
+    public bool IsProperName { get; init; }
+
+    public string? Pose { get; init; }
     public required bool InCombat { get; init; }
     public int? HP { get; init; }
     public int? MaxHP { get; init; }

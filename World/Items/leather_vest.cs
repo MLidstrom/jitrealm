@@ -24,23 +24,10 @@ public class LeatherVest : JitRealm.World.Std.ChestArmorBase
         ctx.State.Set("name", "leather vest");
     }
 
-    public override void OnGet(IMudContext ctx, string pickerId)
+    public override string? ActionText(ItemAction action) => action switch
     {
-        ctx.Say("picks up the leather vest.");
-    }
-
-    public override void OnDrop(IMudContext ctx, string dropperId)
-    {
-        ctx.Say("drops the leather vest.");
-    }
-
-    public override void OnEquip(string whoId, IMudContext ctx)
-    {
-        ctx.Say("puts on the leather vest, fastening it snugly.");
-    }
-
-    public override void OnUnequip(string whoId, IMudContext ctx)
-    {
-        ctx.Say("removes the leather vest.");
-    }
+        ItemAction.Equip => "$N $vput on the leather vest, fastening it snugly.",
+        ItemAction.Unequip => "$N $vremove the leather vest.",
+        _ => base.ActionText(action)
+    };
 }

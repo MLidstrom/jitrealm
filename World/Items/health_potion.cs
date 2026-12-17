@@ -31,9 +31,6 @@ public class HealthPotion : JitRealm.World.Std.ItemBase, IConsumable
         // Heal 25 HP
         ctx.HealTarget(userId, 25);
 
-        ctx.Notify(userId, "You drink the red potion and feel warmth spread through your body.");
-
-        // Announce consumption
-        ctx.Emote("drinks the red potion and feels warmth spread through their body.");
+        ctx.Act(userId, "$N $vdrink the red potion and $vfeel warmth spread through $p body.");
     }
 }

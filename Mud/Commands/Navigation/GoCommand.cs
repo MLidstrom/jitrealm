@@ -47,8 +47,12 @@ public class GoCommand : CommandBase
         }
 
         // Expand short directions
-        direction = ExpandDirection(direction);
+        await WalkAsync(context, ExpandDirection(direction));
+    }
 
+    /// <summary>Go through an exit of the current room; <paramref name="leaving"/> says how it reads to leave.</summary>
+    internal static async Task WalkAsync(CommandContext context, string direction, string? leaving = null)
+    {
         var currentRoom = context.GetCurrentRoom();
         if (currentRoom is null)
         {
@@ -67,7 +71,7 @@ public class GoCommand : CommandBase
             return;
         }
 
-        if (!await Movement.TravelAsync(context, currentRoom, destId, direction, GetOppositeDirection(direction)))
+        if (!await Movement.TravelAsync(context, currentRoom, destId, direction, GetOppositeDirection(direction), leaving))
             return;
 
         // Look at the new room

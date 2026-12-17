@@ -213,7 +213,7 @@ public partial class PlayerBase : LivingBase, IAdventurer, IOnLoad, IHasCommands
         ctx.State.Remove("pose_room");
 
         // Announce to room
-        ctx.Emote("has entered the realm.");
+        ctx.Act(Id, "$N $vhave entered the realm.", kind: HappeningKind.Movement);
     }
 
     /// <summary>
@@ -227,7 +227,7 @@ public partial class PlayerBase : LivingBase, IAdventurer, IOnLoad, IHasCommands
         ctx.State.Set("total_playtime", existingPlaytime + sessionTicks);
 
         // Announce to room
-        ctx.Emote("has left the realm.");
+        ctx.Act(Id, "$N $vhave left the realm.", kind: HappeningKind.Movement);
     }
 
     /// <summary>
@@ -259,7 +259,8 @@ public partial class PlayerBase : LivingBase, IAdventurer, IOnLoad, IHasCommands
             ctx.State.Set("hp", Math.Min(currentHp + hpGain, newMaxHp));
 
             ctx.Notify(Id, $"LEVEL UP! You are now level {currentLevel}!");
-            ctx.Emote("glows briefly as they gain a level!");
+            ctx.Act(Id, "$N $vglow briefly as they gain a level!",
+                own: "You glow briefly as you gain a level!");
 
             xpForNextLevel = CalculateXpForLevel(currentLevel + 1);
         }
@@ -278,7 +279,7 @@ public partial class PlayerBase : LivingBase, IAdventurer, IOnLoad, IHasCommands
         // State, and acted on by the heartbeat, so that quitting while dead does not strand anyone
         ctx.State.Set("died_at", ctx.Clock.Now.UtcTicks);
 
-        ctx.Emote("collapses to the ground!");
+        ctx.Act(Id, "$N $vcollapse to the ground!", kind: HappeningKind.Death);
         ctx.Notify(Id, "Everything goes dark...");
 
         var killer = killerId is null ? null : ctx.World.GetObject<IFoe>(killerId);
@@ -317,7 +318,8 @@ public partial class PlayerBase : LivingBase, IAdventurer, IOnLoad, IHasCommands
         ctx.State.Remove("died_at");
         ctx.Move(Id, WakeRoom);
 
-        ctx.Notify(Id, $"You wake on a bench in the village square with {halfHp}/{MaxHP} HP. (look)");
+        ctx.Act(Id, "$N $vwake on a bench.", kind: HappeningKind.Movement);
+        ctx.Notify(Id, $"You have {halfHp}/{MaxHP} HP. (look)");
     }
 
     /// <summary>

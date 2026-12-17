@@ -92,8 +92,13 @@ public class MoveCommand : WizardCommandBase
         // Get current location for reporting
         var oldContainer = context.State.Containers.GetContainer(objectId);
 
-        // Perform the move
+        // Perform the move. A living that changes rooms is seen to go and to come
+        var living = context.State.Objects?.Get<ILiving>(objectId) is not null;
+        if (living && oldContainer is not null && oldContainer != destId)
+            MovementLines.Leave(context.State, objectId, oldContainer, "$N $vvanish in a puff of smoke.");
         context.State.Containers.Move(objectId, destId);
+        if (living && oldContainer != destId && context.State.Objects?.Get<IRoom>(destId) is not null)
+            MovementLines.Arrive(context.State, objectId, destId, "$N $vappear in a puff of smoke.");
 
         // Report success
         context.Output($"Moved {objName} to {destName}.");

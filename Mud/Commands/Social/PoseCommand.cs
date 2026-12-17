@@ -56,7 +56,6 @@ public sealed class PoseCommand : CommandBase
         state.Set(RoomKey, roomId);
 
         // The room sees it like an emote, and the livings there can react
-        context.Output($"{context.Session.PlayerName} {cleaned}");
-        await Mentions.PerformAsync(context, roomId, cleaned);
+        Mentions.Perform(context, roomId, "$s", cleaned, ownTemplate: "$N $vpose: $s");
     }
 }

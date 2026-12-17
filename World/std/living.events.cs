@@ -13,7 +13,24 @@ public abstract partial class LivingBase
     /// What happens in the room, in this living's own words ("You smile.", "Mats smiles."). Override
     /// to take note of it; return at once, and never wait for a model here.
     /// </summary>
-    public virtual void Perceive(Perception perception, IMudContext ctx) { }
+    public virtual void Perceive(Perception perception, IMudContext ctx)
+    {
+        if (perception.Event is { } heard && !perception.IsOwn && this is IRoomObserver observer)
+            _ = TakeInAsync(observer, heard, ctx);
+    }
+
+    // Perceive must return at once; what follows runs on the game loop when it can
+    private static async Task TakeInAsync(IRoomObserver observer, RoomEvent heard, IMudContext ctx)
+    {
+        try
+        {
+            await observer.OnRoomEventAsync(heard, ctx);
+        }
+        catch (Exception ex)
+        {
+            WorldLog.Debug(ex, $"{ctx.CurrentObjectId} failed to take in {heard.Description}");
+        }
+    }
 
     /// <summary>
     /// Whether there's a pending LLM event to process.

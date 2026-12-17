@@ -37,10 +37,8 @@ public class MeatPie : JitRealm.World.Std.ItemBase, IConsumable
         // Heal 15 HP
         ctx.HealTarget(userId, 15);
 
-        ctx.Notify(userId, "You eat the meat pie. It is hot and hearty, and you feel better.");
-
-        // Announce consumption
-        ctx.Emote("devours the meat pie, savoring every bite.");
+        ctx.Act(userId, "$N $vdevour the meat pie, savoring every bite.");
+        ctx.Notify(userId, "It is hot and hearty, and you feel better.");
 
         // Mark as consumed (set amount to 0, driver will clean up empty items)
         ctx.State.Set("consumed", true);

@@ -26,7 +26,7 @@ public sealed class WhisperTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task WhisperGoesToThePlayerAsATell()
+    public async Task WhisperGoesToThePlayerAlone()
     {
         var alice = await PlayerAsync("Alice");
         var bob = await PlayerAsync("Bob");
@@ -34,7 +34,7 @@ public sealed class WhisperTests : IAsyncLifetime
         await _world.RunAsync(new WhisperCommand(), alice, "whisper Bob hello there");
 
         Assert.Contains("You whisper to Bob: hello there", _world.Output);
-        Assert.Contains(State.Messages.Drain(), m => m.ToId == bob && m.Type == MessageType.Tell && m.Content == "hello there");
+        Assert.Contains(State.Messages.Drain(), m => m.ToId == bob && m.Content == "Alice whispers to you: hello there");
     }
 
     [Fact]

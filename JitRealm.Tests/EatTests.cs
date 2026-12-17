@@ -35,7 +35,7 @@ public sealed class EatTests : IAsyncLifetime
 
         await _world.RunAsync(new EatCommand(), player, "eat pie");
 
-        Assert.Contains(State.Messages.Drain(), m => m.ToId == player && m.Content.StartsWith("You eat the meat pie"));
+        Assert.Contains(State.Messages.Drain(), m => m.ToId == player && m.Content.StartsWith("You devour the meat pie"));
         Assert.Contains(pie, State.Containers.GetContents(player));
         Assert.Equal(1, State.Objects!.GetStateStore(pie)!.Get<int>("amount"));
     }
@@ -49,7 +49,7 @@ public sealed class EatTests : IAsyncLifetime
 
         await _world.RunAsync(new DrinkCommand(), player, "drink bucket");
 
-        Assert.Contains(State.Messages.Drain(), m => m.ToId == player && m.Content.Contains("You drink the cool well water"));
+        Assert.Contains(State.Messages.Drain(), m => m.ToId == player && m.Content.Contains("You drink deeply from the bucket"));
         Assert.Contains(bucket, State.Containers.GetContents(player));
         Assert.False(State.Objects.GetStateStore(bucket)!.Get<bool>("has_water"));
     }

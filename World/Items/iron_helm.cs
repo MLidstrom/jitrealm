@@ -23,13 +23,10 @@ public class IronHelm : JitRealm.World.Std.HelmetBase
         ctx.State.Set("name", "iron helm");
     }
 
-    public override void OnEquip(string whoId, IMudContext ctx)
+    public override string? ActionText(ItemAction action) => action switch
     {
-        ctx.Say("puts on the iron helm.");
-    }
-
-    public override void OnUnequip(string whoId, IMudContext ctx)
-    {
-        ctx.Say("removes the iron helm.");
-    }
+        ItemAction.Equip => "$N $vput on the iron helm.",
+        ItemAction.Unequip => "$N $vremove the iron helm.",
+        _ => base.ActionText(action)
+    };
 }

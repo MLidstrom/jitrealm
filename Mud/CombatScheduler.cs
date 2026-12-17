@@ -149,7 +149,7 @@ public sealed class CombatScheduler
             }
 
             // Process combat round
-            var damage = CalculateDamage(attacker, defender, state, clock, sendMessage);
+            var damage = CalculateDamage(attacker, defender, state, clock);
 
             // Apply damage
             var ctx = state.CreateContext(combat.DefenderId, clock);
@@ -176,8 +176,7 @@ public sealed class CombatScheduler
         ILiving attacker,
         ILiving defender,
         WorldState state,
-        IClock clock,
-        Action<string, string> sendMessage)
+        IClock clock)
     {
         // Get weapon damage range
         int minDamage = 1;
@@ -220,29 +219,8 @@ public sealed class CombatScheduler
         // Ensure minimum 1 damage
         damage = Math.Max(1, damage);
 
-        // Send combat messages
-        var attackerName = Names.For(attacker, NameStyle.Definite, null, sentenceStart: true);
-        var defenderName = Names.For(defender, NameStyle.Definite);
-
-        sendMessage(attacker.Id, $"You attack {defenderName} for {damage} damage!");
-        sendMessage(defender.Id, $"{attackerName} attacks you for {damage} damage!");
-
-        // Send to room (except attacker and defender)
-        var roomId = state.Containers.GetContainer(attacker.Id);
-        if (roomId is not null)
-        {
-            foreach (var otherId in state.Containers.GetContents(roomId))
-            {
-                if (otherId != attacker.Id && otherId != defender.Id)
-                {
-                    var other = state.Objects?.Get<IMudObject>(otherId);
-                    if (other is IPlayer)
-                    {
-                        sendMessage(otherId, $"{attackerName} attacks {defenderName}!");
-                    }
-                }
-            }
-        }
+        if (state.Containers.GetContainer(attacker.Id) is { } roomId)
+            CombatLines.Blow(state, attacker.Id, defender.Id, roomId, damage);
 
         return damage;
     }

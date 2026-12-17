@@ -197,6 +197,7 @@ public sealed class AdventureTests : IAsyncLifetime
     {
         var id = await _world.SpawnAsync("std/player.cs", TestWorld.Hub);
         State.Objects!.Get<IPlayer>(id)!.SetPlayerName("Tester", State.CreateContext(id));
+        _world.AddSession(id, "Tester");
         return id;
     }
 

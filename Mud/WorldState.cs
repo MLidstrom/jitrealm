@@ -294,6 +294,7 @@ public sealed class WorldState
 
                     // Place in room
                     Containers.Add(roomId, npc.Id);
+                    PresenceLines.Appeared(this, npc.Id);
                     spawned++;
                 }
                 catch (Exception ex)

@@ -47,6 +47,7 @@ public sealed class TwoHandedWeaponTests
     {
         using var world = await WorldAsync();
         var player = await world.SpawnLivingAsync();
+        world.AddSession(player, "Tester");
         var shield = await world.SpawnAsync(Shield, player);
         var sword = await world.SpawnAsync(Greatsword, player);
         await world.RunAsync(new EquipCommand(), player, "equip shield");
@@ -55,7 +56,7 @@ public sealed class TwoHandedWeaponTests
 
         Assert.Equal(sword, Held(world, player, EquipmentSlot.MainHand));
         Assert.Null(Held(world, player, EquipmentSlot.OffHand));
-        Assert.Contains(world.Output, line => line.Contains("You remove a shield"));
+        Assert.Contains(world.State.Messages.Drain(), m => m.ToId == player && m.Content == "You remove a shield.");
         Assert.Contains(shield, world.State.Containers.GetContents(player)); // still carried
     }
 

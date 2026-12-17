@@ -144,10 +144,11 @@ public sealed class CommandParsingTests
         var player = await world.SpawnLivingAsync();
         await world.SpawnCoinsAsync(player, CoinMaterial.Silver, 2);
         await world.SpawnCoinsAsync(TestWorld.Hub, CoinMaterial.Silver, 3);
+        world.AddSession(player, "Tester");
 
         await world.RunAsync(new GetCommand(), player, "get silver");
 
-        Assert.Contains("You pick up 3 silver coins.", world.Output);
+        Assert.Contains(world.State.Messages.Drain(), m => m.ToId == player && m.Content == "You pick up 3 silver coins.");
         Assert.Equal(5, CoinHelper.GetCoinAmount(world.State, player, CoinMaterial.Silver));
         Assert.Single(world.State.Containers.GetContents(player));
     }

@@ -67,24 +67,51 @@ public sealed class MudContext : IMudContext
         _internalWorld.Messages.Enqueue(new MudMessage(fromId, targetId, MessageType.Notice, message, null));
     }
 
-    public void Say(string message)
-    {
-        var fromId = CurrentObjectId ?? "unknown";
-        // Use RoomId, or try to find it via ContainerRegistry for the current object
-        var roomId = RoomId ?? (CurrentObjectId is not null ? _internalWorld.Containers.GetContainer(CurrentObjectId) : null);
-        _internalWorld.Messages.Enqueue(new MudMessage(fromId, null, MessageType.Say, message, roomId));
-    }
+    public void Say(string message) => Broadcast(message, speech: true);
 
-    public void Emote(string action)
+    public void Emote(string action) => Broadcast(action, speech: false);
+
+    // A living says and does things itself; a room or a thing just gives its words or sounds
+    private void Broadcast(string text, bool speech)
     {
-        var fromId = CurrentObjectId ?? "unknown";
         // Use RoomId, or try to find it via ContainerRegistry for the current object
-        var roomId = RoomId ?? (CurrentObjectId is not null ? _internalWorld.Containers.GetContainer(CurrentObjectId) : null);
-        _internalWorld.Messages.Enqueue(new MudMessage(fromId, null, MessageType.Emote, action, roomId));
+        var id = CurrentObjectId;
+        var roomId = RoomId ?? (id is not null ? _internalWorld.Containers.GetContainer(id) : null)
+            // A room that speaks is in no container; it is heard in itself
+            ?? (id is not null && _internalWorld.Objects?.Get<IMudObject>(id) is IRoom ? id : null);
+        if (roomId is null)
+            return;
+
+        if (id is null || _internalWorld.Objects?.Get<IMudObject>(id) is not ILiving)
+        {
+            _internalWorld.Notifier.Publish(new Happening
+            {
+                Kind = HappeningKind.Ambient,
+                RoomId = roomId,
+                Template = "$s",
+                Text = text
+            });
+        }
+        else if (speech)
+        {
+            _internalWorld.Notifier.Publish(new Happening
+            {
+                Kind = HappeningKind.Speech,
+                RoomId = roomId,
+                Template = "$N $vsay: $s",
+                ActorId = id,
+                Text = text
+            });
+        }
+        else
+        {
+            // "You emote: collapses ..." for the one doing it, since the words are already in third person
+            Commands.Social.Mentions.Publish(_internalWorld, roomId, id, "$s", text, "$N $vemote: $s");
+        }
     }
 
     public void Act(string actorId, string template, string? targetId = null, string? thing = null,
-        string? text = null, HappeningKind kind = HappeningKind.Action)
+        string? text = null, HappeningKind kind = HappeningKind.Action, string? own = null)
     {
         if (_internalWorld.Containers.GetContainer(actorId) is not { } roomId)
             return;
@@ -94,6 +121,7 @@ public sealed class MudContext : IMudContext
             Kind = kind,
             RoomId = roomId,
             Template = template,
+            OwnTemplate = own,
             ActorId = actorId,
             TargetId = targetId,
             Object = thing,
@@ -162,15 +190,8 @@ public sealed class MudContext : IMudContext
             return false;
 
         // Everyone in the room sees it start
-        RoomEvents.Announce(_internalWorld, new RoomEvent
-        {
-            Type = RoomEventType.Combat,
-            ActorId = attackerId,
-            ActorName = RoomEvents.NameOf(_internalWorld, attackerId),
-            Target = RoomEvents.NameOf(_internalWorld, targetId),
-            TargetId = targetId
-        }, roomId);
-        return true;
+        CombatLines.Attack(_internalWorld, attackerId, targetId, roomId,
+            new RoomEvent { Type = RoomEventType.Combat, ActorId = attackerId, ActorName = RoomEvents.NameOf(_internalWorld, attackerId), Target = RoomEvents.NameOf(_internalWorld, targetId), TargetId = targetId });        return true;
     }
 
     public async Task<string?> SpawnAsync(string blueprintId, string containerId)
@@ -448,9 +469,11 @@ public sealed class MudContext : IMudContext
 
         // Get room info
         var room = roomId is not null ? _internalWorld.Objects?.Get<IRoom>(roomId) : null;
-        var roomName = room?.Name ?? "Unknown Location";
-        var roomDescription = room?.Description ?? "You cannot see anything.";
-        var roomExits = room?.Exits.Keys.Where(e => !room.HiddenExits.Contains(e)).ToList() ?? new List<string>();
+        // The same picture of the room as a player gets from look
+        var view = room is null ? null : RoomView.Of(_internalWorld, room, npcId);
+        var roomName = view?.Name ?? "Unknown Location";
+        var roomDescription = view?.Description ?? "You cannot see anything.";
+        var roomExits = view?.Exits.ToList() ?? new List<string>();
 
         // Get local room commands (e.g., "draw" for well)
         var localRoomCommands = (room is IHasCommands roomWithCommands)
@@ -469,48 +492,30 @@ public sealed class MudContext : IMudContext
         var npcs = new List<EntityInfo>();
         var items = new List<string>();
 
-        if (roomId is not null && _internalWorld.Objects is not null)
+        foreach (var entry in view?.Present ?? [])
         {
-            var contents = _internalWorld.Containers.GetContents(roomId);
-            foreach (var objId in contents)
+            var obj = _internalWorld.Objects?.Get<IMudObject>(entry.Id);
+            if (entry.Kind == RoomViewKind.Thing)
             {
-                if (objId == npcId) continue; // Skip self
-
-                var obj = _internalWorld.Objects.Get<IMudObject>(objId);
-                if (obj is null) continue;
-
-                if (obj is IPlayer player)
-                {
-                    // It's a player
-                    var session = _internalWorld.Sessions.GetByPlayerId(objId);
-                    var playerName = session?.PlayerName ?? player.PlayerName;
-                    players.Add(new EntityInfo
-                    {
-                        Id = objId,
-                        Name = playerName,
-                        InCombat = _internalWorld.Combat.IsInCombat(objId),
-                        HP = player.HP,
-                        MaxHP = player.MaxHP,
-                        Reputation = playerName is null ? null : _internalWorld.Reputation?.NoteFor(playerName)
-                    });
-                }
-                else if (obj is ILiving living)
-                {
-                    // It's another NPC
-                    npcs.Add(new EntityInfo
-                    {
-                        Id = objId,
-                        Name = obj.Name,
-                        InCombat = _internalWorld.Combat.IsInCombat(objId),
-                        HP = living.HP,
-                        MaxHP = living.MaxHP
-                    });
-                }
-                else if (obj is IItem item)
-                {
-                    items.Add(item.ShortDescription);
-                }
+                items.Add(entry.Name);
+                continue;
             }
+
+            if (obj is not ILiving living)
+                continue;
+
+            var info = new EntityInfo
+            {
+                Id = entry.Id,
+                Name = entry.Name,
+                IsProperName = entry.IsProperName,
+                Pose = entry.Pose is null ? null : PromptText.Neutralize(MessageText.Clean(entry.Pose)),
+                InCombat = _internalWorld.Combat.IsInCombat(entry.Id),
+                HP = living.HP,
+                MaxHP = living.MaxHP,
+                Reputation = entry.Kind == RoomViewKind.Player ? _internalWorld.Reputation?.NoteFor(entry.Name) : null
+            };
+            (entry.Kind == RoomViewKind.Player ? players : npcs).Add(info);
         }
 
         // Get NPC's inventory
@@ -734,6 +739,7 @@ public sealed class MudContext : IMudContext
             RoomId = roomId ?? "unknown",
             RoomName = roomName,
             RoomDescription = roomDescription,
+            TimeAndWeather = view?.Sky,
             RoomExits = roomExits,
             PlayersInRoom = players,
             NpcsInRoom = npcs,

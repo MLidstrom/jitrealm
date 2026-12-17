@@ -65,9 +65,12 @@ public class WeaponBase : ItemBase, IRemembersKills
         }
     }
 
+    public override string? ActionText(ItemAction action) =>
+        action == ItemAction.Equip ? "$N $vwield $o." : null;
+
     public virtual void OnEquip(string whoId, IMudContext ctx)
     {
-        ctx.Say($"wields {ShortDescription}.");
+        // The driver says that it is wielded (ActionText)
     }
 
     public virtual void OnUnequip(string whoId, IMudContext ctx)

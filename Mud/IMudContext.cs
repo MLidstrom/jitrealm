@@ -34,12 +34,14 @@ public interface IMudContext
     void Notify(string targetId, string message);
 
     /// <summary>
-    /// Broadcast a message to everyone in the current room.
+    /// Say something to everyone in the room. From a living it reads "The cat says: ..."; a room or
+    /// a thing has no voice of its own, so its words are shown as they are.
     /// </summary>
     void Say(string message);
 
     /// <summary>
-    /// Broadcast an emote/action to everyone in the current room.
+    /// Something the living does ("purrs.", third person, shown after its name). From a room or a
+    /// thing the text is a whole line of its own.
     /// </summary>
     void Emote(string action);
 
@@ -49,9 +51,10 @@ public interface IMudContext
     /// rest (<see cref="MessageTemplate"/>). It happens where the actor is, so an item that is
     /// carried says what its user does. Put text written by a player or a model in
     /// <paramref name="text"/> and $s in the template, never in the template itself.
+    /// <paramref name="own"/> is for the one acting, where changing the person is not enough.
     /// </summary>
     void Act(string actorId, string template, string? targetId = null, string? thing = null,
-        string? text = null, HappeningKind kind = HappeningKind.Action);
+        string? text = null, HappeningKind kind = HappeningKind.Action, string? own = null);
 
     /// <summary>
     /// Schedule a delayed method call on the current object.

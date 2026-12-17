@@ -36,10 +36,8 @@ public class BreadLoaf : JitRealm.World.Std.ItemBase, IConsumable
         // Heal 8 HP
         ctx.HealTarget(userId, 8);
 
-        ctx.Notify(userId, "You tear off a chunk of bread and eat it. You feel better.");
-
-        // Announce consumption
-        ctx.Emote("tears off a chunk of bread and eats it.");
+        ctx.Act(userId, "$N $vtear off a chunk of bread and $veat it.");
+        ctx.Notify(userId, "You feel better.");
 
         // Mark as consumed (set amount to 0, driver will clean up empty items)
         ctx.State.Set("consumed", true);

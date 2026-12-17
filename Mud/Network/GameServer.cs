@@ -247,16 +247,6 @@ public sealed partial class GameServer
         _running = false;
     }
 
-    private void BroadcastToRoom(string roomId, string message, ISession? exclude = null)
-    {
-        var sessions = _state.Sessions.GetSessionsInRoom(roomId, _state.Containers.GetContainer);
-        foreach (var session in sessions)
-        {
-            if (session == exclude) continue;
-            _ = session.WriteLineAsync(message);
-        }
-    }
-
     private MudContext CreateContextFor(string objectId)
     {
         return _state.CreateContext(objectId);

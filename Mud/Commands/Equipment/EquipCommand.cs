@@ -47,7 +47,7 @@ public class EquipCommand : CommandBase
             if (offHand is not null)
             {
                 offHand.OnUnequip(context.PlayerId, context.CreateContext(displacedOffHandId));
-                context.Output($"You remove {offHand.ShortDescription}.");
+                ItemActions.Announce(context.State, context.PlayerId, offHand, ItemAction.Unequip);
             }
             context.State.Equipment.Unequip(context.PlayerId, EquipmentSlot.OffHand);
         }
@@ -62,7 +62,7 @@ public class EquipCommand : CommandBase
                 // Unequip existing item first
                 var existingItemCtx = context.CreateContext(existingItemId);
                 existingItem.OnUnequip(context.PlayerId, existingItemCtx);
-                context.Output($"You remove {existingItem.ShortDescription}.");
+                ItemActions.Announce(context.State, context.PlayerId, existingItem, ItemAction.Unequip);
             }
         }
 
@@ -73,7 +73,8 @@ public class EquipCommand : CommandBase
         var itemCtx = context.CreateContext(itemId);
         item.OnEquip(context.PlayerId, itemCtx);
 
-        context.Output($"You equip {item.ShortDescription} ({item.Slot}).");
+        ItemActions.Announce(context.State, context.PlayerId, item, ItemAction.Equip);
+        context.Output($"Slot: {item.Slot}.");
         return Task.CompletedTask;
     }
 }

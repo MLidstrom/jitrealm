@@ -1,3 +1,5 @@
+using JitRealm.Mud.AI;
+
 namespace JitRealm.Mud;
 
 /// <summary>What sort of thing happened, so that a living can choose what to do about it.</summary>
@@ -37,6 +39,31 @@ public sealed record Happening
 
     /// <summary>What a player or a model wrote. Put in where the template has $s, exactly as it is.</summary>
     public string? Text { get; init; }
+
+    /// <summary>The words for the one doing it, where changing person is not enough.</summary>
+    public string? OwnTemplate { get; init; }
+
+    /// <summary>The words for the one it is done to, where changing person is not enough.</summary>
+    public string? TargetTemplate { get; init; }
+
+    /// <summary>
+    /// The text as it reads for some who are named in it ("you" instead of their name). It counts as
+    /// aimed at them.
+    /// </summary>
+    public IReadOnlyDictionary<string, string>? TextByViewer { get; init; }
+
+    /// <summary>
+    /// The happening as a living decides about it: what sort of event, who by and in which words.
+    /// Null when nobody is asked to react. What a player does with an action or an item gets one by
+    /// itself.
+    /// </summary>
+    public RoomEvent? Heard { get; init; }
+
+    /// <summary>Another version of <see cref="Heard"/> for those it is aimed at.</summary>
+    public IReadOnlyDictionary<string, RoomEvent>? HeardByViewer { get; init; }
+
+    /// <summary>Those who get no line of this, because they are told in another way.</summary>
+    public IReadOnlyCollection<string>? Unseen { get; init; }
 }
 
 /// <summary>A happening as one living perceives it.</summary>
@@ -56,6 +83,9 @@ public sealed record Perception
     public string? TargetId { get; init; }
 
     public string? Text { get; init; }
+
+    /// <summary>What to react to, or null if this is only to be taken note of.</summary>
+    public RoomEvent? Event { get; init; }
 
     /// <summary>This living did it.</summary>
     public bool IsOwn { get; init; }

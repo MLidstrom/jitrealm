@@ -10,21 +10,21 @@ namespace JitRealm.Mud.Commands.Social;
 public static class Mentions
 {
     /// <summary>The livings in the room that the text names, with the name that matched.</summary>
-    public static Dictionary<string, string> Find(CommandContext context, string roomId, string text)
+    public static Dictionary<string, string> Find(WorldState state, string roomId, string actorId, string text)
     {
         var found = new Dictionary<string, string>();
-        if (context.State.Objects is null)
+        if (state.Objects is null)
             return found;
 
-        foreach (var id in context.State.Containers.GetContents(roomId).ToList())
+        foreach (var id in state.Containers.GetContents(roomId).ToList())
         {
-            if (id == context.PlayerId)
+            if (id == actorId)
                 continue;
 
             IEnumerable<string> names;
-            if (context.State.Sessions.GetByPlayerId(id) is { } session)
+            if (state.Sessions.GetByPlayerId(id) is { } session)
                 names = new[] { session.PlayerName ?? "" };
-            else if (context.State.Objects.Get<IMudObject>(id) is ILiving living)
+            else if (state.Objects.Get<IMudObject>(id) is ILiving living)
                 names = living.Aliases.Append(living.Name);
             else
                 continue;
@@ -42,61 +42,110 @@ public static class Mentions
         return found;
     }
 
-    /// <summary>The text as the named one sees it: their name becomes "you", "Lily's" becomes "your".</summary>
+    /// <summary>
+    /// The text as the named one sees it: their name becomes "you" and "Lily's" becomes "your". An
+    /// article in front of the name goes with it ("pokes the troll" gives "pokes you"), and the verb
+    /// after it agrees ("Bob is here" gives "you are here").
+    /// </summary>
     public static string AsSeenBy(string text, string name) =>
-        NamePattern(name).Replace(text, m => m.Groups["possessive"].Success ? "your" : "you");
+        NamePattern(name).Replace(text, m =>
+        {
+            if (m.Groups["possessive"].Success)
+                return "your";
+
+            var verb = m.Groups["verb"].Value.ToLowerInvariant() switch
+            {
+                "is" => " are",
+                "was" => " were",
+                "has" => " have",
+                "does" => " do",
+                _ => ""
+            };
+            return "you" + verb;
+        });
 
     private static Regex NamePattern(string name) =>
-        new($@"(?<![\w])(?:{Regex.Escape(name)})(?<possessive>'s)?(?![\w])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        new($@"(?<![\w])(?:(?:the|an|a)\s+)?(?:{Regex.Escape(name)})(?:(?<possessive>'s)(?![\w])|(?![\w])(?:\s+(?<verb>is|was|has|does)(?![\w]))?)",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// The player does <paramref name="action"/> in the room: the other players see it, and the livings
-    /// there can react to it.
+    /// Show what someone does with words of their own or aimed at whoever they name: those named read
+    /// "you", the others read it as written. <paramref name="predicate"/> is a template without the one
+    /// acting ("$s", "$vbow to $s.").
     /// </summary>
-    public static async Task PerformAsync(CommandContext context, string roomId, string action)
+    public static Dictionary<string, string> Publish(
+        WorldState state, string roomId, string actorId, string predicate, string? text, string? ownTemplate = null,
+        RoomEvent? heard = null, Func<Dictionary<string, string>, Dictionary<string, RoomEvent>>? heardByNamed = null)
     {
-        var actorName = context.Session.PlayerName ?? "Someone";
-        var mentioned = Find(context, roomId, action);
+        var mentioned = Find(state, roomId, actorId, MessageTemplate.Predicate(predicate, text));
 
-        if (mentioned.Count == 0)
+        state.Notifier.Publish(new Happening
         {
-            context.State.Messages.Enqueue(new MudMessage(context.PlayerId, null, MessageType.Emote, action, roomId));
-        }
-        else
-        {
-            // Each player gets their own line
-            foreach (var session in context.State.Sessions.GetSessionsInRoom(roomId, context.State.Containers.GetContainer))
-            {
-                if (session.PlayerId is not { } playerId || playerId == context.PlayerId)
-                    continue;
+            Kind = HappeningKind.Action,
+            RoomId = roomId,
+            Template = $"$N {predicate}",
+            OwnTemplate = ownTemplate,
+            ActorId = actorId,
+            Text = text,
+            Heard = heard,
+            HeardByViewer = heardByNamed?.Invoke(mentioned),
+            TextByViewer = text is null
+                ? null
+                : mentioned.ToDictionary(m => m.Key, m => AsSeenBy(text, m.Value))
+        });
 
-                var seen = mentioned.TryGetValue(playerId, out var name) ? AsSeenBy(action, name) : action;
-                context.State.Messages.Enqueue(new MudMessage(context.PlayerId, playerId, MessageType.Notice, $"{actorName} {seen}", null));
-            }
-        }
+        return mentioned;
+    }
+
+    /// <summary>
+    /// The player does something in the room: all there see it, those it names as aimed at them, and
+    /// the livings can react to it.
+    /// </summary>
+    public static void Perform(
+        CommandContext context, string roomId, string predicate, string? text, string? ownTemplate = null)
+    {
+        var action = MessageTemplate.Predicate(predicate, text);
+        var general = Emote(context, action);
 
         // The livings that are named get the event as aimed at them
-        var personal = new Dictionary<string, RoomEvent>();
-        foreach (var (id, name) in mentioned)
-        {
-            personal[id] = new RoomEvent
-            {
-                Type = RoomEventType.Emote,
-                ActorId = context.PlayerId,
-                ActorName = actorName,
-                Message = AsSeenBy(action, name),
-                Target = name
-            };
-        }
-
-        var general = new RoomEvent
-        {
-            Type = RoomEventType.Emote,
-            ActorId = context.PlayerId,
-            ActorName = actorName,
-            Message = action
-        };
-
-        await RoomEvents.BroadcastAsync(context.State, context.CreateContext, general, roomId, personal);
+        Publish(context.State, roomId, context.PlayerId, predicate, text, ownTemplate, general,
+            mentioned => mentioned.ToDictionary(
+                m => m.Key,
+                m => Emote(context, AsSeenBy(action, m.Value), target: m.Value)));
     }
+
+    /// <summary>
+    /// The player does something to one living in the room ("$vbow to $t."): it is named as the game
+    /// names it, whatever was typed.
+    /// </summary>
+    public static void PerformAt(CommandContext context, string roomId, string predicate, string targetId)
+    {
+        if (context.State.Objects?.Get<IMudObject>(targetId) is not { } target)
+            return;
+
+        var name = Names.ForId(context.State, targetId, NameStyle.Definite);
+        var targetName = context.State.Sessions.GetByPlayerId(targetId)?.PlayerName ?? target.Name;
+        context.State.Notifier.Publish(new Happening
+        {
+            Kind = HappeningKind.Action,
+            RoomId = roomId,
+            Template = $"$N {predicate}",
+            ActorId = context.PlayerId,
+            TargetId = targetId,
+            Heard = Emote(context, MessageTemplate.Predicate(predicate.Replace("$t", name))),
+            HeardByViewer = new Dictionary<string, RoomEvent>
+            {
+                [targetId] = Emote(context, MessageTemplate.Predicate(predicate.Replace("$t", "you")), targetName)
+            }
+        });
+    }
+
+    private static RoomEvent Emote(CommandContext context, string action, string? target = null) => new()
+    {
+        Type = RoomEventType.Emote,
+        ActorId = context.PlayerId,
+        ActorName = context.Session.PlayerName ?? "Someone",
+        Message = action,
+        Target = target
+    };
 }

@@ -200,6 +200,7 @@ public class CloneCommand : WizardCommandBase
         if (cloned is not null && destinationId is not null)
         {
             context.State.Containers.Add(destinationId, cloned.Id);
+            PresenceLines.Appeared(context.State, cloned.Id);
 
             // Get destination name for output
             var destObj = context.State.Objects?.Get<IMudObject>(destinationId);
@@ -262,6 +263,7 @@ public class DestructCommand : WizardCommandBase
             return;
         }
 
+        PresenceLines.Vanishing(context.State, objectId);
         await context.State.Objects!.DestructAsync(objectId, context.State);
         context.State.Containers.Remove(objectId);
         context.Output($"Destructed {objectId}");

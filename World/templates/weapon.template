@@ -30,9 +30,7 @@ public sealed class {{CLASS_NAME}} : WeaponBase
     protected override int GetDefaultWeight() => 3;
     protected override int GetDefaultValue() => 50;
 
-    // === Optional: Custom equip message ===
-    // public override void OnEquip(string whoId, IMudContext ctx)
-    // {
-    //     ctx.Say($"brandishes the {{NAME}} with confidence!");
-    // }
+    // === Optional: Custom equip message ($N = who, $v = verb that agrees with who) ===
+    // public override string? ActionText(ItemAction action) =>
+    //     action == ItemAction.Equip ? "$N $vbrandish the {{NAME}} with confidence!" : base.ActionText(action);
 }

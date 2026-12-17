@@ -124,12 +124,15 @@ public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRoo
         }
 
         // Deduct coins from player (with proper change)
+        // Named before it changes hands: a pile that merges with another is gone afterwards
+        var bought = item.ShortDescription;
         await ctx.DeductCoinsAsync(playerId, priceCopper);
         ctx.Move(itemId, playerId);
 
         var discountNote = priceCopper < fullPrice ? $" (a {discount}% villager's discount)" : "";
-        ctx.Tell(playerId, $"You purchase {item.ShortDescription} for {FormatPrice(priceCopper)}{discountNote}.");
-        ctx.Say($"Thanks for your purchase!");
+        ctx.Act(playerId, "$N $vbuy $o.", thing: bought, text: $"{FormatPrice(priceCopper)}{discountNote}",
+            own: "$N $vpurchase $o for $s.", kind: HappeningKind.Item);
+        SayAs(ctx, "npcs/shopkeeper.cs", "Thanks for your purchase!");
     }
 
     private async Task HandleSellAsync(string[] args, string playerId, IMudContext ctx)
@@ -171,6 +174,8 @@ public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRoo
         // Find storage room to move item to (or just destruct it)
         var storageId = FindStorageRoom(ctx);
 
+        var sold = item.ShortDescription;
+
         // Give coins to player (with optimal breakdown)
         await ctx.AddCoinsAsync(playerId, sellPriceCopper);
 
@@ -186,8 +191,9 @@ public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRoo
             ctx.Move(itemId, Id);
         }
 
-        ctx.Tell(playerId, $"You sell {item.ShortDescription} for {FormatPrice(sellPriceCopper)}.");
-        ctx.Say($"Pleasure doing business with you!");
+        ctx.Act(playerId, "$N $vsell $o.", thing: sold, text: FormatPrice(sellPriceCopper),
+            own: "$N $vsell $o for $s.", kind: HappeningKind.Item);
+        SayAs(ctx, "npcs/shopkeeper.cs", "Pleasure doing business with you!");
     }
 
     /// <summary>

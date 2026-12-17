@@ -39,7 +39,7 @@ public sealed class CombatTextTests : IAsyncLifetime
 
         await _world.RunAsync(new KillCommand(), alice, "kill dummy");
 
-        Assert.Contains("You attack the dummy!", _world.Output);
+        Assert.Contains(State.Messages.Drain(), m => m.ToId == alice && m.Content == "You attack the dummy!");
     }
 
     [Fact]
@@ -49,11 +49,30 @@ public sealed class CombatTextTests : IAsyncLifetime
         var bob = await PlayerAsync("Bob");
         var dummy = await _world.SpawnLivingAsync();
         State.Combat.Engage(dummy, alice, State.Clock.Now);
-        var lines = new List<(string To, string Text)>();
+        State.Messages.Drain();
 
-        State.Combat.ProcessCombatRounds(State, new LaterClock(State.Clock.Now.AddMinutes(5)), (to, text) => lines.Add((to, text)));
+        State.Combat.ProcessCombatRounds(State, new LaterClock(State.Clock.Now.AddMinutes(5)), (_, _) => { });
+        var lines = State.Messages.Drain().Select(m => (To: m.ToId, Text: m.Content)).ToList();
 
         Assert.Contains(lines, l => l.To == alice && l.Text.StartsWith("The dummy attacks you for "));
         Assert.Contains(lines, l => l.To == bob && l.Text.StartsWith("The dummy attacks Alice!"));
+    }
+
+    [Fact]
+    public async Task AFightAndADeathReadRightForAllThree()
+    {
+        var alice = await PlayerAsync("Alice");
+        var bob = await PlayerAsync("Bob");
+        var dummy = await _world.SpawnLivingAsync();
+        State.Messages.Drain();
+
+        await _world.RunAsync(new KillCommand(), alice, "kill dummy");
+        CombatRewards.HandleDeath(State, State.Clock, null, alice, TestWorld.Hub);
+        CombatRewards.HandleDeath(State, State.Clock, null, dummy, TestWorld.Hub);
+        var messages = State.Messages.Drain().ToList();
+        string[] Of(string id) => messages.Where(m => m.ToId == id).Select(m => m.Content).ToArray();
+
+        Assert.Equal(new[] { "You attack the dummy!", "You have been slain!", "The dummy has been slain!" }, Of(alice));
+        Assert.Equal(new[] { "Alice attacks the dummy!", "Alice has been slain!", "The dummy has been slain!" }, Of(bob));
     }
 }

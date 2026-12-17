@@ -100,26 +100,23 @@ public class GiveCommand : CommandBase
             }
         }
 
-        context.Output($"You give {itemDisplayName} to {Names.For(target, NameStyle.Definite)}.");
-
-        // Message to room
-        context.State.Messages.Enqueue(new MudMessage(
-            context.PlayerId,
-            null,
-            MessageType.Emote,
-            $"gives {itemDisplayName} to {Names.For(target, NameStyle.Definite)}.",
-            roomId
-        ));
-
-        // Trigger room event for NPC reactions
-        await context.TriggerRoomEventAsync(new RoomEvent
+        context.State.Notifier.Publish(new Happening
         {
-            Type = RoomEventType.ItemGiven,
+            Kind = HappeningKind.Item,
+            RoomId = roomId,
+            Heard = new RoomEvent
+            {
+                Type = RoomEventType.ItemGiven,
+                ActorId = context.PlayerId,
+                ActorName = playerName,
+                Target = target.Name,
+                TargetId = targetId,
+                Message = itemDisplayName
+            },
+            Template = "$N $vgive $o to $t.",
             ActorId = context.PlayerId,
-            ActorName = playerName,
-            Target = target.Name,
             TargetId = targetId,
-            Message = itemDisplayName
-        }, roomId);
+            Object = itemDisplayName
+        });
     }
 }

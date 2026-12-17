@@ -52,6 +52,7 @@ public class GetCommand : CommandBase
 
         var playerName = context.Session.PlayerName ?? "Someone";
         var itemDisplayName = item.ShortDescription;
+        var line = ItemActions.TemplateFor(item, ItemAction.Get);
 
         // Handle stackable items - merge with existing piles
         if (item is IStackable stackable && StackHelper.CanStack(stackable))
@@ -68,15 +69,7 @@ public class GetCommand : CommandBase
             ctx.Move(itemId, context.PlayerId);
         }
 
-        context.Output($"You pick up {itemDisplayName}.");
-
-        // Trigger room event for NPC reactions
-        await context.TriggerRoomEventAsync(new RoomEvent
-        {
-            Type = RoomEventType.ItemTaken,
-            ActorId = context.PlayerId,
-            ActorName = playerName,
-            Target = item.ShortDescription
-        }, roomId);
+        ItemActions.Announce(context.State, context.PlayerId, roomId, line, itemDisplayName,
+            new RoomEvent { Type = RoomEventType.ItemTaken, ActorId = context.PlayerId, ActorName = playerName, Target = item.ShortDescription });
     }
 }

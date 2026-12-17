@@ -63,4 +63,27 @@ public sealed class NpcRoomViewTests : IAsyncLifetime
         Assert.Contains("north", feedback);
         Assert.DoesNotContain("bookcase", feedback);
     }
+
+    [Fact]
+    public async Task TheNpcSeesTheRoomAsLookShowsIt()
+    {
+        _world.CopyFromRepo("std/player.cs");
+        var player = await _world.SpawnAsync("std/player.cs", Secret);
+        _world.AddSession(player, "Alice");
+        var state = _world.State.CreateContext(player).State;
+        state.Set("pose", "leaning on the shelves");
+        state.Set("pose_room", Secret);
+        await _world.SpawnLivingAsync(Secret);
+        await _world.SpawnLivingAsync(Secret);
+
+        var seen = (await SeeAsync()).BuildEnvironmentDescription();
+        var shown = JitRealm.Mud.RoomView.Of(_world.State, _world.State.Objects!.Get<IRoom>(Secret)!, _npc);
+
+        Assert.Contains("Players here: Alice", seen);
+        Assert.Contains("Alice's pose: \"leaning on the shelves\"", seen);
+        var others = string.Join(", ", JitRealm.Mud.RoomView.Group(shown.Present
+            .Where(e => e.Kind == JitRealm.Mud.RoomViewKind.Living).Select(e => (e.Name, e.IsProperName))));
+        Assert.Contains($"Others here: {others}", seen);
+        Assert.Contains("2 dummies", others);
+    }
 }

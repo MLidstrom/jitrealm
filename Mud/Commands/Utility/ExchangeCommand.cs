@@ -128,6 +128,17 @@ public class ExchangeCommand : CommandBase
         // Report result
         var fromDesc = CoinHelper.FormatCoins(amount, fromMaterial.Value);
         var toDesc = CoinHelper.FormatCoins(resultAmount, toMaterial.Value);
-        context.Output($"You exchange {fromDesc} for {toDesc}.");
+        if (context.GetPlayerLocation() is { } roomId)
+        {
+            context.State.Notifier.Publish(new Happening
+            {
+                Kind = HappeningKind.Action,
+                RoomId = roomId,
+                Template = "$N $vexchange some coins.",
+                OwnTemplate = "$N $vexchange $o.",
+                ActorId = playerId,
+                Object = $"{fromDesc} for {toDesc}"
+            });
+        }
     }
 }

@@ -91,18 +91,8 @@ public class SummonCommand : WizardCommandBase
                 }
             }
 
-            // Announce departure to old room
-            var oldRoomSessions = context.State.Sessions.GetSessionsInRoom(
-                oldRoomId,
-                context.State.Containers.GetContainer
-            );
-            foreach (var session in oldRoomSessions)
-            {
-                if (session.PlayerId != targetId)
-                {
-                    await session.WriteLineAsync($"{Names.For(living, NameStyle.Definite, null, true)} vanishes in a flash of light!");
-                }
-            }
+            // The one summoned is told below
+            MovementLines.Leave(context.State, targetId, oldRoomId, "$N $vvanish in a flash of light!", unseen: [targetId]);
         }
 
         // Move target to wizard's room
@@ -123,18 +113,8 @@ public class SummonCommand : WizardCommandBase
             }
         }
 
-        // Announce arrival to wizard's room
-        var wizardRoomSessions = context.State.Sessions.GetSessionsInRoom(
-            wizardRoomId,
-            context.State.Containers.GetContainer
-        );
-        foreach (var session in wizardRoomSessions)
-        {
-            if (session.PlayerId != targetId && session.PlayerId != context.PlayerId)
-            {
-                await session.WriteLineAsync($"{Names.For(living, NameStyle.Definite, null, true)} appears in a flash of light!");
-            }
-        }
+        MovementLines.Arrive(context.State, targetId, wizardRoomId, "$N $vappear in a flash of light!",
+            unseen: [targetId, context.PlayerId]);
 
         // Notify the summoned player
         if (isPlayer && targetSession is not null)

@@ -26,20 +26,19 @@ public sealed partial class NpcCommandExecutor
         // Track this speech in the in-memory buffer
         _state.NpcRecentActions.TrackSpeech(npcId, message);
 
-        _state.Messages.Enqueue(new MudMessage(npcId, null, MessageType.Say, message, roomId));
+        _state.Notifier.Publish(new Happening
+        {
+            Kind = HappeningKind.Speech,
+            RoomId = roomId,
+            Heard = new RoomEvent { Type = RoomEventType.Speech, ActorId = npcId, ActorName = npcName, Message = message },
+            Template = "$N $vsay: $s",
+            ActorId = npcId,
+            Text = message
+        });
         _state.EventLog.Record(roomId, Grammar.Capitalize($"{npcName} said: {message}"));
 
         // Store dialog memory so NPC remembers what it said (to avoid repetition)
         StoreDialogMemory(npcId, message, roomId);
-
-        // Trigger room event for other NPCs
-        _ = TriggerRoomEventAsync(new RoomEvent
-        {
-            Type = RoomEventType.Speech,
-            ActorId = npcId,
-            ActorName = npcName,
-            Message = message
-        }, roomId);
 
         return true;
     }
@@ -111,17 +110,9 @@ public sealed partial class NpcCommandExecutor
         // Track this emote in the in-memory buffer
         _state.NpcRecentActions.TrackEmote(npcId, action);
 
-        _state.Messages.Enqueue(new MudMessage(npcId, null, MessageType.Emote, action, roomId));
+        Commands.Social.Mentions.Publish(_state, roomId, npcId, "$s", action,
+            heard: new RoomEvent { Type = RoomEventType.Emote, ActorId = npcId, ActorName = npcName, Message = action });
         _state.EventLog.Record(roomId, Grammar.Capitalize($"{npcName} {action}"));
-
-        // Trigger room event for other NPCs
-        _ = TriggerRoomEventAsync(new RoomEvent
-        {
-            Type = RoomEventType.Emote,
-            ActorId = npcId,
-            ActorName = npcName,
-            Message = action
-        }, roomId);
 
         return true;
     }
@@ -160,7 +151,7 @@ public sealed partial class NpcCommandExecutor
             return GoFail(npcId, $"destination '{destinationId}' failed to load", "destination blocked");
 
         await ActivateRoomAsync(destRoom);
-        MoveAndAnnounce(npcId, npcName, direction, roomId, destinationId);
+        MoveAndAnnounce(npcId, npcName, direction, room, destinationId);
         return true;
     }
 
@@ -187,30 +178,16 @@ public sealed partial class NpcCommandExecutor
         }
     }
 
-    private void MoveAndAnnounce(string npcId, string npcName, string direction, string fromId, string toId)
+    private void MoveAndAnnounce(string npcId, string npcName, string direction, IRoom from, string toId)
     {
-        _ = TriggerRoomEventAsync(new RoomEvent
-        {
-            Type = RoomEventType.Departure,
-            ActorId = npcId,
-            ActorName = npcName,
-            Direction = direction
-        }, fromId);
-        _state.Messages.Enqueue(new MudMessage(npcId, null, MessageType.Emote, $"leaves {direction}.", fromId));
+        var shown = MovementLines.Visible(from, direction);
+        var cameFrom = shown is null ? null : GetOppositeDirection(shown);
+        MovementLines.Leave(_state, npcId, from.Id, MovementLines.Leaving(shown), shown,
+            heard: new RoomEvent { Type = RoomEventType.Departure, ActorId = npcId, ActorName = npcName, Direction = shown });
 
         _state.Containers.Move(npcId, toId);
-
-        var oppositeDir = GetOppositeDirection(direction);
-        _ = TriggerRoomEventAsync(new RoomEvent
-        {
-            Type = RoomEventType.Arrival,
-            ActorId = npcId,
-            ActorName = npcName,
-            Direction = oppositeDir
-        }, toId);
-
-        var arrivalMsg = oppositeDir is not null ? $"arrives from the {oppositeDir}." : "arrives.";
-        _state.Messages.Enqueue(new MudMessage(npcId, null, MessageType.Emote, arrivalMsg, toId));
+        MovementLines.Arrive(_state, npcId, toId, $"$N $varrive{MovementLines.ComingFrom(cameFrom)}.",
+            heard: new RoomEvent { Type = RoomEventType.Arrival, ActorId = npcId, ActorName = npcName, Direction = cameFrom });
     }
 
     private bool ExecuteAttack(string npcId, string npcName, string roomId, string[] args, NpcCapabilities capabilities)
@@ -251,19 +228,11 @@ public sealed partial class NpcCommandExecutor
 
         // Start combat
         _state.Combat.StartCombat(npcId, targetId, _clock.Now);
+        CombatLines.Attack(_state, npcId, targetId, roomId,
+            new RoomEvent { Type = RoomEventType.Combat, ActorId = npcId, ActorName = npcName, Target = targetDisplayName, TargetId = targetId });
 
         // Record event
         _state.EventLog.Record(roomId, Grammar.Capitalize($"{npcName} attacks {targetDisplayName}!"));
-
-        // Trigger room event
-        _ = TriggerRoomEventAsync(new RoomEvent
-        {
-            Type = RoomEventType.Combat,
-            ActorId = npcId,
-            ActorName = npcName,
-            Target = targetDisplayName,
-            TargetId = targetId
-        }, roomId);
 
         return true;
     }
@@ -291,7 +260,13 @@ public sealed partial class NpcCommandExecutor
         if (Random.Shared.Next(100) >= 50)
         {
             // Flee failed
-            _state.Messages.Enqueue(new MudMessage(npcId, null, MessageType.Emote, "tries to flee but fails!", roomId));
+            _state.Notifier.Publish(new Happening
+            {
+                Kind = HappeningKind.Movement,
+                RoomId = roomId,
+                Template = "$N $vtry to flee but $vfail!",
+                ActorId = npcId
+            });
             return true;
         }
 
@@ -301,11 +276,10 @@ public sealed partial class NpcCommandExecutor
         // End combat
         _state.Combat.EndCombat(npcId);
 
-        // Announce flee
-        _state.Messages.Enqueue(new MudMessage(npcId, null, MessageType.Emote, $"flees {exit.Key}!", roomId));
-
-        // Move NPC
+        MovementLines.Leave(_state, npcId, roomId, "$N $vflee $o!", exit.Key);
         _state.Containers.Move(npcId, exit.Value);
+        var cameFrom = GetOppositeDirection(exit.Key);
+        MovementLines.Arrive(_state, npcId, exit.Value, $"$N $varrive{MovementLines.ComingFrom(cameFrom)}.");
 
         return true;
     }

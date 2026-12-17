@@ -10,12 +10,12 @@ public abstract class PredefinedEmoteCommand : CommandBase
     public override string Category => "Social";
 
     /// <summary>
-    /// The emote action (e.g., "bows gracefully").
+    /// The emote without the one doing it, as a template (e.g., "$vbow gracefully.").
     /// </summary>
     protected abstract string EmoteAction { get; }
 
     /// <summary>
-    /// Optional targeted emote (e.g., "bows to {target}").
+    /// Optional targeted emote, where $s is who is named (e.g., "$vbow to $s.").
     /// </summary>
     protected virtual string? TargetedEmote => null;
 
@@ -28,21 +28,30 @@ public abstract class PredefinedEmoteCommand : CommandBase
             return;
         }
 
-        string action;
+        // The room sees it, a named one as aimed at them, and the livings can react
         if (args.Length > 0 && TargetedEmote is not null)
-        {
-            var targetName = JoinArgs(args);
-            action = TargetedEmote.Replace("{target}", targetName);
-            context.Output($"You {action}");
-        }
+            await AtAsync(context, roomId, JoinArgs(args), TargetedEmote);
         else
+            Mentions.Perform(context, roomId, EmoteAction, null);
+    }
+
+    private static async Task AtAsync(CommandContext context, string roomId, string typed, string emote)
+    {
+        var self = typed.Equals("me", StringComparison.OrdinalIgnoreCase)
+            || typed.Equals("myself", StringComparison.OrdinalIgnoreCase)
+            || typed.Equals(context.Session.PlayerName, StringComparison.OrdinalIgnoreCase);
+        if (self)
         {
-            action = EmoteAction;
-            context.Output($"You {Name}.");
+            Mentions.Perform(context, roomId, emote.Replace("$s", "themself"), null,
+                ownTemplate: "$N " + emote.Replace("$s", "yourself"));
+            return;
         }
 
-        // The room sees it, a named one as aimed at them, and the livings can react
-        await Mentions.PerformAsync(context, roomId, action);
+        var target = LivingFinder.InRoom(context.State, roomId, typed, excludeId: context.PlayerId);
+        if (target is not null)
+            Mentions.PerformAt(context, roomId, emote.Replace("$s", "$t"), target);
+        else
+            Mentions.Perform(context, roomId, emote, typed);
     }
 }
 
@@ -54,8 +63,8 @@ public class BowCommand : PredefinedEmoteCommand
     public override string Name => "bow";
     public override string Usage => "bow [target]";
     public override string Description => "Bow gracefully";
-    protected override string EmoteAction => "bows gracefully.";
-    protected override string TargetedEmote => "bows to {target}.";
+    protected override string EmoteAction => "$vbow gracefully.";
+    protected override string TargetedEmote => "$vbow to $s.";
 }
 
 /// <summary>
@@ -66,8 +75,8 @@ public class WaveCommand : PredefinedEmoteCommand
     public override string Name => "wave";
     public override string Usage => "wave [target]";
     public override string Description => "Wave cheerfully";
-    protected override string EmoteAction => "waves cheerfully.";
-    protected override string TargetedEmote => "waves at {target}.";
+    protected override string EmoteAction => "$vwave cheerfully.";
+    protected override string TargetedEmote => "$vwave at $s.";
 }
 
 /// <summary>
@@ -79,8 +88,8 @@ public class LaughCommand : PredefinedEmoteCommand
     public override IReadOnlyList<string> Aliases => new[] { "lol" };
     public override string Usage => "laugh [target]";
     public override string Description => "Laugh heartily";
-    protected override string EmoteAction => "laughs heartily.";
-    protected override string TargetedEmote => "laughs at {target}.";
+    protected override string EmoteAction => "$vlaugh heartily.";
+    protected override string TargetedEmote => "$vlaugh at $s.";
 }
 
 /// <summary>
@@ -92,8 +101,8 @@ public class SmileCommand : PredefinedEmoteCommand
     public override IReadOnlyList<string> Aliases => new[] { "grin" };
     public override string Usage => "smile [target]";
     public override string Description => "Smile warmly";
-    protected override string EmoteAction => "smiles warmly.";
-    protected override string TargetedEmote => "smiles at {target}.";
+    protected override string EmoteAction => "$vsmile warmly.";
+    protected override string TargetedEmote => "$vsmile at $s.";
 }
 
 /// <summary>
@@ -104,8 +113,8 @@ public class NodCommand : PredefinedEmoteCommand
     public override string Name => "nod";
     public override string Usage => "nod [target]";
     public override string Description => "Nod in agreement";
-    protected override string EmoteAction => "nods.";
-    protected override string TargetedEmote => "nods at {target}.";
+    protected override string EmoteAction => "$vnod.";
+    protected override string TargetedEmote => "$vnod at $s.";
 }
 
 /// <summary>
@@ -116,7 +125,7 @@ public class ShakeCommand : PredefinedEmoteCommand
     public override string Name => "shake";
     public override string Usage => "shake";
     public override string Description => "Shake your head";
-    protected override string EmoteAction => "shakes their head.";
+    protected override string EmoteAction => "$vshake $p head.";
 }
 
 /// <summary>
@@ -127,7 +136,7 @@ public class ShrugCommand : PredefinedEmoteCommand
     public override string Name => "shrug";
     public override string Usage => "shrug";
     public override string Description => "Shrug your shoulders";
-    protected override string EmoteAction => "shrugs.";
+    protected override string EmoteAction => "$vshrug.";
 }
 
 /// <summary>
@@ -138,7 +147,7 @@ public class SighCommand : PredefinedEmoteCommand
     public override string Name => "sigh";
     public override string Usage => "sigh";
     public override string Description => "Sigh deeply";
-    protected override string EmoteAction => "sighs deeply.";
+    protected override string EmoteAction => "$vsigh deeply.";
 }
 
 /// <summary>
@@ -149,8 +158,8 @@ public class CheerCommand : PredefinedEmoteCommand
     public override string Name => "cheer";
     public override string Usage => "cheer [target]";
     public override string Description => "Cheer enthusiastically";
-    protected override string EmoteAction => "cheers enthusiastically!";
-    protected override string TargetedEmote => "cheers for {target}!";
+    protected override string EmoteAction => "$vcheer enthusiastically!";
+    protected override string TargetedEmote => "$vcheer for $s!";
 }
 
 /// <summary>
@@ -162,7 +171,7 @@ public class ThinkCommand : PredefinedEmoteCommand
     public override IReadOnlyList<string> Aliases => new[] { "ponder" };
     public override string Usage => "think";
     public override string Description => "Think deeply";
-    protected override string EmoteAction => "thinks deeply.";
+    protected override string EmoteAction => "$vthink deeply.";
 }
 
 /// <summary>
@@ -174,7 +183,7 @@ public class CryCommand : PredefinedEmoteCommand
     public override IReadOnlyList<string> Aliases => new[] { "sob" };
     public override string Usage => "cry";
     public override string Description => "Cry sadly";
-    protected override string EmoteAction => "cries.";
+    protected override string EmoteAction => "$vcry.";
 }
 
 /// <summary>
@@ -185,8 +194,8 @@ public class DanceCommand : PredefinedEmoteCommand
     public override string Name => "dance";
     public override string Usage => "dance [target]";
     public override string Description => "Dance happily";
-    protected override string EmoteAction => "dances happily.";
-    protected override string TargetedEmote => "dances with {target}.";
+    protected override string EmoteAction => "$vdance happily.";
+    protected override string TargetedEmote => "$vdance with $s.";
 }
 
 /// <summary>
@@ -197,5 +206,5 @@ public class YawnCommand : PredefinedEmoteCommand
     public override string Name => "yawn";
     public override string Usage => "yawn";
     public override string Description => "Yawn tiredly";
-    protected override string EmoteAction => "yawns tiredly.";
+    protected override string EmoteAction => "$vyawn tiredly.";
 }

@@ -16,6 +16,18 @@ using JitRealm.Mud;
 public abstract class RoomBase : MudObjectBase, IRoom, IOnLoad, IResettable
 {
     /// <summary>
+    /// Someone who works here says something, if they are in: the first object of that blueprint in
+    /// this room. A room has no voice of its own.
+    /// </summary>
+    protected void SayAs(IMudContext ctx, string blueprint, string words)
+    {
+        var speaker = ctx.World.GetRoomContents(Id)
+            .FirstOrDefault(id => id.StartsWith(blueprint + "#", StringComparison.OrdinalIgnoreCase));
+        if (speaker is not null)
+            ctx.Act(speaker, "$N $vsay: $s", text: words, kind: HappeningKind.Speech);
+    }
+
+    /// <summary>
     /// Cached context for property access.
     /// Set during OnLoad.
     /// </summary>

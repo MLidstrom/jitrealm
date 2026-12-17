@@ -39,12 +39,21 @@ public abstract class NPCBase : LivingBase, IOnEnter, IPeaceful
         if (entering is null)
             return;
 
-        // Get the greeting for this player
+        // A moment later, so that the newcomer has seen the room first
+        ctx.CallOut(nameof(Greet), TimeSpan.FromSeconds(1), whoId);
+    }
+
+    /// <summary>Say the greeting, if the one who came in is still here.</summary>
+    public void Greet(IMudContext ctx, string whoId)
+    {
+        if (!IsAlive || ctx.World.GetObject<IPlayer>(whoId) is not { } entering)
+            return;
+        if (ctx.World.GetObjectLocation(whoId) != ctx.World.GetObjectLocation(ctx.CurrentObjectId!))
+            return;
+
         var greeting = GetGreeting(entering);
         if (!string.IsNullOrEmpty(greeting))
-        {
             ctx.Say(greeting);
-        }
     }
 
     /// <summary>
