@@ -47,6 +47,15 @@ public class CommandRegistry
     }
 
     /// <summary>
+    /// Whether the word is a command or an alias of one, including those that the server handles itself
+    /// (quit, password, ...). A player's own alias never takes such a word over.
+    /// </summary>
+    public bool IsKnown(string word) =>
+        GetCommand(word) is not null
+        || _helpOnly.Any(c => c.Name.Equals(word, StringComparison.OrdinalIgnoreCase)
+            || c.Aliases.Any(a => a.Equals(word, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>
     /// Get all registered commands.
     /// </summary>
     public IReadOnlyList<ICommand> GetAllCommands() => _allCommands;

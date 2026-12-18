@@ -132,6 +132,8 @@ public static class CommandFactory
         registry.Register(new GuideCommand());
         // Help command needs the registry reference
         registry.Register(new HelpCommand(registry));
+        registry.Register(new AliasCommand(registry));
+        registry.Register(new UnaliasCommand());
         registry.Register(new TimeCommand());
         registry.Register(new ScoreCommand());
         registry.Register(new ReadCommand());

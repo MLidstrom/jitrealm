@@ -7,6 +7,7 @@ using JitRealm.Mud.Network;
 using JitRealm.Mud.Persistence;
 using JitRealm.Mud.Players;
 using JitRealm.Mud.Security;
+using JitRealm.Mud.Social;
 using JitRealm.Mud.Commands.Wizard;
 
 namespace JitRealm.Mud;
@@ -227,6 +228,7 @@ public sealed class CommandLoop
             if (string.IsNullOrWhiteSpace(input))
                 continue;
 
+            input = PlayerAliases.Expand(input, _state.CreateContext(_playerId!).State, _commandRegistry);
             var parts = input.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             var cmd = parts[0].ToLowerInvariant();
 

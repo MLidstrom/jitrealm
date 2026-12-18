@@ -104,6 +104,15 @@ public sealed partial class GameServer
 
         var playerLocation = _state.Containers.GetContainer(playerId);
 
+        // The player's own short words are put out before the line is read
+        var expanded = PlayerAliases.Expand(input, _state.CreateContext(playerId).State, _commandRegistry);
+        if (!ReferenceEquals(expanded, input))
+        {
+            input = expanded;
+            parts = input.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            cmd = parts[0].ToLowerInvariant();
+        }
+
         // Anything but afk itself (and leaving) brings the player back
         if (cmd is not ("afk" or "quit" or "exit" or "q")
             && AwayStatus.Clear(_state.CreateContext(playerId).State))
