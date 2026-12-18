@@ -73,6 +73,16 @@ public sealed class NpcHistory(WorldState state)
         state.MemorySystem?.TryEnqueueEvent(entry);
     }
 
+    /// <summary>Rows held in memory, for all NPCs together.</summary>
+    public int Count
+    {
+        get
+        {
+            lock (_lock)
+                return _events.Values.Sum(l => l.Count);
+        }
+    }
+
     /// <summary>The newest rows of an NPC that are not too old, oldest first.</summary>
     public IReadOnlyList<NpcEvent> Recent(string npcId, int max)
     {

@@ -80,6 +80,10 @@ readable and writable by the server's user only.
 
 ## Logs
 
+`save/server.log` is a copy of what the server writes to the console: start-up, warnings, errors, and logins
+with player names and addresses. It never holds passwords (the database password is masked). It is
+kept to `ServerLog.MaxMegabytes` (20) plus one older file; treat it as private like `players/`.
+
 `Llm.DebugEnabled` is off by default. When on, `llm_debug.log` holds NPC prompts and answers,
 including player names and what players said (`DebugVerbose` writes them in full). Treat the file as
 private and delete it when you are done. API keys are sent as a header and are not written to it.

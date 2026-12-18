@@ -1,3 +1,4 @@
+using JitRealm.Mud.Configuration;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -18,11 +19,15 @@ public static class Log
 
     public static ILogger For(string category) => _factory.CreateLogger(category);
 
-    public static ILoggerFactory CreateFactory(IConfiguration? configuration) =>
+    /// <summary>Console logging, and a file as well when <paramref name="file"/> is given.</summary>
+    public static ILoggerFactory CreateFactory(IConfiguration? configuration, ServerLogSettings? file = null) =>
         LoggerFactory.Create(builder =>
         {
             if (configuration is not null)
                 builder.AddConfiguration(configuration.GetSection("Logging"));
+
+            if (file is { Enabled: true })
+                builder.AddProvider(new FileLoggerProvider(DataPath.Resolve(file.Path), file.MaxMegabytes));
 
             builder.AddSimpleConsole(options =>
             {

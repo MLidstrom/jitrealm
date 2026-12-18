@@ -41,7 +41,7 @@ var configuration = new ConfigurationBuilder()
 
 var settings = new DriverSettings();
 configuration.Bind(settings);
-using var loggerFactory = Log.CreateFactory(configuration);
+using var loggerFactory = Log.CreateFactory(configuration, settings.ServerLog);
 Log.Use(loggerFactory);
 JitRealm.Mud.Security.SafeInvoker.Policy = JitRealm.Mud.Security.SecurityPolicy.From(settings.Security);
 
@@ -246,6 +246,7 @@ if (backfillEmbeddingsMode)
 
 memorySystem?.StartPurging();
 await state.History.LoadAsync();
+state.Usage = new JitRealm.Mud.Diagnostics.UsageReport(state, settings, worldDir);
 
 if (serverMode)
 {

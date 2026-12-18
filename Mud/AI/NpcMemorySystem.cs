@@ -246,6 +246,10 @@ public sealed class NpcMemorySystem : IAsyncDisposable
             await Task.Delay(20, cancellationToken);
     }
 
+    /// <summary>Size and row counts of the database, or null without one.</summary>
+    public async Task<DatabaseUsage?> GetDatabaseUsageAsync(CancellationToken cancellationToken = default) =>
+        _dataSource is null ? null : await PostgresUsage.ReadAsync(_dataSource, cancellationToken);
+
     /// <summary>
     /// Generate an embedding vector for query text (for semantic recall).
     /// Returns null if embeddings are not enabled/available.

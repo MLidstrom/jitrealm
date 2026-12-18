@@ -6,6 +6,9 @@ namespace JitRealm.Mud.Configuration;
 /// </summary>
 public sealed class DriverSettings
 {
+    /// <summary>A copy of what the console shows, in a file.</summary>
+    public ServerLogSettings ServerLog { get; set; } = new();
+
     /// <summary>Why the telnet server may not be opened as configured, or null when it may.</summary>
     public string? PlaintextRemoteError()
     {
@@ -43,6 +46,7 @@ public sealed class DriverSettings
         NotNegative("Llm.MaxConcurrentRequests", Llm.MaxConcurrentRequests);
         NotNegative("Llm.MaxQueuedRequests", Llm.MaxQueuedRequests);
         NotNegative("Llm.RepliesPerPlayerPerMinute", Llm.RepliesPerPlayerPerMinute);
+        NotNegative("ServerLog.MaxMegabytes", ServerLog.MaxMegabytes);
         return errors;
     }
 
@@ -105,6 +109,21 @@ public sealed class DriverSettings
 /// <summary>
 /// Performance tuning settings. Defaults are conservative for server mode.
 /// </summary>
+public sealed class ServerLogSettings
+{
+    /// <summary>Write the driver's log to a file as well as the console.</summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>Where, relative to the working directory like <c>save/</c>.</summary>
+    public string Path { get; set; } = "save/server.log";
+
+    /// <summary>
+    /// Above this size the file is renamed to .1, over the one before, and a new one is started
+    /// (0 = no limit).
+    /// </summary>
+    public int MaxMegabytes { get; set; } = 20;
+}
+
 public sealed class PerformanceSettings
 {
     /// <summary>
@@ -117,6 +136,9 @@ public sealed class PerformanceSettings
     /// If ForceGcOnUnload is enabled, run a forced GC only every N unload/reload operations.
     /// </summary>
     public int ForceGcEveryNUnloads { get; set; } = 25;
+
+    /// <summary>How often a line about memory, disk and database use is written to save/usage.log (0 = never).</summary>
+    public int UsageLogIntervalMinutes { get; set; } = 60;
 }
 
 /// <summary>
@@ -523,6 +545,12 @@ public sealed class LlmSettings
     /// Log full prompts and responses (verbose mode). Otherwise just logs summaries.
     /// </summary>
     public bool DebugVerbose { get; set; } = false;
+
+    /// <summary>
+    /// When the debug log is bigger than this it is renamed to .1, over the one before it, and a new
+    /// one is started (0 = no limit).
+    /// </summary>
+    public int DebugMaxMegabytes { get; set; } = 20;
 }
 
 /// <summary>

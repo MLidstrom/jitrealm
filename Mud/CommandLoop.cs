@@ -172,6 +172,8 @@ public sealed class CommandLoop
                 // Display any pending messages
                 DisplayMessages();
 
+                _state.Usage?.Tick();
+
                 if (_autoSave.TakeDue())
                     await AutoSaveAsync();
 

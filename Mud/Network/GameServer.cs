@@ -201,6 +201,8 @@ public sealed partial class GameServer
                     await LogOutAsync(session);
                 }
 
+                _state.Usage?.Tick();
+
                 Stage = "autosave";
                 if (_autoSave.TakeDue())
                     await AutoSaveAsync();

@@ -148,6 +148,7 @@ public static class CommandFactory
         registry.Register(new ResetCommand());
         registry.Register(new PatchCommand());
         registry.Register(new PerfCommand());
+        registry.Register(new UsageCommand());
         registry.Register(new GotoCommand());
         registry.Register(new PwdCommand());
         registry.Register(new LsCommand());

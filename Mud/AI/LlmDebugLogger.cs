@@ -9,7 +9,9 @@ namespace JitRealm.Mud.AI;
 /// </summary>
 public sealed class LlmDebugLogger : IDisposable
 {
-    private readonly StreamWriter? _writer;
+    private StreamWriter? _writer;
+    private readonly string _path = "";
+    private readonly long _maxBytes;
     private readonly bool _verbose;
     private readonly object _lock = new();
     private bool _disposed;
@@ -28,6 +30,9 @@ public sealed class LlmDebugLogger : IDisposable
             var path = settings.DebugLogPath;
             if (string.IsNullOrWhiteSpace(path))
                 path = "llm_debug.log";
+
+            _path = path;
+            _maxBytes = settings.DebugMaxMegabytes * 1024L * 1024;
 
             // Open in append mode, auto-flush enabled
             _writer = new StreamWriter(path, append: true) { AutoFlush = true };
@@ -53,8 +58,36 @@ public sealed class LlmDebugLogger : IDisposable
 
         lock (_lock)
         {
-            if (!_disposed)
-                _writer.WriteLine(line);
+            if (_disposed || _writer is null)
+                return;
+
+            _writer.WriteLine(line);
+            if (_maxBytes > 0 && _writer.BaseStream.Length > _maxBytes)
+                StartOver();
+        }
+    }
+
+    // Keep one old file beside the new one, so the two never take more than twice the limit
+    private void StartOver()
+    {
+        try
+        {
+            _writer!.Dispose();
+            _writer = null;
+            File.Move(_path, _path + ".1", overwrite: true);
+        }
+        catch (Exception ex)
+        {
+            Diagnostics.Log.For("LlmDebug").LogWarning(ex, "Could not start a new log file");
+        }
+
+        try
+        {
+            _writer = new StreamWriter(_path, append: true) { AutoFlush = true };
+        }
+        catch (Exception ex)
+        {
+            Diagnostics.Log.For("LlmDebug").LogError(ex, "Failed to open log file");
         }
     }
 

@@ -92,6 +92,9 @@ public sealed class WorldState
     /// </summary>
     public SessionManager Sessions { get; } = new();
 
+    /// <summary>Memory, disk and database use; set when the game starts.</summary>
+    public Diagnostics.UsageReport? Usage { get; set; }
+
     /// <summary>What each LLM NPC has seen, heard and done.</summary>
     public NpcHistory History => _history ??= new NpcHistory(this);
     private NpcHistory? _history;
