@@ -187,6 +187,7 @@ public sealed class NpcContext
             var playerDescs = PlayersInRoom.Select(p =>
             {
                 var name = p.InCombat ? $"{p.Name} (fighting)" : p.Name;
+                if (p.Away) name += " (away from the keyboard)";
                 return p.Reputation is null ? name : $"{name} ({p.Reputation})";
             });
             lines.Add($"\nPlayers here: {string.Join(", ", playerDescs)}");
@@ -394,6 +395,9 @@ public sealed class EntityInfo
     public bool IsProperName { get; init; }
 
     public string? Pose { get; init; }
+
+    /// <summary>A player who has stepped away from the keyboard.</summary>
+    public bool Away { get; init; }
     public required bool InCombat { get; init; }
     public int? HP { get; init; }
     public int? MaxHP { get; init; }

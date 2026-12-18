@@ -212,6 +212,10 @@ public partial class PlayerBase : LivingBase, IAdventurer, IOnLoad, IHasCommands
         ctx.State.Remove("pose");
         ctx.State.Remove("pose_room");
 
+        // So does being away
+        ctx.State.Remove("afk");
+        ctx.State.Remove("afk_since");
+
         // Announce to room
         ctx.Act(Id, "$N $vhave entered the realm.", kind: HappeningKind.Movement);
     }

@@ -1,5 +1,6 @@
 using JitRealm.Mud.Diagnostics;
 using JitRealm.Mud.Players;
+using JitRealm.Mud.Social;
 using Microsoft.Extensions.Logging;
 
 namespace JitRealm.Mud.Network;
@@ -102,6 +103,11 @@ public sealed partial class GameServer
         }
 
         var playerLocation = _state.Containers.GetContainer(playerId);
+
+        // Anything but afk itself (and leaving) brings the player back
+        if (cmd is not ("afk" or "quit" or "exit" or "q")
+            && AwayStatus.Clear(_state.CreateContext(playerId).State))
+            await session.WriteLineAsync("You are no longer away.");
 
         // Try the unified command registry first
         if (await _commandDispatcher.TryExecuteAsync(session, cmd, parts.Skip(1).ToArray()))

@@ -1,4 +1,5 @@
 using JitRealm.Mud;
+using JitRealm.Mud.Social;
 
 namespace JitRealm.Mud.Commands.Social;
 
@@ -44,6 +45,8 @@ public class WhisperCommand : CommandBase
         ));
 
         context.Output($"You whisper to {targetSession.PlayerName}: {message}");
+        if (AwayStatus.NoticeFor(context.State, targetPlayerId, context.PlayerId) is { } away)
+            context.Output(away);
 
         if (context.GetPlayerLocation() is { } roomId)
         {

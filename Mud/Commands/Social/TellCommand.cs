@@ -1,5 +1,6 @@
 using JitRealm.Mud;
 using JitRealm.Mud.AI;
+using JitRealm.Mud.Social;
 
 namespace JitRealm.Mud.Commands.Social;
 
@@ -63,6 +64,9 @@ public class TellCommand : CommandBase
             TargetId = targetId,
             Text = message
         });
+
+        if (AwayStatus.NoticeFor(context.State, targetId, context.PlayerId) is { } away)
+            context.Output(away);
     }
 }
 

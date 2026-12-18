@@ -66,7 +66,7 @@ public class LookCommand : CommandBase
             context.Output(fmt.FormatExits(view.Exits.ToList()));
 
         var players = view.Present.Where(e => e.Kind == RoomViewKind.Player)
-            .Select(e => e.Pose is null ? e.Name : $"{e.Name} ({e.Pose})")
+            .Select(e => e.Note is null ? e.Name : $"{e.Name} ({e.Note})")
             .ToList();
         if (players.Count > 0)
             context.Output(fmt.FormatPlayersHere(players));

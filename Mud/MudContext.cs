@@ -514,6 +514,7 @@ public sealed class MudContext : IMudContext
                 Name = entry.Name,
                 IsProperName = entry.IsProperName,
                 Pose = entry.Pose is null ? null : PromptText.Neutralize(MessageText.Clean(entry.Pose)),
+                Away = entry.Away,
                 InCombat = _internalWorld.Combat.IsInCombat(entry.Id),
                 HP = living.HP,
                 MaxHP = living.MaxHP,

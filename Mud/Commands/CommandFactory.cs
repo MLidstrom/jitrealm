@@ -92,6 +92,7 @@ public static class CommandFactory
         registry.Register(new TellCommand());
         registry.Register(new AskCommand());
         registry.Register(new WhoCommand());
+        registry.Register(new AfkCommand());
         registry.Register(new DescCommand());
         registry.Register(new TitleCommand());
         registry.Register(new BioCommand());

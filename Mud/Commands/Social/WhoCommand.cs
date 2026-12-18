@@ -47,7 +47,10 @@ public class WhoCommand : CommandBase
             var friendMark = session.PlayerName is not null && friends.Contains(session.PlayerName.ToLowerInvariant())
                 ? " [friend]" : "";
             var groupMark = playerId is not null && mates.Contains(playerId) ? " [group]" : "";
-            context.Output($"  {session.PlayerName}{levelStr}{wizMark}{friendMark}{groupMark}{where}");
+            var playerState = playerId is not null ? context.State.CreateContext(playerId).State : null;
+            var awayMark = playerState is not null && AwayStatus.IsAway(playerState)
+                ? $" [{AwayStatus.Describe(playerState, context.State.Clock.Now)}]" : "";
+            context.Output($"  {session.PlayerName}{levelStr}{wizMark}{friendMark}{groupMark}{awayMark}{where}");
         }
 
         context.Output($"\nTotal: {connectedPlayers.Count} player(s) online");

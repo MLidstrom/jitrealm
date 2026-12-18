@@ -1,4 +1,5 @@
 using JitRealm.Mud.Commands.Social;
+using JitRealm.Mud.Social;
 
 namespace JitRealm.Mud;
 
@@ -11,7 +12,11 @@ public enum RoomViewKind
 
 /// <summary>Someone or something in a room, under the name it is listed by.</summary>
 /// <param name="Name">A player's name, "Lily", "a goblin" or "a loaf of bread".</param>
-public sealed record RoomViewEntry(string Id, RoomViewKind Kind, string Name, bool IsProperName = false, string? Pose = null);
+public sealed record RoomViewEntry(string Id, RoomViewKind Kind, string Name, bool IsProperName = false, string? Pose = null, bool Away = false)
+{
+    /// <summary>What is shown in brackets after a player's name: the pose, and "away" for someone at an <c>afk</c>.</summary>
+    public string? Note => Pose is null ? (Away ? "away" : null) : (Away ? $"{Pose}, away" : Pose);
+}
 
 /// <summary>
 /// What one sees of a room by looking around. The one place it is worked out, so that <c>look</c> and
@@ -54,7 +59,8 @@ public sealed record RoomView(
             null => new(id, RoomViewKind.Thing, id),
             IPlayer => new(id, RoomViewKind.Player,
                 state.Sessions.GetByPlayerId(id)?.PlayerName ?? state.Objects.Get<IMudObject>(id)!.Name,
-                IsProperName: true, Pose: PoseCommand.CurrentPose(state.CreateContext(id).State, roomId)),
+                IsProperName: true, Pose: PoseCommand.CurrentPose(state.CreateContext(id).State, roomId),
+                Away: AwayStatus.IsAway(state.CreateContext(id).State)),
             // Lily and Tom are listed by name, without an article
             ILiving and IHasDisplayName { ProperName: { Length: > 0 } proper } =>
                 new(id, RoomViewKind.Living, proper, IsProperName: true),
