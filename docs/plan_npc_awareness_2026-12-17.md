@@ -2,8 +2,8 @@
 
 **Skapad:** 2026-12-17
 **Reviderad:** 2026-12-17 (byggd om kring händelsetyper och meddelandemallar, efter genomgång av luckor och av hur LPMud gör)
-**Status:** Förslag, väntar på granskning. Bara de dolda utgångarna (3.7) är rättade.
-**Underlag:** Läsning av koden på `main`. Inget annat än de dolda utgångarna är provkört.
+**Status:** Genomförd 2026-12-17 (fas 1 i `512aed9`, fas 2 i `fc42007`, prompten rättad i `5d39acd`). Se 8.
+**Underlag:** Läsning av koden på `main`.
 
 ---
 
@@ -246,6 +246,8 @@ Varje fas committas för sig. Fas 1 är den största.
 
 ## 6. Beslut att ta vid granskningen
 
+Alla sex togs som föreslagna.
+
 1. **Fri `emote`** (”emote scratches his head”): den som skriver ser ”You emote: scratches his head” (förslag), eller samma rad som andra, med namnet.
 2. **Lagringstid för händelser:** 7 dagar (förslag).
 3. **Utan databas:** historik i RAM (förslag) eller ingen alls.
@@ -258,3 +260,27 @@ Varje fas committas för sig. Fas 1 är den största.
 - Att mörker, sömn eller dövhet begränsar vad en living uppfattar. Kanalen gör det möjligt senare.
 - Sammanfattningar av vad en NPC vet om en viss spelare.
 - En NPC som skapas på nytt får ett nytt id och börjar med tom historik, som i dag.
+
+---
+
+## 8. Utfall
+
+Båda faserna är gjorda, med full testsvit och grön CI efter varje commit. Efter fas 2 återgav Tom vad en spelare sagt före en omstart.
+
+**Annorlunda än planen**
+
+- Historiken sparas i `RoomNotifier` och inte i `LivingBase.Perceive`, så att världskod inte kan hoppa över det. `Perceive` används för att reagera.
+- `IRoomObserver` finns kvar och `LivingBase` anropar `OnRoomEventAsync` därifrån, i stället för att tas bort.
+- Prompten visar klockslag ("today 20:06:16") i stället för "2 min ago". Provet med Tom visade att grova tider gjorde att rader nära i tid blandades ihop. De äldre minnena står före händelselistan och listan över det NPC:n redan sagt går äldst först.
+- Fri text mellan asterisker som är tal ("A boat at the docks, ye say?") sägs nu i stället för att visas som en handling.
+- Spelare kan raderas ur historiken (`forgetplayer`, `--forget-player`), men inte ur långtidsminnena.
+
+**Inte mätt**
+
+- Att antalet anrop till modellen för en given händelseföljd inte har ökat (kriteriet för fas 1).
+- Hur mycket längre prompten har blivit. `llm_debug.log` med `DebugVerbose` ger underlag.
+- Om spelare får för många rader i livliga rum.
+
+**Provat med modellen**
+
+En lista "det spelaren har sagt till dig" före frågan gav ingen förbättring i ett prov om 20 svar och lades inte till.
