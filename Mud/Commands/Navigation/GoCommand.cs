@@ -75,7 +75,7 @@ public class GoCommand : CommandBase
             return;
 
         // Look at the new room
-        await new LookCommand().ExecuteAsync(context, Array.Empty<string>());
+        await LookCommand.ArrivalAsync(context);
     }
 
     private static string ExpandDirection(string dir)

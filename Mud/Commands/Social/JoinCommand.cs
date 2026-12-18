@@ -68,6 +68,6 @@ public sealed class JoinCommand : CommandBase
         await Movement.TravelAsync(context, from, destId, null, null,
             leaving: $"$N $vleave to join {target.PlayerName}.", arriving: "$N $varrive to join $t.", arrivingAt: targetId);
 
-        await new LookCommand().ExecuteAsync(context, Array.Empty<string>());
+        await LookCommand.ArrivalAsync(context);
     }
 }

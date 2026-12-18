@@ -53,6 +53,8 @@ public static class CommandFactory
     {
         registry.Register(new LookCommand());
         registry.Register(new GoCommand());
+        registry.Register(new BriefCommand());
+        registry.Register(new VerboseCommand());
     }
 
     private static void RegisterInventoryCommands(CommandRegistry registry)

@@ -63,7 +63,7 @@ public class GotoCommand : WizardCommandBase
                 // Teleport to that room
                 await TeleportToRoom(context, livingRoom);
                 context.Output($"You teleport to {foundLiving.Value.name}'s location.");
-                await new Navigation.LookCommand().ExecuteAsync(context, Array.Empty<string>());
+                await Navigation.LookCommand.ArrivalAsync(context);
                 return;
             }
 
@@ -106,7 +106,7 @@ public class GotoCommand : WizardCommandBase
 
         await TeleportToRoom(context, destRoom);
         context.Output($"You teleport to {destRoom.Name}.");
-        await new Navigation.LookCommand().ExecuteAsync(context, Array.Empty<string>());
+        await Navigation.LookCommand.ArrivalAsync(context);
     }
 
     private static (string instanceId, string name)? FindLivingAnywhere(CommandContext context, string search)

@@ -27,7 +27,17 @@ public class LookCommand : CommandBase
         }
     }
 
-    private async Task LookAtRoomAsync(CommandContext context)
+    /// <summary>
+    /// The look after walking into a room: all of it, or the short form (name, exits, who is there)
+    /// for a player who has chosen <c>brief</c>. Used by <c>go</c>, <c>flee</c>, <c>join</c> and <c>goto</c>.
+    /// </summary>
+    public static Task ArrivalAsync(CommandContext context)
+    {
+        var brief = BriefMode.IsOn(context.CreateContext(context.PlayerId).State);
+        return new LookCommand().LookAtRoomAsync(context, brief);
+    }
+
+    private async Task LookAtRoomAsync(CommandContext context, bool brief = false)
     {
         var room = context.GetCurrentRoom();
         if (room is null)
@@ -46,9 +56,12 @@ public class LookCommand : CommandBase
         var fmt = context.Session.Formatter;
         context.Output("");
         context.Output(fmt.FormatRoomName(view.Name));
-        context.Output(fmt.FormatRoomDescription(view.Description));
-        if (view.Sky is not null)
-            context.Output(fmt.FormatRoomDescription(view.Sky));
+        if (!brief)
+        {
+            context.Output(fmt.FormatRoomDescription(view.Description));
+            if (view.Sky is not null)
+                context.Output(fmt.FormatRoomDescription(view.Sky));
+        }
         if (view.Exits.Count > 0)
             context.Output(fmt.FormatExits(view.Exits.ToList()));
 
