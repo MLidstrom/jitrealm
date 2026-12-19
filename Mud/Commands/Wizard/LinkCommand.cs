@@ -24,6 +24,7 @@ public class LinkCommand : WizardCommandBase
         var targetPath = args[1];
         var isOneWay = args.Any(a => a.Equals("--oneway", StringComparison.OrdinalIgnoreCase));
         var isHidden = args.Any(a => a.Equals("--hidden", StringComparison.OrdinalIgnoreCase));
+        var isForced = args.Any(a => a.Equals("--force", StringComparison.OrdinalIgnoreCase));
 
         // Validate direction
         var normalizedDir = DirectionHelper.NormalizeDirection(direction);
@@ -81,6 +82,10 @@ public class LinkCommand : WizardCommandBase
             context.Output("Cannot link a room to itself.");
             return;
         }
+
+        // The link must lead where its direction says on the room map
+        if (!isForced && await DigCommand.AskIfNotFittingAsync(context, args, currentBlueprintId, normalizedDir, targetBlueprintId, "Link"))
+            return;
 
         // Add exit to current room
         var result = await RoomFileEditor.AddExitAsync(currentFilePath, normalizedDir, targetBlueprintId);
@@ -157,6 +162,7 @@ public class LinkCommand : WizardCommandBase
         context.Output("Options:");
         context.Output("  --oneway   Only create exit from current room (no reverse)");
         context.Output("  --hidden   Make the exit hidden (only from this room; the way back is visible)");
+        context.Output("  --force    Skip the question when the link would not fit the room map");
         context.Output("");
         context.Output("Examples:");
         context.Output("  link north Rooms/tavern      - Link to tavern (both directions)");

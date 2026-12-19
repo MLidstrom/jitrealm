@@ -240,6 +240,29 @@ public sealed class WorldState
         }
     }
 
+    /// <summary>The room the world starts from; the room map has its origin there.</summary>
+    public string? StartRoomId { get; set; }
+
+    /// <summary>Questions to a wizard that wait for yes or no (a build that does not fit the room map).</summary>
+    public JitRealm.Mud.Commands.PendingConfirmations Confirmations { get; } = new();
+
+    /// <summary>
+    /// The room map for the loaded rooms, with the origin at the start room. A room that cannot be
+    /// reached from there (a separate area) gets a map of its own with the room at the origin.
+    /// </summary>
+    public RoomMap MapFor(string roomId)
+    {
+        IRoom? Room(string id) => Objects?.Get<IRoom>(id);
+        if (StartRoomId is not null)
+        {
+            var global = RoomMap.Build(Room, StartRoomId);
+            if (global.Places.ContainsKey(RoomMap.Blueprint(roomId)))
+                return global;
+        }
+
+        return RoomMap.Build(Room, roomId);
+    }
+
     /// <summary>
     /// Load every room that can be reached from <paramref name="startRoomId"/> through exits, hidden ones
     /// included. Rooms are otherwise loaded when someone first comes there, and PATHING_D only knows the

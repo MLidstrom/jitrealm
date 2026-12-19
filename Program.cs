@@ -175,8 +175,14 @@ if (await persistence.ExistsAsync())
 }
 
 // Map the world: PATHING_D only knows rooms that are loaded
+state.StartRoomId = settings.Paths.StartRoom;
 var mappedRooms = await state.LoadReachableRoomsAsync(settings.Paths.StartRoom);
-Log.For("World").LogInformation("Mapped {Count} room(s) from {Start}", mappedRooms, settings.Paths.StartRoom);
+var roomMap = state.MapFor(settings.Paths.StartRoom);
+Log.For("World").LogInformation("Mapped {Count} room(s) from {Start}, {Placed} placed on the grid", mappedRooms, settings.Paths.StartRoom, roomMap.Places.Count);
+foreach (var conflict in roomMap.Conflicts)
+{
+    Log.For("World").LogWarning("Room map: {Conflict}", conflict);
+}
 
 if (perfBenchMode)
 {

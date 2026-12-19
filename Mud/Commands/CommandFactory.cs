@@ -136,6 +136,8 @@ public static class CommandFactory
         // Help command needs the registry reference
         registry.Register(new HelpCommand(registry));
         registry.Register(new AliasCommand(registry));
+        registry.Register(new YesCommand());
+        registry.Register(new NoCommand());
         registry.Register(new UnaliasCommand());
         registry.Register(new TimeCommand());
         registry.Register(new ScoreCommand());

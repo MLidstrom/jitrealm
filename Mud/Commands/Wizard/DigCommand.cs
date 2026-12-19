@@ -26,6 +26,7 @@ public class DigCommand : WizardCommandBase
         var roomName = args[1];
         var isOutdoor = args.Any(a => a.Equals("outdoor", StringComparison.OrdinalIgnoreCase));
         var isOneWay = args.Any(a => a.Equals("--oneway", StringComparison.OrdinalIgnoreCase));
+        var isForced = args.Any(a => a.Equals("--force", StringComparison.OrdinalIgnoreCase));
 
         // Validate direction
         var normalizedDir = DirectionHelper.NormalizeDirection(direction);
@@ -111,6 +112,10 @@ public class DigCommand : WizardCommandBase
             context.Output($"Use 'link {normalizedDir} {newBlueprintId}' to connect to it instead.");
             return;
         }
+
+        // The new room must have a place of its own on the room map
+        if (!isForced && await AskIfNotFittingAsync(context, args, currentBlueprintId, normalizedDir, newBlueprintId, "Dig"))
+            return;
 
         // Determine template
         var templateFile = isOutdoor ? "outdoor_room.template" : "room.template";
@@ -202,6 +207,29 @@ public class DigCommand : WizardCommandBase
         context.Output($"Use 'go {normalizedDir}' to visit the new room.");
     }
 
+    /// <summary>
+    /// If the exit does not fit the room map, warn, ask whether to go on and return true (nothing is done).
+    /// "yes" runs the same command again with --force.
+    /// </summary>
+    internal static Task<bool> AskIfNotFittingAsync(CommandContext context, string[] args, string fromRoomId,
+        string direction, string targetRoomId, string verb)
+    {
+        var warning = context.State.MapFor(fromRoomId).CheckExit(fromRoomId, direction, targetRoomId);
+        if (warning is null)
+            return Task.FromResult(false);
+
+        var roomId = context.GetPlayerLocation() ?? fromRoomId;
+        var forced = args.Append("--force").ToArray();
+        var command = verb.Equals("Dig", StringComparison.Ordinal)
+            ? (Func<CommandContext, Task>)(ctx => new DigCommand().ExecuteAsync(ctx, forced))
+            : ctx => new LinkCommand().ExecuteAsync(ctx, forced);
+        context.State.Confirmations.Ask(context.PlayerId, roomId, command, DateTime.UtcNow);
+
+        context.Output($"Warning: {warning}");
+        context.Output($"{verb} anyway? Type 'yes' to go on or 'no' to cancel.");
+        return Task.FromResult(true);
+    }
+
     private void ShowUsage(CommandContext context)
     {
         context.Output("Usage: dig <direction> <room-name> [outdoor] [--oneway]");
@@ -212,6 +240,7 @@ public class DigCommand : WizardCommandBase
         context.Output("Options:");
         context.Output("  outdoor    Create an outdoor room (shows time/weather)");
         context.Output("  --oneway   Only create exit from current room (no reverse)");
+        context.Output("  --force    Skip the question when the room would not fit the room map");
         context.Output("");
         context.Output("Examples:");
         context.Output("  dig north tavern           - Create Rooms/tavern.cs with south exit back");
