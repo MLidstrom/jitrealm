@@ -19,6 +19,18 @@ public sealed partial class GameServer
                 var input = await session.ReadLineAsync();
                 if (input is null) continue;
 
+                // Any line shows the player is there, an empty one too (and so does a password)
+                if (session.PlayerId is { } activeId)
+                {
+                    _state.Activity.Touch(activeId, _clock.Now);
+
+                    // Enter brings back one who was marked away for lack of input, but not one who typed afk
+                    if (string.IsNullOrWhiteSpace(input)
+                        && AwayStatus.IsAutomatic(_state.CreateContext(activeId).State)
+                        && AwayStatus.Clear(_state.CreateContext(activeId).State))
+                        await session.WriteLineAsync("You are no longer away.");
+                }
+
                 if (_passwordChanges.TryGetValue(session, out var passwordChange))
                 {
                     await ContinuePasswordChangeAsync(session, passwordChange, input);

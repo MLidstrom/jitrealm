@@ -1,7 +1,7 @@
 # Plan: `sit`, `sleep` och `stand`, och automatisk afk vid inaktivitet
 
 **Skapad:** 2026-12-19
-**Status:** Plan, inget byggt. Besluten i avsnitt 7 är inte tagna.
+**Status:** Genomförd 2026-12-19: del A (sit/sleep/stand) i 5cacdf7 och del B (automatisk afk) i nästa commit. Besluten i avsnitt 7 togs med mina rekommendationer. Livetestat över telnet; inte provat: SSH-sessioner och enspelarkonsolen.
 **Underlag:** Läsning av `AwayStatus`, `PoseCommand`, `RoomView`, `WhoCommand`, `TelnetCommandDispatcher`, `GameServer.Commands.cs` (inmatningsslingan och `ProcessCommandAsync`), `GameServer.GameLoop.cs`, `GoCommand`, `ISession` och planen `plan_commands_alias_follow_brief_afk_2026-12-18.md` (2026-12-19). Jag har inte läst `CombatScheduler`, `CombatRewards`, `FollowMovement`, `LocalCommandDispatcher` eller `ICommand` i detalj; de ställen som rör dem står som "kontrolleras vid bygget".
 
 ---

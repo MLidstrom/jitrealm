@@ -69,6 +69,7 @@ public sealed partial class GameServer
 
             // Register session
             _state.Sessions.Add(session);
+            _state.Activity.Touch(player.Id, _clock.Now);
 
             // Call login hook
             player.OnLogin(ctx);
@@ -253,6 +254,7 @@ public sealed partial class GameServer
             _state.Combat.EndCombat(playerId);
             PartyActions.PlayerGone(_state, playerId, playerName);
             _state.Follows.Forget(playerId);
+            _state.Activity.Forget(playerId);
             _state.Reputation?.Forget(playerName);
             _inventory.Remove(playerId);
             _state.Containers.Remove(playerId);

@@ -70,6 +70,20 @@ public sealed partial class GameServer
         return dueCallouts.Count;
     }
 
+    private DateTimeOffset _nextIdleCheck;
+
+    /// <summary>Marks players who have been without input for AutoAfkMinutes as away. Runs every ten seconds.</summary>
+    private void CheckIdlePlayers()
+    {
+        var now = _clock.Now;
+        if (now < _nextIdleCheck) return;
+        _nextIdleCheck = now.AddSeconds(10);
+
+        var limit = TimeSpan.FromMinutes(_settings.Player.AutoAfkMinutes);
+        var playerIds = _state.Sessions.GetAll().Where(s => s.IsConnected && s.PlayerId is not null).Select(s => s.PlayerId!);
+        IdleMonitor.Check(_state, playerIds, now, limit);
+    }
+
     private void DeliverMessages()
     {
         var messages = _state.Messages.Drain();

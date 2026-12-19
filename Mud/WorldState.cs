@@ -85,6 +85,9 @@ public sealed class WorldState
 
     /// <summary>Who follows whom when they walk (in memory only).</summary>
     public JitRealm.Mud.Social.FollowService Follows { get; } = new();
+
+    /// <summary>When each player last typed something (see <c>IdleMonitor</c>).</summary>
+    public JitRealm.Mud.Social.PlayerActivity Activity { get; } = new();
     public HeartbeatScheduler Heartbeats { get; }
     public CallOutScheduler CallOuts { get; }
     public LoopMetrics Metrics { get; } = new();

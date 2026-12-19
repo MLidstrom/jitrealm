@@ -188,6 +188,8 @@ public sealed partial class GameServer
                 await ProcessAllSessionsAsync();
                 var inputTicks = Stopwatch.GetTimestamp() - inputStart;
 
+                CheckIdlePlayers();
+
                 Stage = "delivering messages";
                 // Deliver messages to sessions
                 var deliverStart = Stopwatch.GetTimestamp();

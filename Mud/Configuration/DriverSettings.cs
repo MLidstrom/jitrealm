@@ -47,6 +47,7 @@ public sealed class DriverSettings
         NotNegative("Llm.MaxQueuedRequests", Llm.MaxQueuedRequests);
         NotNegative("Llm.RepliesPerPlayerPerMinute", Llm.RepliesPerPlayerPerMinute);
         NotNegative("ServerLog.MaxMegabytes", ServerLog.MaxMegabytes);
+        NotNegative("Player.AutoAfkMinutes", Player.AutoAfkMinutes);
         return errors;
     }
 
@@ -393,6 +394,12 @@ public sealed class PlayerSettings
     /// Maximum carry capacity in weight units.
     /// </summary>
     public int CarryCapacity { get; set; } = 100;
+
+    /// <summary>
+    /// Minutes without any input before a player is marked away automatically, as with <c>afk</c>.
+    /// 0 turns it off. A player in a fight is never marked.
+    /// </summary>
+    public int AutoAfkMinutes { get; set; } = 10;
 
     /// <summary>
     /// HP regeneration per heartbeat.
