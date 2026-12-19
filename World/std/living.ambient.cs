@@ -85,6 +85,24 @@ public abstract partial class LivingBase
         "pick up", "picks up", "take", "takes", "grab", "grabs", "drop", "drops", "give", "gives"
     };
 
+    /// <summary>At least this long between two ambient emotes of the same character, however they are triggered.</summary>
+    protected const double AmbientEmotePauseSeconds = 30.0;
+
+    private DateTime _lastAmbientEmoteAt = DateTime.MinValue;
+
+    /// <summary>
+    /// Whether it is time for another ambient emote; if so, the pause starts now.
+    /// </summary>
+    private bool TakeAmbientEmoteTurn()
+    {
+        var now = GameNow;
+        if ((now - _lastAmbientEmoteAt).TotalSeconds < AmbientEmotePauseSeconds)
+            return false;
+
+        _lastAmbientEmoteAt = now;
+        return true;
+    }
+
     /// <summary>
     /// A small idle action for characters without an LLM: with the given chance (0-1) per call,
     /// one of the actions as an emote, but only while a player is there to see it.
@@ -92,6 +110,8 @@ public abstract partial class LivingBase
     protected void IdleEmote(IMudContext ctx, double chance, IReadOnlyList<string> actions)
     {
         if (actions.Count == 0 || Random.Shared.NextDouble() >= chance || !HasPlayersInRoom(ctx))
+            return;
+        if (!TakeAmbientEmoteTurn())
             return;
 
         ctx.Emote(actions[Random.Shared.Next(actions.Count)]);
@@ -104,7 +124,7 @@ public abstract partial class LivingBase
     /// </summary>
     protected async Task AmbientEmoteAsync(IMudContext ctx, IReadOnlyList<string> fallbacks)
     {
-        if (!HasPlayersInRoom(ctx))
+        if (!HasPlayersInRoom(ctx) || !TakeAmbientEmoteTurn())
             return;
 
         string? emote = null;

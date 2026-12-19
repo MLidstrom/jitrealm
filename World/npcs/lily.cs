@@ -147,7 +147,7 @@ public sealed class VillagerLily : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGo
             now >= _nextAmbientEmoteTime)
         {
             _nextAmbientEmoteTime = DateTime.MinValue;
-            TryAmbientEmote(ctx);
+            TryAmbientEmote(ctx); // too soon after the last one: AmbientEmoteAsync drops it
         }
 
         // 1% chance per heartbeat to whisper to a player, shortly after an interaction
@@ -160,13 +160,15 @@ public sealed class VillagerLily : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGo
     }
 
     // Fallback emotes when the LLM is unavailable or gives nothing usable
+    // Small things she does on her own: nothing that needs an audience, a prop or a conversation
     private static readonly string[] FallbackEmotes = new[]
     {
         "adjusts her hair and smiles warmly.",
-        "holds up a book to show someone the latest bestseller.",
-        "strums a few notes on her lute quietly.",
+        "tucks a loose strand of hair behind her ear.",
+        "smooths the front of her dress.",
+        "adjusts the strap of her satchel.",
+        "brushes a speck of dust from her sleeve.",
         "looks around, taking in the sights and sounds.",
-        "nods enthusiastically when talking about her favorite subject.",
         "glances up at the sky thoughtfully.",
         "hums a cheerful tune softly."
     };

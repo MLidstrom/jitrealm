@@ -208,6 +208,31 @@ public sealed class CharacterNpcTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AmbientEmotesComeAtLeastThirtySecondsApart()
+    {
+        await SpawnPlayerAsync();
+        var lily = _world.State.Objects!.Get<IMudObject>(_lily)!;
+        void Set(string field, DateTime value) =>
+            lily.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(lily, value);
+        int AmbientPrompts() => _llm.Prompts.Count(p => p.Contains("ambient emote"));
+        var now = _world.State.Clock.Now.UtcDateTime;
+
+        // She was just spoken to and an emote is due, but she emoted five seconds ago
+        Set("_lastPlayerInteraction", now);
+        Set("_nextAmbientEmoteTime", now.AddSeconds(-1));
+        Heartbeat(_lily);
+        await Task.Delay(200);
+        Assert.Equal(1, AmbientPrompts());
+
+        // Another is due at once, but the clock has not moved: it is dropped
+        Set("_lastPlayerInteraction", now);
+        Set("_nextAmbientEmoteTime", now.AddSeconds(-1));
+        Heartbeat(_lily);
+        await Task.Delay(200);
+        Assert.Equal(1, AmbientPrompts());
+    }
+
+    [Fact]
     public async Task IdleEmotesOfPlainNpcsAreOnlyPlayedForPlayers()
     {
         _world.CopyFromRepo("npcs/innkeeper.cs");

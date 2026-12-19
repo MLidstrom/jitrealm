@@ -144,7 +144,7 @@ public sealed class VillagerTom : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGoa
         "adjusts his hat and looks around.",
         "stretches his back with a quiet groan.",
         "rummages in his satchel briefly.",
-        "mutters something about the weather.",
+        "looks up at the sky and sniffs the air.",
         "glances up at the sky thoughtfully.",
         "scratches his chin.",
         "yawns and rubs his eyes.",
