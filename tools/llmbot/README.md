@@ -24,8 +24,15 @@ The first run creates the character `Botolf`. Its password is made up and kept i
 | `--turns` | no limit | Stop after this many decisions |
 | `--delay` | `2` | Seconds between turns |
 | `--flee-below` | `30` | Flees a fight below this HP percentage, without asking the model |
+| `--plan` | `on` | `on`: the model makes a plan (steps toward the goal) thinking hard (`high`) and follows it, one step at a time; `off`: no plan |
 | `--step` | off | Asks before each command (see below) |
 | `--show-prompt` | off | Also print exactly what the model is given and answers |
+
+## The plan
+
+With `--plan on` the bot first asks the model for 3 to 7 steps toward the goal, thinking hard (`high`, or the level of `--think`). The plan is shown, saved in `data/<name>.memory.json` (it survives a restart; a new `--goal` throws it away) and given to the model every turn with the step it is on. The model says in its answer when a step is done or must be skipped.
+
+It plans again when the plan is finished, when three commands in a row were refused by the game, after a flee from low HP, after 30 turns, and when you give advice with `--step`. With `--step` you see each new plan before the bot follows it: Enter accepts it, `q` stops, and anything else is advice that makes it plan again. The plan and the thinking behind it are in `data/<name>.prompts.log`.
 
 ## Steer it
 
