@@ -15,6 +15,7 @@ COMMANDS = [
     re.compile(rf"^create (room|item|weapon|armor|npc|monster) {NAME}( outdoor| llm)?$"),
     re.compile(rf"^link {WAY} Rooms/{NAME}\.cs( --oneway)?( --hidden)?$"),
     re.compile(rf"^unlink {WAY}( --both)?$"),
+    re.compile(rf"^clone Items/{NAME}\.cs to me$"),
     re.compile(r"^(cat|ls|reload|where|goto)( [A-Za-z0-9_./#-]+)?$"),
 ]
 
@@ -30,6 +31,8 @@ Building commands:
 - write Rooms/<id>.cs   (put the whole file in "content") replaces a file you made, or creates a new one.
 - create item <id>      makes an item from a template (or write Items/<id>.cs yourself).
 - cat <file>            shows a file. Look before you rewrite, and keep every exit that is there.
+- clone Items/<id>.cs to me   makes a real copy of an item you wrote and puts it in your inventory. Then
+  "give <item> to <player>" hands it over.
 - link <direction> Rooms/<id>.cs, unlink <direction>
 - reload Items/<id>.cs  compiles a file and shows the errors.
 - done                  when the goal is reached. Check your work first by walking through it and looking.
