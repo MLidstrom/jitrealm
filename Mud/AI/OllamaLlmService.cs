@@ -9,11 +9,14 @@ namespace JitRealm.Mud.AI;
 
 /// <summary>
 /// LLM service implementation using the Ollama API, with local or cloud models.
+/// With <c>Llm.Provider = "openai"</c> chat goes to an OpenAI-compatible server instead (llama.cpp,
+/// Magnitude and the like); embeddings always go to Ollama.
 /// </summary>
 public sealed class OllamaLlmService : ILlmService, IDisposable
 {
     private readonly LlmSettings _settings;
     private readonly HttpClient _httpClient;
+    private readonly HttpClient? _chatClient;
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly LlmRequestGate _npcGate;
 
@@ -47,6 +50,39 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
             PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
         };
+
+        if (UsesOpenAiChat(settings))
+        {
+            // A trailing slash keeps "chat/completions" relative to the whole base path
+            var baseUrl = settings.OpenAiUrl.TrimEnd('/') + "/";
+            _chatClient = handler is null ? new HttpClient() : new HttpClient(handler);
+            _chatClient.BaseAddress = new Uri(baseUrl);
+            _chatClient.Timeout = Timeout.InfiniteTimeSpan;
+            if (!string.IsNullOrWhiteSpace(settings.OpenAiApiKey))
+            {
+                _chatClient.DefaultRequestHeaders.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", settings.OpenAiApiKey);
+            }
+        }
+    }
+
+    internal static bool UsesOpenAiChat(LlmSettings settings) =>
+        string.Equals(settings.Provider?.Trim(), "openai", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The "reasoning_effort" request field for an OpenAI-compatible server, from the same
+    /// setting as Ollama's "think": false means "none", true leaves the model's default,
+    /// a level such as "low" is passed on, and empty leaves the field out.
+    /// </summary>
+    internal static string? ParseReasoningEffort(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        if (bool.TryParse(value, out var enabled))
+            return enabled ? null : "none";
+
+        return value.Trim().ToLowerInvariant();
     }
 
     /// <summary>
@@ -159,6 +195,11 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
 
         try
         {
+            if (_chatClient is not null)
+            {
+                return await CompleteOpenAiAsync(model, temperature, maxTokens, think, systemPrompt, messages, cancellationToken);
+            }
+
             var request = new OllamaChatRequest
             {
                 Model = model,
@@ -213,6 +254,45 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
             if (gated)
                 _npcGate.Leave();
         }
+    }
+
+    private async Task<string?> CompleteOpenAiAsync(
+        string model,
+        double temperature,
+        int maxTokens,
+        string? think,
+        string systemPrompt,
+        IReadOnlyList<(string role, string content)> messages,
+        CancellationToken cancellationToken)
+    {
+        var request = new OpenAiChatRequest
+        {
+            Model = model,
+            Stream = false,
+            Temperature = temperature,
+            MaxTokens = maxTokens,
+            ReasoningEffort = ParseReasoningEffort(think),
+            Messages = BuildMessages(systemPrompt, messages)
+        };
+
+        var response = await _chatClient!.PostAsJsonAsync(
+            "chat/completions",
+            request,
+            _jsonOptions,
+            cancellationToken);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var error = await response.Content.ReadAsStringAsync(cancellationToken);
+            Log.For("Llm").LogError("OpenAI-compatible server error: {StatusCode} - {Error}", response.StatusCode, error);
+            return null;
+        }
+
+        var result = await response.Content.ReadFromJsonAsync<OpenAiChatResponse>(
+            _jsonOptions,
+            cancellationToken);
+
+        return result?.Choices?.FirstOrDefault()?.Message?.Content?.Trim();
     }
 
     private static List<OllamaMessage> BuildMessages(
@@ -296,6 +376,7 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
     public void Dispose()
     {
         _httpClient.Dispose();
+        _chatClient?.Dispose();
     }
 
     // Ollama API request/response types
@@ -318,6 +399,26 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
     {
         public string? Role { get; set; }
         public string? Content { get; set; }
+    }
+
+    private sealed class OpenAiChatRequest
+    {
+        public required string Model { get; set; }
+        public bool Stream { get; set; }
+        public double Temperature { get; set; }
+        public int MaxTokens { get; set; }
+        public string? ReasoningEffort { get; set; }
+        public required List<OllamaMessage> Messages { get; set; }
+    }
+
+    private sealed class OpenAiChatResponse
+    {
+        public List<OpenAiChoice>? Choices { get; set; }
+    }
+
+    private sealed class OpenAiChoice
+    {
+        public OllamaMessage? Message { get; set; }
     }
 
     private sealed class OllamaChatResponse

@@ -96,4 +96,104 @@ public sealed class OllamaLlmServiceTests
 
         Assert.Null(await service.CompleteAsync("system", "hi", cts.Token).WaitAsync(GiveUp));
     }
+
+    [Theory]
+    [InlineData("", null)]
+    [InlineData("false", "none")]
+    [InlineData("True", null)]
+    [InlineData("Low", "low")]
+    public void ParseReasoningEffort_MapsThinkToTheOpenAiField(string value, string? expected)
+    {
+        Assert.Equal(expected, OllamaLlmService.ParseReasoningEffort(value));
+    }
+
+    /// <summary>
+    /// Remembers what was sent and answers like an OpenAI-compatible server.
+    /// </summary>
+    private sealed class RecordingHandler : HttpMessageHandler
+    {
+        public List<(Uri Url, string Body, string? Auth)> Requests { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests.Add((request.RequestUri!, await request.Content!.ReadAsStringAsync(cancellationToken),
+                request.Headers.Authorization?.ToString()));
+            var json = request.RequestUri!.AbsolutePath.EndsWith("/chat/completions")
+                ? "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"  *waves*  \"}}]}"
+                : "{\"embeddings\":[[0.5]]}";
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(json) };
+        }
+    }
+
+    private static LlmSettings OpenAi(string key = "") => new()
+    {
+        Enabled = true,
+        Provider = "OpenAI",
+        OpenAiUrl = "http://127.0.0.1:10100/inference/v1/",
+        OpenAiApiKey = key,
+        Model = "local-model",
+        Think = "false",
+        MaxTokens = 77,
+        Temperature = 0.5,
+        EmbeddingModel = "m"
+    };
+
+    [Fact]
+    public async Task OpenAiProviderPostsToChatCompletionsWithReasoningOff()
+    {
+        var handler = new RecordingHandler();
+        using var service = new OllamaLlmService(OpenAi(), handler);
+
+        var reply = await service.CompleteAsync("be Tom", "hello").WaitAsync(GiveUp);
+
+        Assert.Equal("*waves*", reply);
+        var (url, body, auth) = Assert.Single(handler.Requests);
+        Assert.Equal("http://127.0.0.1:10100/inference/v1/chat/completions", url.ToString());
+        Assert.Null(auth);
+        using var json = System.Text.Json.JsonDocument.Parse(body);
+        var root = json.RootElement;
+        Assert.Equal("local-model", root.GetProperty("model").GetString());
+        Assert.Equal("none", root.GetProperty("reasoning_effort").GetString());
+        Assert.Equal(77, root.GetProperty("max_tokens").GetInt32());
+        Assert.False(root.GetProperty("stream").GetBoolean());
+        var messages = root.GetProperty("messages");
+        Assert.Equal("system", messages[0].GetProperty("role").GetString());
+        Assert.Equal("be Tom", messages[0].GetProperty("content").GetString());
+        Assert.Equal("hello", messages[1].GetProperty("content").GetString());
+        Assert.False(root.TryGetProperty("options", out _));
+    }
+
+    [Fact]
+    public async Task OpenAiProviderSendsTheConfiguredKeyAsBearer()
+    {
+        var handler = new RecordingHandler();
+        using var service = new OllamaLlmService(OpenAi("secret"), handler);
+
+        await service.CompleteAsync("s", "u").WaitAsync(GiveUp);
+
+        Assert.Equal("Bearer secret", Assert.Single(handler.Requests).Auth);
+    }
+
+    [Fact]
+    public async Task OpenAiProviderStillEmbedsThroughOllama()
+    {
+        var handler = new RecordingHandler();
+        using var service = new OllamaLlmService(OpenAi(), handler);
+
+        var vector = await service.EmbedAsync("text").WaitAsync(GiveUp);
+
+        Assert.Equal(new[] { 0.5f }, vector);
+        Assert.Equal("http://localhost:11434/api/embed", Assert.Single(handler.Requests).Url.ToString());
+    }
+
+    [Fact]
+    public async Task TheOllamaProviderStillUsesApiChat()
+    {
+        var handler = new RecordingHandler();
+        using var service = new OllamaLlmService(new LlmSettings { Enabled = true }, handler);
+
+        await service.CompleteAsync("s", "u").WaitAsync(GiveUp);
+
+        Assert.Equal("http://localhost:11434/api/chat", Assert.Single(handler.Requests).Url.ToString());
+    }
 }

@@ -33,11 +33,7 @@ TaskScheduler.UnobservedTaskException += (_, e) =>
 var baseDir = AppContext.BaseDirectory;
 var configPath = Path.Combine(baseDir, "appsettings.json");
 
-var configuration = new ConfigurationBuilder()
-    .SetBasePath(baseDir)
-    .AddJsonFile("appsettings.json", optional: true, reloadOnChange: false)
-    .AddEnvironmentVariables("JITREALM_")
-    .Build();
+var configuration = DriverConfiguration.Build(baseDir);
 
 var settings = new DriverSettings();
 configuration.Bind(settings);

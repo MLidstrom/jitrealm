@@ -435,7 +435,8 @@ public sealed class LlmSettings
     public bool PauseWithoutPlayers { get; set; } = true;
 
     /// <summary>
-    /// LLM provider. Only "ollama" is implemented.
+    /// LLM provider for chat: "ollama" (default) or "openai", an OpenAI-compatible server
+    /// such as Magnitude or llama.cpp (see <see cref="OpenAiUrl"/>). Embeddings always use Ollama.
     /// </summary>
     public string Provider { get; set; } = "ollama";
 
@@ -452,7 +453,19 @@ public sealed class LlmSettings
     public string OllamaUrl { get; set; } = "http://localhost:11434";
 
     /// <summary>
-    /// Model name to use (e.g., "llama3.2:7b", "mistral").
+    /// Base URL of the OpenAI-compatible server used when Provider is "openai"; the driver adds
+    /// "/chat/completions". For a local Magnitude: http://127.0.0.1:10100/inference/v1.
+    /// </summary>
+    public string OpenAiUrl { get; set; } = "http://127.0.0.1:10100/inference/v1";
+
+    /// <summary>
+    /// Bearer key for the OpenAI-compatible server. Empty sends none (a local server needs none).
+    /// </summary>
+    public string OpenAiApiKey { get; set; } = "";
+
+    /// <summary>
+    /// Model name to use (e.g., "llama3.2:7b", "mistral"). With Provider "openai" it is the
+    /// model id the server lists.
     /// </summary>
     public string Model { get; set; } = "llama3.2:7b";
 
@@ -496,6 +509,7 @@ public sealed class LlmSettings
 
     /// <summary>
     /// Reasoning for NPC replies: "false", "true" or a level such as "low". Empty uses the model's default.
+    /// With Provider "openai", "false" becomes reasoning_effort "none" and a level is passed on as it is.
     /// Reasoning counts towards MaxTokens, so a model that thinks a lot can return an empty reply.
     /// </summary>
     public string Think { get; set; } = "";
