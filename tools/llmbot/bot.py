@@ -308,12 +308,23 @@ def log_in(host, port, name, password, as_wizard=False):
 
 # === The model ===
 
-def ask_model(url, model, system, prompt, timeout=90, max_tokens=300):
+# How hard the model thinks (Ollama's `think`; DeepSeek V4.1 knows low, medium, high and max).
+# Thinking counts towards the token limit, so the limits below leave room for it.
+THINK_LEVELS = ("off", "low", "medium", "high", "max")
+
+
+def think_level(args):
+    """The level asked for with --think; otherwise high when building, medium when playing."""
+    return args.think or ("high" if args.wizard else "medium")
+
+
+def ask_model(url, model, system, prompt, timeout=180, max_tokens=2000, think="medium"):
+    """The model's answer, and what it thought on the way ("" if it did not think)."""
     body = {
         "model": model,
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
         "stream": False,
-        "think": False,
+        "think": False if think == "off" else think,
         "format": "json",
         "options": {"temperature": 0.7, "num_predict": max_tokens},
     }
@@ -323,7 +334,8 @@ def ask_model(url, model, system, prompt, timeout=90, max_tokens=300):
         headers={"Content-Type": "application/json"},
     )
     with urllib.request.urlopen(request, timeout=timeout) as response:
-        return json.load(response)["message"]["content"]
+        message = json.load(response)["message"]
+    return message["content"], message.get("thinking") or ""
 
 
 def build_prompt(memory, history, status, news, limit=3000, advice=()):
@@ -395,7 +407,8 @@ def play(args):
         if args.show_prompt:
             print(block, flush=True)
 
-    show(f"--- {time.strftime('%Y-%m-%d %H:%M:%S')} {args.name} plays with {args.model} ---")
+    show(f"--- {time.strftime('%Y-%m-%d %H:%M:%S')} {args.name} plays with {args.model} "
+         f"(thinking: {think_level(args)}) ---")
 
     system = SYSTEM_PROMPT.format(name=args.name, goal=args.goal) + (wizard.PROMPT if args.wizard else "")
     record("instructions to the model", system)
@@ -434,8 +447,11 @@ def play(args):
                     prompt = build_prompt(memory, history, status, news, 8000 if args.wizard else 3000, advice)
                     record(f"turn {turn}: what the model sees", prompt)
                     print("  (thinking...)", flush=True)
-                    content = ask_model(args.ollama, args.model, system, prompt,
-                                        **({"timeout": 300, "max_tokens": 4000} if args.wizard else {}))
+                    content, reasoning = ask_model(
+                        args.ollama, args.model, system, prompt, think=think_level(args),
+                        **({"timeout": 400, "max_tokens": 8000} if args.wizard else {}))
+                    if reasoning:
+                        record(f"turn {turn}: what it thought", reasoning)
                     record(f"turn {turn}: what it answers", content)
                     reply = parse_reply(content) or {}
                     command = check_command(reply.get("command"))
@@ -522,6 +538,8 @@ def main():
     parser.add_argument("--port", type=int, default=4000)
     parser.add_argument("--ollama", default="http://localhost:11434")
     parser.add_argument("--model", default=default_model(), help="default: Llm.Model in appsettings.json")
+    parser.add_argument("--think", choices=THINK_LEVELS,
+                        help="how hard the model thinks (default: high with --wizard, else medium)")
     parser.add_argument("--goal", default="Explore the world, arm yourself, take bounties and finish them, "
                                           "and grow stronger without dying.")
     parser.add_argument("--turns", type=int, help="stop after this many decisions (default: no limit)")

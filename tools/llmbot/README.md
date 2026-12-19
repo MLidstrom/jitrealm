@@ -18,6 +18,7 @@ The first run creates the character `Botolf`. Its password is made up and kept i
 | `--password` | `JITREALM_BOT_PASSWORD`, else generated | Its password |
 | `--host`, `--port` | `127.0.0.1`, `4000` | The server (telnet) |
 | `--model` | `Llm.Model` in `appsettings.json` | Any chat model Ollama can run |
+| `--think` | `high` with `--wizard`, else `medium` | How hard the model thinks: `off`, `low`, `medium`, `high`, `max`. DeepSeek V4.1 knows all but `off` as levels; the thinking is written to the prompts log |
 | `--ollama` | `http://localhost:11434` | Ollama address |
 | `--goal` | explore, arm yourself, do bounties | What the bot is trying to do, in your own words |
 | `--turns` | no limit | Stop after this many decisions |
