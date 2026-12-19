@@ -30,7 +30,8 @@ public sealed class StartRoom : OutdoorRoomBase, ISpawner
     {
         ["north"] = "Rooms/meadow.cs",
         ["south"] = "Rooms/village_square.cs",
-        ["down"] = "Rooms/sandy_path.cs"
+        ["down"] = "Rooms/sandy_path.cs",
+        ["east"] = "Rooms/hollow_gate.cs"
     };
 
     // ISpawner implementation - spawn the rusty sword
