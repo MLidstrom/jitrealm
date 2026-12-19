@@ -665,6 +665,13 @@ public sealed class CommandLoop
             return true;  // Command exists but not allowed
         }
 
+        // A posture can stop a command: asleep, or sitting when it needs standing
+        if (Social.Posture.RefusalFor(_state, command, _playerId!, _session.IsWizard) is { } refusal)
+        {
+            Console.WriteLine(refusal);
+            return true;
+        }
+
         // Create command context
         var context = new Commands.CommandContext
         {

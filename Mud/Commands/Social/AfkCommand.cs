@@ -12,6 +12,7 @@ public sealed class AfkCommand : CommandBase
     public override string Usage => "afk [<what you are doing>]";
     public override string Description => "Show that you are away from the keyboard, e.g. afk eating";
     public override string Category => "Social";
+    public override PostureNeeds PostureNeeded => PostureNeeds.Any;
 
     public override Task ExecuteAsync(CommandContext context, string[] args)
     {

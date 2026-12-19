@@ -1,3 +1,4 @@
+using JitRealm.Mud.Social;
 namespace JitRealm.Mud;
 
 /// <summary>
@@ -147,6 +148,10 @@ public sealed class CombatScheduler
                 EndCombat(combat.AttackerId);
                 continue;
             }
+
+            // Anyone sitting or asleep gets to their feet to fight
+            Posture.StandForFight(state, combat.DefenderId, combat.AttackerId, sendMessage);
+            Posture.StandForFight(state, combat.AttackerId, null, sendMessage);
 
             // Process combat round
             var damage = CalculateDamage(attacker, defender, state, clock);

@@ -42,6 +42,13 @@ public sealed class TelnetCommandDispatcher
             return true; // Command exists but not allowed
         }
 
+        // A posture can stop a command: asleep, or sitting when it needs standing
+        if (Social.Posture.RefusalFor(_state, command, session.PlayerId!, session.IsWizard) is { } refusal)
+        {
+            await session.WriteLineAsync(refusal);
+            return true;
+        }
+
         // Create output delegate that writes to session
         var outputQueue = new Queue<string>();
         void Output(string message) => outputQueue.Enqueue(message);

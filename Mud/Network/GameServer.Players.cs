@@ -102,6 +102,10 @@ public sealed partial class GameServer
 
         await session.WriteLineAsync("");
 
+        // A posture from the last visit does not carry over
+        if (session.PlayerId is { } postureId)
+            Posture.Clear(_state.CreateContext(postureId).State);
+
         // Show initial room
         await ShowRoomAsync(session);
 

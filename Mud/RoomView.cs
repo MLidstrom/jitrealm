@@ -12,10 +12,20 @@ public enum RoomViewKind
 
 /// <summary>Someone or something in a room, under the name it is listed by.</summary>
 /// <param name="Name">A player's name, "Lily", "a goblin" or "a loaf of bread".</param>
-public sealed record RoomViewEntry(string Id, RoomViewKind Kind, string Name, bool IsProperName = false, string? Pose = null, bool Away = false)
+public sealed record RoomViewEntry(string Id, RoomViewKind Kind, string Name, bool IsProperName = false, string? Pose = null, bool Away = false, string? Posture = null)
 {
-    /// <summary>What is shown in brackets after a player's name: the pose, and "away" for someone at an <c>afk</c>.</summary>
-    public string? Note => Pose is null ? (Away ? "away" : null) : (Away ? $"{Pose}, away" : Pose);
+    /// <summary>
+    /// What is shown in brackets after a player's name: the pose (or else "sitting" or "asleep"), and
+    /// "away" for someone at an <c>afk</c>.
+    /// </summary>
+    public string? Note
+    {
+        get
+        {
+            var what = Pose ?? Posture;
+            return what is null ? (Away ? "away" : null) : (Away ? $"{what}, away" : what);
+        }
+    }
 }
 
 /// <summary>
@@ -60,7 +70,8 @@ public sealed record RoomView(
             IPlayer => new(id, RoomViewKind.Player,
                 state.Sessions.GetByPlayerId(id)?.PlayerName ?? state.Objects.Get<IMudObject>(id)!.Name,
                 IsProperName: true, Pose: PoseCommand.CurrentPose(state.CreateContext(id).State, roomId),
-                Away: AwayStatus.IsAway(state.CreateContext(id).State)),
+                Away: AwayStatus.IsAway(state.CreateContext(id).State),
+                Posture: Social.Posture.Word(Social.Posture.Of(state.CreateContext(id).State, roomId))),
             // Lily and Tom are listed by name, without an article
             ILiving and IHasDisplayName { ProperName: { Length: > 0 } proper } =>
                 new(id, RoomViewKind.Living, proper, IsProperName: true),

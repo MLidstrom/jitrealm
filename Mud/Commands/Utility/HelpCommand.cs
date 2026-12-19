@@ -1,4 +1,5 @@
 using System.Text;
+using JitRealm.Mud.Social;
 
 namespace JitRealm.Mud.Commands.Utility;
 
@@ -19,6 +20,7 @@ public class HelpCommand : CommandBase
     public override string Usage => "help [command]";
     public override string Description => "Show help for commands";
     public override string Category => "Utility";
+    public override PostureNeeds PostureNeeded => PostureNeeds.Any;
 
     public override Task ExecuteAsync(CommandContext context, string[] args)
     {

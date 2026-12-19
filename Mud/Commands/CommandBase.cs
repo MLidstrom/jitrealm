@@ -1,3 +1,5 @@
+using JitRealm.Mud.Social;
+
 namespace JitRealm.Mud.Commands;
 
 /// <summary>
@@ -16,6 +18,8 @@ public abstract class CommandBase : ICommand
     public abstract string Category { get; }
 
     public virtual bool IsWizardOnly => false;
+
+    public virtual PostureNeeds PostureNeeded => PostureNeeds.Awake;
 
     public abstract Task ExecuteAsync(CommandContext context, string[] args);
 

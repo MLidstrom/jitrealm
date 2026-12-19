@@ -13,6 +13,7 @@ public sealed class JoinCommand : CommandBase
     public override string Usage => "join <friend>";
     public override string Description => "Go to a friend who is online and has you on their friends list";
     public override string Category => "Social";
+    public override PostureNeeds PostureNeeded => PostureNeeds.Standing;
 
     public override async Task ExecuteAsync(CommandContext context, string[] args)
     {

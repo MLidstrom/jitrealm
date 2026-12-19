@@ -1,3 +1,5 @@
+using JitRealm.Mud.Social;
+
 namespace JitRealm.Mud.Commands.Utility;
 
 /// <summary>
@@ -10,6 +12,7 @@ public class ScoreCommand : CommandBase
     public override string Usage => "score";
     public override string Description => "Show your stats";
     public override string Category => "Utility";
+    public override PostureNeeds PostureNeeded => PostureNeeds.Any;
 
     public override Task ExecuteAsync(CommandContext context, string[] args)
     {

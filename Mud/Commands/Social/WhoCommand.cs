@@ -13,6 +13,7 @@ public class WhoCommand : CommandBase
     public override string Usage => "who";
     public override string Description => "List online players";
     public override string Category => "Social";
+    public override PostureNeeds PostureNeeded => PostureNeeds.Any;
 
     public override Task ExecuteAsync(CommandContext context, string[] args)
     {
@@ -50,7 +51,9 @@ public class WhoCommand : CommandBase
             var playerState = playerId is not null ? context.State.CreateContext(playerId).State : null;
             var awayMark = playerState is not null && AwayStatus.IsAway(playerState)
                 ? $" [{AwayStatus.Describe(playerState, context.State.Clock.Now)}]" : "";
-            context.Output($"  {session.PlayerName}{levelStr}{wizMark}{friendMark}{groupMark}{awayMark}{where}");
+            var postureMark = playerId is not null && Posture.Word(Posture.PostureOf(context.State, playerId)) is { } postureWord
+                ? $" [{postureWord}]" : "";
+            context.Output($"  {session.PlayerName}{levelStr}{wizMark}{friendMark}{groupMark}{postureMark}{awayMark}{where}");
         }
 
         context.Output($"\nTotal: {connectedPlayers.Count} player(s) online");

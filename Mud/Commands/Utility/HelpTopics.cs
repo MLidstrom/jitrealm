@@ -34,6 +34,7 @@ public static class HelpTopics
               shout <text>           be heard in nearby rooms
               emote <text>           do something, e.g. emote waves
               pose <text>            do something that stays next to your name until you clear it
+              sit, sleep, stand      sit down (you cannot walk), fall asleep (you can do almost nothing), get up; a blow wakes you
             Finding each other:
               who                    who is online, and where
               join <friend>          go to a friend (they must have added you with friends add)

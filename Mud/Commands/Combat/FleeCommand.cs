@@ -1,4 +1,5 @@
 using JitRealm.Mud.Commands.Navigation;
+using JitRealm.Mud.Social;
 
 namespace JitRealm.Mud.Commands.Combat;
 
@@ -20,6 +21,9 @@ public class FleeCommand : CommandBase
             context.Output("You're not in combat.");
             return;
         }
+
+        // One who flees gets to their feet first; fleeing is never refused for sitting
+        Posture.StandForFight(context.State, context.PlayerId, null, (id, text) => context.CreateContext(id).Notify(id, text));
 
         var exitDir = context.State.Combat.AttemptFlee(context.PlayerId, context.State, context.State.Clock);
 

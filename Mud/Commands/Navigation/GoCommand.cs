@@ -1,5 +1,6 @@
 using JitRealm.Mud.AI;
 using JitRealm.Mud.Security;
+using JitRealm.Mud.Social;
 
 namespace JitRealm.Mud.Commands.Navigation;
 
@@ -22,6 +23,7 @@ public class GoCommand : CommandBase
     public override string Usage => "go <direction>";
     public override string Description => "Move in a direction";
     public override string Category => "Navigation";
+    public override PostureNeeds PostureNeeded => PostureNeeds.Standing;
 
     public override async Task ExecuteAsync(CommandContext context, string[] args)
     {

@@ -37,6 +37,14 @@ public class LocalCommandDispatcher
         string[] args,
         Func<string, IMudContext> createContext)
     {
+        // Someone asleep can do none of them (and nothing else that is not a command)
+        if (Posture.PostureOf(_state, playerId) == BodyPosture.Asleep
+            && _state.Sessions.GetByPlayerId(playerId)?.IsWizard != true)
+        {
+            createContext(playerId).Notify(playerId, Posture.Refusal(BodyPosture.Asleep, PostureNeeds.Awake)!);
+            return true;
+        }
+
         // Check room first
         var roomId = _state.Containers.GetContainer(playerId);
         if (roomId != null)

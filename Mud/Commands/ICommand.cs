@@ -1,3 +1,5 @@
+using JitRealm.Mud.Social;
+
 namespace JitRealm.Mud.Commands;
 
 /// <summary>
@@ -35,6 +37,12 @@ public interface ICommand
     /// Whether this command requires wizard privileges.
     /// </summary>
     bool IsWizardOnly { get; }
+
+    /// <summary>
+    /// What the command needs of the one who types it: awake (the usual), standing, or nothing.
+    /// A player who is asleep or sitting is refused the rest.
+    /// </summary>
+    PostureNeeds PostureNeeded => PostureNeeds.Awake;
 
     /// <summary>
     /// Execute the command.
