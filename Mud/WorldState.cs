@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using JitRealm.Mud.AI;
@@ -237,6 +238,48 @@ public sealed class WorldState
             Log.For("World").LogError(ex, "Failed to load daemon from {Path}", blueprintId);
             return false;
         }
+    }
+
+    /// <summary>
+    /// Load every room that can be reached from <paramref name="startRoomId"/> through exits, hidden ones
+    /// included. Rooms are otherwise loaded when someone first comes there, and PATHING_D only knows the
+    /// rooms that are loaded, so on a world without a save an NPC could find "no path" to a room nobody
+    /// had visited. A room that does not compile or load is logged and left out. Returns how many rooms
+    /// are loaded.
+    /// </summary>
+    public async Task<int> LoadReachableRoomsAsync(string startRoomId)
+    {
+        if (Objects is null)
+            return 0;
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ObjectId.Normalize(startRoomId) };
+        var queue = new Queue<string>(seen);
+        var loaded = 0;
+
+        while (queue.Count > 0)
+        {
+            var roomId = queue.Dequeue();
+            IRoom room;
+            try
+            {
+                room = await Objects.LoadAsync<IRoom>(roomId, this);
+            }
+            catch (Exception ex)
+            {
+                Log.For("World").LogWarning(ex, "Room {Room} could not be loaded for the map", roomId);
+                continue;
+            }
+
+            loaded++;
+            foreach (var target in room.Exits.Values)
+            {
+                var next = ObjectId.Normalize(target);
+                if (seen.Add(next))
+                    queue.Enqueue(next);
+            }
+        }
+
+        return loaded;
     }
 
     /// <summary>

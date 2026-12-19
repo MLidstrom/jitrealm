@@ -174,6 +174,10 @@ if (await persistence.ExistsAsync())
     }
 }
 
+// Map the world: PATHING_D only knows rooms that are loaded
+var mappedRooms = await state.LoadReachableRoomsAsync(settings.Paths.StartRoom);
+Log.For("World").LogInformation("Mapped {Count} room(s) from {Start}", mappedRooms, settings.Paths.StartRoom);
+
 if (perfBenchMode)
 {
     // Run a deterministic driver benchmark and exit.
