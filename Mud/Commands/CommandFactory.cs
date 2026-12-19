@@ -53,6 +53,9 @@ public static class CommandFactory
     {
         registry.Register(new LookCommand());
         registry.Register(new GoCommand());
+        registry.Register(new FollowCommand());
+        registry.Register(new UnfollowCommand());
+        registry.Register(new LoseCommand());
         registry.Register(new BriefCommand());
         registry.Register(new VerboseCommand());
     }

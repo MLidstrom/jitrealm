@@ -39,6 +39,7 @@ public class FleeCommand : CommandBase
             return;
         }
 
-        await GoCommand.WalkAsync(context, exitDir, leaving: "$N $vflee $o!");
+        // Those who follow are left behind: fleeing is not a walk
+        await GoCommand.WalkAsync(context, exitDir, leaving: "$N $vflee $o!", followLevels: 0);
     }
 }

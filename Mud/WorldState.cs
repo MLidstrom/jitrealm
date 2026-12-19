@@ -81,6 +81,9 @@ public sealed class WorldState
 
     /// <summary>Groups of players who play together (in memory).</summary>
     public JitRealm.Mud.Social.PartyService Parties { get; } = new();
+
+    /// <summary>Who follows whom when they walk (in memory only).</summary>
+    public JitRealm.Mud.Social.FollowService Follows { get; } = new();
     public HeartbeatScheduler Heartbeats { get; }
     public CallOutScheduler CallOuts { get; }
     public LoopMetrics Metrics { get; } = new();

@@ -248,6 +248,7 @@ public sealed partial class GameServer
 
             _state.Combat.EndCombat(playerId);
             PartyActions.PlayerGone(_state, playerId, playerName);
+            _state.Follows.Forget(playerId);
             _state.Reputation?.Forget(playerName);
             _inventory.Remove(playerId);
             _state.Containers.Remove(playerId);

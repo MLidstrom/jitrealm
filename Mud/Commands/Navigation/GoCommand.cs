@@ -50,8 +50,12 @@ public class GoCommand : CommandBase
         await WalkAsync(context, ExpandDirection(direction));
     }
 
-    /// <summary>Go through an exit of the current room; <paramref name="leaving"/> says how it reads to leave.</summary>
-    internal static async Task WalkAsync(CommandContext context, string direction, string? leaving = null)
+    /// <summary>
+    /// Go through an exit of the current room; <paramref name="leaving"/> says how it reads to leave.
+    /// Those who follow go too, <paramref name="followLevels"/> deep: the followers, and the followers of
+    /// the followers. A hidden exit is not followed through.
+    /// </summary>
+    internal static async Task WalkAsync(CommandContext context, string direction, string? leaving = null, int followLevels = 2)
     {
         var currentRoom = context.GetCurrentRoom();
         if (currentRoom is null)
@@ -76,6 +80,9 @@ public class GoCommand : CommandBase
 
         // Look at the new room
         await LookCommand.ArrivalAsync(context);
+
+        if (followLevels > 0 && !currentRoom.HiddenExits.Contains(direction))
+            await FollowMovement.FollowAsync(context, currentRoom.Id, direction, followLevels);
     }
 
     private static string ExpandDirection(string dir)
