@@ -195,8 +195,14 @@ public class LookCommand : CommandBase
                 // For livings, show their description, HP, and inventory
                 if (obj is ILiving living)
                 {
-                    context.Output(living.Description);
-                    context.Output($"  HP: {living.HP}/{living.MaxHP}");
+                    // A wizard has no level and no HP to speak of (nobody can hurt them): they look as when they look at themselves
+                    var isWizard = living is IPlayer && context.State.Sessions.GetByPlayerId(objId)?.IsWizard == true;
+                    var description = living.Description;
+                    if (isWizard && living is IPlayer wizardPlayer)
+                        description = description.Replace($"the level {wizardPlayer.Level} adventurer", "the Wizard");
+                    context.Output(description);
+                    if (!isWizard)
+                        context.Output($"  HP: {living.HP}/{living.MaxHP}");
 
                     // Show what they're carrying
                     var inventory = context.State.Containers.GetContents(objId);

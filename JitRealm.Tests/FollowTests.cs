@@ -111,6 +111,9 @@ public sealed class FollowTests : IAsyncLifetime
 
         Assert.Contains("Cellar", Said(_bob, messages));
         Assert.DoesNotContain(_world.Output, line => line.Contains("You follow"));
+
+        // The look is the follower's own output, coloured by their formatter: it must reach them with the ESC codes
+        Assert.All(messages.Where(m => m.ToId == _bob && m.Content.Contains("Cellar")), m => Assert.True(m.Formatted));
     }
 
     [Fact]

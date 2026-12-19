@@ -38,6 +38,17 @@ public sealed class MessageTextTests : IAsyncLifetime
         MessageText.Render(State, new MudMessage(fromId, toId, type, text, TestWorld.Hub));
 
     [Fact]
+    public void ANoticeTheDriverFormattedKeepsItsColourCodesAndOtherNoticesAreCleaned()
+    {
+        var coloured = "\u001b[1mThe Hollow Gate\u001b[0m";
+        var formatted = new MudMessage("x", "y", MessageType.Notice, coloured, null, Formatted: true);
+        var plain = new MudMessage("x", "y", MessageType.Notice, coloured, null);
+
+        Assert.Equal(coloured, MessageText.Render(State, formatted));
+        Assert.Equal("[1mThe Hollow Gate[0m", MessageText.Render(State, plain));
+    }
+
+    [Fact]
     public async Task APlayerSpeaksUnderTheirName()
     {
         var bert = await PlayerAsync("Bert");

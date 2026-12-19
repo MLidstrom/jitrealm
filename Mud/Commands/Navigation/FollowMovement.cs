@@ -42,8 +42,10 @@ internal static class FollowMovement
 
             await GoCommand.WalkAsync(context, direction, leaving: $"$N $vfollow {leaderName} $o.", followLevels: levels - 1);
 
+            // The lines are the follower's own output, already coloured by their session's formatter: they
+            // are queued (to stay in order with the leave and arrive lines) but must not be cleaned of ESC
             foreach (var line in lines)
-                tell.Notify(followerId, line);
+                leader.State.Messages.Enqueue(new MudMessage(leader.PlayerId, followerId, MessageType.Notice, line, null, Formatted: true)); // room-channel: ok
         }
     }
 }

@@ -14,7 +14,7 @@ public static class MessageText
     public static string Render(WorldState state, MudMessage msg, string? viewerId = null)
     {
         if (msg.Type == MessageType.Notice)
-            return Clean(msg.Content);
+            return msg.Formatted ? msg.Content : Clean(msg.Content);
 
         // A room or an item that "tells" a player something is just text: "The inn tells you: ..." reads wrong
         if (msg.Type == MessageType.Tell && state.Objects?.Get<IMudObject>(msg.FromId) is { } from && from is not ILiving)

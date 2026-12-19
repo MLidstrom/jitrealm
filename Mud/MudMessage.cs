@@ -19,5 +19,6 @@ public sealed record MudMessage(
     string? ToId,     // null = broadcast to room
     MessageType Type,
     string Content,
-    string? RoomId    // For Say/Emote, the room where it occurred
+    string? RoomId,   // For Say/Emote, the room where it occurred
+    bool Formatted = false // Notice only: output the driver itself formatted for this player (colour codes), shown untouched
 );
