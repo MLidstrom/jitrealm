@@ -73,7 +73,13 @@ public partial class PlayerBase
         else
         {
             ctx.State.Set(key, 0);
-            ctx.Act(Id, $"$N $vtake a bounty from {bounty.From}.", thing: bounty.Title, text: bounty.Pitch,
+            // The one who gives it, when it is a person standing there, notices it is taken
+            var giver = ctx.World.GetObjectLocation(Id) is { } roomId
+                ? ctx.World.GetRoomContents(roomId).FirstOrDefault(other =>
+                    ctx.World.GetObject<ILiving>(other) is { } living && living is not IPlayer &&
+                    living.Aliases.Contains(bounty.From, StringComparer.OrdinalIgnoreCase))
+                : null;
+            ctx.Act(Id, $"$N $vtake a bounty from {bounty.From}.", giver, thing: bounty.Title, text: bounty.Pitch,
                 own: "$N $vtake the bounty '$o'. $s");
         }
     }

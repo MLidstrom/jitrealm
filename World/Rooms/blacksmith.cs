@@ -148,7 +148,7 @@ public sealed class Blacksmith : IndoorRoomBase, ISpawner, IHasCommands, IHasLin
         await ctx.DeductCoinsAsync(playerId, priceCopper);
         ctx.Move(itemId, playerId);
 
-        ctx.Act(playerId, "$N $vbuy $o.", thing: bought, text: $"{FormatPrice(priceCopper)}",
+        ctx.Act(playerId, "$N $vbuy $o.", targetId: PersonIn(ctx, "npcs/blacksmith.cs"), thing: bought, text: $"{FormatPrice(priceCopper)}",
             own: "$N $vpurchase $o for $s.", kind: HappeningKind.Item);
         SayAs(ctx, "npcs/blacksmith.cs", "Good steel. Take care of it.");
     }
@@ -206,7 +206,7 @@ public sealed class Blacksmith : IndoorRoomBase, ISpawner, IHasCommands, IHasLin
             ctx.Move(itemId, Id);
         }
 
-        ctx.Act(playerId, "$N $vsell $o.", thing: sold, text: FormatPrice(sellPriceCopper),
+        ctx.Act(playerId, "$N $vsell $o.", targetId: PersonIn(ctx, "npcs/blacksmith.cs"), thing: sold, text: FormatPrice(sellPriceCopper),
             own: "$N $vsell $o for $s.", kind: HappeningKind.Item);
         SayAs(ctx, "npcs/blacksmith.cs", "*grunts* Fair price.");
     }

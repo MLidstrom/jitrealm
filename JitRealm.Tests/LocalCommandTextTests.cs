@@ -73,6 +73,28 @@ public sealed class LocalCommandTextTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AShopkeeperTakesNoteOfACustomerWhoBuys()
+    {
+        const string shop = "Rooms/shop.cs";
+        const string storage = "Rooms/shop_storage.cs";
+        foreach (var file in new[] { shop, storage, "Items/rusty_sword.cs", "npcs/shopkeeper.cs" })
+            _world.CopyFromRepo(file);
+        await _world.State.Objects!.LoadAsync<IRoom>(shop, _world.State);
+        await _world.State.Objects!.LoadAsync<IRoom>(storage, _world.State);
+        await _world.SpawnAsync("Items/rusty_sword.cs", storage);
+        _world.State.Containers.Move(_alice, shop);
+        await _world.SpawnCoinsAsync(_alice, CoinMaterial.Gold, 5);
+        var keeper = await _world.SpawnAsync("npcs/shopkeeper.cs", shop);
+        var npc = _world.State.Objects!.Get<IMudObject>(keeper)!;
+        System.Reflection.FieldInfo Field() { for (var t = npc.GetType(); t is not null; t = t.BaseType) if (t.GetField("_lastAttentionAt", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic) is { } f) return f; throw new InvalidOperationException(); }
+        Assert.Equal(DateTime.MinValue, (DateTime)Field().GetValue(npc)!);
+
+        await RunAsync("buy", "sword");
+
+        Assert.True((DateTime.UtcNow - (DateTime)Field().GetValue(npc)!).TotalSeconds < 30);
+    }
+
+    [Fact]
     public void ARoomsOwnSoundsHaveNoSpeaker()
     {
         _world.State.Messages.Drain();

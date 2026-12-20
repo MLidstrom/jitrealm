@@ -130,7 +130,7 @@ public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRoo
         ctx.Move(itemId, playerId);
 
         var discountNote = priceCopper < fullPrice ? $" (a {discount}% villager's discount)" : "";
-        ctx.Act(playerId, "$N $vbuy $o.", thing: bought, text: $"{FormatPrice(priceCopper)}{discountNote}",
+        ctx.Act(playerId, "$N $vbuy $o.", targetId: PersonIn(ctx, "npcs/shopkeeper.cs"), thing: bought, text: $"{FormatPrice(priceCopper)}{discountNote}",
             own: "$N $vpurchase $o for $s.", kind: HappeningKind.Item);
         SayAs(ctx, "npcs/shopkeeper.cs", "Thanks for your purchase!");
     }
@@ -191,7 +191,7 @@ public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRoo
             ctx.Move(itemId, Id);
         }
 
-        ctx.Act(playerId, "$N $vsell $o.", thing: sold, text: FormatPrice(sellPriceCopper),
+        ctx.Act(playerId, "$N $vsell $o.", targetId: PersonIn(ctx, "npcs/shopkeeper.cs"), thing: sold, text: FormatPrice(sellPriceCopper),
             own: "$N $vsell $o for $s.", kind: HappeningKind.Item);
         SayAs(ctx, "npcs/shopkeeper.cs", "Pleasure doing business with you!");
     }

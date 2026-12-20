@@ -1,4 +1,5 @@
 using JitRealm.Mud;
+using JitRealm.Mud.AI;
 using Xunit;
 
 namespace JitRealm.Tests;
@@ -157,6 +158,38 @@ public sealed class NpcShelterTests : IAsyncLifetime
 
         // It wanders out as it always did
         Assert.Equal("Rooms/yard.cs", RoomOf(npc));
+    }
+
+    // The chores of a wanderer wait while it is dark or foul outside
+    [Fact]
+    public async Task AWanderersGoalPursuitWaitsInTheRain()
+    {
+        _world.State.LlmService = new OnLlm();
+        var npc = await WalkerIn("Rooms/hut.cs");
+        var live = _world.State.Objects!.Get<IMudObject>(npc)!;
+        var think = live.GetType().GetMethod("ShouldThinkNow", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        for (var t = live.GetType().BaseType; think is null && t is not null; t = t.BaseType)
+            think = t.GetMethod("ShouldThinkNow", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        bool Thinks() => (bool)think!.Invoke(live, new object[] { _world.State.CreateContext(npc) })!;
+
+        Assert.True(Thinks());
+
+        Set("WEATHER_D", "rain", true);
+        Assert.False(Thinks());
+
+        Set("WEATHER_D", "rain", false);
+        Assert.True(Thinks());
+    }
+
+    private sealed class OnLlm : ILlmService
+    {
+        public bool IsEnabled => true;
+        public bool IsEmbeddingEnabled => false;
+        public Task<string?> CompleteAsync(string systemPrompt, string userMessage, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+        public Task<string?> CompleteAsync(string systemPrompt, string userMessage, LlmProfile profile, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+        public Task<string?> CompleteWithHistoryAsync(string systemPrompt, IReadOnlyList<(string role, string content)> messages, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+        public Task<string?> CompleteWithHistoryAsync(string systemPrompt, IReadOnlyList<(string role, string content)> messages, LlmProfile profile, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+        public Task<float[]?> EmbedAsync(string text, CancellationToken cancellationToken = default) => Task.FromResult<float[]?>(null);
     }
 
     [Fact]

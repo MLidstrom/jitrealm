@@ -39,6 +39,10 @@ public abstract partial class LivingBase
         if (!IsHurt && (GameNow - _lastPlayerConversationTime).TotalSeconds < GoalPauseAfterConversationSeconds)
             return false;
 
+        // Out in the night or the weather a wanderer seeks shelter instead of going about its chores
+        if (!IsHurt && WanderChance > 0 && SeeksShelter && IsBadOutside(ctx))
+            return false;
+
         // A wandering NPC that has to stay put would only pretend to carry out its plan
         if (!IsHurt && WanderChance > 0 && IsMovementPaused)
             return false;

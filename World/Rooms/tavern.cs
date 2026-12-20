@@ -153,7 +153,7 @@ public sealed class Tavern : IndoorRoomBase, ISpawner, IHasCommands, IHallOfFame
         await ctx.DeductCoinsAsync(playerId, priceCopper);
         ctx.Move(itemId, playerId);
 
-        ctx.Act(playerId, "$N $vbuy $o.", thing: bought, text: $"{FormatPrice(priceCopper)}",
+        ctx.Act(playerId, "$N $vbuy $o.", targetId: PersonIn(ctx, "npcs/innkeeper.cs"), thing: bought, text: $"{FormatPrice(priceCopper)}",
             own: "$N $vpurchase $o for $s.", kind: HappeningKind.Item);
         SayAs(ctx, "npcs/innkeeper.cs", $"Enjoy your {item.Name}!");
     }
@@ -211,7 +211,7 @@ public sealed class Tavern : IndoorRoomBase, ISpawner, IHasCommands, IHallOfFame
             ctx.Move(itemId, Id);
         }
 
-        ctx.Act(playerId, "$N $vsell $o.", thing: sold, text: FormatPrice(sellPriceCopper),
+        ctx.Act(playerId, "$N $vsell $o.", targetId: PersonIn(ctx, "npcs/innkeeper.cs"), thing: sold, text: FormatPrice(sellPriceCopper),
             own: "$N $vsell $o for $s.", kind: HappeningKind.Item);
         SayAs(ctx, "npcs/innkeeper.cs", "Thanks! I'm sure someone will enjoy that.");
     }
