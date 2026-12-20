@@ -42,8 +42,16 @@ public interface IRumourDaemon : IDaemon
     IReadOnlyList<string> Heard(int max);
 }
 
-/// <summary>A bounty: kill a number of one kind of monster.</summary>
-public sealed record Bounty(string Id, string Title, string Target, int Count, int Experience, int Copper, string Pitch);
+/// <summary>
+/// A bounty: kill a number of one kind of monster. It is taken at the notice board in the village square,
+/// unless <paramref name="Place"/> (a room path) and <paramref name="Where"/> (how to say it) name another
+/// giver, whose name is <paramref name="From"/>.
+/// </summary>
+public sealed record Bounty(string Id, string Title, string Target, int Count, int Experience, int Copper, string Pitch,
+    string Place = "Rooms/village_square.cs", string Where = "the notice board in the village square", string From = "the board")
+{
+    public bool OnTheBoard => Place == "Rooms/village_square.cs";
+}
 
 public static class Bounties
 {
@@ -55,6 +63,9 @@ public static class Bounties
             "Three wolves fewer and the shepherds may sleep. Whisperwood lies north of the meadow."),
         new Bounty("wight", "The Barrow King", "barrow wight", 1, 400, 20000,
             "Something walks the old barrow at night. The reward is generous. So is the risk."),
+        new Bounty("gnawer", "The Thing Below the Hollow", "hollow gnawer", 1, 120, 600,
+            "The gnawer in the den north of the shrine must die before it reaches the reliquary. Do it, and the hollow will thank you.",
+            Place: "Rooms/keeper_hut.cs", Where: "Maren, the keeper in the hollow's hut (east of the start room)", From: "Maren"),
     };
 
     public static Bounty? Find(string id) =>

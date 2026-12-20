@@ -7,9 +7,6 @@ using JitRealm.Mud;
 // Bounties and sky magic: what a player can do anywhere.
 public partial class PlayerBase
 {
-    /// <summary>Bounties are taken at the notice board here.</summary>
-    private const string BountyBoardRoom = "Rooms/village_square.cs";
-
     private const int Finished = -1;
 
     private static readonly TimeSpan CastTime = TimeSpan.FromSeconds(2);
@@ -69,14 +66,14 @@ public partial class PlayerBase
         {
             ctx.Notify(Id, "You have already taken that bounty.");
         }
-        else if (!(ctx.World.GetObjectLocation(Id)?.StartsWith(BountyBoardRoom, StringComparison.OrdinalIgnoreCase) ?? false))
+        else if (!(ctx.World.GetObjectLocation(Id)?.StartsWith(bounty.Place, StringComparison.OrdinalIgnoreCase) ?? false))
         {
-            ctx.Notify(Id, "Bounties are taken at the notice board in the village square.");
+            ctx.Notify(Id, $"That bounty is taken at {bounty.Where}.");
         }
         else
         {
             ctx.State.Set(key, 0);
-            ctx.Act(Id, "$N $vtake a bounty from the board.", thing: bounty.Title, text: bounty.Pitch,
+            ctx.Act(Id, $"$N $vtake a bounty from {bounty.From}.", thing: bounty.Title, text: bounty.Pitch,
                 own: "$N $vtake the bounty '$o'. $s");
         }
     }
@@ -90,9 +87,10 @@ public partial class PlayerBase
             var status = !ctx.State.Has(key) ? "open"
                 : ctx.State.Get<int>(key) == Finished ? "done"
                 : $"{ctx.State.Get<int>(key)}/{bounty.Count}";
-            ctx.Notify(Id, $"  {bounty.Id,-8} {bounty.Title} [{status}] - {bounty.Experience} xp");
+            var where = bounty.OnTheBoard ? "" : $" (from {bounty.From})";
+            ctx.Notify(Id, $"  {bounty.Id,-8} {bounty.Title} [{status}] - {bounty.Experience} xp{where}");
         }
-        ctx.Notify(Id, "Take one at the notice board in the village square: quest take <name>");
+        ctx.Notify(Id, "Take one where it is offered: quest take <name> (the board is in the village square)");
     }
 
     public void RecordKill(string kind)

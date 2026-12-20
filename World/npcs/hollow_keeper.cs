@@ -34,7 +34,8 @@ ctx.State.Set("name", "Maren");
 }
 public override string? GetGreeting(IPlayer player) =>
 "You've the look of someone who followed the hollow's pull. Rest a while, traveller. " +
-"The gnawer below hungers, but the light I keep is not yet spent.";
+"The gnawer below hungers, but the light I keep is not yet spent. " +
+"If you would rid me of it, take the task here: quest take gnawer.";
 private static readonly string[] IdleActions = new[]
 {
 "trims a sputtering candle wick with a small knife.",

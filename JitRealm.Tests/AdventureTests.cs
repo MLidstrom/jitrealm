@@ -101,6 +101,37 @@ public sealed class AdventureTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task MarensBountyIsTakenInHerHutAndPaidWhenTheGnawerIsDead()
+    {
+        const string Hut = "Rooms/keeper_hut.cs";
+        foreach (var file in new[] { Hut, "npcs/hollow_gnawer.cs", "Items/gnawer_fang.cs" })
+            _world.CopyFromRepo(file);
+        await State.Objects!.LoadAsync<IRoom>(Hut, State);
+        var player = await SpawnPlayerAsync();
+
+        // Not at the board, and not elsewhere
+        await SayAsync(player, "quest", "take", "gnawer");
+        Assert.Contains(Notices(player), line => line.Contains("Maren"));
+        Assert.False(StateOf(player).Has("quest_gnawer"));
+
+        // And the board's bounties are not given in her hut
+        State.Containers.Move(player, Hut);
+        await SayAsync(player, "quest", "take", "goblin");
+        Assert.Contains(Notices(player), line => line.Contains("notice board"));
+
+        await SayAsync(player, "quest", "take", "gnawer");
+        Assert.True(StateOf(player).Has("quest_gnawer"));
+        var gnawer = await _world.SpawnAsync("npcs/hollow_gnawer.cs", Hut);
+        await SlayAsync(player, gnawer);
+
+        Assert.Equal(-1, StateOf(player).Get<int>("quest_gnawer"));
+        Assert.Equal(60 + 120, State.Objects!.Get<IPlayer>(player)!.Experience);
+        for (var i = 0; i < 200 && State.CreateContext(player).GetCopperValue(player) < 600; i++)
+            await Task.Delay(25);
+        Assert.Equal(600, State.CreateContext(player).GetCopperValue(player));
+    }
+
+    [Fact]
     public async Task ABountyIsTakenAtTheBoardAndPaidWhenDone()
     {
         var player = await SpawnPlayerAsync();
