@@ -503,6 +503,14 @@ One set of rules for how the game names things ([LANGUAGE_GUIDE.md](LANGUAGE_GUI
 - Speech is shown without quotation marks, and LLM NPCs speak about themselves in the first person
 - `LanguageLintTests` fails on hand-built names, local article helpers and hand-built `says:`
 
+## NPC attention, kin and shelter ✅
+
+NPCs take no initiative for someone who has shown no interest, know their kin and keep out of the dark and the weather ([plan_npc_attention_2026-12-20.md](plan_npc_attention_2026-12-20.md)).
+
+- **Attention** (`World/std/living.attention.cs`): gestures, whispers, greetings and talk while working on a goal need an audience that has turned to the NPC in the last 180 s (`AttentionSeconds`); a newcomer gets one opening bid (`OpeningBids`). Players who are afk or asleep are no audience. Speech, aimed emotes, `look <npc>`, giving, buying, selling and taking a bounty from someone count; answers to being spoken to are unchanged
+- **Kin** (`IHasRelations`, `Mud/AI/IHasRelations.cs`): a living lists its relatives as (blueprint, role); a relative who says "Father", "Dad", ... is taken to mean the one listed (Lily and Tom)
+- **Shelter** (`World/std/living.wander.cs`): at night or in rain, storms and fog, wandering NPCs walk to the nearest indoor key location (or an indoor neighbour), stay while it lasts and put their chores off (`SeeksShelter`, `ShelterChance`; `MonsterBase` stays out)
+
 ## Not built yet
 
 ### Web frontend

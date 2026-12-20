@@ -1,7 +1,7 @@
 # Plan: NPC:er som tystnar när ingen ger dem uppmärksamhet
 
 **Skapad:** 2026-12-20
-**Status:** Förslag. Inget är byggt. Besluten i avsnitt 8 väntar på Mats.
+**Status:** Genomförd 2026-12-20 i `0e7ea8f` (uppmärksamhet) och `eae9a5c` (köp och uppdrag). Besluten i avsnitt 8 togs med mina rekommendationer. Ändrat mot planen: köp, sälj och uppdrag räknas som uppmärksamhet (butikernas och Marens `ctx.Act` pekar ut handlaren); en spelare som redan står i rummet efter en serverstart får ett öppningsinitiativ (avsnitt 9 sa motsatsen); postkontoret (`mail`, i drivern) är inte täckt. Inte gjort: livetestet i spelet (avsnitt 10, punkt 5). Släktskap (`IHasRelations`) och skydd i regn och natt kom till efteråt och beskrivs i `ROADMAP.md`.
 **Underlag:** Läsning av `World/std/living.cs`, `living.ambient.cs`, `living.events.cs`, `living.engagement.cs`, `living.goals.cs` (början), `World/npcs/lily.cs`, `villager_tom.cs` och de ställen där `IdleEmote` anropas (blacksmith, cat, goblin, hollow_keeper, innkeeper, postmaster, shopkeeper). Jag har inte läst `CallLlmForGoalAsync`, `ExecuteLlmResponseAsync`, `ObservedActions`, `AwayStatus` och hållningskoden (sit/sleep) i detalj, och inte `buy`/`sell`-kommandona i `shop.cs`. De ställen som rör dem står som "kontrolleras vid bygget".
 
 ---
