@@ -124,6 +124,9 @@ public sealed class VillagerLily : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGo
     // Timeout after which Lily stops emoting if no interaction (2 minutes)
     private const double InteractionTimeoutSeconds = 120.0;
 
+    // Chance (percent) that an answered event is followed by a small gesture
+    private const int AmbientEmoteAfterAnswerPercent = 25;
+
     // === Heartbeat Behavior ===
     public override void Heartbeat(IMudContext ctx)
     {
@@ -135,7 +138,9 @@ public sealed class VillagerLily : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGo
         // An answered event means a player interacted: schedule an ambient emote 1-3 seconds from now
         if (hadPendingEvent && !HasPendingLlmEvent)
         {
-            _nextAmbientEmoteTime = now.AddSeconds(1.0 + Random.Shared.NextDouble() * 2.0);
+            // Not after every answer: about one in four, or she fills the room with small gestures
+            if (Random.Shared.Next(100) < AmbientEmoteAfterAnswerPercent)
+                _nextAmbientEmoteTime = now.AddSeconds(1.0 + Random.Shared.NextDouble() * 2.0);
             _lastPlayerInteraction = now;
         }
 
