@@ -9,11 +9,14 @@ using JitRealm.Mud.AI;
 /// Lily Greenfield - Tom's 18-year-old daughter, a beautiful young woman with curiosity and innocence.
 /// She's an advanced NPC capable of interacting with villagers in various ways.
 /// </summary>
-public sealed class VillagerLily : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGoal, IHasDefaultNeeds, IHasKeyLocations
+public sealed class VillagerLily : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGoal, IHasDefaultNeeds, IHasKeyLocations, IHasRelations
 {
     // Name is the kind of person (room listings say "a young woman"); her own name is an alias
     public override string Name => "young woman";
     public override string? ProperName => "Lily";
+    // Tom is her father: when she says "Father" it is he she means
+    public IReadOnlyList<(string Blueprint, string Role)> Relations => new[] { ("npcs/villager_tom.cs", "father") };
+
     public override IReadOnlyList<string> Aliases => new[] { "lily", "lily greenfield", "daughter", "tom's daughter", "girl" };
 
     // Default needs for a young woman, including socializing and personal growth

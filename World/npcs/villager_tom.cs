@@ -8,10 +8,13 @@ using JitRealm.Mud.AI;
 /// Tom the Farmer - an advanced wandering villager with goals and environmental awareness.
 /// Demonstrates the full NPC capability system with persistent goals.
 /// </summary>
-public sealed class VillagerTom : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGoal, IHasDefaultNeeds, IHasKeyLocations
+public sealed class VillagerTom : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGoal, IHasDefaultNeeds, IHasKeyLocations, IHasRelations
 {
     public override string Name => "farmer";
     public override string? ProperName => "Tom";
+    // Lily is his daughter: when he says "daughter" it is she he means
+    public IReadOnlyList<(string Blueprint, string Role)> Relations => new[] { ("npcs/lily.cs", "daughter") };
+
     public override IReadOnlyList<string> Aliases => new[] { "tom", "farmer", "villager", "man" };
 
     // Default needs: farmers need to tend their farm and care for family

@@ -121,6 +121,27 @@ public sealed class CharacterNpcTests : IAsyncLifetime
         Assert.Contains("asked about farming", Assert.Single(_llm.Prompts));
     }
 
+    // Tom answers when Lily says "Father" to the room, and only then: a stranger saying it is not talking to him
+    [Theory]
+    [InlineData("lily", "There you are, Father, I thought the rain had got you.", true)]
+    [InlineData("lily", "Back again already, Dad?", true)]
+    [InlineData("lily", "What a lovely evening it is.", false)]
+    [InlineData("player", "There you are, Father.", false)]
+    public async Task TomKnowsThatLilyMeansHimWhenSheSaysFather(string speaker, string said, bool answers)
+    {
+        var tom = await _world.SpawnAsync("npcs/villager_tom.cs", TestWorld.Hub);
+        await SpawnPlayerAsync(); // so that Tom is not alone with the speaker
+        var actor = speaker == "lily" ? _lily : await SpawnPlayerAsync();
+
+        await ((ILlmNpc)_world.State.Objects!.Get<IMudObject>(tom)!).OnRoomEventAsync(
+            new RoomEvent { Type = RoomEventType.Speech, ActorId = actor, ActorName = speaker, Message = said },
+            _world.State.CreateContext(tom));
+        Heartbeat(tom);
+        await Task.Delay(200);
+
+        Assert.Equal(answers ? 1 : 0, _llm.Prompts.Count);
+    }
+
     [Fact]
     public async Task LilyWhispersToAPlayerInCharacterAndOnlyOnceInAWhile()
     {

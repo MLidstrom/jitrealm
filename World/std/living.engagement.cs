@@ -54,6 +54,46 @@ public abstract partial class LivingBase
         return IsNamedIn(message, Name, Aliases);
     }
 
+    // What a relative calls someone by, for each role in IHasRelations (the role is what the one called is)
+    private static readonly Dictionary<string, string[]> RelativeTerms = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["father"] = new[] { "father", "dad", "daddy", "papa", "pa" },
+        ["mother"] = new[] { "mother", "mom", "mum", "mama", "ma" },
+        ["daughter"] = new[] { "daughter", "my girl" },
+        ["son"] = new[] { "son", "my boy" },
+        ["husband"] = new[] { "husband" },
+        ["wife"] = new[] { "wife" },
+        ["brother"] = new[] { "brother", "bro" },
+        ["sister"] = new[] { "sister", "sis" }
+    };
+
+    // The speaker lists us among their kin, and the words are the ones for what we are to them
+    private bool IsAddressedAsRelative(RoomEvent @event, IMudContext ctx)
+    {
+        if (string.IsNullOrWhiteSpace(@event.Message) || ctx.CurrentObjectId is not { } myId)
+            return false;
+        if (ctx.World.GetObject<IMudObject>(@event.ActorId) is not IHasRelations speaker)
+            return false;
+
+        var myBlueprint = BlueprintOf(myId);
+        foreach (var (blueprint, role) in speaker.Relations)
+        {
+            if (!string.Equals(blueprint, myBlueprint, StringComparison.OrdinalIgnoreCase) ||
+                !RelativeTerms.TryGetValue(role, out var terms))
+                continue;
+            if (MentionsAny(@event.Message, terms))
+                return true;
+        }
+        return false;
+    }
+
+    // "npcs/villager_tom.cs#000001" is the blueprint "npcs/villager_tom.cs"
+    private static string BlueprintOf(string id)
+    {
+        var hash = id.IndexOf('#');
+        return hash < 0 ? id : id[..hash];
+    }
+
     // The message names another living in the room (and, as checked by the caller, not us)
     private bool IsSpeechAddressedToAnother(RoomEvent @event, IMudContext ctx)
     {

@@ -179,6 +179,10 @@ public abstract partial class LivingBase
             if (IsSpeechDirectlyAddressed(@event.Message))
                 return true;
 
+            // A relative who calls us father, mother, daughter...
+            if (IsAddressedAsRelative(@event, ctx))
+                return true;
+
             // Naming someone else in the room means the question is for them, not for us
             if (IsSpeechAddressedToAnother(@event, ctx))
                 return false;
