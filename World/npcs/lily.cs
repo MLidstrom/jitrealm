@@ -199,8 +199,11 @@ public sealed class VillagerLily : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGo
         // An async void method: an exception here would end the whole server process.
         try
         {
+            if (!MayTakeInitiative(ctx))
+                return;
+
             var now = GameNow;
-            var candidates = PlayersInRoom(ctx)
+            var candidates = AudienceInRoom(ctx)
                 .Where(p => !_whisperedAt.TryGetValue(p.PlayerName, out var last) ||
                             (now - last).TotalSeconds >= WhisperIntervalSeconds)
                 .ToList();
@@ -227,6 +230,7 @@ public sealed class VillagerLily : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGo
 
             // Remember even a failed attempt only when something was sent
             _whisperedAt[target.PlayerName] = now;
+            TakeInitiative(ctx);
             ctx.Notify(target.Id, $"Lily whispers to you: \"{words}\"");
 
             // The others see that something was said, but not what

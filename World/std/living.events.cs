@@ -15,6 +15,12 @@ public abstract partial class LivingBase
     /// </summary>
     public virtual void Perceive(Perception perception, IMudContext ctx)
     {
+        // A player who turns to us, by what they do or say, gives us their attention
+        if (!perception.IsOwn && ctx.World.GetObject<IPlayer>(perception.ActorId ?? "") is not null &&
+            (perception.IsAimedAtMe ||
+             (perception.Event is { Type: RoomEventType.Speech or RoomEventType.Emote } heardNow && IsEventDirectedAtNpc(heardNow, ctx))))
+            NoteAttention(ctx);
+
         if (perception.Event is { } heard && !perception.IsOwn && this is IRoomObserver observer)
             _ = TakeInAsync(observer, heard, ctx);
     }
@@ -77,6 +83,8 @@ public abstract partial class LivingBase
 
         // Something a player does that is not aimed at us may still catch our attention, now and then
         var fromPlayerActor = ctx.World.GetObject<IPlayer>(@event.ActorId) is not null;
+        if (isDirectedAtUs && fromPlayerActor && @event.Type is RoomEventType.Speech or RoomEventType.Emote)
+            NoteAttention(ctx);
         if (priority == EventPriority.Normal && fromPlayerActor && CatchesAttention(@event))
         {
             priority = EventPriority.Arrival; // answered like a greeting: only with someone there, at most one a while
@@ -313,6 +321,14 @@ public abstract partial class LivingBase
                 var timeSinceLastResponse = (GameNow - _lastLlmResponseTime).TotalSeconds;
                 if (SpeechCooldownSeconds > 0 && timeSinceLastResponse < SpeechCooldownSeconds)
                 {
+                    return;
+                }
+
+                // A player who has not turned to us gets one greeting, no more (plan_npc_attention)
+                if (_pendingEventFromPlayer && !TakeInitiative(ctx))
+                {
+                    _pendingLlmEvent = null;
+                    _pendingEventPriority = EventPriority.Normal;
                     return;
                 }
                 // Fall through to process the arrival

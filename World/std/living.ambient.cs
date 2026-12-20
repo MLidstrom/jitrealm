@@ -40,7 +40,8 @@ public abstract partial class LivingBase
             .ToList();
     }
 
-    protected bool HasPlayersInRoom(IMudContext ctx) => PlayersInRoom(ctx).Count > 0;
+    /// <summary>Whether someone is there who could notice this living (not away, not asleep).</summary>
+    protected bool HasPlayersInRoom(IMudContext ctx) => AudienceInRoom(ctx).Count > 0;
 
     /// <summary>
     /// A one-off LLM question outside the event flow (ambient emote, whisper). It gives way to
@@ -93,10 +94,14 @@ public abstract partial class LivingBase
     /// <summary>
     /// Whether it is time for another ambient emote; if so, the pause starts now.
     /// </summary>
-    private bool TakeAmbientEmoteTurn()
+    private bool TakeAmbientEmoteTurn(IMudContext ctx)
     {
         var now = GameNow;
         if ((now - _lastAmbientEmoteAt).TotalSeconds < AmbientEmotePauseSeconds)
+            return false;
+
+        // Nobody has turned to this living: no gestures for the room
+        if (!TakeInitiative(ctx))
             return false;
 
         _lastAmbientEmoteAt = now;
@@ -111,7 +116,7 @@ public abstract partial class LivingBase
     {
         if (actions.Count == 0 || Random.Shared.NextDouble() >= chance || !HasPlayersInRoom(ctx))
             return;
-        if (!TakeAmbientEmoteTurn())
+        if (!TakeAmbientEmoteTurn(ctx))
             return;
 
         ctx.Emote(actions[Random.Shared.Next(actions.Count)]);
@@ -124,7 +129,7 @@ public abstract partial class LivingBase
     /// </summary>
     protected async Task AmbientEmoteAsync(IMudContext ctx, IReadOnlyList<string> fallbacks)
     {
-        if (!HasPlayersInRoom(ctx) || !TakeAmbientEmoteTurn())
+        if (!HasPlayersInRoom(ctx) || !TakeAmbientEmoteTurn(ctx))
             return;
 
         string? emote = null;

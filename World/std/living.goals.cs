@@ -316,6 +316,8 @@ public abstract partial class LivingBase
         IMudContext ctx, ILlmNpc llmNpc, string goalText, string userPrompt, int conversationsAtStart)
     {
         ctx.Trace(TraceCategory.Llm, $"CALLING LLM for goal: {goalText}");
+        if (HasPlayersInRoom(ctx) && !IsAttended(ctx))
+            userPrompt += "\n\nNobody is paying attention to you: do not speak and do not emote. Only carry out the action.";
         var response = await ctx.LlmCompleteAsync(llmNpc.SystemPrompt, userPrompt);
         if (string.IsNullOrWhiteSpace(response))
         {
@@ -334,11 +336,13 @@ public abstract partial class LivingBase
         var preview = response.Replace("\n", " ");
         ctx.Trace(TraceCategory.Llm, $"RESPONSE: {preview[..Math.Min(100, preview.Length)]}...");
 
-        // Treat as a normal NPC response: bounded commands then optional speech/emote
+        // Treat as a normal NPC response: bounded commands then optional speech/emote.
+        // With players there who have not turned to us, we work in silence.
+        var silent = HasPlayersInRoom(ctx) && !IsAttended(ctx);
         _lastLlmResponseTime = GameNow;
         await ctx.ExecuteLlmResponseAsync(response,
-            canSpeak: llmNpc.Capabilities.HasFlag(NpcCapabilities.CanSpeak),
-            canEmote: llmNpc.Capabilities.HasFlag(NpcCapabilities.CanEmote),
+            canSpeak: !silent && llmNpc.Capabilities.HasFlag(NpcCapabilities.CanSpeak),
+            canEmote: !silent && llmNpc.Capabilities.HasFlag(NpcCapabilities.CanEmote),
             interactorId: null);
     }
 }
