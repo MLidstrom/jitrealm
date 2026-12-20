@@ -9,6 +9,9 @@ using JitRealm.Mud;
 /// </summary>
 public abstract class MonsterBase : LivingBase, IOnDeath, IHasEquipment, IFoe
 {
+    // The wild stays out in the weather
+    protected override bool SeeksShelter => false;
+
     /// <summary>Where dead monsters wait to return.</summary>
     private const string Limbo = "Rooms/limbo.cs";
 

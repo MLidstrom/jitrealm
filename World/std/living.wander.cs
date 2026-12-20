@@ -242,6 +242,94 @@ public abstract partial class LivingBase
     private bool IsMovementPaused =>
         (GameNow - _lastInteractionTime).TotalSeconds < WanderPauseAfterInteractionSeconds;
 
+    /// <summary>
+    /// Whether this living prefers to be indoors at night and in bad weather: it walks to a sheltered
+    /// room, stays there while it lasts and takes up its wandering again afterwards. Only a living
+    /// that wanders at all is affected. Monsters and animals of the wild turn it off.
+    /// </summary>
+    protected virtual bool SeeksShelter => true;
+
+    /// <summary>The chance (percent) per heartbeat that a living outdoors in bad weather sets off for shelter.</summary>
+    protected virtual int ShelterChance => 30;
+
+    // Night, rain, a storm or a fog: reasons to stay under a roof
+    private static bool IsBadOutside(IMudContext ctx)
+    {
+        if (ctx.World.GetDaemon<ITimeDaemon>("TIME_D") is { IsNight: true })
+            return true;
+
+        var weather = ctx.World.GetDaemon<IWeatherDaemon>("WEATHER_D");
+        return weather is not null && (weather.IsRaining || weather.IsDangerous || weather.IsLowVisibility);
+    }
+
+    /// <summary>
+    /// In bad conditions: stays put indoors (true), or takes a step toward the nearest shelter (true),
+    /// or finds none and leaves the wandering as it is (false). Fine conditions: false.
+    /// </summary>
+    private async Task<bool> TrySeekShelterAsync(IMudContext ctx)
+    {
+        if (!IsBadOutside(ctx))
+            return false;
+
+        var myId = ctx.CurrentObjectId;
+        var roomId = myId is null ? null : ctx.World.GetObjectLocation(myId);
+        var room = roomId is null ? null : ctx.World.GetObject<IRoom>(roomId);
+        if (room is null)
+            return false;
+
+        // Already under a roof: no wandering until it is over (dwelling at a key location starts again then)
+        if (!room.IsOutdoors)
+            return true;
+
+        // Out in it, but not in a hurry every heartbeat
+        if (Random.Shared.Next(100) >= ShelterChance)
+            return true;
+
+        var direction = ShelterDirection(ctx, roomId!, room);
+        if (direction is null)
+            return false;
+
+        SetWanderDestination(null, ctx);
+        if (GetOppositeDirection(direction) is { } opposite)
+            SetLastCameFrom(opposite, ctx);
+
+        ctx.LogDebug($"WANDER: {myId} - seeking shelter, go {direction}");
+        await ctx.ExecuteCommandAsync($"go {direction}");
+        return true;
+    }
+
+    // The first step toward the nearest indoor key location, else toward an indoor room next door
+    private string? ShelterDirection(IMudContext ctx, string roomId, IRoom room)
+    {
+        string? best = null;
+        var bestDistance = int.MaxValue;
+
+        if (this is IHasKeyLocations keys && ctx.World.GetDaemon<IPathingDaemon>("PATHING_D") is { } pathing)
+        {
+            foreach (var location in keys.DefaultKeyLocations)
+            {
+                var targetId = FindRoomIdByName(location, ctx);
+                if (targetId is null || ctx.World.GetObject<IRoom>(targetId) is not { IsOutdoors: false })
+                    continue;
+
+                var path = pathing.FindPath(roomId, targetId);
+                if (path.Found && path.Directions.Count > 0 && path.Distance < bestDistance)
+                    (best, bestDistance) = (path.Directions[0], path.Distance);
+            }
+
+            if (best is not null)
+                return best;
+        }
+
+        foreach (var (direction, target) in room.Exits)
+        {
+            if (!room.HiddenExits.Contains(direction) && ctx.World.GetObject<IRoom>(target) is { IsOutdoors: false })
+                return direction;
+        }
+
+        return null;
+    }
+
     private async Task WanderAsync(IMudContext ctx)
     {
         // Skip if wandering is disabled or we're dead
@@ -254,6 +342,10 @@ public abstract partial class LivingBase
 
         // Skip if recently interacted with a player (pause wandering during conversation)
         if (IsMovementPaused)
+            return;
+
+        // Dark or foul outside: go indoors, and stay there until it is over
+        if (SeeksShelter && await TrySeekShelterAsync(ctx))
             return;
 
         // Roll against wander chance
