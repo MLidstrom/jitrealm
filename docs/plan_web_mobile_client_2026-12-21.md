@@ -511,7 +511,7 @@ läggs i `JitRealm.csproj` (paketet följer med .NET 11, ingen NuGet-version att
 | A1 | **Samma process, Kestrel** | En källa till sanning; delar `WorldState`, `SessionManager`, `PlayerAuthenticator`; enklare driftsättning och felsökning; spelloopen är redan en enda tråd. | Separat Node-gateway (dubbel auth, extra process, risk för divergerande regler); `HttpListener` (äldre och svagare än Kestrel). |
 | A2 | **JSON over WebSocket + HTTP för auth** | Klienten behöver struktur (rum, personer, HP, karta) för en snygg UI; JSON är lätt att logga och testa; WebSocket ger push utan polling. | Rå telnetsträng över WS (kräver att klienten tolkar allt själv, svårt att bygga tillståndspaneler); SSE + POST (mer komplicerat för tvåvägskommunikation). |
 | A3 | **`WebSession : ISession`** | `ISession` är redan den abstraktion som `GameServer`, kommandon och `SessionManager` använder. Separerar webbläsarens livscykel från telnet/line-edit/split-screen. | Återanvända `TelnetSession` med en `ISessionTransport` (blands in telnet-IAC, line editor, NAWS och split-screen i webben). |
-| A4 | **SvelteKit 2 + Svelte 5 + TypeScript, static adapter** | Statisk SPA som kan serveras av Kestrel; enkel komponentmodell, små bundles, utmärkt för animationer och a11y; samma val som den äldre skissen. | React/Next (tyngre, SSR behövs inte), Blazor (större nedladdning, sämre designflexibilitet), vanilla JS (för mycket eget ramverk). |
+| A4 | **SvelteKit 3 + Svelte 5 + TypeScript, static adapter** | Statisk SPA som kan serveras av Kestrel; enkel komponentmodell, små bundles, utmärkt för animationer och a11y; samma val som den äldre skissen. | React/Next (tyngre, SSR behövs inte), Blazor (större nedladdning, sämre designflexibilitet), vanilla JS (för mycket eget ramverk). |
 | A5 | **DOM-baserad ANSI-renderare, inte xterm.js** | Speltexten är en ström av rader och SGR-färger — inte ett fullskärms-TUI (webbsessionen slår inte på split-screen/line-edit). DOM ger textval, skärmläsare, typsnitt, teman och mobilanpassning. | xterm.js (canvas/terminalkänsla, svårt att göra snyggt och tillgängligt på mobil), Monaco (för tungt; CodeMirror 6 räcker för wizard). |
 | A6 | **Session i HttpOnly-cookie, serverlagrad token** | Skyddar mot XSS-stöld av token; samma-origin; ingen JWT-nyckel att rotera; kan återkallas vid logout. | Token i `localStorage` (XSS-känsligt); JWT i cookie (återkallelse kräver blacklist ändå). |
 | A7 | **Servern skickar tillståndsbilder (state snapshots)** | Klienten får rum, personer, utgångar, HP, inventory och karta i ett väldefinierat format; `RoomView` är redan enda stället som beräknar rummets utseende (inkl. dolda utgångar). | Klienten parsar terminaltexten (bräckligt, duplicerar regler, risk att dolda utgångar läcker). |
@@ -1022,7 +1022,7 @@ terminal-specifika meddelanden (som `EditCommand`/`TextEditor`).
 
 | Del | Val | Kommentar |
 |---|---|---|
-| Ramverk | **SvelteKit 2 + Svelte 5 (runes) + TypeScript** | Kompilatorn ger små bundles och snabb reaktivitet; Svelte 5:s runes gör state enkel att resonera om. |
+| Ramverk | **SvelteKit 3 + Svelte 5 (runes) + TypeScript** | Kompilatorn ger små bundles och snabb reaktivitet; Svelte 5:s runes gör state enkel att resonera om. |
 | Bygge | Vite 6 (följer SvelteKit), `@sveltejs/adapter-static` | Ren SPA med `fallback: 'index.html'`; Kestrel serverar `web/build`. |
 | UI-primitiver | **bits-ui** (tillgängliga headless-komponenter) | Dialog, sheet, tooltip, popover med fokusfångst och ARIA; styling sker med våra tokens. |
 | Ikoner | **@lucide/svelte** (paketet för Svelte 5; `lucide-svelte` är för Svelte 4) + några egna SVG:er | Linjära, lätta att färga via `currentColor`. |
@@ -1046,7 +1046,6 @@ komponenter (förutom debug/short labels). `Intl` för datum/tal.
 ```
 web/
   package.json
-  svelte.config.js
   vite.config.ts
   tsconfig.json
   static/
@@ -1338,7 +1337,7 @@ inte detta; den lägger till en säker transport och en snäv fil-API för wizar
 | Session | 32 byte slump (256 bit), base64url; endast SHA-256-hash i minnet; `HttpOnly`, `SameSite=Lax`, `Secure`, `Path=/`, `__Host-`-prefix i produktion; TTL 12 h/30 d; max 5 per konto; återkallas vid logout; rensas vid omstart. | `WebSessionStore` + cookie |
 | CSRF | Muterationer kräver JSON `Content-Type` + `Origin`/`Referer` = samma origin; `SameSite=Lax`; logout är POST; inga state-ändrande GET. | `WebGateway`/endpoints |
 | WebSocket | Cookie krävs före upgrade; `Origin`-kontroll (samma origin/`AllowedOrigins`); subprotokoll `jitrealm.v1`; max frame 8 KB; close-koder; ping/pong; ingen cross-origin. | `WebGateway`/`WebConnection` |
-| XSS | All speltext/namn/chat renderas som text (`textContent`), aldrig `innerHTML`; ANSI-parsern släpper bara igenom kända SGR-koder och bygger spans; CSP utan `unsafe-inline`/`unsafe-eval`. SvelteKits startskript i `index.html` är inline: sätt `kit.csp.mode` till `hash` (för prerenderade sidor och SPA-fallback skrivs policyn då som `<meta>` med hashar), eller lägg hasharna i headern; verifieras i `WebHeadersTests`. En `<meta>`-policy stöder inte `frame-ancestors`, så den delen kommer från headern. | `ansi.ts`, `WebHeaders` |
+| XSS | All speltext/namn/chat renderas som text (`textContent`), aldrig `innerHTML`; ANSI-parsern släpper bara igenom kända SGR-koder och bygger spans; CSP utan `unsafe-inline`/`unsafe-eval`. SvelteKits startskript i `index.html` är inline: sätt `csp.mode` till `hash` i `sveltekit()` i `vite.config.ts` (för prerenderade sidor och SPA-fallback skrivs policyn då som `<meta>` med hashar), eller lägg hasharna i headern; verifieras i `WebHeadersTests`. En `<meta>`-policy stöder inte `frame-ancestors`, så den delen kommer från headern. | `ansi.ts`, `WebHeaders` |
 | CSP och headers | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: strict-origin-when-cross-origin`; `Permissions-Policy` minimal; `Cross-Origin-Opener-Policy: same-origin`; `X-Frame-Options: DENY` (extra). | `WebHeaders` |
 | DoS/gränser | `MaxConnections` (WS + login), login-timeout, input/outputköer, kommandofrekvens, ping-timeout, max HTTP-kropp, max meddelandestorlek; långsamma klienter stängs. | 4.6 |
 | Fil-API (wizard) | `WizardFilesystem.ResolvePath` + extra realpath-/rotkontroll; tillåtna filtyper (`.cs`, `.template`, `.txt` under `World/`); max 256 KB; 409 vid konflikt; atomisk skrivning; wizard-flagga från kontot; åtkomst nekas för icke-wizards; inga hemligheter (`.env`, `appsettings.json`, `players/`, `save/`, `hostkeys/`). | `WebWizardEndpoints` |
@@ -1463,15 +1462,15 @@ Varje fas avslutas med gröna tester, uppdaterad dokumentation och en demo.
 - [x] Bekräfta öppna beslut i avsnitt 9 (namn, stack, tema, `Web.Enabled` default).
 - [x] Lägg till `FrameworkReference Microsoft.AspNetCore.App` i `JitRealm.csproj`;
       verifiera att `dotnet build` fungerar med befintliga dependencies.
-- [x] Skapa `web/` med SvelteKit 2 + Svelte 5 + TS + adapter-static; `npm run build`
+- [x] Skapa `web/` med SvelteKit 3 + Svelte 5 + TS + adapter-static; `npm run build`
       producerar `web/build/index.html`.
 - [x] Tom `WebGateway` som startar Kestrel på `Web.Port`, serverar en statisk "hello"-sida
       och `/api/health`; stängs snyggt med `GameServer`.
 - [x] CI-jobben `dotnet` och `web` (utan E2E ännu) + `npm ci`.
 - [x] Beslut om typsnittslicenser (OFL) och att self-hosta.
 
-**Status 2026-12-21:** Fas 0 är byggd. Klienten står på SvelteKit 2 (med `adapter-static` 3),
-eftersom SvelteKit 3 kräver Node 22.17 eller senare. Uppgradera när Node är uppdaterat.
+**Status 2026-12-21:** Fas 0 är byggd. Klienten står på SvelteKit 3 med `adapter-static` 4, som
+kräver Node 22.17 eller senare. Konfigurationen ligger i `web/vite.config.ts`.
 CI har fått ett eget jobb för `web/` (`.github/workflows/web.yml`).
 
 **Klart när:** `dotnet run -- --server --web` visar en statisk sida på localhost; befintliga
@@ -1639,7 +1638,7 @@ webbklienten är tillgänglig via HTTPS och telnet/SSH är oförändrade.
 | Fråga | Rekommendation | Alternativ |
 |---|---|---|
 | Produktnamn/klientnamn | **Millbrook** som arbetsnamn tills ett bättre finns; webbplatsen heter JitRealm | Annat namn, t.ex. "JitRealm Companion" |
-| Frontendstack | SvelteKit 2 + Svelte 5 + TS (som äldre plan) | React/Next, Blazor |
+| Frontendstack | SvelteKit 3 + Svelte 5 + TS (som äldre plan) | React/Next, Blazor |
 | Hosting | Samma process, Kestrel + statisk SPA | Separat gateway |
 | Standardtema | Följer systemets `prefers-color-scheme`; Daylight om systemet inte anger något | Alltid mörkt (Dusk) |
 | `Web.Enabled` default | `false` (opt-in) | `true` när `--web` ges (samma) |
