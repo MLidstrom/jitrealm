@@ -339,13 +339,17 @@ public abstract partial class LivingBase : MudObjectBase, ILiving, IHasDisplayNa
         finally
         {
             _syncingDefaults = false;
-            _lastDefaultsSyncTry = GameNow;
+            // A new object is registered only after its OnLoad, so the first try can come too early:
+            // the next heartbeat tries again at once, and only after that does it wait
+            if (_defaultsSyncTries++ > 0)
+                _lastDefaultsSyncTry = GameNow;
         }
     }
 
     private bool _syncingDefaults;
     private bool _defaultsSynced;
     private DateTime _lastDefaultsSyncTry;
+    private int _defaultsSyncTries;
 
     // The memory system may not have been ready when the object loaded: try again now and then
     private void RetryDefaultsSync(IMudContext ctx)
