@@ -47,12 +47,17 @@ public sealed class GameLoopContextTests
     {
         var seen = new List<int>();
         var done = new TaskCompletionSource();
+        var failed = new TaskCompletionSource();
 
         async void Npc(Func<Task> wait, bool fail)
         {
             await wait();
             seen.Add(Environment.CurrentManagedThreadId);
-            if (fail) throw new InvalidOperationException("an NPC went wrong");
+            if (fail)
+            {
+                failed.TrySetResult();
+                throw new InvalidOperationException("an NPC went wrong");
+            }
             done.TrySetResult();
         }
 
@@ -61,6 +66,8 @@ public sealed class GameLoopContextTests
             Npc(() => Task.Delay(10), fail: true);
             Npc(() => Task.Run(() => Thread.Sleep(30)), fail: false);
             await done.Task;
+            await failed.Task;
+            await Task.Delay(50); // the failure is posted back just after it is thrown
             Assert.All(seen, id => Assert.Equal(loop, id));
         });
 

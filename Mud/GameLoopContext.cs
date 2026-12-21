@@ -28,7 +28,20 @@ public sealed class GameLoopContext : SynchronizationContext
         // Something that finishes after the loop has ended (a login or a request under way at
         // shutdown) still gets to run. Throwing here would take the whole process down.
         if (!TryQueue(d, state))
-            ThreadPool.QueueUserWorkItem(_ => d(state));
+            ThreadPool.QueueUserWorkItem(_ => RunAfterTheLoop(d, state));
+    }
+
+    // On the pool nobody catches a failing async void method, and that ends the process
+    private static void RunAfterTheLoop(SendOrPostCallback d, object? state)
+    {
+        try
+        {
+            d(state);
+        }
+        catch (Exception ex)
+        {
+            Log.For("GameLoop").LogError(ex, "A continuation after the game loop ended failed");
+        }
     }
 
     private bool TryQueue(SendOrPostCallback d, object? state)
