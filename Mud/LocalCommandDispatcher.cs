@@ -23,6 +23,28 @@ public class LocalCommandDispatcher
     }
 
     /// <summary>
+    /// Doing one's post at the counter is turning to the postmaster: only they perceive it (it says
+    /// nothing to anyone else, as mail is private), so that they take note of the customer.
+    /// </summary>
+    private void TurnToPostmaster(string roomId, string playerId)
+    {
+        var contents = _state.Containers.GetContents(roomId).ToList();
+        var postmaster = contents.FirstOrDefault(id => id.StartsWith("npcs/postmaster.cs#", StringComparison.OrdinalIgnoreCase));
+        if (postmaster is null)
+            return;
+
+        _state.Notifier.Publish(new Happening
+        {
+            Kind = HappeningKind.Action,
+            RoomId = roomId,
+            Template = "",
+            ActorId = playerId,
+            TargetId = postmaster,
+            Unseen = contents.Where(id => id != postmaster).ToList()
+        });
+    }
+
+    /// <summary>
     /// Try to find and execute a local command.
     /// Checks room, inventory items, and equipped items in order.
     /// </summary>
@@ -74,6 +96,7 @@ public class LocalCommandDispatcher
             if (room is IPostOffice && MatchesCommand(MailActions.Command, command))
             {
                 var ctx = createContext(roomId);
+                TurnToPostmaster(roomId, playerId);
                 await MailActions.RunAsync(_state, playerId, args, text => ctx.Notify(playerId, text));
                 return true;
             }

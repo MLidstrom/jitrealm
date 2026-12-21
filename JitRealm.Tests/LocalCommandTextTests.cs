@@ -95,6 +95,27 @@ public sealed class LocalCommandTextTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ThePostmasterTakesNoteOfWhoDoesTheirPostAndNobodyElseSeesAnything()
+    {
+        const string office = "Rooms/post_office.cs";
+        foreach (var file in new[] { office, "npcs/postmaster.cs" })
+            _world.CopyFromRepo(file);
+        await _world.State.Objects!.LoadAsync<IRoom>(office, _world.State);
+        foreach (var id in new[] { _alice, _bob })
+            _world.State.Containers.Move(id, office);
+        var postmaster = await _world.SpawnAsync("npcs/postmaster.cs", office);
+        var npc = _world.State.Objects!.Get<IMudObject>(postmaster)!;
+        System.Reflection.FieldInfo Field() { for (var t = npc.GetType(); t is not null; t = t.BaseType) if (t.GetField("_lastAttentionAt", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic) is { } f) return f; throw new InvalidOperationException(); }
+        Assert.Equal(DateTime.MinValue, (DateTime)Field().GetValue(npc)!);
+
+        var (alice, bob) = await RunAsync("mail", "");
+
+        Assert.True((DateTime.UtcNow - (DateTime)Field().GetValue(npc)!).TotalSeconds < 30);
+        Assert.Equal("", bob);
+        Assert.DoesNotContain("postmaster", alice, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void ARoomsOwnSoundsHaveNoSpeaker()
     {
         _world.State.Messages.Drain();
