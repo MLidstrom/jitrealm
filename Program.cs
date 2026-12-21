@@ -42,7 +42,8 @@ Log.Use(loggerFactory);
 JitRealm.Mud.Security.SafeInvoker.Policy = JitRealm.Mud.Security.SecurityPolicy.From(settings.Security);
 
 // Parse command-line arguments (override settings)
-var serverMode = args.Contains("--server") || args.Contains("-s");
+// The web server is part of the multi-player server, so --web starts that
+var serverMode = args.Contains("--server") || args.Contains("-s") || args.Contains("--web");
 var perfBenchMode = args.Contains("--perfbench");
 var seedKbMode = args.Contains("--seed-kb");
 

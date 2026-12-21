@@ -41,6 +41,7 @@ public sealed class DriverSettings
 
         Port("Server.Port", Server.Port);
         Port("Ssh.Port", Ssh.Port);
+        Port("Web.Port", Web.Port);
         NotNegative("Server.MaxConnections", Server.MaxConnections);
         NotNegative("Server.LoginTimeoutSeconds", Server.LoginTimeoutSeconds);
         NotNegative("Llm.MaxConcurrentRequests", Llm.MaxConcurrentRequests);
@@ -60,6 +61,11 @@ public sealed class DriverSettings
     /// SSH server settings.
     /// </summary>
     public SshSettings Ssh { get; set; } = new();
+
+    /// <summary>
+    /// Web server settings.
+    /// </summary>
+    public WebSettings Web { get; set; } = new();
 
     /// <summary>
     /// Path configuration settings.

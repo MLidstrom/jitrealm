@@ -121,8 +121,8 @@ public sealed partial class GameServer
 
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
-        if (!_settings.Server.TelnetEnabled && !_settings.Ssh.Enabled)
-            throw new InvalidOperationException("Server.TelnetEnabled is false and Ssh.Enabled is false: there is no way to connect.");
+        if (!_settings.Server.TelnetEnabled && !_settings.Ssh.Enabled && !_settings.Web.Enabled)
+            throw new InvalidOperationException("Server.TelnetEnabled, Ssh.Enabled and Web.Enabled are all false: there is no way to connect.");
 
         if (_settings.Server.TelnetEnabled)
             _telnet.Start();
@@ -142,6 +142,9 @@ public sealed partial class GameServer
             Log.For("Server").LogInformation("Telnet is disabled (Server.TelnetEnabled=false).");
         }
         Log.For("Server").LogInformation("Players directory: {Directory}", _accounts.PlayersDirectory);
+        await using var web = _settings.Web.Enabled ? new Web.WebGateway(_settings.Web, _settings.Server.Version) : null;
+        if (web is not null)
+            await web.StartAsync();
         Log.For("Server").LogInformation("Press Ctrl+C to stop.");
 
         // Edited world files take effect while the server runs

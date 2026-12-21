@@ -1,0 +1,2 @@
+[*.{ts,js,svelte,json,css,html}]
+indent_style = tab

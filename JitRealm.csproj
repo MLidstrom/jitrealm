@@ -8,15 +8,15 @@
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
 
+  <!-- Kestrel, for the web client (Mud/Network/Web) -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="DotNetEnv" Version="3.1.1" />
     <PackageReference Include="FxSsh" Version="1.5.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
-    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.16" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.16" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.16" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.16" />
     <PackageReference Include="Npgsql" Version="10.0.1" />
     <PackageReference Include="Pgvector" Version="0.3.2" />
     <PackageReference Include="Spectre.Console" Version="0.49.1" />
@@ -41,5 +41,12 @@
     <Compile Remove="World/**/*.cs" />
     <Compile Remove="JitRealm.Tests/**/*.cs" />
     <Compile Remove="tools/**/*.cs" />
+    <!-- The client in web/ is its own project; the Web SDK items are not wanted here -->
+    <Compile Remove="web/**/*.cs" />
+  </ItemGroup>
+
+  <!-- The built client, when there is one, goes with the program -->
+  <ItemGroup>
+    <None Include="web/build/**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

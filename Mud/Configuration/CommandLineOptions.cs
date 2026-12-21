@@ -17,7 +17,12 @@ public static class CommandLineOptions
         for (var i = 0; i < args.Length; i++)
         {
             var flag = args[i];
-            if (flag is not ("--port" or "-p" or "--bind" or "-b" or "--player" or "-u" or "--password" or "-pw"))
+            if (flag == "--web")
+            {
+                settings.Web.Enabled = true;
+                continue;
+            }
+            if (flag is not ("--web-port" or "--port" or "-p" or "--bind" or "-b" or "--player" or "-u" or "--password" or "-pw"))
                 continue;
 
             if (i + 1 >= args.Length)
@@ -34,9 +39,14 @@ public static class CommandLineOptions
             else if (flag is "--bind" or "-b")
                 settings.Server.BindAddress = value;
             else if (int.TryParse(value, out var port) && port is > 0 and <= 65535)
-                settings.Server.Port = port;
+            {
+                if (flag == "--web-port")
+                    settings.Web.Port = port;
+                else
+                    settings.Server.Port = port;
+            }
             else
-                warn($"Warning: '{value}' is not a valid port. Using {settings.Server.Port}.");
+                warn($"Warning: '{value}' is not a valid port. Using {(flag == "--web-port" ? settings.Web.Port : settings.Server.Port)}.");
         }
 
         return (player, password);

@@ -591,3 +591,8 @@ WARP.md
 tmpclaude-*
 graphify-out/
 hostkeys/
+
+# Web client
+web/node_modules/
+web/build/
+web/.svelte-kit/

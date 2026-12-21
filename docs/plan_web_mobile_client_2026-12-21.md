@@ -1,7 +1,7 @@
 # Plan: Snygg webb- och mobilklient för JitRealm
 
 **Datum:** 2026-12-21
-**Status:** Plan — inget är byggt, ingen kod är ändrad
+**Status:** Fas 0 byggd 2026-12-21; Fas 1–5 återstår
 **Målgrupp:** utvecklare, designers och världsbyggare i JitRealm
 **Relaterade dokument:**
 
@@ -1460,15 +1460,19 @@ Varje fas avslutas med gröna tester, uppdaterad dokumentation och en demo.
 
 **Mål:** låsa arkitekturen, skapa byggstenarna och CI.
 
-- [ ] Bekräfta öppna beslut i avsnitt 9 (namn, stack, tema, `Web.Enabled` default).
-- [ ] Lägg till `FrameworkReference Microsoft.AspNetCore.App` i `JitRealm.csproj`;
+- [x] Bekräfta öppna beslut i avsnitt 9 (namn, stack, tema, `Web.Enabled` default).
+- [x] Lägg till `FrameworkReference Microsoft.AspNetCore.App` i `JitRealm.csproj`;
       verifiera att `dotnet build` fungerar med befintliga dependencies.
-- [ ] Skapa `web/` med SvelteKit 2 + Svelte 5 + TS + adapter-static; `npm run build`
+- [x] Skapa `web/` med SvelteKit 2 + Svelte 5 + TS + adapter-static; `npm run build`
       producerar `web/build/index.html`.
-- [ ] Tom `WebGateway` som startar Kestrel på `Web.Port`, serverar en statisk "hello"-sida
+- [x] Tom `WebGateway` som startar Kestrel på `Web.Port`, serverar en statisk "hello"-sida
       och `/api/health`; stängs snyggt med `GameServer`.
-- [ ] CI-jobben `dotnet` och `web` (utan E2E ännu) + `npm ci`.
-- [ ] Beslut om typsnittslicenser (OFL) och att self-hosta.
+- [x] CI-jobben `dotnet` och `web` (utan E2E ännu) + `npm ci`.
+- [x] Beslut om typsnittslicenser (OFL) och att self-hosta.
+
+**Status 2026-12-21:** Fas 0 är byggd. Klienten står på SvelteKit 2 (med `adapter-static` 3),
+eftersom SvelteKit 3 kräver Node 22.17 eller senare. Uppgradera när Node är uppdaterat.
+CI har fått ett eget jobb för `web/` (`.github/workflows/web.yml`).
 
 **Klart när:** `dotnet run -- --server --web` visar en statisk sida på localhost; befintliga
 tester är gröna; inga ändringar i telnet/SSH-beteende.
