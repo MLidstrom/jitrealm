@@ -117,19 +117,26 @@ public class CommandContext
 
         var normalizedName = name.ToLowerInvariant();
 
+        // A name or alias that is exactly what was typed comes before one that only contains it:
+        // "tom" is Tom, not Lily whose alias "tom's daughter" has "tom" in it
+        return Search(normalizedName, exact: true) ?? Search(normalizedName, exact: false);
+    }
+
+    private string? Search(string normalizedName, bool exact)
+    {
         // Search inventory
         foreach (var itemId in State.Containers.GetContents(PlayerId))
         {
-            var obj = State.Objects.Get<IMudObject>(itemId);
-            if (obj is not null && MatchesName(obj, normalizedName))
+            var obj = State.Objects!.Get<IMudObject>(itemId);
+            if (obj is not null && MatchesName(obj, normalizedName, exact))
                 return itemId;
         }
 
         // Search equipment
         foreach (var (_, itemId) in State.Equipment.GetAllEquipped(PlayerId))
         {
-            var obj = State.Objects.Get<IMudObject>(itemId);
-            if (obj is not null && MatchesName(obj, normalizedName))
+            var obj = State.Objects!.Get<IMudObject>(itemId);
+            if (obj is not null && MatchesName(obj, normalizedName, exact))
                 return itemId;
         }
 
@@ -140,8 +147,8 @@ public class CommandContext
             foreach (var objId in State.Containers.GetContents(roomId))
             {
                 if (objId == PlayerId) continue;
-                var obj = State.Objects.Get<IMudObject>(objId);
-                if (obj is not null && MatchesName(obj, normalizedName))
+                var obj = State.Objects!.Get<IMudObject>(objId);
+                if (obj is not null && MatchesName(obj, normalizedName, exact))
                     return objId;
             }
         }
@@ -152,32 +159,23 @@ public class CommandContext
     /// <summary>
     /// Check if an object's name or aliases match the search term.
     /// </summary>
-    private static bool MatchesName(IMudObject obj, string normalizedName)
+    private static bool MatchesName(IMudObject obj, string normalizedName, bool exact)
     {
+        bool Matches(string candidate)
+        {
+            var lower = candidate.ToLowerInvariant();
+            return exact ? lower == normalizedName : lower.Contains(normalizedName);
+        }
+
         // Check main name
-        if (obj.Name.ToLowerInvariant().Contains(normalizedName))
+        if (Matches(obj.Name))
             return true;
 
         // Check aliases for items
-        if (obj is IItem item)
-        {
-            foreach (var alias in item.Aliases)
-            {
-                if (alias.ToLowerInvariant().Contains(normalizedName))
-                    return true;
-            }
-        }
+        if (obj is IItem item && item.Aliases.Any(Matches))
+            return true;
 
         // Check aliases for living entities (NPCs, monsters, etc.)
-        if (obj is ILiving living)
-        {
-            foreach (var alias in living.Aliases)
-            {
-                if (alias.ToLowerInvariant().Contains(normalizedName))
-                    return true;
-            }
-        }
-
-        return false;
+        return obj is ILiving living && living.Aliases.Any(Matches);
     }
 }

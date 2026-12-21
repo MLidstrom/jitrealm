@@ -70,10 +70,10 @@ public class GotoCommand : WizardCommandBase
             // Use the provided room ID directly
             roomBlueprintId = string.Join(" ", args);
 
-            // Strip .cs extension if provided
-            if (roomBlueprintId.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
+            // Blueprint ids end in .cs: "Rooms/start" and "Rooms/start.cs" are the same room
+            if (!roomBlueprintId.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
             {
-                roomBlueprintId = roomBlueprintId[..^3];
+                roomBlueprintId += ".cs";
             }
         }
 

@@ -39,18 +39,21 @@ public class SummonCommand : WizardCommandBase
             isPlayer = true;
         }
 
-        // If not a player, try to find as NPC by ID or name
-        if (targetId is null)
-        {
+        // An ID is taken as it is
+        if (targetId is null && (targetRef.Contains('#') || targetRef.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)))
             targetId = context.ResolveObjectId(targetRef);
-        }
 
-        // Search all instances for NPC by name/alias
+        // A name or alias among everyone that exists, an exact one first: "tom" is Tom, wherever he is,
+        // and not whoever near the wizard has "tom" in an alias (Lily is "Tom's daughter")
         if (targetId is null)
         {
             targetId = LivingFinder.Find(context.State, context.State.Objects!.ListInstanceIds(), targetRef,
                 (_, obj) => obj is ILiving);
         }
+
+        // Last, whatever the wizard carries or has in the room that the word is part of
+        if (targetId is null)
+            targetId = context.ResolveObjectId(targetRef);
 
         if (targetId is null)
         {
