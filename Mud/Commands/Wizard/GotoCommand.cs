@@ -1,3 +1,4 @@
+using JitRealm.Mud.AI;
 using JitRealm.Mud.Security;
 
 namespace JitRealm.Mud.Commands.Wizard;
@@ -135,7 +136,8 @@ public class GotoCommand : WizardCommandBase
                 SafeInvoker.TryInvokeHook(() => onLeave.OnLeave(ctx, playerId), $"OnLeave in {currentRoomId}");
             }
 
-            MovementLines.Leave(context.State, playerId, currentRoomId, "$N $vvanish in a puff of smoke.");
+            MovementLines.Leave(context.State, playerId, currentRoomId, "$N $vvanish in a puff of smoke.",
+                heard: MovementLines.Magic(context.State, playerId, RoomEventType.Departure));
         }
 
         // Process spawns for the destination room
@@ -163,7 +165,8 @@ public class GotoCommand : WizardCommandBase
             SafeInvoker.TryInvokeHook(() => onEnter.OnEnter(ctx, playerId), $"OnEnter in {destRoom.Id}");
         }
 
-        MovementLines.Arrive(context.State, playerId, destRoom.Id, "$N $vappear in a puff of smoke.");
+        MovementLines.Arrive(context.State, playerId, destRoom.Id, "$N $vappear in a puff of smoke.",
+            heard: MovementLines.Magic(context.State, playerId, RoomEventType.Arrival));
     }
 
 }

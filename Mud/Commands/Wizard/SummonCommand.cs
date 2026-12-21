@@ -1,3 +1,4 @@
+using JitRealm.Mud.AI;
 using JitRealm.Mud.Network;
 
 namespace JitRealm.Mud.Commands.Wizard;
@@ -95,7 +96,10 @@ public class SummonCommand : WizardCommandBase
             }
 
             // The one summoned is told below
-            MovementLines.Leave(context.State, targetId, oldRoomId, "$N $vvanish in a flash of light!", unseen: [targetId]);
+            // A player is told below; a living that is not one reads that it vanishes, in its own words
+            MovementLines.Leave(context.State, targetId, oldRoomId, "$N $vvanish in a flash of light!",
+                unseen: isPlayer ? [targetId] : null,
+                heard: MovementLines.Magic(context.State, targetId, RoomEventType.Departure));
         }
 
         // Move target to wizard's room
@@ -117,7 +121,9 @@ public class SummonCommand : WizardCommandBase
         }
 
         MovementLines.Arrive(context.State, targetId, wizardRoomId, "$N $vappear in a flash of light!",
-            unseen: [targetId, context.PlayerId]);
+            unseen: isPlayer ? [targetId, context.PlayerId] : [context.PlayerId],
+            heard: MovementLines.Magic(context.State, targetId, RoomEventType.Arrival),
+            own: $"$N $vappear in a flash of light, summoned by {context.Session.PlayerName}!");
 
         // Notify the summoned player
         if (isPlayer && targetSession is not null)

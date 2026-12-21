@@ -1,3 +1,4 @@
+using JitRealm.Mud.AI;
 namespace JitRealm.Mud.Commands.Wizard;
 
 /// <summary>
@@ -95,10 +96,14 @@ public class MoveCommand : WizardCommandBase
         // Perform the move. A living that changes rooms is seen to go and to come
         var living = context.State.Objects?.Get<ILiving>(objectId) is not null;
         if (living && oldContainer is not null && oldContainer != destId)
-            MovementLines.Leave(context.State, objectId, oldContainer, "$N $vvanish in a puff of smoke.");
+            MovementLines.Leave(context.State, objectId, oldContainer, "$N $vvanish in a puff of smoke.",
+                heard: MovementLines.Magic(context.State, objectId, RoomEventType.Departure));
         context.State.Containers.Move(objectId, destId);
         if (living && oldContainer != destId && context.State.Objects?.Get<IRoom>(destId) is not null)
-            MovementLines.Arrive(context.State, objectId, destId, "$N $vappear in a puff of smoke.");
+            MovementLines.Arrive(context.State, objectId, destId, "$N $vappear in a puff of smoke.",
+                // A living that is not a player reads that it appears, as the others do
+                unseen: context.State.Objects?.Get<IPlayer>(objectId) is null ? [] : null,
+                heard: MovementLines.Magic(context.State, objectId, RoomEventType.Arrival));
 
         // Report success
         context.Output($"Moved {objName} to {destName}.");
