@@ -1,7 +1,7 @@
 # Plan: Snygg webb- och mobilklient för JitRealm
 
 **Datum:** 2026-12-21
-**Status:** Fas 0 byggd 2026-12-21; Fas 1–5 återstår
+**Status:** Fas 0 och 1 byggda 2026-12-21; Fas 2–5 återstår
 **Målgrupp:** utvecklare, designers och världsbyggare i JitRealm
 **Relaterade dokument:**
 
@@ -1481,23 +1481,35 @@ tester är gröna; inga ändringar i telnet/SSH-beteende.
 **Mål:** en klient kan registrera sig, logga in och spela över WebSocket med samma regler
 som telnet.
 
-- [ ] Refaktorera `CompleteLoginAsync`/`SetupPlayerInWorldAsync` till `ISession`; skydda
+- [x] Refaktorera `CompleteLoginAsync`/`SetupPlayerInWorldAsync` till `ISession`; skydda
       terminal-specifika delar; telnet/SSH-regressionstester.
-- [ ] Dela ut kontoskapande/registrering från `HandleCreatePlayerAsync` till en gemensam
+- [x] Dela ut kontoskapande/registrering från `HandleCreatePlayerAsync` till en gemensam
       metod som anropar `PlayerAuthenticator`/`PlayerAccountService`.
-- [ ] `WebSettings` + validering + `appsettings.json`-sektion + CLI `--web`/`--web-port`.
-- [ ] `WebSessionStore` med slumpade tokens, hashning, TTL, max per konto, städning.
-- [ ] `WebAuthEndpoints`: register, login, logout, session; cookies, `Origin`, throttling,
+- [x] `WebSettings` + validering + `appsettings.json`-sektion + CLI `--web`/`--web-port`.
+- [x] `WebSessionStore` med slumpade tokens, hashning, TTL, max per konto, städning.
+- [x] `WebAuthEndpoints`: register, login, logout, session; cookies, `Origin`, throttling,
       `AuthHashGate`, rate limits, generiska fel.
-- [ ] `WebSession : ISession` + `WebConnection` (inputkö, bounded outputkanal, ping/pong,
+- [x] `WebSession : ISession` + `WebConnection` (inputkö, bounded outputkanal, ping/pong,
       close-koder) + `WebGateway` (static files, `/ws` upgrade, connection cap, headers).
-- [ ] `WebProtocol` DTO:er och JSON-konventioner; `/api/commands`.
-- [ ] `ISession.SupportsInteractiveEditor` (default true; `WebSession` false) och hint i
+- [x] `WebProtocol` DTO:er och JSON-konventioner; `/api/commands`.
+- [x] `ISession.SupportsInteractiveEditor` (default true; `WebSession` false) och hint i
       `TextEditor`.
-- [ ] `WebStateBuilder` (rum via `RoomView`, spelare via `IPlayer`, inventory, strid,
+- [x] `WebStateBuilder` (rum via `RoomView`, spelare via `IPlayer`, inventory, strid,
       karta-grund) + `WebStatePublisher` (throttling, hash-jämförelse, revision).
-- [ ] Integrationstester med riktig Kestrel + `ClientWebSocket`; enhetstester för
+- [x] Integrationstester med riktig Kestrel + `ClientWebSocket`; enhetstester för
       store/protocol/state/settings; säkerhetstester för cookies/origin/limits.
+
+**Status 2026-12-21:** Fas 1 är byggd. Avvikelser och tillägg mot avsnitt 3–4:
+
+- Nytt meddelande från servern: `{"type":"input_mode","secret":true|false}`. Klienten döljer då
+  raden (kommandot `password`).
+- Ett ändrat lösenord eller en ban stänger sessionen vid nästa anslutning (kod 4001/4003).
+- Publiceringen av tillstånd ligger i `GameServer.Web.cs`, inte i en egen `WebStatePublisher`.
+- `state` har `room`, `player`, `combat` och `map`. `map` är rummen spelaren stått i under
+  anslutningen (sparas inte; kommer i Fas 3). `xpNext`, `social` och `serverTime` skickas inte än.
+- `/api/commands` listar kommandoregistret, inte rummets lokala kommandon.
+- `Web.Debug` finns inte. Ping/pong på protokollnivå sköts av Kestrel (25 s, 60 s).
+- CSP sätts som header med hash av startskriptet i `index.html`.
 
 **Klart när:** ett litet testskript kan registrera sig, logga in, öppna WS, skicka `look`
 och få `output` + `state`; `dotnet test` är grönt; telnet/SSH fungerar oförändrat;
@@ -1506,6 +1518,18 @@ och få `output` + `state`; `dotnet test` är grönt; telnet/SSH fungerar oför�
 ### Fas 2 — Player-MVP och designsystem (10 dagar)
 
 **Mål:** en ny spelare kan spela JitRealm på mobil och desktop med den snygga klienten.
+
+**Status 2026-12-22 (inte committat; ännu inte granskat av en människa i webbläsare):**
+byggt är tokens och tre teman, landning med inloggning och registrering, anslutning med
+återanslutning, transcript med ANSI, kommandorad med förslag och historik, sidopaneler med
+åtgärder på personer och föremål, flykt i strid, karta över besökta rum, kommandopalett
+(Ctrl+K), välkomstkort, inställningar (tema, textstorlek, tidsstämplar), mobilanpassning
+(synlig vyhöjd, safe areas), `/design`-galleri (bara i utvecklingsläge), `npm run design:lint`
+(i CI) och `web/docs/design-review.md`. De tre typsnitten är installerade och självhostade. PWA är
+byggd (service worker, manifest, ikoner, offlinesida, installationsknapp). Playwright E2E och axe finns (`npm run e2e` i `web/`; egen testserver med egna mappar;
+17 tester gröna 2026-12-22; skärmbilder för granskning sparas i `web/test-results/screens`) men
+körs ännu inte i CI. Kvar: OG-bild, visuella snapshots (jämförelse), Lighthouse, E2E i CI och att
+projektägaren signerar designgranskningen.
 
 - [ ] `app.css`: tokens, tre teman (Daylight/Dusk/High contrast), typografi, fokus,
       reduced motion; `/design`-galleri (dev).
@@ -1521,7 +1545,10 @@ och få `output` + `state`; `dotnet test` är grönt; telnet/SSH fungerar oför�
       (nuvarande rum + grannar/utgångar), `CombatBanner` (grund), `ReconnectBanner`,
       `SettingsSheet` (tema, textstorlek, tidsstämpel, utloggning).
 - [ ] Första-run-välkomstkort (från `Newcomer`/välkomsttext) och tom-state.
-- [ ] PWA: manifest, ikoner, service worker (app-skal), offline-sida, installationsknapp.
+- [x] PWA: manifest, ikoner, service worker (app-skal), offline-sida, installationsknapp.
+      Byggd 2026-12-22 efter beslut att webbklienten är huvudklienten (PWA struks kort samma dag
+      och återinfördes). Knappen "Install app" finns på startsidan och i Settings. `/api` och `/ws`
+      cachas aldrig. E2E-test i `web/e2e/pwa.spec.ts`.
 - [ ] Mobil-polish: visualViewport, safe areas, 44 px, tangentbordsbeteende, iOS/Android-
       test; tillgänglighetspass (fokus, ARIA, kontrast).
 - [ ] Playwright E2E för registrering → spela → utgång → utloggning + återanslutning;
