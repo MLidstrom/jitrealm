@@ -85,7 +85,8 @@ public sealed class WebPartsTests : IDisposable
         var hash = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes("\nstart();\n")));
         Assert.Contains($"script-src 'self' 'sha256-{hash}';", policy);
         Assert.Contains("frame-ancestors 'none'", policy);
-        Assert.DoesNotContain("unsafe", policy);
+        Assert.DoesNotContain("'unsafe-inline'", policy);
+        Assert.DoesNotContain("'unsafe-eval'", policy);
         Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
         Assert.False(response.Headers.Contains("Strict-Transport-Security"));
     }

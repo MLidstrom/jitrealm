@@ -63,10 +63,16 @@ public sealed partial class WebHeaders
 
             _indexWritten = written;
             return _policy =
-                $"default-src 'self'; script-src {scripts}; style-src 'self'; img-src 'self' data: blob:; " +
+                $"default-src 'self'; script-src {scripts}; style-src 'self'; style-src-attr 'unsafe-hashes' 'sha256-{AnnouncerStyleHash}'; img-src 'self' data: blob:; " +
                 "font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
         }
     }
+
+    // SvelteKit writes one element with a style attribute (its hidden screen reader announcer). Without
+    // this the browser logs a policy violation on every page. Only that exact style is allowed, so style
+    // attributes in general stay blocked. The hash is of the style text in SvelteKit's root component;
+    // an upgrade that changes it shows up as a console error in the E2E test.
+    private const string AnnouncerStyleHash = "S8qMpvofolR8Mpjy4kQvEm7m1q8clzU4dfDH0AmvZjo=";
 
     [GeneratedRegex(@"<script(?![^>]*\ssrc=)[^>]*>(.*?)</script>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
     private static partial Regex InlineScript();
