@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { getCommands, getSession, logOut } from '#lib/api.ts';
+	import CombatBanner from '#lib/components/CombatBanner.svelte';
 	import CharacterPanel from '#lib/components/CharacterPanel.svelte';
 	import Composer from '#lib/components/Composer.svelte';
 	import CommandPalette from '#lib/components/CommandPalette.svelte';
@@ -28,11 +29,11 @@
 	let mapDialog: HTMLDialogElement;
 	let settingsSheet: SettingsSheet;
 	let middle: HTMLElement;
-	let welcome = $state(false);
+	// Known before the first paint, so that the card does not push the text down when it appears
+	let welcome = $state(!localStorage.getItem('millbrook.welcomed'));
 
 	onMount(() => {
 		settings.load();
-		welcome = !localStorage.getItem('millbrook.welcomed');
 
 		// On a phone the keyboard covers part of the window; the visible part is what the page gets
 		const viewport = window.visualViewport;
@@ -143,10 +144,11 @@
 		</aside>
 
 		<main bind:this={middle}>
-			{#if welcome && open}
+			{#if welcome}
 				<WelcomeCard look={() => { closeWelcome(); send('look'); }} close={closeWelcome} />
 			{/if}
 			<Transcript bind:this={transcript} entries={game.entries} />
+			<CombatBanner combat={game.world.combat} send={send} disabled={!open} />
 			<div class="exits"><ExitList exits={game.world.room?.exits ?? []} disabled={!open} go={(d) => send(`go ${d}`)} /></div>
 			<Composer bind:this={composer} secret={game.secret} disabled={!open} {commands} world={game.world} {send} />
 		</main>

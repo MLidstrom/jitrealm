@@ -86,3 +86,10 @@ test('the connection returns after the socket is lost', async ({ page }) => {
 	await command(page, 'look');
 	await expect(page.getByRole('log')).toContainText('A Worn Path');
 });
+
+test('the social shortcuts in the room panel run their commands', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await register(page, playerName());
+	await page.getByRole('button', { name: 'Who is online' }).click();
+	await expect(page.getByRole('log')).toContainText('Online Players');
+});

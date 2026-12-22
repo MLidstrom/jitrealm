@@ -54,3 +54,13 @@ for (const size of sizes)
 			await register(page, playerName());
 			await page.screenshot({ path: `test-results/screens/play-${size.name}-${name}.png` });
 		});
+
+test('the pages write nothing to the console', async ({ page }) => {
+	const problems: string[] = [];
+	page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(m.text()));
+	page.on('pageerror', (e) => problems.push(e.message));
+	await page.goto('/');
+	await register(page, playerName());
+	await page.getByRole('button', { name: 'Got it' }).click();
+	expect(problems).toEqual([]);
+});

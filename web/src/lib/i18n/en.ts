@@ -42,7 +42,8 @@ export const en = {
 		equip: 'Equip',
 		unequip: 'Unequip',
 		drop: 'Drop',
-		flee: 'Flee'
+		flee: 'Flee',
+		consider: 'Consider'
 	},
 	gameText: 'Game text',
 	emptyTranscript: 'Type a command, or pick an exit below.',
@@ -68,6 +69,8 @@ export const en = {
 	exits: 'Exits',
 	noExits: 'No visible exits.',
 	fighting: 'Fighting',
+	social: 'Social',
+	socialCommands: { who: 'Who is online', friends: 'Friends', group: 'Group', reputation: 'Reputation' },
 	map: 'Map',
 	settings: 'Settings',
 	install: 'Install app',

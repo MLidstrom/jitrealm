@@ -10,8 +10,6 @@
 		fill
 	}: { world: GameState; send: (line: string) => void; fill: (text: string, cursor?: number) => void } = $props();
 
-	const foe = $derived(world.combat?.opponent);
-
 	function actions(present: Present): Action[] {
 		const name = target(present.name);
 		const look = { label: en.actions.look, run: () => send(`look ${name}`) };
@@ -25,15 +23,6 @@
 	}
 </script>
 
-{#if foe}
-	<section class="combat">
-		<h3>{en.fighting}</h3>
-		<p>{foe.name} {foe.hp}/{foe.maxHp}</p>
-		<progress max={foe.maxHp} value={foe.hp} aria-label={foe.name}></progress>
-		<button onclick={() => send('flee')}>{en.actions.flee}</button>
-	</section>
-{/if}
-
 <section>
 	<h3>{en.inTheRoom}</h3>
 	<ul>
@@ -45,16 +34,23 @@
 	</ul>
 </section>
 
+<section>
+	<h3>{en.social}</h3>
+	<ul class="social">
+		{#each [['who', 'who'], ['friends', 'friends'], ['group', 'group'], ['reputation', 'reputation']] as [key, line] (key)}
+			<li><button onclick={() => send(line)}>{en.socialCommands[key as keyof typeof en.socialCommands]}</button></li>
+		{/each}
+	</ul>
+</section>
+
 <style>
 	section {
 		margin-bottom: 1.5rem;
 	}
-	.combat h3 {
-		color: var(--danger);
-	}
-	progress {
-		width: 100%;
-		accent-color: var(--danger);
+	.social {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
 	}
 	ul {
 		list-style: none;

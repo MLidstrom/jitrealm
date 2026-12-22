@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CombatBanner from '#lib/components/CombatBanner.svelte';
 	import CharacterPanel from '#lib/components/CharacterPanel.svelte';
 	import ExitList from '#lib/components/ExitList.svelte';
 	import MapSheet from '#lib/components/MapSheet.svelte';
@@ -93,6 +94,9 @@
 
 		<h2>Room panel, in a fight</h2>
 		<div class="frame narrow"><RoomPanel {world} send={nothing} fill={nothing} /></div>
+
+		<h2>Combat banner</h2>
+		<div class="frame narrow"><CombatBanner combat={world.combat} send={nothing} disabled={false} /></div>
 
 		<h2>Map</h2>
 		<div class="frame narrow"><MapSheet {world} /></div>
