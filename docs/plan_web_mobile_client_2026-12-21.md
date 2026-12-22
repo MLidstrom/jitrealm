@@ -1528,7 +1528,9 @@ byggt är tokens och tre teman, landning med inloggning och registrering, anslut
 (i CI) och `web/docs/design-review.md`. De tre typsnitten är installerade och självhostade. PWA är
 byggd (service worker, manifest, ikoner, offlinesida, installationsknapp). Playwright E2E och axe finns (`npm run e2e` i `web/`; egen testserver med egna mappar;
 17 tester gröna 2026-12-22; skärmbilder för granskning sparas i `web/test-results/screens`) men
-körs ännu inte i CI. Kvar: OG-bild, visuella snapshots (jämförelse), Lighthouse, E2E i CI och att
+körs ännu inte i CI. Lighthouse (mobil) körs med `npm run lighthouse` och håller budgeten
+(2026-12-22: landning 100/100/100/100, spel 94/100/100/100 för prestanda, tillgänglighet, bästa
+metoder och SEO). Kvar: OG-bild, visuella snapshots (jämförelse), E2E och Lighthouse i CI och att
 projektägaren signerar designgranskningen.
 
 - [ ] `app.css`: tokens, tre teman (Daylight/Dusk/High contrast), typografi, fokus,

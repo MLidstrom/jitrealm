@@ -13,7 +13,8 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "test": "node --experimental-strip-types --test test/*.test.ts",
     "design:lint": "node scripts/design-lint.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "lighthouse": "node --experimental-strip-types scripts/lighthouse.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -21,6 +22,7 @@
     "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "^3.5.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "lighthouse": "^13.9.1",
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.1",
     "typescript": "^6.0.3",
