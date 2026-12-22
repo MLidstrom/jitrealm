@@ -1,0 +1,56 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { playerName, register } from './helpers.ts';
+
+const themes = ['daylight', 'dusk', 'contrast'] as const;
+const sizes = [
+	{ name: 'desktop', width: 1440, height: 900 },
+	{ name: 'tablet', width: 820, height: 1180 },
+	{ name: 'phone', width: 390, height: 844 },
+	{ name: 'small-phone', width: 360, height: 800 }
+];
+
+async function theme(page: Page, name: (typeof themes)[number]) {
+	await page.addInitScript((value) => localStorage.setItem('millbrook.theme', value), name);
+}
+
+async function violations(page: Page) {
+	const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+	return result.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length}) ${v.nodes[0]?.target.join(' ')}`);
+}
+
+for (const name of themes) {
+	test(`the landing page has no accessibility violations, ${name}`, async ({ page }) => {
+		await theme(page, name);
+		await page.goto('/');
+		await expect(page.getByRole('heading', { name: 'Millbrook remembers.' })).toBeVisible();
+		expect(await violations(page)).toEqual([]);
+		await page.getByRole('button', { name: 'Create an account' }).first().click();
+		expect(await violations(page)).toEqual([]);
+	});
+
+	test(`the play page has no accessibility violations, ${name}`, async ({ page }) => {
+		await theme(page, name);
+		await register(page, playerName());
+		expect(await violations(page)).toEqual([]);
+		await page.getByRole('button', { name: 'Got it' }).click();
+		for (const button of ['Map', 'Settings', 'Commands']) {
+			await page.getByRole('button', { name: button }).click();
+			expect(await violations(page), button).toEqual([]);
+			await page.keyboard.press('Escape');
+		}
+	});
+}
+
+// Pictures for the design review: kept as test output, not compared
+for (const size of sizes)
+	for (const name of ['daylight', 'dusk'] as const)
+		test(`screens, ${size.name}, ${name}`, async ({ page }) => {
+			await page.setViewportSize(size);
+			await theme(page, name);
+			await page.goto('/');
+			await expect(page.getByRole('heading', { name: 'Millbrook remembers.' })).toBeVisible();
+			await page.screenshot({ path: `test-results/screens/landing-${size.name}-${name}.png`, fullPage: true });
+			await register(page, playerName());
+			await page.screenshot({ path: `test-results/screens/play-${size.name}-${name}.png` });
+		});
