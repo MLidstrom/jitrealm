@@ -21,6 +21,15 @@
 			{ label: en.actions.give, run: () => fill(`give  to ${name}`, 5) }
 		];
 	}
+
+	function friendActions(name: string): Action[] {
+		return [
+			{ label: en.whisper, run: () => fill(`whisper ${name} `) },
+			{ label: en.join, run: () => send(`join ${name}`) }
+		];
+	}
+
+	const social = $derived(world.social);
 </script>
 
 <section>
@@ -34,8 +43,31 @@
 	</ul>
 </section>
 
+{#if social && social.friendsOnline.length > 0}
+	<section>
+		<h3>{en.friendsOnline}</h3>
+		<ul>
+			{#each social.friendsOnline as friend (friend.name)}
+				<li><ActionList name={friend.name} detail={friend.place ?? undefined} actions={friendActions(friend.name)} /></li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
+{#if social?.party}
+	<section>
+		<h3>{en.groupMembers}</h3>
+		<ul>
+			{#each social.party.members as member (member)}
+				<li>{member}{#if member === social.party.leader} <small>({en.leader})</small>{/if}</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
 <section>
 	<h3>{en.social}</h3>
+	{#if social?.reputation}<p>{en.standing} {social.reputation.title}.</p>{/if}
 	<ul class="social">
 		{#each [['who', 'who'], ['friends', 'friends'], ['group', 'group'], ['reputation', 'reputation']] as [key, line] (key)}
 			<li><button onclick={() => send(line)}>{en.socialCommands[key as keyof typeof en.socialCommands]}</button></li>

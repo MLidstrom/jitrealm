@@ -39,6 +39,7 @@
 			]
 		},
 		combat: { opponent: { name: 'a goblin', hp: 4, maxHp: 10 } },
+		social: { friendsOnline: [{ name: 'Lily', place: 'Village Square' }], party: { leader: 'Tester', members: ['Tester', 'Lily'] }, reputation: { title: 'a familiar face', score: 4 } },
 		map: {
 			current: 'Rooms/inn.cs',
 			places: [

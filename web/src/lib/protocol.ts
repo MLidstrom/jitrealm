@@ -26,6 +26,12 @@ export interface Place {
 	z?: number | null;
 }
 
+export interface Social {
+	friendsOnline: { name: string; place?: string | null }[];
+	party?: { leader: string; members: string[] } | null;
+	reputation?: { title: string; score: number } | null;
+}
+
 export interface GameState {
 	room?: {
 		name: string;
@@ -48,6 +54,7 @@ export interface GameState {
 	};
 	combat?: { opponent: { name: string; hp: number; maxHp: number } };
 	map?: { current: string; places: Place[] };
+	social?: Social;
 }
 
 export type ServerMessage =
