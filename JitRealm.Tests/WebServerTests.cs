@@ -115,6 +115,28 @@ public sealed class WebServerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AFriendWhoComesOnlineShowsInTheStateWithTheirPlace()
+    {
+        using var first = Browser();
+        await first.PostAsync("/api/auth/register", "Alpha");
+        using var second = Browser();
+        await second.PostAsync("/api/auth/register", "Bravo");
+
+        using var alpha = await first.ConnectAsync();
+        var start = (await alpha.ExpectAsync("state", m => m.GetProperty("state").TryGetProperty("room", out _))).GetProperty("state");
+        Assert.Equal(0, start.GetProperty("social").GetProperty("friendsOnline").GetArrayLength());
+
+        await alpha.SendInputAsync("friends add Bravo");
+        using var bravo = await second.ConnectAsync();
+        await bravo.ExpectAsync("state");
+
+        var online = (await alpha.ExpectAsync("state", m => m.GetProperty("state").GetProperty("social")
+            .GetProperty("friendsOnline").GetArrayLength() == 1)).GetProperty("state").GetProperty("social").GetProperty("friendsOnline")[0];
+        Assert.Equal("Bravo", online.GetProperty("name").GetString());
+        Assert.Equal("The Cellar", online.GetProperty("place").GetString());
+    }
+
+    [Fact]
     public async Task QuitClosesTheConnectionAndTheNameIsFreeAgain()
     {
         using var browser = Browser();

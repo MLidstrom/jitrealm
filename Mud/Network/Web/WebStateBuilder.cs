@@ -20,7 +20,16 @@ public sealed record WebPlace(string Id, string Name, int? X, int? Y, int? Z);
 
 public sealed record WebMap(string Current, IReadOnlyList<WebPlace> Places);
 
-public sealed record WebState(WebRoom? Room, WebPlayer? Player, WebCombat? Combat, WebMap? Map);
+public sealed record WebFriend(string Name, string? Place);
+
+public sealed record WebParty(string Leader, IReadOnlyList<string> Members);
+
+public sealed record WebReputation(string Title, int Score);
+
+/// <summary>Friends who are online and where, the player's group, and how the village sees them.</summary>
+public sealed record WebSocial(IReadOnlyList<WebFriend> FriendsOnline, WebParty? Party, WebReputation? Reputation);
+
+public sealed record WebState(WebRoom? Room, WebPlayer? Player, WebCombat? Combat, WebMap? Map, WebSocial? Social = null);
 
 /// <summary>
 /// What a browser is told about its player's surroundings. Called on the game loop only. The room
@@ -38,7 +47,31 @@ public static class WebStateBuilder
             room is null ? null : Room(state, room, playerId),
             Player(state, session, playerId),
             Combat(state, playerId),
-            room is null ? null : Map(state, session, room));
+            room is null ? null : Map(state, session, room),
+            SocialOf(state, session, playerId));
+    }
+
+    private static WebSocial SocialOf(WorldState state, WebSession session, string playerId)
+    {
+        var own = state.CreateContext(playerId).State;
+        var friends = new List<WebFriend>();
+        foreach (var name in Mud.Social.NameList.Get(own, Mud.Commands.Social.FriendsCommand.Key).OrderBy(n => n, StringComparer.OrdinalIgnoreCase))
+        {
+            if (state.Sessions.GetByPlayerName(name) is not { IsConnected: true, PlayerId: { } friendId } friend)
+                continue;
+            var roomId = state.Containers.GetContainer(friendId);
+            friends.Add(new WebFriend(friend.PlayerName ?? name, roomId is null ? null : state.Objects!.Get<IRoom>(roomId)?.Name));
+        }
+
+        WebParty? party = null;
+        if (state.Parties.PartyOf(playerId) is { } group)
+        {
+            string NameOf(string id) => state.Sessions.GetByPlayerId(id)?.PlayerName ?? id;
+            party = new WebParty(NameOf(group.LeaderId), group.Members.Select(NameOf).ToList());
+        }
+
+        var standing = session.PlayerName is { } own_name ? state.Reputation?.Cached(own_name) : null;
+        return new WebSocial(friends, party, standing is null ? null : new WebReputation(standing.Title, standing.Score));
     }
 
     private static WebRoom Room(WorldState state, IRoom room, string playerId)
