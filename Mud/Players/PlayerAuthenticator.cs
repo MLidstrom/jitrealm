@@ -30,13 +30,14 @@ public sealed class PlayerAuthenticator
     private readonly Func<BanManager?> _bans;
     private readonly LoginThrottle _throttle;
 
-    // New accounts per address: after three in an hour, no more until the hour is over.
-    private readonly LoginThrottle _registrations = new(3, TimeSpan.FromHours(1), TimeSpan.FromHours(1));
+    // New accounts per address: after the limit (three by default) within an hour, no more until the hour is over.
+    private readonly LoginThrottle _registrations;
     private readonly LoginThrottle _accountFailures;
 
     public PlayerAuthenticator(PlayerAccountService accounts, Func<BanManager?> bans, LoginThrottle throttle,
-        Func<DateTimeOffset>? now = null)
+        Func<DateTimeOffset>? now = null, int registrationsPerHour = 3)
     {
+        _registrations = new LoginThrottle(Math.Max(1, registrationsPerHour), TimeSpan.FromHours(1), TimeSpan.FromHours(1));
         _accounts = accounts;
         _bans = bans;
         _accountFailures = new LoginThrottle(10, TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(5), now);
@@ -71,6 +72,17 @@ public sealed class PlayerAuthenticator
 
         return _bans()?.IsBanned(name) == true ? LoginResult.Banned : LoginResult.Success;
     }
+
+    /// <summary>How long a throttled login has to wait, for an address or for one account.</summary>
+    public TimeSpan RetryAfter(string name, string? remoteAddress)
+    {
+        var account = _accountFailures.BlockedFor(name);
+        var address = remoteAddress is null ? TimeSpan.Zero : _throttle.BlockedFor(remoteAddress);
+        return account > address ? account : address;
+    }
+
+    public TimeSpan RegistrationRetryAfter(string? remoteAddress) =>
+        remoteAddress is null ? TimeSpan.Zero : _registrations.BlockedFor(remoteAddress);
 
     public bool IsRegistrationBlocked(string? remoteAddress) =>
         remoteAddress is not null && _registrations.IsBlocked(remoteAddress);

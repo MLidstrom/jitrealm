@@ -21,6 +21,7 @@ public sealed partial class GameServer
     private readonly DriverSettings _settings;
     private readonly PlayerAccountService _accounts;
     private readonly PlayerAuthenticator _authenticator;
+    private readonly PlayerRegistration _registration;
     private SshListener? _ssh;
     private int _sshSessionCounter;
     private readonly IClock _clock;
@@ -53,7 +54,9 @@ public sealed partial class GameServer
         state.Mail = new MailService(_accounts);
         state.Fame = new HallOfFame(_accounts);
         state.Reputation = new ReputationService(_accounts);
-        _authenticator = new PlayerAuthenticator(_accounts, () => state.BanManager, new LoginThrottle());
+        _authenticator = new PlayerAuthenticator(_accounts, () => state.BanManager, new LoginThrottle(),
+            registrationsPerHour: settings.Player.MaxRegistrationsPerHour);
+        _registration = new PlayerRegistration(_accounts, _authenticator, settings.Server.ReservedNames);
         _localCommands = new LocalCommandDispatcher(state);
         _commandRegistry = CommandFactory.CreateRegistry();
         _commandDispatcher = new TelnetCommandDispatcher(state, _commandRegistry, CreateContextFor);
@@ -142,7 +145,7 @@ public sealed partial class GameServer
             Log.For("Server").LogInformation("Telnet is disabled (Server.TelnetEnabled=false).");
         }
         Log.For("Server").LogInformation("Players directory: {Directory}", _accounts.PlayersDirectory);
-        await using var web = _settings.Web.Enabled ? new Web.WebGateway(_settings.Web, _settings.Server.Version) : null;
+        await using var web = _web = _settings.Web.Enabled ? CreateWebGateway() : null;
         if (web is not null)
             await web.StartAsync();
         Log.For("Server").LogInformation("Press Ctrl+C to stop.");
@@ -165,6 +168,7 @@ public sealed partial class GameServer
                     foreach (var login in _ssh.TakePendingLogins())
                         OnSshLogin(login);
                 }
+                AcceptWebLogins();
 
                 Stage = "applying world changes";
                 await ApplyWorldChangesAsync(watcher);
@@ -197,6 +201,7 @@ public sealed partial class GameServer
                 // Deliver messages to sessions
                 var deliverStart = Stopwatch.GetTimestamp();
                 DeliverMessages();
+                PublishWebState();
                 var deliverTicks = Stopwatch.GetTimestamp() - deliverStart;
 
                 Stage = "logging out lost connections";
@@ -237,6 +242,7 @@ public sealed partial class GameServer
             _running = false;
             foreach (var session in _state.Sessions.GetAll().ToList())
             {
+                (session as Web.WebSession)?.Close(Web.WebProtocol.CloseGoingAway, "The server is stopping.");
                 Stage = $"shutdown: logging out {session.PlayerName}";
                 await LogOutAsync(session);
             }

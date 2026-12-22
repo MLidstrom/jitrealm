@@ -1,0 +1,233 @@
+using System.Net.WebSockets;
+using System.Text.Json;
+using System.Threading.Channels;
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
+
+namespace JitRealm.Mud.Network.Web;
+
+/// <summary>
+/// One WebSocket: a loop that reads and checks what the client sends, and one that sends what the
+/// game has for it. Both queues are bounded, so neither a flood nor a client that stops reading can
+/// make the server grow, and the game loop never waits for a socket.
+/// </summary>
+public sealed class WebConnection
+{
+    public const int MaxQueuedInput = 20;
+    public const int MaxQueuedOutput = 512;
+    public const int MaxQueuedOutputBytes = 1024 * 1024;
+
+    private const double CommandsPerSecond = 5;
+    private const double CommandBurst = 10;
+    private const int MaxFaults = 50;
+
+    private readonly WebSocket _socket;
+    private readonly Channel<string> _input = Channel.CreateBounded<string>(MaxQueuedInput);
+    private readonly Channel<byte[]> _output = Channel.CreateBounded<byte[]>(MaxQueuedOutput);
+    private readonly CancellationTokenSource _abort = new();
+    private readonly object _closeLock = new();
+    private int _queuedBytes;
+    private volatile bool _closing;
+    private volatile bool _discardOutput;
+    private int _closeCode = WebProtocol.CloseNormal;
+    private string _closeReason = "";
+    private double _tokens = CommandBurst;
+    private long _lastRefill = Environment.TickCount64;
+    private int _faults;
+
+    public WebConnection(WebSocket socket) => _socket = socket;
+
+    public bool IsOpen => !_closing;
+
+    public (int Width, int Height) TerminalSize { get; set; } = (80, 24);
+
+    public bool HasPendingInput => _input.Reader.TryPeek(out _);
+
+    public bool TryReadLine(out string? line) => _input.Reader.TryRead(out line);
+
+    /// <summary>Queue a message. Returns at once; a client that has fallen too far behind is dropped.</summary>
+    public void Send<T>(T message)
+    {
+        if (_closing)
+            return;
+
+        var bytes = WebProtocol.Encode(message);
+        if (Interlocked.Add(ref _queuedBytes, bytes.Length) <= MaxQueuedOutputBytes && _output.Writer.TryWrite(bytes))
+            return;
+
+        Log.For("Web").LogWarning("Closing a slow client: its output queue is full");
+        _discardOutput = true;
+        Close(WebProtocol.CloseOverloaded, "Too far behind");
+    }
+
+    /// <summary>Close once what is queued has been sent. Safe to call more than once and from any thread.</summary>
+    public void Close(int code, string reason)
+    {
+        lock (_closeLock)
+        {
+            if (_closing)
+                return;
+            _closeCode = code;
+            _closeReason = reason;
+            _closing = true;
+        }
+
+        _input.Writer.TryComplete();
+        _output.Writer.TryComplete();
+        // Whatever the client does, the connection is gone a few seconds from now
+        _abort.CancelAfter(TimeSpan.FromSeconds(_discardOutput ? 1 : 3));
+    }
+
+    /// <summary>Serve the socket until it is closed.</summary>
+    public async Task RunAsync()
+    {
+        var sending = SendLoopAsync();
+        await ReceiveLoopAsync();
+        Close(WebProtocol.CloseNormal, "");
+        await sending;
+    }
+
+    private async Task SendLoopAsync()
+    {
+        try
+        {
+            await foreach (var bytes in _output.Reader.ReadAllAsync(_abort.Token))
+            {
+                Interlocked.Add(ref _queuedBytes, -bytes.Length);
+                if (!_discardOutput)
+                    await _socket.SendAsync(bytes, WebSocketMessageType.Text, endOfMessage: true, _abort.Token);
+            }
+
+            if (_socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
+                await _socket.CloseOutputAsync((WebSocketCloseStatus)_closeCode, _closeReason, _abort.Token);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or WebSocketException or IOException or ObjectDisposedException)
+        {
+            Close(WebProtocol.CloseNormal, "");
+            _socket.Abort();
+        }
+    }
+
+    private async Task ReceiveLoopAsync()
+    {
+        var buffer = new byte[WebProtocol.MaxClientMessageBytes + 1];
+        try
+        {
+            while (true)
+            {
+                var length = 0;
+                ValueWebSocketReceiveResult result;
+                do
+                {
+                    result = await _socket.ReceiveAsync(buffer.AsMemory(length), _abort.Token);
+                    if (result.MessageType == WebSocketMessageType.Close)
+                        return;
+                    length += result.Count;
+
+                    if (length > WebProtocol.MaxClientMessageBytes)
+                    {
+                        Close(WebProtocol.CloseTooBig, "Message too large");
+                        await DrainAsync(buffer);
+                        return;
+                    }
+                }
+                while (!result.EndOfMessage);
+
+                // After our close, only the client's answer is of interest
+                if (_closing)
+                    continue;
+                if (result.MessageType != WebSocketMessageType.Text)
+                    Close(WebProtocol.CloseUnsupported, "Text messages only");
+                else
+                    Handle(buffer.AsMemory(0, length));
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or WebSocketException or IOException or ObjectDisposedException)
+        {
+            // The client is gone, or did not answer our close in time
+        }
+    }
+
+    // Read on until the client answers our close, so that it gets the reason
+    private async Task DrainAsync(byte[] buffer)
+    {
+        while ((await _socket.ReceiveAsync(buffer.AsMemory(), _abort.Token)).MessageType != WebSocketMessageType.Close)
+        {
+        }
+    }
+
+    private void Handle(ReadOnlyMemory<byte> utf8)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(utf8);
+            var message = document.RootElement;
+            switch (Text(message, "type"))
+            {
+                case "input":
+                    Input(Text(message, "text"));
+                    return;
+                case "resize" when Number(message, "width") is { } width && Number(message, "height") is { } height:
+                    TerminalSize = (Math.Clamp(width, 40, 300), Math.Clamp(height, 10, 120));
+                    return;
+                case "ping":
+                    Send(new PongMessage(message.TryGetProperty("t", out var t) && t.ValueKind == JsonValueKind.Number ? t.Clone() : null));
+                    return;
+                case "hello":
+                    return;
+                default:
+                    Fault("invalid_message", "Unknown message.");
+                    return;
+            }
+        }
+        catch (JsonException)
+        {
+            Fault("invalid_message", "Not a JSON message.");
+        }
+    }
+
+    private void Input(string? text)
+    {
+        if (text is null || text.Any(c => c is '\r' or '\n'))
+        {
+            Fault("invalid_message", "Input is one line of text.");
+            return;
+        }
+        if (text.Length > WebProtocol.MaxInputLength)
+        {
+            Fault("too_large", "That line is too long.");
+            return;
+        }
+
+        var now = Environment.TickCount64;
+        _tokens = Math.Min(CommandBurst, _tokens + (now - _lastRefill) / 1000.0 * CommandsPerSecond);
+        _lastRefill = now;
+
+        if (_tokens < 1 || !_input.Writer.TryWrite(text))
+        {
+            Fault("rate_limited", "Too many commands. Slow down.");
+            return;
+        }
+
+        _tokens -= 1;
+        _faults = 0;
+    }
+
+    private void Fault(string code, string message)
+    {
+        if (++_faults > MaxFaults)
+            Close(WebProtocol.ClosePolicy, "Too many bad messages");
+        else
+            Send(new ErrorMessage(code, message));
+    }
+
+    private static string? Text(JsonElement message, string name) =>
+        message.ValueKind == JsonValueKind.Object && message.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
+
+    private static int? Number(JsonElement message, string name) =>
+        message.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number)
+            ? number
+            : null;
+}

@@ -17,6 +17,12 @@ public class EditCommand : WizardCommandBase
             return;
         }
 
+        if (!context.Session.SupportsInteractiveEditor)
+        {
+            context.Output("The full-screen editor needs a terminal. Use ledit here.");
+            return;
+        }
+
         // Check ANSI support
         if (!context.Session.SupportsAnsi)
         {

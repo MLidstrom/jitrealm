@@ -60,6 +60,9 @@ public class CommandRegistry
     /// </summary>
     public IReadOnlyList<ICommand> GetAllCommands() => _allCommands;
 
+    /// <summary>The commands that are handled outside the registry and only listed.</summary>
+    public IReadOnlyList<ICommand> GetHelpOnlyCommands() => _helpOnly;
+
     /// <summary>
     /// Get commands grouped by category.
     /// </summary>

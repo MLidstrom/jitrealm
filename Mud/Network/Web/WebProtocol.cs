@@ -1,0 +1,75 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace JitRealm.Mud.Network.Web;
+
+/// <summary>
+/// Protocol version 1: JSON text frames over <c>/ws</c>. Every message has a <c>type</c>; unknown
+/// fields are ignored.
+/// </summary>
+public static class WebProtocol
+{
+    public const int Version = 1;
+    public const string SubProtocol = "jitrealm.v1";
+
+    /// <summary>The largest message a client may send, and the longest command line.</summary>
+    public const int MaxClientMessageBytes = 8 * 1024;
+    public const int MaxInputLength = 1024;
+
+    // Close codes
+    public const int CloseNormal = 1000;
+    public const int CloseGoingAway = 1001;
+    public const int CloseUnsupported = 1003;
+    public const int ClosePolicy = 1008;
+    public const int CloseTooBig = 1009;
+    public const int CloseOverloaded = 1013;
+    public const int CloseNotAuthenticated = 4001;
+    public const int CloseForbidden = 4003;
+    public const int CloseLoginTimeout = 4008;
+
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
+    public static byte[] Encode<T>(T message) => JsonSerializer.SerializeToUtf8Bytes(message, Json);
+}
+
+// Server to client
+public sealed record AuthMessage(string PlayerName, bool IsWizard, IReadOnlyList<string> Features)
+{
+    public string Type => "auth";
+    public int Protocol => WebProtocol.Version;
+}
+
+public sealed record OutputMessage(string Text)
+{
+    public string Type => "output";
+}
+
+public sealed record StateMessage(int Revision, JsonElement State)
+{
+    public string Type => "state";
+}
+
+/// <summary>The next line typed is a password (or no longer is): the client hides it.</summary>
+public sealed record InputModeMessage(bool Secret)
+{
+    public string Type => "input_mode";
+}
+
+public sealed record ErrorMessage(string Code, string Message)
+{
+    public string Type => "error";
+}
+
+public sealed record PongMessage(JsonElement? T)
+{
+    public string Type => "pong";
+}
+
+/// <summary>Why the connection is about to be closed.</summary>
+public sealed record CloseMessage(int Code, string Reason)
+{
+    public string Type => "close";
+}

@@ -234,6 +234,19 @@ public sealed class SshListenerTests : IAsyncLifetime
         Assert.False(authenticator.IsRegistrationBlocked("5.6.7.8"));
     }
 
+    [Fact]
+    public void TheNumberOfNewAccountsPerAddressCanBeChanged()
+    {
+        var authenticator = new PlayerAuthenticator(_accounts, () => _bans, new LoginThrottle(), registrationsPerHour: 5);
+        for (var i = 0; i < 5; i++)
+        {
+            Assert.False(authenticator.IsRegistrationBlocked("1.2.3.4"));
+            authenticator.RecordRegistration("1.2.3.4");
+        }
+
+        Assert.True(authenticator.IsRegistrationBlocked("1.2.3.4"));
+    }
+
     [Theory]
     [InlineData("new")]
     [InlineData("NEW")]

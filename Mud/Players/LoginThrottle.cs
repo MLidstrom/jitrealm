@@ -58,6 +58,18 @@ public sealed class LoginThrottle
         }
     }
 
+    /// <summary>How long <paramref name="source"/> is still refused; zero when it is not.</summary>
+    public TimeSpan BlockedFor(string source)
+    {
+        lock (_lock)
+        {
+            if (_entries.TryGetValue(source, out var entry) && entry.BlockedUntil is { } until && until > _now())
+                return until - _now();
+
+            return TimeSpan.Zero;
+        }
+    }
+
     public void RecordFailure(string source)
     {
         lock (_lock)

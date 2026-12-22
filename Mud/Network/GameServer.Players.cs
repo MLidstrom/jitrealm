@@ -13,7 +13,7 @@ namespace JitRealm.Mud.Network;
 // A player entering and leaving the world, and saving what they take with them.
 public sealed partial class GameServer
 {
-    private async Task SetupPlayerInWorldAsync(TelnetSession session, PlayerAccountData accountData)
+    private async Task SetupPlayerInWorldAsync(ISession session, PlayerAccountData accountData)
     {
         var playerName = accountData.Name;
 
@@ -83,12 +83,12 @@ public sealed partial class GameServer
         }
 
         // Enable split-screen terminal UI for gameplay
-        if (session.SupportsAnsi)
+        if (session is TelnetSession { SupportsAnsi: true } terminal)
         {
-            await session.EnableSplitScreenAsync();
+            await terminal.EnableSplitScreenAsync();
 
             // Enable line editor with command history (up/down arrows)
-            session.EnableLineEditMode();
+            terminal.EnableLineEditMode();
 
             // Initial status bar update
             await UpdateSessionStatusBarAsync(session);

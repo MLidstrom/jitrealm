@@ -93,6 +93,12 @@ public interface ISession
     bool HideInput { get; set; }
 
     /// <summary>
+    /// Whether the full-screen editor (<c>edit</c>) can run here: it needs a terminal that sends
+    /// single keys.
+    /// </summary>
+    bool SupportsInteractiveEditor => true;
+
+    /// <summary>
     /// Close the session.
     /// </summary>
     Task CloseAsync();

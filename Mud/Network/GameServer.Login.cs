@@ -263,7 +263,7 @@ public sealed partial class GameServer
     /// <summary>
     /// Put an authenticated player into the world, whichever way they connected.
     /// </summary>
-    private async Task CompleteLoginAsync(TelnetSession session, string name)
+    private async Task CompleteLoginAsync(ISession session, string name)
     {
         // Mark as logged in before anything is awaited, so that two logins cannot both get through
         if (!_loggedInPlayers.Add(name))
@@ -381,23 +381,19 @@ public sealed partial class GameServer
             return;
         }
 
-        // Others may have registered while this one was typing. Check again, and claim the
-        // address's turn and the name before anything is awaited.
-        if (_authenticator.IsRegistrationBlocked(session.RemoteAddress))
+        // Others may have registered while this one was typing: the registration checks again
+        var created = await _registration.RegisterAsync(name, password, session.RemoteAddress);
+        if (created.Status == RegistrationStatus.Blocked)
         {
             await RefuseRegistrationAsync(session);
             return;
         }
-        if (!_loggedInPlayers.Add(name) || await _accounts.PlayerExistsAsync(name))
+        if (created.Account is not { } accountData || !_loggedInPlayers.Add(name))
         {
             await session.WriteLineAsync("That name is already taken. Disconnecting.");
             await session.CloseAsync();
             return;
         }
-        _authenticator.RecordRegistration(session.RemoteAddress);
-
-        // Create account
-        var accountData = await _accounts.CreateAccountAsync(name, password);
 
         await session.WriteLineAsync("");
         await session.WriteLineAsync($"Welcome to the realm, {name}!");

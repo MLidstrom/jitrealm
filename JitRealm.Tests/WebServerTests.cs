@@ -1,0 +1,468 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Net.WebSockets;
+using System.Text;
+using System.Text.Json;
+using JitRealm.Mud;
+using JitRealm.Mud.Configuration;
+using JitRealm.Mud.Network;
+using JitRealm.Mud.Persistence;
+using JitRealm.Mud.Players;
+using Xunit;
+
+namespace JitRealm.Tests;
+
+/// <summary>A real server with the web on a free port, used as a browser would.</summary>
+public sealed class WebServerTests : IAsyncLifetime
+{
+    private const string Cellar = "Rooms/cellar.cs";
+    private const string Password = "secret-pw";
+
+    private readonly CancellationTokenSource _stop = new();
+    private readonly DriverSettings _settings = new();
+    private TestWorld _world = null!;
+    private GameServer _server = null!;
+    private Task _running = Task.CompletedTask;
+    private string _origin = "";
+
+    public async Task InitializeAsync()
+    {
+        _world = await TestWorld.CreateAsync();
+        Directory.CreateDirectory(Path.Combine(_world.Root, "Rooms"));
+        File.WriteAllText(Path.Combine(_world.Root, "Rooms", "cellar.cs"), """
+            using System.Collections.Generic;
+            using JitRealm.Mud;
+
+            public sealed class Cellar : IndoorRoomBase
+            {
+                protected override string GetDefaultName() => "The Cellar";
+                protected override string GetDefaultDescription() => "Damp and dark.";
+                public override IReadOnlyDictionary<string, string> Exits => new Dictionary<string, string>
+                {
+                    ["north"] = "Rooms/hub.cs",
+                    ["trapdoor"] = "Rooms/other.cs"
+                };
+                public override IReadOnlySet<string> HiddenExits => new HashSet<string> { "trapdoor" };
+            }
+            """);
+
+        _settings.Server.TelnetEnabled = false;
+        _settings.Web.Enabled = true;
+        _settings.Web.Port = 0;
+        _settings.Web.StaticPath = Path.Combine(_world.Root, "site");
+        _settings.Paths.PlayersDirectory = Path.Combine(_world.Root, "players");
+        _settings.Paths.StartRoom = Cellar;
+        _settings.GameLoop.LoopDelayMs = 10;
+
+        var persistence = new WorldStatePersistence(new JsonPersistenceProvider(Path.Combine(_world.Root, "world.json")));
+        _server = new GameServer(_world.State, persistence, _settings);
+        _running = _server.RunAsync(_stop.Token);
+
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        while (_server.WebPort == 0)
+            await Task.Delay(10, timeout.Token);
+        _origin = $"http://127.0.0.1:{_server.WebPort}";
+    }
+
+    public async Task DisposeAsync()
+    {
+        _stop.Cancel();
+        await _running;
+        _world.Dispose();
+    }
+
+    [Fact]
+    public async Task ANewPlayerCanRegisterAndPlay()
+    {
+        using var browser = Browser();
+        var response = await browser.PostAsync("/api/auth/register", "Tester");
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var cookie = response.Headers.GetValues("Set-Cookie").Single();
+        Assert.StartsWith("jitrealmsid=", cookie);
+        Assert.Contains("httponly", cookie);
+        Assert.Contains("samesite=lax", cookie);
+        Assert.Equal("{\"authenticated\":true,\"name\":\"Tester\",\"isWizard\":false}",
+            await browser.Http.GetStringAsync("/api/session"));
+
+        using var socket = await browser.ConnectAsync();
+
+        var auth = await socket.ExpectAsync("auth");
+        Assert.Equal("Tester", auth.GetProperty("playerName").GetString());
+        Assert.Equal(1, auth.GetProperty("protocol").GetInt32());
+
+        var room = (await socket.ExpectAsync("state", m => m.GetProperty("state").TryGetProperty("room", out _)))
+            .GetProperty("state");
+        Assert.Equal("The Cellar", room.GetProperty("room").GetProperty("name").GetString());
+        Assert.Equal(new[] { "north" }, room.GetProperty("room").GetProperty("exits").EnumerateArray()
+            .Select(e => e.GetProperty("direction").GetString()));
+        Assert.DoesNotContain("trapdoor", room.GetRawText());
+        Assert.DoesNotContain("other", room.GetProperty("map").GetRawText());
+
+        await socket.SendInputAsync("look");
+        await socket.ExpectOutputAsync("Damp and dark.");
+
+        await _world.SpawnAsync("Items/bread_loaf.cs", Cellar);
+        await socket.SendInputAsync("get bread");
+        var carrying = await socket.ExpectAsync("state", m => m.GetProperty("state").GetProperty("player")
+            .GetProperty("inventory").EnumerateArray().Any(i => i.GetProperty("name").GetString()!.Contains("bread")));
+        Assert.Equal("food", carrying.GetProperty("state").GetProperty("player").GetProperty("inventory")
+            .EnumerateArray().Single(i => i.GetProperty("name").GetString()!.Contains("bread")).GetProperty("consume").GetString());
+
+        await socket.SendInputAsync("go north");
+        var moved = await socket.ExpectAsync("state", m => m.GetRawText().Contains("The Test Hub"));
+        Assert.Equal(2, moved.GetProperty("state").GetProperty("map").GetProperty("places").GetArrayLength());
+        Assert.Contains("coins", moved.GetProperty("state").GetProperty("player").EnumerateObject().Select(p => p.Name));
+    }
+
+    [Fact]
+    public async Task QuitClosesTheConnectionAndTheNameIsFreeAgain()
+    {
+        using var browser = Browser();
+        await browser.PostAsync("/api/auth/register", "Tester");
+        using (var first = await browser.ConnectAsync())
+        {
+            await first.ExpectAsync("state");
+            await first.SendInputAsync("quit");
+            Assert.Equal(1000, await first.ExpectCloseAsync());
+        }
+
+        using var second = await browser.ConnectAsync();
+        await second.ExpectAsync("state");
+    }
+
+    [Fact]
+    public async Task APageThatIsReloadedGetsBackIn()
+    {
+        using var browser = Browser();
+        await browser.PostAsync("/api/auth/register", "Tester");
+        using (var first = await browser.ConnectAsync())
+        {
+            await first.ExpectAsync("state");
+            await first.CloseAsync();
+        }
+
+        using var second = await browser.ConnectAsync();
+        await second.ExpectAsync("state");
+    }
+
+    [Fact]
+    public async Task APlayerIsOnlyInOnce()
+    {
+        using var browser = Browser();
+        await browser.PostAsync("/api/auth/register", "Tester");
+        using var first = await browser.ConnectAsync();
+        await first.ExpectAsync("state");
+
+        using var second = await browser.ConnectAsync();
+        Assert.Equal(4003, await second.ExpectCloseAsync());
+
+        await first.SendInputAsync("look");
+        await first.ExpectOutputAsync("Damp and dark.");
+    }
+
+    [Fact]
+    public async Task LoggingOutEndsTheSessionAndItsConnection()
+    {
+        using var browser = Browser();
+        await browser.PostAsync("/api/auth/register", "Tester");
+        using var socket = await browser.ConnectAsync();
+        await socket.ExpectAsync("state");
+
+        var response = await browser.Http.PostAsync("/api/auth/logout", JsonContent.Create(new { }));
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(1000, await socket.ExpectCloseAsync());
+        Assert.Equal("{\"authenticated\":false}", await browser.Http.GetStringAsync("/api/session"));
+        await Assert.ThrowsAsync<WebSocketException>(() => browser.ConnectAsync());
+    }
+
+    [Fact]
+    public async Task AChangedPasswordEndsTheSession()
+    {
+        using var browser = Browser();
+        await browser.PostAsync("/api/auth/register", "Tester");
+        await new PlayerAccountService(_settings).SetPasswordAsync("Tester", "another-pw");
+
+        using var socket = await browser.ConnectAsync();
+
+        Assert.Equal(4001, await socket.ExpectCloseAsync());
+    }
+
+    [Fact]
+    public async Task ThePasswordCommandTellsTheClientToHideTheInput()
+    {
+        using var browser = Browser();
+        await browser.PostAsync("/api/auth/register", "Tester");
+        using var socket = await browser.ConnectAsync();
+        await socket.ExpectAsync("state");
+
+        await socket.SendInputAsync("password");
+
+        Assert.True((await socket.ExpectAsync("input_mode")).GetProperty("secret").GetBoolean());
+    }
+
+    [Fact]
+    public async Task TheFullScreenEditorIsNotOffered()
+    {
+        using var browser = Browser();
+        await browser.PostAsync("/api/auth/register", "Tester");
+        await new PlayerAccountService(_settings).UpdateAsync("Tester", a => a.IsWizard = true);
+        using var socket = await browser.ConnectAsync();
+        await socket.ExpectAsync("state");
+
+        await socket.SendInputAsync("edit Rooms/cellar.cs");
+
+        await socket.ExpectOutputAsync("The full-screen editor needs a terminal.");
+    }
+
+    [Fact]
+    public async Task WrongPasswordsAreRefusedAndThenThrottled()
+    {
+        using var browser = Browser();
+        await browser.PostAsync("/api/auth/register", "Tester");
+
+        var unknown = await browser.PostAsync("/api/auth/login", "Nobody", "wrong-password");
+        var wrong = await browser.PostAsync("/api/auth/login", "Tester", "wrong-password");
+        Assert.Equal(HttpStatusCode.Unauthorized, unknown.StatusCode);
+        Assert.Equal(await unknown.Content.ReadAsStringAsync(), await wrong.Content.ReadAsStringAsync());
+
+        for (var i = 0; i < 3; i++)
+            await browser.PostAsync("/api/auth/login", "Tester", "wrong-password");
+        var throttled = await browser.PostAsync("/api/auth/login", "Tester", Password);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, throttled.StatusCode);
+        Assert.True(throttled.Headers.RetryAfter!.Delta > TimeSpan.Zero);
+    }
+
+    [Fact]
+    public async Task RegistrationFollowsTheSameRulesAsTelnet()
+    {
+        using var browser = Browser();
+
+        var shortPassword = await browser.PostAsync("/api/auth/register", "Tester", "short");
+        Assert.Contains("invalid_password", await shortPassword.Content.ReadAsStringAsync());
+        var reserved = await browser.PostAsync("/api/auth/register", "new");
+        Assert.Contains("invalid_name", await reserved.Content.ReadAsStringAsync());
+        await browser.PostAsync("/api/auth/register", "Tester");
+        Assert.Equal(HttpStatusCode.Conflict, (await browser.PostAsync("/api/auth/register", "tester")).StatusCode);
+
+        await browser.PostAsync("/api/auth/register", "Second");
+        await browser.PostAsync("/api/auth/register", "Third");
+        var fourth = await browser.PostAsync("/api/auth/register", "Fourth");
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, fourth.StatusCode);
+        Assert.Contains("registration_blocked", await fourth.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task OnlyOurOwnPagesMayLogInAndConnect()
+    {
+        using var browser = Browser();
+        await browser.PostAsync("/api/auth/register", "Tester");
+
+        browser.Origin = "http://evil.example";
+        Assert.Equal(HttpStatusCode.Forbidden, (await browser.PostAsync("/api/auth/login", "Tester")).StatusCode);
+        await Assert.ThrowsAsync<WebSocketException>(() => browser.ConnectAsync());
+
+        browser.Origin = null;
+        Assert.Equal(HttpStatusCode.Forbidden, (await browser.PostAsync("/api/auth/login", "Tester")).StatusCode);
+
+        using var stranger = Browser();
+        await Assert.ThrowsAsync<WebSocketException>(() => stranger.ConnectAsync());
+    }
+
+    [Fact]
+    public async Task ARequestThatIsNotJsonOrTooLargeIsRefused()
+    {
+        using var browser = Browser();
+
+        var form = await browser.Http.PostAsync("/api/auth/login",
+            new FormUrlEncodedContent(new Dictionary<string, string> { ["name"] = "a", ["password"] = "b" }));
+        var broken = await browser.Http.PostAsync("/api/auth/login", new StringContent("{", Encoding.UTF8, "application/json"));
+        var large = await browser.Http.PostAsync("/api/auth/login",
+            new StringContent(new string(' ', 20_000), Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, form.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, broken.StatusCode);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, large.StatusCode);
+    }
+
+    [Fact]
+    public async Task WizardCommandsAreOnlyListedForWizards()
+    {
+        using var browser = Browser();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.Http.GetAsync("/api/commands")).StatusCode);
+        await browser.PostAsync("/api/auth/register", "Tester");
+
+        var names = await Names();
+        Assert.Contains("look", names);
+        Assert.Contains("quit", names);
+        Assert.DoesNotContain("goto", names);
+
+        await new PlayerAccountService(_settings).UpdateAsync("Tester", a => a.IsWizard = true);
+        Assert.Contains("goto", await Names());
+
+        async Task<List<string?>> Names()
+        {
+            using var document = JsonDocument.Parse(await browser.Http.GetStringAsync("/api/commands"));
+            return document.RootElement.EnumerateArray().Select(c => c.GetProperty("name").GetString()).ToList();
+        }
+    }
+
+    [Fact]
+    public async Task BadMessagesAreAnsweredAndAFloodIsHeldBack()
+    {
+        using var browser = Browser();
+        await browser.PostAsync("/api/auth/register", "Tester");
+        using var socket = await browser.ConnectAsync();
+        await socket.ExpectAsync("state");
+
+        await socket.SendTextAsync("not json");
+        Assert.Equal("invalid_message", (await socket.ExpectAsync("error")).GetProperty("code").GetString());
+
+        await socket.SendTextAsync("{\"type\":\"ping\",\"t\":7}");
+        Assert.Equal(7, (await socket.ExpectAsync("pong")).GetProperty("t").GetInt32());
+
+        for (var i = 0; i < 30; i++)
+            await socket.SendInputAsync("look");
+        Assert.Equal("rate_limited", (await socket.ExpectAsync("error")).GetProperty("code").GetString());
+
+        await socket.SendTextAsync(new string('x', 9000));
+        Assert.Equal(1009, await socket.ExpectCloseAsync());
+    }
+
+    [Fact]
+    public async Task StoppingTheServerTellsTheBrowsersAndSavesThePlayers()
+    {
+        using var browser = Browser();
+        await browser.PostAsync("/api/auth/register", "Tester");
+        using var socket = await browser.ConnectAsync();
+        await socket.ExpectAsync("state");
+
+        var closed = socket.ExpectCloseAsync();
+        _stop.Cancel();
+
+        Assert.Equal(1001, await closed);
+        await _running;
+        var account = await new PlayerAccountService(_settings).LoadPlayerDataAsync("Tester");
+        Assert.Equal(Cellar, StackHelper.GetBlueprintId(account!.Location!));
+    }
+
+    private TestBrowser Browser() => new(_origin);
+
+    private sealed class TestBrowser : IDisposable
+    {
+        private readonly CookieContainer _cookies = new();
+        private readonly string _address;
+        private string? _origin;
+
+        public TestBrowser(string address)
+        {
+            _address = address;
+            Http = new HttpClient(new HttpClientHandler { CookieContainer = _cookies }) { BaseAddress = new Uri(address) };
+            Origin = address;
+        }
+
+        public HttpClient Http { get; }
+
+        public string? Origin
+        {
+            get => _origin;
+            set
+            {
+                _origin = value;
+                Http.DefaultRequestHeaders.Remove("Origin");
+                if (value is not null)
+                    Http.DefaultRequestHeaders.Add("Origin", value);
+            }
+        }
+
+        public Task<HttpResponseMessage> PostAsync(string path, string name, string password = Password) =>
+            Http.PostAsJsonAsync(path, new { name, password });
+
+        public async Task<TestSocket> ConnectAsync()
+        {
+            var socket = new ClientWebSocket();
+            socket.Options.Cookies = _cookies;
+            if (Origin is not null)
+                socket.Options.SetRequestHeader("Origin", Origin);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            await socket.ConnectAsync(new Uri(_address.Replace("http", "ws") + "/ws"), timeout.Token);
+            return new TestSocket(socket);
+        }
+
+        public void Dispose() => Http.Dispose();
+    }
+
+    private sealed class TestSocket(ClientWebSocket socket) : IDisposable
+    {
+        private readonly CancellationTokenSource _timeout = new(TimeSpan.FromSeconds(30));
+
+        public Task SendTextAsync(string text) =>
+            socket.SendAsync(Encoding.UTF8.GetBytes(text), WebSocketMessageType.Text, true, _timeout.Token);
+
+        public Task SendInputAsync(string line) => SendTextAsync(JsonSerializer.Serialize(new { type = "input", text = line }));
+
+        public Task<JsonElement> ExpectAsync(string type) => ExpectAsync(type, _ => true);
+
+        public async Task<JsonElement> ExpectAsync(string type, Func<JsonElement, bool> matches)
+        {
+            while (await ReadAsync() is { } message)
+            {
+                if (message.GetProperty("type").GetString() == type && matches(message))
+                    return message;
+            }
+
+            throw new InvalidOperationException($"Closed ({(int?)socket.CloseStatus}) before a {type} message");
+        }
+
+        public async Task ExpectOutputAsync(string text)
+        {
+            var seen = new StringBuilder();
+            await ExpectAsync("output", m => seen.Append(m.GetProperty("text").GetString()).ToString().Contains(text));
+        }
+
+        public async Task<int> ExpectCloseAsync()
+        {
+            while (await ReadAsync() is not null)
+            {
+            }
+
+            var code = (int)socket.CloseStatus!.Value;
+            await CloseAsync();
+            return code;
+        }
+
+        public async Task CloseAsync()
+        {
+            if (socket.State == WebSocketState.CloseReceived)
+                await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "", _timeout.Token);
+            else if (socket.State == WebSocketState.Open)
+                await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "", _timeout.Token);
+        }
+
+        private async Task<JsonElement?> ReadAsync()
+        {
+            var bytes = new MemoryStream();
+            var buffer = new byte[4096];
+            WebSocketReceiveResult result;
+            do
+            {
+                result = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), _timeout.Token);
+                if (result.MessageType == WebSocketMessageType.Close)
+                    return null;
+                bytes.Write(buffer, 0, result.Count);
+            }
+            while (!result.EndOfMessage);
+
+            using var document = JsonDocument.Parse(bytes.ToArray());
+            return document.RootElement.Clone();
+        }
+
+        public void Dispose()
+        {
+            socket.Dispose();
+            _timeout.Dispose();
+        }
+    }
+}

@@ -52,6 +52,27 @@ frontend in `mode tcp` with `bind :4443 ssl crt ...` works the same way.
 
 The stunnel settings above follow its documentation but have not been run against this server.
 
+## Web client
+
+The web server is off unless `Web.Enabled=true` or `--web` is given, and listens on `127.0.0.1`. For
+players elsewhere put it behind a reverse proxy with TLS, or give it a certificate
+(`Web.CertificatePath`, password in `JITREALM_Web__CertificatePassword`). Behind a proxy set
+`Web.BehindProxy=true` and list the proxy's address in `Web.TrustedProxies`; without that every player
+appears to come from the proxy, and they share the limits per address. A plain server that other
+machines can reach sets `Secure` cookies, which browsers do not send back over HTTP, so logging in
+does not work there by design.
+
+- Who may log in and who may be created is decided by the same code as for telnet and SSH: bans,
+  throttling, three new accounts per address and hour, the name and password rules.
+- A login is a random 256-bit token in an `HttpOnly`, `SameSite=Lax` cookie; the server keeps only
+  its hash, in memory. It lasts `Web.SessionHours` (12), or `Web.RememberMeDays` (30), at most five per
+  account. Logging out, a restart, a changed password or a ban ends it.
+- Logging in and opening `/ws` require the `Origin` of the server itself (or of `Web.AllowedOrigins`).
+- Game text is sent as data, never as HTML. The pages have a Content-Security-Policy that allows only
+  files from the server and the client's own start script.
+- At most `Web.MaxConnections` (100) connections; a message is at most 8 KB and a command 1,024
+  characters; 5 commands a second with a burst of 10; a client that stops reading is dropped.
+
 ## Limits on connections
 
 - Telnet accepts at most `Server.MaxConnections` (100) connections at once; SSH has `Ssh.MaxConnections`.

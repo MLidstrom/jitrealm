@@ -42,6 +42,14 @@ public sealed class DriverSettings
         Port("Server.Port", Server.Port);
         Port("Ssh.Port", Ssh.Port);
         Port("Web.Port", Web.Port);
+        NotNegative("Web.MaxConnections", Web.MaxConnections);
+        NotNegative("Web.LoginTimeoutSeconds", Web.LoginTimeoutSeconds);
+        if (Web.SessionHours < 1)
+            errors.Add($"Web.SessionHours is {Web.SessionHours}; a login lasts at least an hour.");
+        if (Web.RememberMeDays < 1)
+            errors.Add($"Web.RememberMeDays is {Web.RememberMeDays}; it is at least one day.");
+        foreach (var proxy in Web.TrustedProxies.Where(p => !System.Net.IPAddress.TryParse(p, out _)))
+            errors.Add($"Web.TrustedProxies has \"{proxy}\", which is not an IP address.");
         NotNegative("Server.MaxConnections", Server.MaxConnections);
         NotNegative("Server.LoginTimeoutSeconds", Server.LoginTimeoutSeconds);
         NotNegative("Llm.MaxConcurrentRequests", Llm.MaxConcurrentRequests);
@@ -391,6 +399,12 @@ public sealed class SecuritySettings
 /// </summary>
 public sealed class PlayerSettings
 {
+    /// <summary>
+    /// New accounts that one address may create per hour, over telnet, SSH and the web. Raise it only
+    /// for tests that create many accounts.
+    /// </summary>
+    public int MaxRegistrationsPerHour { get; set; } = 3;
+
     /// <summary>
     /// Starting HP for new players.
     /// </summary>

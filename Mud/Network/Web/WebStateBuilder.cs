@@ -1,0 +1,113 @@
+namespace JitRealm.Mud.Network.Web;
+
+public sealed record WebExit(string Direction);
+
+public sealed record WebPresent(string Id, string Kind, string Name, bool ProperName, string? Note);
+
+public sealed record WebRoom(string Name, string Description, string? Sky, IReadOnlyList<WebExit> Exits, IReadOnlyList<WebPresent> Present);
+
+public sealed record WebItem(string Id, string Name, int Stack, bool Equipped, string? Slot, bool CanUse, string? Consume);
+
+public sealed record WebPlayer(
+    string Name, string? Title, int Level, int Xp, int Hp, int MaxHp, bool Away, bool IsWizard,
+    IReadOnlyList<WebItem> Inventory, string Coins);
+
+public sealed record WebOpponent(string Name, int Hp, int MaxHp);
+
+public sealed record WebCombat(WebOpponent Opponent);
+
+public sealed record WebPlace(string Id, string Name, int? X, int? Y, int? Z);
+
+public sealed record WebMap(string Current, IReadOnlyList<WebPlace> Places);
+
+public sealed record WebState(WebRoom? Room, WebPlayer? Player, WebCombat? Combat, WebMap? Map);
+
+/// <summary>
+/// What a browser is told about its player's surroundings. Called on the game loop only. The room
+/// comes from <see cref="RoomView"/> and nowhere else, so that hidden exits stay hidden.
+/// </summary>
+public static class WebStateBuilder
+{
+    public static WebState Build(WorldState state, WebSession session)
+    {
+        if (session.PlayerId is not { } playerId)
+            return new WebState(null, null, null, null);
+
+        var room = state.Containers.GetContainer(playerId) is { } roomId ? state.Objects!.Get<IRoom>(roomId) : null;
+        return new WebState(
+            room is null ? null : Room(state, room, playerId),
+            Player(state, session, playerId),
+            Combat(state, playerId),
+            room is null ? null : Map(state, session, room));
+    }
+
+    private static WebRoom Room(WorldState state, IRoom room, string playerId)
+    {
+        var view = RoomView.Of(state, room, playerId);
+        return new WebRoom(
+            view.Name,
+            view.Description,
+            view.Sky,
+            view.Exits.Select(e => new WebExit(e)).ToList(),
+            view.Present.Select(p => new WebPresent(p.Id, p.Kind.ToString().ToLowerInvariant(), p.Name, p.IsProperName, p.Note)).ToList());
+    }
+
+    private static WebPlayer? Player(WorldState state, WebSession session, string playerId)
+    {
+        if (state.Objects!.Get<IPlayer>(playerId) is not { } player)
+            return null;
+
+        var equipped = state.Equipment.GetAllEquipped(playerId).ToDictionary(e => e.Value, e => e.Key);
+        var items = new List<WebItem>();
+        foreach (var id in state.Containers.GetContents(playerId).Concat(equipped.Keys).Distinct().ToList())
+        {
+            // Coins are told as a sum
+            if (state.Objects.Get<IItem>(id) is not { } item || item is ICoin)
+                continue;
+
+            var slot = equipped.TryGetValue(id, out var where) ? where.ToString() : null;
+            items.Add(new WebItem(
+                id,
+                item.ShortDescription,
+                item is IStackable stack ? stack.Amount : 1,
+                slot is not null,
+                slot,
+                item is IUsable and not IConsumable,
+                item is IConsumable consumable ? consumable.ConsumptionType.ToString().ToLowerInvariant() : null));
+        }
+
+        var own = state.CreateContext(playerId).State;
+        var title = own.Get<string>("profile_title");
+        return new WebPlayer(
+            session.PlayerName ?? player.PlayerName,
+            string.IsNullOrEmpty(title) ? null : title,
+            player.Level,
+            player.Experience,
+            player.HP,
+            player.MaxHP,
+            Social.AwayStatus.IsAway(own),
+            session.IsWizard,
+            items,
+            CoinHelper.FormatWealth(state, playerId));
+    }
+
+    private static WebCombat? Combat(WorldState state, string playerId) =>
+        state.Combat.GetCombatTarget(playerId) is { } targetId && state.Objects!.Get<ILiving>(targetId) is { } target
+            ? new WebCombat(new WebOpponent(target.Name, target.HP, target.MaxHP))
+            : null;
+
+    // Only the rooms the player has stood in during this visit: the map gives nothing away
+    private static WebMap Map(WorldState state, WebSession session, IRoom room)
+    {
+        var current = RoomMap.Blueprint(room.Id);
+        session.VisitedRooms[current] = room.Name;
+
+        var places = state.StartRoomId is { } start ? state.MapFor(start).Places : null;
+        return new WebMap(current, session.VisitedRooms
+            .OrderBy(r => r.Key, StringComparer.Ordinal)
+            .Select(r => places is not null && places.TryGetValue(r.Key, out var at)
+                ? new WebPlace(r.Key, r.Value, at.X, at.Y, at.Z)
+                : new WebPlace(r.Key, r.Value, null, null, null))
+            .ToList());
+    }
+}
