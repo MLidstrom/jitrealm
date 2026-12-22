@@ -82,24 +82,24 @@ public sealed class WebConnection
     public async Task RunAsync()
     {
         var sending = SendLoopAsync();
-        await ReceiveLoopAsync();
+        await ReceiveLoopAsync().ConfigureAwait(false);
         Close(WebProtocol.CloseNormal, "");
-        await sending;
+        await sending.ConfigureAwait(false);
     }
 
     private async Task SendLoopAsync()
     {
         try
         {
-            await foreach (var bytes in _output.Reader.ReadAllAsync(_abort.Token))
+            await foreach (var bytes in _output.Reader.ReadAllAsync(_abort.Token).ConfigureAwait(false))
             {
                 Interlocked.Add(ref _queuedBytes, -bytes.Length);
                 if (!_discardOutput)
-                    await _socket.SendAsync(bytes, WebSocketMessageType.Text, endOfMessage: true, _abort.Token);
+                    await _socket.SendAsync(bytes, WebSocketMessageType.Text, endOfMessage: true, _abort.Token).ConfigureAwait(false);
             }
 
             if (_socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
-                await _socket.CloseOutputAsync((WebSocketCloseStatus)_closeCode, _closeReason, _abort.Token);
+                await _socket.CloseOutputAsync((WebSocketCloseStatus)_closeCode, _closeReason, _abort.Token).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is OperationCanceledException or WebSocketException or IOException or ObjectDisposedException)
         {
@@ -119,7 +119,7 @@ public sealed class WebConnection
                 ValueWebSocketReceiveResult result;
                 do
                 {
-                    result = await _socket.ReceiveAsync(buffer.AsMemory(length), _abort.Token);
+                    result = await _socket.ReceiveAsync(buffer.AsMemory(length), _abort.Token).ConfigureAwait(false);
                     if (result.MessageType == WebSocketMessageType.Close)
                         return;
                     length += result.Count;
@@ -127,7 +127,7 @@ public sealed class WebConnection
                     if (length > WebProtocol.MaxClientMessageBytes)
                     {
                         Close(WebProtocol.CloseTooBig, "Message too large");
-                        await DrainAsync(buffer);
+                        await DrainAsync(buffer).ConfigureAwait(false);
                         return;
                     }
                 }
@@ -151,7 +151,7 @@ public sealed class WebConnection
     // Read on until the client answers our close, so that it gets the reason
     private async Task DrainAsync(byte[] buffer)
     {
-        while ((await _socket.ReceiveAsync(buffer.AsMemory(), _abort.Token)).MessageType != WebSocketMessageType.Close)
+        while ((await _socket.ReceiveAsync(buffer.AsMemory(), _abort.Token).ConfigureAwait(false)).MessageType != WebSocketMessageType.Close)
         {
         }
     }
