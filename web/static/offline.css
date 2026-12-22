@@ -1,0 +1,30 @@
+:root {
+	color-scheme: light dark;
+}
+body {
+	margin: 0;
+	font-family: 'Public Sans Variable', system-ui, sans-serif;
+	line-height: 1.5;
+	background: #eef2ee;
+	color: #16232b;
+}
+main {
+	max-width: 30rem;
+	margin: 4rem auto;
+	padding: 0 1rem;
+}
+h1 {
+	font-family: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+}
+a {
+	color: #8f2a1f;
+}
+@media (prefers-color-scheme: dark) {
+	body {
+		background: #0f1a1f;
+		color: #e6eeea;
+	}
+	a {
+		color: #f0a093;
+	}
+}

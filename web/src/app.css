@@ -1,0 +1,301 @@
+/* Postmark: docs/plan_web_mobile_client_2026-12-21.md, section 2. Colours live here and nowhere else. */
+
+/* Self-hosted: Fontsource files that Vite copies into the build. Latin and Latin Extended only. */
+@font-face {
+	font-family: 'Bricolage Grotesque Variable';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 200 800;
+	src: url('../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-ext-wght-normal.woff2') format('woff2-variations');
+	unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+	font-family: 'Public Sans Variable';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 900;
+	src: url('../node_modules/@fontsource-variable/public-sans/files/public-sans-latin-ext-wght-normal.woff2') format('woff2-variations');
+	unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+	font-family: 'IBM Plex Mono';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 400;
+	src: url('../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-ext-400-normal.woff2') format('woff2');
+	unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+	font-family: 'IBM Plex Mono';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 600;
+	src: url('../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-ext-600-normal.woff2') format('woff2');
+	unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+	font-family: 'Bricolage Grotesque Variable';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 200 800;
+	src: url('../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2') format('woff2-variations');
+	unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+	font-family: 'Public Sans Variable';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 900;
+	src: url('../node_modules/@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2') format('woff2-variations');
+	unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+	font-family: 'IBM Plex Mono';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 400;
+	src: url('../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+	unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+	font-family: 'IBM Plex Mono';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 600;
+	src: url('../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2') format('woff2');
+	unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+:root {
+	color-scheme: light;
+	--bg: #eef2ee;
+	--bg-raised: #ffffff;
+	--bg-sunken: #e2e8e2;
+	--ink: #16232b;
+	--ink-muted: #4d5f66;
+	--ink-faint: #566a70;
+	--accent: #c23a2b;
+	--accent-soft: #e9a39a;
+	--on-accent: #ffffff;
+	--positive: #2f6b4f;
+	--time: #7d5c10;
+	--danger: #a62e23;
+	--info: #2d5f8a;
+	--line: #c8d2cc;
+	--line-strong: #6f8187;
+	--scrim: rgb(0 0 0 / 0.4);
+	--focus: #c23a2b;
+	--ansi-magenta: #7a3f7e;
+	--ansi-cyan: #1f6670;
+
+	--font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+	--font-ui: 'Public Sans Variable', 'Public Sans', 'Segoe UI', system-ui, sans-serif;
+	--font-game: 'IBM Plex Mono', 'Cascadia Mono', Consolas, ui-monospace, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme]) {
+		color-scheme: dark;
+		--bg: #0f1a1f;
+		--bg-raised: #16262c;
+		--bg-sunken: #0a1215;
+		--ink: #e6eeea;
+		--ink-muted: #a6b8b8;
+		--ink-faint: #7d9294;
+		--accent: #e26050;
+		--accent-soft: #f0a093;
+		--on-accent: #0f1a1f;
+		--positive: #7db696;
+		--time: #dfb24a;
+		--danger: #f27363;
+		--info: #7fb0d8;
+		--line: #2a3b41;
+		--line-strong: #5f7a82;
+		--focus: #dfb24a;
+		--ansi-magenta: #d29ad6;
+		--ansi-cyan: #76c4cc;
+	}
+}
+
+:root[data-theme='dusk'] {
+	color-scheme: dark;
+	--bg: #0f1a1f;
+	--bg-raised: #16262c;
+	--bg-sunken: #0a1215;
+	--ink: #e6eeea;
+	--ink-muted: #a6b8b8;
+	--ink-faint: #7d9294;
+	--accent: #e26050;
+	--accent-soft: #f0a093;
+	--on-accent: #0f1a1f;
+	--positive: #7db696;
+	--time: #dfb24a;
+	--danger: #f27363;
+	--info: #7fb0d8;
+	--line: #2a3b41;
+	--line-strong: #5f7a82;
+	--focus: #dfb24a;
+	--ansi-magenta: #d29ad6;
+	--ansi-cyan: #76c4cc;
+}
+
+:root[data-theme='contrast'] {
+	color-scheme: dark;
+	--bg: #000000;
+	--bg-raised: #0a0a0a;
+	--bg-sunken: #000000;
+	--ink: #ffffff;
+	--ink-muted: #e6e6e6;
+	--ink-faint: #cfcfcf;
+	--accent: #ffd43b;
+	--accent-soft: #ffe58a;
+	--on-accent: #000000;
+	--positive: #7cff7c;
+	--time: #ffd43b;
+	--danger: #ff6b6b;
+	--info: #6bd5ff;
+	--line: #ffffff;
+	--line-strong: #ffffff;
+	--focus: #ffd43b;
+	--ansi-magenta: #ff9cff;
+	--ansi-cyan: #6bffff;
+}
+
+:root[data-text-size='small'] {
+	font-size: 90%;
+}
+:root[data-text-size='large'] {
+	font-size: 115%;
+}
+:root[data-text-size='larger'] {
+	font-size: 130%;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	height: 100%;
+	margin: 0;
+}
+
+body {
+	background: var(--bg);
+	color: var(--ink);
+	font-family: var(--font-ui);
+	line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+	font-family: var(--font-display);
+	line-height: 1.2;
+	margin: 0;
+}
+
+button,
+input,
+select {
+	font: inherit;
+	color: inherit;
+}
+
+button,
+select,
+input[type='text'],
+input[type='password'] {
+	min-height: 44px;
+	border: 1px solid var(--line-strong);
+	border-radius: 4px;
+	background: var(--bg-raised);
+	padding: 0 0.75rem;
+}
+
+button {
+	cursor: pointer;
+}
+
+button.primary {
+	background: var(--accent);
+	border-color: var(--accent);
+	color: var(--on-accent);
+	font-weight: 600;
+}
+
+button:disabled,
+input:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+
+:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+
+.sr-only,
+#svelte-announcer {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* The colours of the game's own text, mapped to the palette */
+.ansi-bold {
+	font-weight: 500;
+}
+.ansi-italic {
+	font-style: italic;
+}
+.ansi-underline {
+	text-decoration: underline;
+}
+.ansi-dim {
+	opacity: 0.75;
+}
+.ansi-fg-black,
+.ansi-fg-gray {
+	color: var(--ink-muted);
+}
+.ansi-fg-white {
+	color: var(--ink);
+}
+.ansi-fg-red {
+	color: var(--danger);
+}
+.ansi-fg-green {
+	color: var(--positive);
+}
+.ansi-fg-yellow {
+	color: var(--time);
+}
+.ansi-fg-blue {
+	color: var(--info);
+}
+.ansi-fg-magenta {
+	color: var(--ansi-magenta);
+}
+.ansi-fg-cyan {
+	color: var(--ansi-cyan);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* {
+		animation: none !important;
+		transition: none !important;
+		scroll-behavior: auto !important;
+	}
+}

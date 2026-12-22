@@ -1,0 +1,48 @@
+# Design review
+
+The checklist from section 2.12 of `docs/plan_web_mobile_client_2026-12-21.md`. The lint
+(`npm run design:lint`) covers the mechanical rules. A person has to answer the rest, and
+sign before phase 2 is called done and before a release.
+
+## Sign-off
+
+| Screen | Theme | Reviewer | Date | Result |
+|--------|-------|----------|------|--------|
+| Landing, desktop | Daylight | | | |
+| Landing, desktop | Dusk | | | |
+| Landing, mobile | Daylight | | | |
+| Landing, mobile | Dusk | | | |
+| Play, desktop | Daylight | | | |
+| Play, desktop | Dusk | | | |
+| Play, mobile | Daylight | | | |
+| Play, mobile | Dusk | | | |
+| Play, any size | High contrast | | | |
+
+## Questions for every screen
+
+1. Could the screen belong to any generic AI-generated game site?
+2. Does it use a standard AI typeface, an AI palette or a recurring layout?
+3. Does the text say something that can only be said about JitRealm and Millbrook?
+
+If 1 or 2 is yes, or 3 is no, redo it.
+
+## Checklist
+
+- [ ] No cream background with high-contrast serif and terracotta accent, no near-black with one neon accent, no hairline broadsheet layout.
+- [ ] No gradients, glass, glow, heavy shadows, large rounded cards or pill shapes everywhere.
+- [ ] No hero badge, feature grid, invented figures, testimonials or logos.
+- [ ] No decorative illustrations, stock photos or ornamental dividers.
+- [ ] No scroll reveal, parallax, looping or pulsing animation.
+- [ ] No emoji as icons, no mixed icon styles.
+- [ ] Only Bricolage Grotesque, Public Sans and IBM Plex Mono.
+- [ ] Components and tokens have functional names.
+- [ ] Copy: no em dashes, exclamation marks or ellipses in status or error text; no buzzwords.
+- [ ] Labels are plain. Errors say what happened and what to do. One word per action.
+- [ ] Read aloud: it sounds like a person who knows the game.
+- [ ] Keyboard: every action reachable, focus always visible.
+- [ ] Contrast checked in Daylight, Dusk and High contrast.
+
+## Notes
+
+The three typefaces are installed from Fontsource and served from this server (Latin and
+Latin Extended). Text outside those ranges falls back to system fonts.
