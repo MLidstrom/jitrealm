@@ -1,8 +1,10 @@
-# Stilguide: grafik för klient 2.0 (utkast)
+# Stilguide: grafik för klient 2.0
 
-Skapad 2026-12-23. Status: **utkast**. Värdena nedan är förslag. De som är markerade
-*(ej prövat)* har inte testats med våra verktyg och ska bekräftas av provet i avsnitt 9
-innan de låses.
+Skapad 2026-12-23. Status: **version 1 (2026-12-23), väntar på Mats godkännande** (G1.20 i
+[plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md)). Avsnitt 1 till 10
+var utkast och bygger på provet 2026-12-23. Avsnitt 11 är nytt och definierar alla bildtyper.
+Värden markerade *(ej prövat)* har inte testats med riktiga bilder och ska bekräftas av
+provet i G2 innan de låses.
 
 Syftet är att alla tiles och sprites ska se ut att höra ihop, vilket verktyg eller
 vilken tjänst som än har gjort dem. Dokumentet hör ihop med
@@ -94,7 +96,9 @@ trött någon är. En sak som är underkänd i grind 2 eller 3 granskas aldrig a
 1. **Skapa** med promptmallen (avsnitt 10) och spara seed, prompt och modell. Golv och vägg
    formas i kod ur platta texturer (avsnitt 7). Texturer görs sömlösa i sidled (golvet i båda
    led) och jämnas ut i ljus (ingen mörk kant) innan formning.
-2. **Automatisk kontroll** med `tools/art/check_assets.py <mapp>`. Den underkänner fel
+2. **Automatisk kontroll** med `tools/art/check_assets.py <mapp>`. Den har 35 egna tester
+   (`tools/art/test_check_assets.py`, `python -I tools/art/test_check_assets.py`) med en
+   godkänd uppsättning och medvetet felaktiga filer för varje bildtyp. Den underkänner fel
    storlek, innehåll utanför diamant eller vägg-form, synlig söm mot granne, lösa fläckar,
    ljus kantkrans, fel höjd mot storlekstabellen, ljusstyrka eller färgmättnad utanför
    stilens band, samt saknad källa i `manifest.json` (källa, verktyg, licens, datum, seed).
@@ -116,8 +120,9 @@ stol utan manifestpost och två väggbitar från olika texturer. Alla sju underk
 fel i första versionen (golv utan blandning och en liten fläck) släpptes först igenom och
 trösklarna skärptes.
 
-Den fångar **inte**: att kameravinkeln skiljer mellan två föremål (stolens fram- och bakvy
-godkänns, trots att de ser olika uppifrån), att något är fult eller konstigt, eller att
+Kameravinkeln fångas bara delvis (se avsnitt 11.9): fram- och bakvy av samma sak måste vara lika
+breda (±12 %) och lika höga (±5 %). Det underkände stolen från provet (27 % skillnad i bredd).
+Den fångar **inte**: att något är fult eller konstigt, eller att
 stilen driver sakta över tid. Trösklarna för ljusstyrka och mättnad är kalibrerade på ett
 enda litet set (en sten, ett tegel, en stol) och ska justeras när setet växer. Sömkontroll
 för golv jämför bara med grannar av samma tile. Att en vägg går att upprepa i oändlighet
@@ -168,3 +173,98 @@ Gemensam stilmening, lägg till först i varje prompt:
 > neutral even lighting from the upper left, no cast shadow, no black outline, no pixel art
 
 Därefter motivet, och för föremål: "isometric 2:1 view, plain white background, game asset".
+
+## 11. Bildtyper, mått och filnamn (version 1)
+
+Alla mått är i dubbel storlek (px). Alla bilder är PNG med alfa. Kontrollen i
+`tools/art/check_assets.py` känner igen typen på filnamnets början.
+
+### 11.1 Tabell
+
+| Typ | Filnamn | Mått | Anmärkning |
+|---|---|---|---|
+| Golv | `floor_<material>_<n>.png` | 256 × 128 | Diamant, tre varianter per material, sömlös i alla led |
+| Golvdekal (matta, fläck) | `decal_<namn>_<n>.png` | 256 × 128 | Diamant, mjuk kant tillåten, ingenting utanför diamanten |
+| Hög vägg | `wall_left_<n>.png`, `wall_right_<n>.png` | 129 × 320 | Parallellogram, höjd 256 + lutning 64, 1 px överlapp åt höger |
+| Låg vägg | `wallLow_left_<n>.png`, `wallLow_right_<n>.png` | 129 × 192 | Samma skevning, höjd 128 + lutning 64 |
+| Dörr | `door_left_<n>.png`, `door_right_<n>.png` | 129 × 320 | Hög vägg med öppning. Stängd dörr i version 1 |
+| Fönster | `window_left_<n>.png`, `window_right_<n>.png` | 129 × 320 | Hög vägg med fönster, ingen inbakad ljusstrimma |
+| Föremål | `obj_<namn>_<vy>.png` | enligt storlekstabellen | Vyer `front_right` och `back_right`, vänster genom spegling |
+| Figur, stillbild | `char_<namn>_<vy>_idle.png` | höjd 220 | Duk 128 × 240, fötterna vid nedre kanten, mitten i duken |
+| Figur, gång | `char_<namn>_<vy>_walk.png` + `.json` | 4 × 128 × 240 | PNG-remsa, fötterna fasta |
+| Effekt (flamma) | `fx_<namn>.png` + `.json` | 4 × 64 × 64 | PNG-remsa, basen i nedre mitten |
+| Ikon | `icon_<namn>.png` | 64 × 64 | Föremålet fyller minst 48 px av ena sidan |
+
+Filerna ligger i `web/static/assets/scene/` under `floor/`, `wall/`, `object/`, `char/`, `icon/`
+och `fx/` (golvdekaler i `floor/`, låga väggar, dörrar och fönster i `wall/`). Varje mapp har
+en `manifest.json`, se avsnitt 8.
+
+### 11.2 Låg vägg (G1.1)
+
+Rummets bakre kanter (övre vänster och övre höger) ritas med hög vägg, de främre kanterna med
+låg vägg, så att man ser in i rummet (som i mockupen). Valet görs av klienten efter kantens
+läge, inte i golvplanen. Inre väggar är alltid höga. Om en inre vägg täcker figuren görs den
+halvgenomskinlig *(ej prövat, beslut i G3)*.
+
+### 11.3 Dörr och fönster (G1.2, G1.3)
+
+Samma form och mått som hög vägg, så att de byter plats med ett väggstycke. Öppna dörrar och
+fönster som går att öppna ingår inte i version 1. Fönsterglaset är matt och mörkt: ljus utifrån
+kommer från klientens ljus, inte från bilden.
+
+### 11.4 Fackla och eld (G1.4)
+
+- Fästet är ett vanligt föremål (`obj_torch_bracket_front_right.png`, väggmonterat, utan storlekskrav).
+- Flamman är en effektremsa (`fx_torch_flame.png`, 4 bildrutor, 64 × 64, 8 bilder per sekund,
+  upprepas). Basen i nedre mitten ligger på fästets topp.
+- Ingen glöd, ljuspåverkan eller rök i bilderna. Glöden är ett additivt ljus i klienten
+  (avsnitt 6) och dess färg, radie och flimmer står i `tiles.json` (G4).
+
+### 11.5 Matta (G1.5)
+
+Golvdekal i diamantformat, 256 × 128, mjuk kant tillåten. Större mattor görs av flera dekaler
+bredvid varandra. Mattan har samma ljusriktning som golvet och inga inbakade skuggor.
+
+### 11.6 Figurer (G1.6)
+
+- Höjd 220 px (människa), 70 px (katt) enligt storlekstabellen. Duk för människa 128 × 240,
+  fötterna på nedersta raden, mitten i duken.
+- Två vyer: framåt-höger och bakåt-höger. Vänstervyerna fås genom spegling i klienten, så att
+  alla fyra riktningarna har samma storlek och form.
+- Stillbild (`_idle`) och gång (`_walk`, 4 bildrutor). I gången får fötterna inte flytta
+  duken (±3 px) och höjden får variera högst 6 %.
+- Gångcykelns JSON: `{"frames": 4, "w": 128, "h": 240, "fps": 8, "loop": true}`.
+
+### 11.7 Ikoner (G1.7)
+
+64 × 64, genomskinlig, samma ljusriktning och palett som scenen. Standardikoner per sort:
+vapen, sköld, ring, ljus, mynt, mat, nyckel och bok. Ett föremål utan egen ikon får
+standardikonen för sin sort.
+
+### 11.8 Animationsformat (G1.8)
+
+En PNG-remsa (rutorna lika stora, bredvid varandra) och en JSON med fälten `frames` (minst 2),
+`w`, `h`, `fps` (1 till 30) och `loop`. Samma format för effekter och gångcykler. Kontrollen
+verifierar att bilden stämmer med JSON, att ingen ruta är tom och att ankarpunkten ligger fast.
+
+### 11.9 Kamerakrav för föremål och figurer (G1.9)
+
+Samma sak sedd framifrån och bakifrån (`front_right` och `back_right`) ska ha **samma
+silhuettbredd inom 12 % och samma höjd inom 5 %**. I en isometrisk bild ger en vridning
+180 grader nämligen samma storlek, så en skillnad betyder att kameran eller zoomen har
+ändrats. Kravet är mätbart och underkänner stolen från provet (bredd 27 % olika). Det fångar
+inte allt (till exempel en lätt ändring i lutning med oförändrad bredd), så en människa
+jämför ändå vyerna på kontaktbladet.
+
+### 11.10 Ljuskällor (G1.10)
+
+Ljus anges i data, aldrig i bilderna. Fälten i `tiles.json` (se G4.3) är `light.color`,
+`light.radius` (i rutor) och `light.flicker` (fast ±5 %, se avsnitt 6). Ritaren ritar aldrig
+glöd, strålar eller varma ytor som ska se upplysta ut.
+
+### 11.11 Ljus- och mättnadsband
+
+Banden för golv, vägg och föremål är satta från riktiga bilder. Banden för låg vägg, dörr,
+fönster, dekal, ikon och figur är **medvetet vida**, eftersom det inte finns några
+godkända prover än. De fångar bara det uppenbara. De skärps från riktiga filer i G2 och
+G6, och aldrig för att få en fil att passera.

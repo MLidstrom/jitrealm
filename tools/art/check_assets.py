@@ -4,28 +4,46 @@
     python -I tools/art/check_assets.py <folder> [--sheet contact.png]
 
 Needs Pillow and numpy. Exit code 1 if any file fails. The checks catch format, geometry,
-seams, stray pixels, halos, size against the size table, and drift in brightness/saturation.
-They do NOT judge taste or whether the camera angle matches the others: that stays a human
-review (the contact sheet and the light demo), see the guide, section 8.
+seams, stray pixels, halos, size against the size table, animation strips, front/back pairs,
+and drift in brightness/saturation. They do NOT judge taste: that stays a human review
+(the contact sheet and the light demo), see the guide, section 8.
+
+File names tell the kind: floor_, wall_, wallLow_, door_, window_, decal_, icon_, char_,
+fx_, obj_. Animation strips (fx_, and char_ walk cycles) have a JSON next to the PNG:
+{"frames": 4, "w": 64, "h": 64, "fps": 8, "loop": true}.
 """
 import json, sys, os
 from collections import deque
 import numpy as np
 from PIL import Image
 
-# 2026-12-23: floor brightness band widened to 70 (dark soil) and saturation to 0.35 (grass, dirt)
-# when the outdoor tiles were added. Calibrated on stone, grass, dirt, cobble and soil only.
-# thresholds. The style bands were set from the first accepted set (2026-12-23, three kinds,
-# one stone, one brick, one chair) with a wide margin: treat them as a starting point and
-# adjust when the set grows.
+# Thresholds. Floor, wall and obj were set from the first accepted set (2026-12-23) and widened for
+# outdoor materials. The bands for wallLow, door, window, decal, icon and char are deliberately
+# wide because there is no accepted sample yet: until there is, they only catch the obvious.
+# Tighten them from real files, never to make a file pass.
 SPEC = {
-    "floor": {"size": (256, 128), "lum": (70, 165), "sat": 0.35, "seam_max": 1.25},   # floor: across the seam / change over the same distance inside the tile
-    "wall":  {"size": (129, 320), "lum": (35, 100), "sat": 0.30, "seam_max": 6.0},
-    "obj":   {"lum": (55, 150), "sat": 0.45},
+    "floor":   {"size": (256, 128), "lum": (70, 165), "sat": 0.35, "seam_max": 1.25},   # seam: across the seam / change over the same distance inside the tile
+    "wall":    {"size": (129, 320), "lum": (35, 100), "sat": 0.30, "seam_max": 6.0, "shape": (256, 64)},
+    "wallLow": {"size": (129, 192), "lum": (35, 100), "sat": 0.30, "seam_max": 6.0, "shape": (128, 64)},
+    "door":    {"size": (129, 320), "lum": (20, 140), "sat": 0.45, "shape": (256, 64)},
+    "window":  {"size": (129, 320), "lum": (20, 140), "sat": 0.45, "shape": (256, 64)},
+    "decal":   {"size": (256, 128), "lum": (30, 180), "sat": 0.60},
+    "icon":    {"size": (64, 64), "lum": (30, 200), "sat": 0.85},
+    "char":    {"lum": (30, 180), "sat": 0.60},
+    "fx":      {},
+    "obj":     {"lum": (55, 150), "sat": 0.45},
 }
 OBJ_HEIGHT = {"chair": 140}          # px at double size, from the size table in the guide
-OBJ_HEIGHT_TOL = 0.04
+CHAR_HEIGHT = 220
+HEIGHT_TOL = 0.04
+PAIR_WIDTH_TOL = 0.12                # front and back view of the same thing: same width within 12 %
+PAIR_HEIGHT_TOL = 0.05
+STRIP_ANCHOR_TOL = 3                 # px the feet or base may move between frames
+STRIP_HEIGHT_TOL = 0.06
 MANIFEST_FIELDS = ("source", "tool", "licence", "created")
+
+def _load(path):
+    with open(path, encoding="utf-8") as fh: return json.load(fh)
 
 def kind_of(name):
     for k in SPEC:
@@ -46,14 +64,18 @@ def diamond(w, h, grow=0.0):
     y, x = np.mgrid[0:h, 0:w]
     return (np.abs(x + 0.5 - w / 2) / (w / 2) + np.abs(y + 0.5 - h / 2) / (h / 2)) <= 1 + grow
 
-def check_floor(img):
-    r = {}; a = img[:, :, 3]; h, w = a.shape
+def check_outside_diamond(img):
+    a = img[:, :, 3]; h, w = a.shape
     out = (a > 16) & ~diamond(w, h, 0.03)
+    return {"outside_diamond": (float(out.mean()), out.mean() <= 0.002)}
+
+def check_floor(img):
+    r = check_outside_diamond(img); a = img[:, :, 3]; h, w = a.shape
     inn = (a >= 250)[diamond(w, h, -0.04)]
-    r["outside_diamond"] = (float(out.mean()), out.mean() <= 0.002)
     r["fills_diamond"] = (float(inn.mean()), inn.mean() >= 0.99)
     rgb = img[:, :, :3].astype(float)
     def at(p): return rgb[int(round(p[1])), int(round(p[0]))]
+    def shift_of(s, e): return (128, 64) if s[0] == 128 else (-128, 64)
     def seam(start, end, n_t, n_n):
         d = []
         for t in np.linspace(0.08, 0.92, 40):
@@ -64,22 +86,25 @@ def check_floor(img):
         d = np.array(d)
         return float(d[:, 0].mean() / max(d[:, 1].mean(), 1.0))
     # lower-right edge against the neighbour at (+128, +64); lower-left edge against (-128, +64)
-    def shift_of(s, e): return (128, 64) if s[0] == 128 else (-128, 64)
     s1 = seam((128, 127), (255, 64), (-0.447, -0.894), (0.447, 0.894))
     s2 = seam((0, 64), (127, 127), (0.447, -0.894), (-0.447, 0.894))
     sc = max(s1, s2)
     r["seam_to_neighbours"] = (sc, sc <= SPEC["floor"]["seam_max"])
     return r
 
-def wall_mask(w, h, left):
+def wall_mask(w, h, left, height, slope=64):
+    """The parallelogram a wall piece fills. Left piece rises to the right, right piece falls."""
     y, x = np.mgrid[0:h, 0:w]
-    yb = (319 - x * 0.5) if left else (255 + x * 0.5)
-    return (y <= yb) & (y > yb - 256)
+    yb = ((h - 1) - x * 0.5) if left else ((h - 1 - slope) + x * 0.5)
+    return (y <= yb) & (y > yb - height)
 
-def check_wall(img, name):
+def check_wall(img, name, shape):
     r = {}; a = img[:, :, 3]; h, w = a.shape; left = "_left_" in name
-    m = wall_mask(w, h, left)
-    out = ((a > 16) & ~wall_mask(w, h, left) & ~np.roll(m, 1, 0) & ~np.roll(m, -1, 0)).mean()
+    if not left and "_right_" not in name:
+        return {"side_in_name": (name, False)}
+    height, slope = shape
+    m = wall_mask(w, h, left, height, slope)
+    out = ((a > 16) & ~m & ~np.roll(m, 1, 0) & ~np.roll(m, -1, 0)).mean()
     inn = (a >= 250)[np.roll(m, 2, 0) & np.roll(m, -2, 0) & m & (np.arange(w) < w - 1)[None, :]].mean()
     r["outside_shape"] = (float(out), out <= 0.002)
     r["fills_shape"] = (float(inn), inn >= 0.99)
@@ -101,16 +126,20 @@ def components(mask):
                 sizes.append(c)
     return sizes
 
-def check_obj(img, name):
-    r = {}; a = img[:, :, 3]; h, w = a.shape
-    for key, want in OBJ_HEIGHT.items():
-        if key in name:
-            ok = abs(h - want) <= want * OBJ_HEIGHT_TOL
-            r["height_vs_table"] = (h, ok)
-    r["not_in_size_table"] = (0, True) if not any(k in name for k in OBJ_HEIGHT) else None
+def bbox(a):
+    ys, xs = np.nonzero(a >= 128)
+    if not len(ys): return None
+    return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+
+def check_sprite(img, want_height=None, one_piece_min=0.9995, aspect=(0.3, 1.3)):
+    """One sprite or one frame: height against the table, one piece, no light halo."""
+    r = {}; a = img[:, :, 3]; bb = bbox(a)
+    if bb is None: return {"not_empty": (0, False)}
+    w, h = bb[2] - bb[0], bb[3] - bb[1]
+    if want_height:
+        r["height_vs_table"] = (h, abs(h - want_height) <= want_height * HEIGHT_TOL)
     sz = components(a >= 128)
-    r["one_piece"] = (float(max(sz) / sum(sz)) if sz else 0, bool(sz) and max(sz) / sum(sz) >= 0.9995)
-    # halo: pixels in the 2 px band just inside the edge compared with the body
+    r["one_piece"] = (float(max(sz) / sum(sz)), max(sz) / sum(sz) >= one_piece_min)
     body = a >= 250
     inner = body.copy()
     for _ in range(2):
@@ -120,14 +149,106 @@ def check_obj(img, name):
     if band.any() and inner.any():
         d = lum[band].mean() - lum[inner].mean()
         r["no_light_halo"] = (float(d), d <= 30)
-    r["aspect"] = (round(w / h, 2), 0.3 <= w / h <= 1.3)
+    r["aspect"] = (round(w / h, 2), aspect[0] <= w / h <= aspect[1])
     return r
 
-def main():
-    args = [x for x in sys.argv[1:] if not x.startswith("--")]
-    folder = args[0]
-    sheet = sys.argv[sys.argv.index("--sheet") + 1] if "--sheet" in sys.argv else None
-    man = json.load(open(os.path.join(folder, "manifest.json"), encoding="utf-8"))
+def load_strip(png, img, folder):
+    """Frames of an animation strip, or an error text."""
+    js = os.path.join(folder, os.path.splitext(png)[0] + ".json")
+    if not os.path.exists(js): return None, "json missing"
+    try: m = _load(js)
+    except Exception: return None, "json unreadable"
+    need = ("frames", "w", "h", "fps", "loop")
+    if any(k not in m for k in need): return None, "json fields: " + ",".join(k for k in need if k not in m)
+    n, fw, fh = m["frames"], m["w"], m["h"]
+    if not (isinstance(n, int) and n >= 2 and 1 <= m["fps"] <= 30): return None, "frames>=2 and fps 1..30"
+    if img.shape[1] != n * fw or img.shape[0] != fh: return None, f"size {img.shape[1]}x{img.shape[0]} is not {n}x{fw} by {fh}"
+    return [img[:, i * fw:(i + 1) * fw] for i in range(n)], None
+
+def check_strip(frames):
+    r = {}; boxes = [bbox(f[:, :, 3]) for f in frames]
+    r["frames_not_empty"] = (sum(b is None for b in boxes), all(boxes))
+    if not all(boxes): return r
+    cx = [(b[0] + b[2]) / 2 for b in boxes]; bot = [b[3] for b in boxes]; hs = [b[3] - b[1] for b in boxes]
+    r["anchor_x_moves"] = (round(max(cx) - min(cx), 1), max(cx) - min(cx) <= STRIP_ANCHOR_TOL)
+    r["anchor_y_moves"] = (max(bot) - min(bot), max(bot) - min(bot) <= STRIP_ANCHOR_TOL)
+    r["height_varies"] = (round((max(hs) - min(hs)) / max(hs), 3), (max(hs) - min(hs)) / max(hs) <= STRIP_HEIGHT_TOL)
+    return r
+
+def check_file(f, folder, im, a, k):
+    """All checks for one file that need only the file itself."""
+    res = {}
+    want = SPEC[k].get("size")
+    if want: res["size"] = (im.size, im.size == want)
+    sized = (not want) or im.size == want
+    if k == "floor" and sized: res.update(check_floor(a))
+    elif k == "decal" and sized: res.update(check_outside_diamond(a))
+    elif k in ("wall", "wallLow", "door", "window") and sized: res.update(check_wall(a, f, SPEC[k]["shape"]))
+    elif k == "icon" and sized:
+        res.update(check_sprite(a, aspect=(0.2, 5), one_piece_min=0.98))
+        bb = bbox(a[:, :, 3])
+        if bb: res["icon_fills_frame"] = (max(bb[2] - bb[0], bb[3] - bb[1]), max(bb[2] - bb[0], bb[3] - bb[1]) >= 48)
+    elif k == "obj":
+        want_h = next((v for key, v in OBJ_HEIGHT.items() if key in f), None)
+        res.update(check_sprite(a, want_h))
+        if want_h is None: res["not_in_size_table"] = (0, True)
+    elif k in ("char", "fx"):
+        frames, err = load_strip(f, a, folder)
+        is_strip = frames is not None
+        if k == "fx" and not is_strip: res["strip"] = (err, False)
+        elif k == "char" and "_walk" in f and not is_strip: res["strip"] = (err, False)
+        else:
+            parts = frames if is_strip else [a]
+            if is_strip: res.update(check_strip(frames))
+            if k == "char":
+                for i, fr in enumerate(parts):
+                    for key, val in check_sprite(fr, CHAR_HEIGHT).items():
+                        if not val[1]: res[f"frame{i}_{key}"] = val
+                if all(bbox(fr[:, :, 3]) for fr in parts): res["char_height"] = (max(bbox(fr[:, :, 3])[3] - bbox(fr[:, :, 3])[1] for fr in parts), True)
+    return res
+
+def pair_checks(folder, files, out):
+    """Front and back view of the same thing must be the same size, or the camera differs."""
+    bad = 0
+    for f in files:
+        if "_front_right" not in f or kind_of(f) not in ("obj", "char"): continue
+        g = f.replace("_front_right", "_back_right")
+        if g not in files: continue
+        def size(name):
+            a = np.asarray(Image.open(os.path.join(folder, name)).convert("RGBA"))
+            js = os.path.join(folder, os.path.splitext(name)[0] + ".json")
+            if os.path.exists(js):
+                m = _load(js)
+                parts = [a[:, i * m["w"]:(i + 1) * m["w"]] for i in range(m["frames"])]
+            else: parts = [a]
+            bs = [bbox(p[:, :, 3]) for p in parts if bbox(p[:, :, 3])]
+            return max(b[2] - b[0] for b in bs), max(b[3] - b[1] for b in bs)
+        (w1, h1), (w2, h2) = size(f), size(g)
+        dw, dh = abs(w1 - w2) / max(w1, w2), abs(h1 - h2) / max(h1, h2)
+        ok = dw <= PAIR_WIDTH_TOL and dh <= PAIR_HEIGHT_TOL
+        bad += (not ok)
+        out(("ok   " if ok else "FAIL ") + f"{f} <-> {g}".ljust(30) + f"  width_diff={round(dw, 2)}{'' if dw <= PAIR_WIDTH_TOL else '!'}  height_diff={round(dh, 2)}{'' if dh <= PAIR_HEIGHT_TOL else '!'}")
+    return bad
+
+def wall_seams(folder, files, out):
+    bad = 0
+    for kind in ("wall", "wallLow"):
+        for side in ("left", "right"):
+            parts = sorted(f for f in files if f.startswith(f"{kind}_{side}_"))
+            for a, b in zip(parts, parts[1:]):
+                A = np.asarray(Image.open(os.path.join(folder, a)).convert("RGBA")).astype(float)
+                B = np.asarray(Image.open(os.path.join(folder, b)).convert("RGBA")).astype(float)
+                if A.shape != B.shape or A.shape[1] != 129: continue
+                h = A.shape[0]; off = 64 if side == "left" else -64
+                rows = [r for r in range(8, h - 8) if 0 <= r + off < h and A[r, 128, 3] > 250 and B[r + off, 0, 3] > 250]
+                d = float(np.mean([np.abs(A[r, 128, :3] - B[r + off, 0, :3]).mean() for r in rows])) if rows else 999
+                ok = d <= SPEC[kind]["seam_max"]; bad += (not ok)
+                out(("ok   " if ok else "FAIL ") + f"{a} -> {b}".ljust(30) + f"  seam={round(d, 2)}{'' if ok else '!'}")
+    return bad
+
+def run(folder, sheet=None, out=print):
+    """Check every PNG in the folder. Returns the number of files and pairs with problems."""
+    man = _load(os.path.join(folder, "manifest.json"))
     files = sorted(f for f in os.listdir(folder) if f.endswith(".png"))
     bad = 0; imgs = []
     for f in files:
@@ -137,46 +258,38 @@ def main():
             res["known_kind"] = (f, False)
         else:
             a = np.asarray(im.convert("RGBA")); imgs.append((f, im.convert("RGBA")))
-            want = SPEC[k].get("size")
-            if want: res["size"] = (im.size, im.size == want)
-            if k == "floor" and (not want or im.size == want): res.update(check_floor(a))
-            if k == "wall" and im.size == want: res.update(check_wall(a, f))
-            if k == "obj": res.update(check_obj(a, f))
-            lum, sat = lum_sat(a); lo, hi = SPEC[k]["lum"]
-            res["brightness"] = (round(lum), lo <= lum <= hi)
-            res["saturation"] = (round(sat, 2), sat <= SPEC[k]["sat"])
+            res.update(check_file(f, folder, im, a, k))
+            if "lum" in SPEC[k]:
+                lum, sat = lum_sat(a); lo, hi = SPEC[k]["lum"]
+                res["brightness"] = (round(lum), lo <= lum <= hi)
+                res["saturation"] = (round(sat, 2), sat <= SPEC[k]["sat"])
         m = man.get(f, {}); miss = [x for x in MANIFEST_FIELDS if not m.get(x)]
         if not (m.get("seed") is not None or m.get("prompt_file")): miss.append("seed/prompt")
         res["manifest"] = (",".join(miss) or "ok", not miss)
         res = {a: b for a, b in res.items() if b is not None}
         fails = [a for a, (v, ok) in res.items() if not ok]
-        bad += bool(fails)
-        print(("FAIL " if fails else "ok   ") + f.ljust(30) + "  " + "  ".join(
+        bad += bool(fails); im.close()
+        out(("FAIL " if fails else "ok   ") + f.ljust(30) + "  " + "  ".join(
             f"{a}={v if not isinstance(v, float) else round(v, 3)}{'' if ok else '!'}" for a, (v, ok) in res.items()))
-    # wall pieces next to each other must match where they touch
-    for side in ("left", "right"):
-        parts = sorted(f for f in files if f.startswith(f"wall_{side}_"))
-        for a, b in zip(parts, parts[1:]):
-            A = np.asarray(Image.open(os.path.join(folder, a)).convert("RGBA")).astype(float)
-            B = np.asarray(Image.open(os.path.join(folder, b)).convert("RGBA")).astype(float)
-            off = 64 if side == "left" else -64
-            rows = [r for r in range(8, 312) if 0 <= r + off < 320 and A[r, 128, 3] > 250 and B[r + off, 0, 3] > 250]
-            d = float(np.mean([np.abs(A[r, 128, :3] - B[r + off, 0, :3]).mean() for r in rows])) if rows else 999
-            ok = d <= SPEC["wall"]["seam_max"]; bad += (not ok)
-            print(("ok   " if ok else "FAIL ") + f"{a} -> {b}".ljust(30) + f"  seam={round(d, 2)}{'' if ok else '!'}")
+    bad += wall_seams(folder, files, out) + pair_checks(folder, files, out)
     if sheet and imgs:
-        S = 2
         cw = max(i.width for _, i in imgs) + 20; chh = max(i.height for _, i in imgs) + 20
         cols = 6; rows = (len(imgs) + cols - 1) // cols
-        canvas = Image.new("RGB", (cols * cw * 1, rows * chh * 2), (18, 18, 26))
+        canvas = Image.new("RGB", (cols * cw, rows * chh * 2), (18, 18, 26))
         for n, (f, i) in enumerate(imgs):
             x, y = (n % cols) * cw + 10, (n // cols) * chh * 2 + 10
             canvas.paste(i, (x, y), i)
             light = Image.new("RGB", i.size, (225, 225, 225)); light.paste(i, (0, 0), i)
             canvas.paste(light, (x, y + chh))
         canvas.save(sheet)
-    print("\nRESULT:", "FAIL" if bad else "all passed", f"({bad} with problems)")
-    sys.exit(1 if bad else 0)
+    out("\nRESULT: " + ("FAIL" if bad else "all passed") + f" ({bad} with problems)")
+    return bad
+
+def main():
+    args = [x for x in sys.argv[1:] if not x.startswith("--")]
+    sheet = sys.argv[sys.argv.index("--sheet") + 1] if "--sheet" in sys.argv else None
+    if sheet in args: args.remove(sheet)
+    sys.exit(1 if run(args[0], sheet) else 0)
 
 if __name__ == "__main__":
     main()

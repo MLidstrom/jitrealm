@@ -29,11 +29,27 @@ Into one folder, with a `manifest.json` next to the PNGs. Every file needs an en
 `source`, `tool`, `licence`, `created` and `seed` or `prompt_file`. The checker refuses files
 without it.
 
-| Kind | File name | Count |
-|---|---|---|
-| Floor tile | `floor_<material>_<n>.png` | 3 variants per material |
-| Wall piece | `wall_left_<n>.png`, `wall_right_<n>.png` | 4 each, one continuous run |
-| Object | `obj_<name>_<view>.png` | front-right and back-right; the left views are mirrored in code |
+The full list of kinds, sizes and names is section 11 of the style guide. Summary:
+
+| Kind | File name | Size (px) | Count |
+|---|---|---|---|
+| Floor tile | `floor_<material>_<n>.png` | 256 x 128 | 3 variants per material |
+| Floor decal (rug) | `decal_<name>_<n>.png` | 256 x 128 | as needed |
+| High wall piece | `wall_left_<n>.png`, `wall_right_<n>.png` | 129 x 320 | 4 each, one continuous run |
+| Low wall piece (near edges) | `wallLow_left_<n>.png`, `wallLow_right_<n>.png` | 129 x 192 | 4 each |
+| Door, window (wall pieces) | `door_left_<n>.png`, `window_right_<n>.png` ... | 129 x 320 | 1 each side to start |
+| Object | `obj_<name>_front_right.png`, `obj_<name>_back_right.png` | per size table | left views are mirrored in code |
+| Character | `char_<name>_<view>_idle.png`, `char_<name>_<view>_walk.png` + `.json` | height 220; walk = 4 frames of 128 x 240 | views `front_right`, `back_right` |
+| Effect (torch flame) | `fx_<name>.png` + `.json` | 4 frames of 64 x 64 | 1 to start |
+| Inventory icon | `icon_<name>.png` | 64 x 64 | per item sort |
+
+Animation strips come with a JSON next to the PNG: `{"frames": 4, "w": 128, "h": 240, "fps": 8, "loop": true}`.
+Feet (or the flame base) stay on the same row and column in every frame (within 3 px).
+
+**Camera rule for pairs:** the front-right and back-right view of the same thing must have the
+same silhouette width (within 12 %) and height (within 5 %). The checker measures it and
+rejects pairs that differ. Do not draw light, glow or smoke into any picture: light is added by
+the game from data.
 
 Materials wanted now. Indoor: stone, wooden planks, (later) rug. Outdoor: grass, dirt road,
 cobblestone, ploughed field soil. Suggested additions, not yet decided: water, sand, forest floor.
@@ -65,7 +81,9 @@ Failed:
 
 1. Run `python -I tools/art/check_assets.py <folder> --sheet sheet.png` (Pillow and numpy).
    It checks size, shape, seams against neighbours, stray pixels, light edge halos, object
-   height against the table, brightness and saturation band, and the manifest.
+   and character height against the table, animation strips, front/back pairs, brightness and
+   saturation band, and the manifest. The checker has its own 35 tests
+   (`python -I tools/art/test_check_assets.py`); do not change either to get files through.
 2. Look at `sheet.png` (dark and light background) and compare against the approved
    reference images before handing in.
 3. Fix and re-run until it prints `all passed`. A file that the checker rejects is never
@@ -80,7 +98,8 @@ Two cobblestone variants are rejected at the moment because their seams against 
 score 1.27 and 1.33 against a limit of 1.25 (crisp mortar lines ghost where the texture
 wraps). Either pick a crop that scores lower or improve the wrap. Do not loosen the limit
 to get through. Brightness and saturation bands are calibrated on only these few
-materials; if a new material is rejected for them alone, say so and ask rather than widen.
+materials, and the bands for the newer kinds (low wall, door, window, decal, icon, character)
+are deliberately wide until there are approved samples; if a new material is rejected for them alone, say so and ask rather than widen.
 
 ## 7. Reference files
 

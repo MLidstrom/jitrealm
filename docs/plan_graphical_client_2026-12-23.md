@@ -215,31 +215,33 @@ Så här används listan: en punkt bockas av först när dess test går igenom o
 
 **Stilguiden (version 1)**
 
-- [ ] G1.1 [C] Låg vägg: föreslagen storlek 129 × 192 px (halv höjd, 128 px, plus 64 px för lutningen). Samma skevning som hög vägg. Regel: bakre kanter höga, främre kanter låga.
-- [ ] G1.2 [C] Dörr: väggbit med öppning, samma mått som hög vägg. Öppen och stängd variant bestäms senare.
-- [ ] G1.3 [C] Fönster: väggbit, samma mått, glas utan inbakad ljusstrimma.
-- [ ] G1.4 [C] Fackla: sprite för fästet (en bild) och flamman i 4 bildrutor, 64 × 64 px, genomskinlig. Flamman får ingen glöd inbakad, glöden gör klienten.
-- [ ] G1.5 [C] Matta: golvdekal i diamantformat, 256 × 128 px, genomskinlig kant. Tre mattstorlekar (1×1, 2×1, 2×2 rutor) följer av upprepning, inte av nya bilder.
-- [ ] G1.6 [C] Figur: höjd 220 px, två vyer (framåt-höger, bakåt-höger), vänster genom spegling. Per vy en stillbild och en gångcykel på 4 bildrutor. Leveransformat: en PNG-remsa per vy och en JSON med bildrutornas mått.
-- [ ] G1.7 [C] Ikon: 64 × 64 px, genomskinlig, samma ljusriktning och palett. Standardikoner per sort (vapen, sköld, ring, ljus, mynt, mat, nyckel, bok).
-- [ ] G1.8 [C] Animationsformat: PNG-remsa plus JSON (`frames`, `fps`, `loop`). Samma format för fackla och gångcykel.
-- [ ] G1.9 [C] Kamerakrav för föremål: skriv ett mätbart krav (fotavtryckets lutning och bredd/höjd-förhållande) som gör att fram- och bakvy kan jämföras med kontrollen.
-- [ ] G1.10 [C] Ljuskällornas data: `light.color`, `light.radius`, `light.flicker` (fast ±5 %). Dokumentera i guiden så att ritaren vet att glöd inte ska ritas.
+- [x] G1.1 [C] Låg vägg: föreslagen storlek 129 × 192 px (halv höjd, 128 px, plus 64 px för lutningen). Samma skevning som hög vägg. Regel: bakre kanter höga, främre kanter låga.
+- [x] G1.2 [C] Dörr: väggbit med öppning, samma mått som hög vägg. Öppen och stängd variant bestäms senare.
+- [x] G1.3 [C] Fönster: väggbit, samma mått, glas utan inbakad ljusstrimma.
+- [x] G1.4 [C] Fackla: sprite för fästet (en bild) och flamman i 4 bildrutor, 64 × 64 px, genomskinlig. Flamman får ingen glöd inbakad, glöden gör klienten.
+- [x] G1.5 [C] Matta: golvdekal i diamantformat, 256 × 128 px, genomskinlig kant. Tre mattstorlekar (1×1, 2×1, 2×2 rutor) följer av upprepning, inte av nya bilder.
+- [x] G1.6 [C] Figur: höjd 220 px, två vyer (framåt-höger, bakåt-höger), vänster genom spegling. Per vy en stillbild och en gångcykel på 4 bildrutor. Leveransformat: en PNG-remsa per vy och en JSON med bildrutornas mått.
+- [x] G1.7 [C] Ikon: 64 × 64 px, genomskinlig, samma ljusriktning och palett. Standardikoner per sort (vapen, sköld, ring, ljus, mynt, mat, nyckel, bok).
+- [x] G1.8 [C] Animationsformat: PNG-remsa plus JSON (`frames`, `fps`, `loop`). Samma format för fackla och gångcykel.
+- [x] G1.9 [C] Kamerakrav för föremål: skriv ett mätbart krav (fotavtryckets lutning och bredd/höjd-förhållande) som gör att fram- och bakvy kan jämföras med kontrollen.
+- [x] G1.10 [C] Ljuskällornas data: `light.color`, `light.radius`, `light.flicker` (fast ±5 %). Dokumentera i guiden så att ritaren vet att glöd inte ska ritas.
 
 **Kontrollen** (`tools/art/check_assets.py`)
 
-- [ ] G1.11 [C] Nya slag: `wallLow_`, `door_`, `window_`, `fx_` (animationsremsor), `char_` (figurer), `icon_`, `decal_` (mattor). Varje med mått, form, ljus- och mättnadsband.
-- [ ] G1.12 [C] Remsor: kontrollera att bildrutorna är lika stora, att ankarpunkten ligger fast mellan rutorna och att JSON stämmer med bilden.
-- [ ] G1.13 [C] Kamerakravet från G1.9 som automatisk kontroll (så långt det går att mäta).
-- [ ] G1.14 [C] Negativa prov för varje nytt slag: minst en medvetet felaktig fil per kontroll som måste underkännas. Spara dem som test, inte bara som engångskörning.
-- [ ] G1.15 [C] Kontrollens egna tester: `tools/art/test_check_assets.py` (ny), körs med `python -I`.
+- [x] G1.11 [C] Nya slag: `wallLow_`, `door_`, `window_`, `fx_` (animationsremsor), `char_` (figurer), `icon_`, `decal_` (mattor). Varje med mått, form, ljus- och mättnadsband.
+- [x] G1.12 [C] Remsor: kontrollera att bildrutorna är lika stora, att ankarpunkten ligger fast mellan rutorna och att JSON stämmer med bilden.
+- [x] G1.13 [C] Kamerakravet från G1.9 som automatisk kontroll (så långt det går att mäta).
+- [x] G1.14 [C] Negativa prov för varje nytt slag: minst en medvetet felaktig fil per kontroll som måste underkännas. Spara dem som test, inte bara som engångskörning.
+- [x] G1.15 [C] Kontrollens egna tester: `tools/art/test_check_assets.py` (ny), körs med `python -I tools/art/test_check_assets.py`. 35 tester, alla gröna 2026-12-23.
 - [ ] G1.16 [C] Lägg in justerade ljus- och mättnadsband efter att G2 gett fler prover. Gör det aldrig för att få en fil att passera.
+
+**Gjort 2026-12-23 (utom G1.16 och G1.20).** Måtten är i guidens avsnitt 11.
 
 **Struktur och dokument**
 
-- [ ] G1.17 [C] Skapa `web/static/assets/scene/` (ny) med undermapparna `floor/`, `wall/`, `object/`, `char/`, `icon/`, `fx/`.
-- [ ] G1.18 [C] Skapa `web/static/assets/LICENSES.md` (ny): källa, verktyg, licens och datum per fil. Manifestet per mapp är sanningskällan och licensfilen byggs ur det.
-- [ ] G1.19 [C] Gör stilguiden till version 1 och ta bort "utkast"-märkningen.
+- [x] G1.17 [C] Skapa `web/static/assets/scene/` (ny) med undermapparna `floor/`, `wall/`, `object/`, `char/`, `icon/`, `fx/`.
+- [x] G1.18 [C] Skapa `web/static/assets/LICENSES.md` (ny): källa, verktyg, licens och datum per fil. Manifestet per mapp är sanningskällan och licensfilen byggs ur det.
+- [x] G1.19 [C] Gör stilguiden till version 1 och ta bort "utkast"-märkningen. (Version 1 väntar på G1.20.)
 - [ ] G1.20 [M] Läs och godkänn guiden. Klart när G1.1 till G1.19 är gjorda och kontrollen passerar alla referensfiler och underkänner alla negativa prov.
 
 ### G2. Provrummet i grafik

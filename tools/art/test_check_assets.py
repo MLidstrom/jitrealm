@@ -1,0 +1,155 @@
+"""Tests for check_assets.py. Run: python -I tools/art/test_check_assets.py (needs Pillow, numpy).
+
+Every kind has a good file that must pass and a set of deliberately wrong files that must fail
+for the right reason. A check that cannot fail is not a check.
+"""
+import json, os, sys, tempfile, unittest
+import numpy as np
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_assets as C
+
+MANIFEST = dict(source="test", tool="test", licence="test", created="2026-12-23", seed=1)
+
+def _dump(obj, path):
+    with open(path, "w", encoding="utf-8") as fh: json.dump(obj, fh)
+
+def shape_img(size, mask, color):
+    a = np.zeros((size[1], size[0], 4), np.uint8); a[mask] = (*color, 255)
+    return Image.fromarray(a, "RGBA")
+
+def floor(color=(120, 118, 112)):
+    return shape_img((256, 128), C.diamond(256, 128), color)
+
+def wall(left=True, h=320, height=256, color=(60, 62, 70), w=129):
+    return shape_img((w, h), C.wall_mask(w, h, left, height), color)
+
+def low(left=True, color=(60, 62, 70)): return wall(left, 192, 128, color)
+
+def icon(size=(64, 64), r=26, color=(150, 100, 50), ring=None):
+    im = Image.new("RGBA", size, (0, 0, 0, 0)); d = ImageDraw.Draw(im); c = (size[0] / 2, size[1] / 2)
+    if ring: d.ellipse((c[0] - r, c[1] - r, c[0] + r, c[1] + r), fill=(*ring, 255)); r -= 3
+    d.ellipse((c[0] - r, c[1] - r, c[0] + r, c[1] + r), fill=(*color, 255)); return im
+
+def figure(height=220, width=90, top_bob=0, foot_shift=0, color=(150, 110, 80), canvas=(128, 240)):
+    im = Image.new("RGBA", canvas, (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    bottom = canvas[1] - foot_shift; top = bottom - height + top_bob
+    d.rectangle(((canvas[0] - width) // 2, top, (canvas[0] + width) // 2, bottom - 1), fill=(*color, 255)); return im
+
+def strip(frames, w, h):
+    s = Image.new("RGBA", (w * len(frames), h), (0, 0, 0, 0))
+    for i, f in enumerate(frames): s.paste(f, (i * w, 0))
+    return s
+
+def flame(w=64, h=64, dx=0):
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); ImageDraw.Draw(im).ellipse((20 + dx, 10, 44 + dx, h - 2), fill=(255, 170, 60, 255)); return im
+
+def chair(width=60, height=140):
+    return figure(height, width, color=(110, 96, 82), canvas=(72, 150))
+
+WALK = dict(frames=4, w=128, h=240, fps=8, loop=True)
+FX = dict(frames=4, w=64, h=64, fps=8, loop=True)
+
+def good_set():
+    f = {}  # name -> (image, json or None)
+    f["floor_stone_0.png"] = (floor(), None)
+    for side, left in (("left", True), ("right", False)):
+        for k in (0, 1):
+            f[f"wall_{side}_{k}.png"] = (wall(left), None)
+            f[f"wallLow_{side}_{k}.png"] = (low(left), None)
+    f["door_left_0.png"] = (wall(True, color=(85, 72, 62)), None)
+    f["window_right_0.png"] = (wall(False, color=(70, 80, 100)), None)
+    f["decal_rug_0.png"] = (shape_img((256, 128), C.diamond(256, 128, -0.1), (120, 70, 65)), None)
+    f["icon_sword.png"] = (icon(), None)
+    f["char_tom_front_right_idle.png"] = (figure(), None)
+    f["char_tom_back_right_idle.png"] = (figure(), None)
+    f["char_tom_front_right_walk.png"] = (strip([figure(top_bob=b) for b in (0, 4, 0, 4)], 128, 240), WALK)
+    f["fx_torch_flame.png"] = (strip([flame(dx=d) for d in (0, 1, 0, -1)], 64, 64), FX)
+    f["obj_chair_front_right.png"] = (chair(), None)
+    f["obj_chair_back_right.png"] = (chair(), None)
+    return f
+
+def check(files, manifest=True, drop=()):
+    """Write files to a temp folder and run the checker. Returns (number of problems, output lines)."""
+    with tempfile.TemporaryDirectory() as d:
+        man = {}
+        for name, (img, js) in files.items():
+            if name in drop: continue
+            img.save(os.path.join(d, name))
+            if js is not None: _dump(js, os.path.join(d, os.path.splitext(name)[0] + ".json"))
+            if manifest: man[name] = dict(MANIFEST)
+        _dump(man, os.path.join(d, "manifest.json"))
+        lines = []
+        return C.run(d, None, lines.append), lines
+
+class CheckerTests(unittest.TestCase):
+    def fails_with(self, files, name, needle, **kw):
+        bad, lines = check(files, **kw)
+        text = "\n".join(l for l in lines if name in l or "<->" in l or "->" in l)
+        self.assertGreater(bad, 0, f"{name} should have failed:\n" + "\n".join(lines))
+        self.assertIn(needle, text, f"expected the failure to name {needle!r}:\n{text}")
+
+    def with_file(self, name, img, js=None):
+        f = good_set(); f[name] = (img, js); return f
+
+    def test_good_set_passes(self):
+        bad, lines = check(good_set())
+        self.assertEqual(bad, 0, "\n".join(lines))
+
+    # --- floor and decal
+    def test_floor_wrong_size(self): self.fails_with(self.with_file("floor_stone_0.png", floor().resize((200, 100))), "floor_stone_0", "size=")
+    def test_floor_not_a_diamond(self): self.fails_with(self.with_file("floor_stone_0.png", Image.new("RGBA", (256, 128), (120, 118, 112, 255))), "floor_stone_0", "outside_diamond")
+    def test_floor_too_bright(self): self.fails_with(self.with_file("floor_stone_0.png", floor((240, 240, 240))), "floor_stone_0", "brightness")
+    def test_decal_square(self): self.fails_with(self.with_file("decal_rug_0.png", Image.new("RGBA", (256, 128), (130, 40, 40, 255))), "decal_rug_0", "outside_diamond")
+    def test_decal_wrong_size(self): self.fails_with(self.with_file("decal_rug_0.png", shape_img((200, 100), C.diamond(200, 100), (120, 70, 65))), "decal_rug_0", "size=")
+
+    # --- walls, low walls, doors, windows
+    def test_wall_wrong_size(self): self.fails_with(self.with_file("wall_left_0.png", wall(True).resize((128, 320))), "wall_left_0", "size=")
+    def test_wall_wrong_slope(self): self.fails_with(self.with_file("wall_left_0.png", wall(False)), "wall_left_0", "outside_shape")  # a right piece named left
+    def test_wall_side_missing(self): self.fails_with(self.with_file("wall_front_0.png", wall(True)), "wall_front_0", "side_in_name")
+    def test_wall_seam_between_pieces(self): self.fails_with(self.with_file("wall_left_1.png", wall(True, color=(110, 112, 120))), "wall_left_0", "seam=")
+    def test_wall_too_short_for_shape(self): self.fails_with(self.with_file("wall_left_0.png", wall(True, height=200)), "wall_left_0", "fills_shape")
+    def test_wall_low_wrong_height(self): self.fails_with(self.with_file("wallLow_left_0.png", wall(True, 192, 100)), "wallLow_left_0", "fills_shape")
+    def test_wall_low_given_full_size(self): self.fails_with(self.with_file("wallLow_left_0.png", wall(True)), "wallLow_left_0", "size=")
+    def test_door_wrong_size(self): self.fails_with(self.with_file("door_left_0.png", low(True)), "door_left_0", "size=")
+    def test_window_outside_shape(self): self.fails_with(self.with_file("window_right_0.png", wall(True, color=(70, 80, 100))), "window_right_0", "outside_shape")
+
+    # --- icons
+    def test_icon_wrong_size(self): self.fails_with(self.with_file("icon_sword.png", icon((48, 48), 20)), "icon_sword", "size=")
+    def test_icon_too_small_in_frame(self): self.fails_with(self.with_file("icon_sword.png", icon(r=12)), "icon_sword", "icon_fills_frame")
+    def test_icon_light_halo(self): self.fails_with(self.with_file("icon_sword.png", icon(ring=(250, 250, 250))), "icon_sword", "no_light_halo")
+    def test_icon_empty(self): self.fails_with(self.with_file("icon_sword.png", Image.new("RGBA", (64, 64), (0, 0, 0, 0))), "icon_sword", "not_empty")
+
+    # --- characters
+    def test_char_too_short(self): self.fails_with(self.with_file("char_tom_front_right_idle.png", figure(height=180)), "char_tom_front_right_idle", "height_vs_table")
+    def test_char_speck(self):
+        im = figure(); ImageDraw.Draw(im).rectangle((2, 2, 6, 6), fill=(20, 20, 20, 255))
+        self.fails_with(self.with_file("char_tom_front_right_idle.png", im), "char_tom_front_right_idle", "one_piece")
+    def test_char_walk_without_json(self): self.fails_with(self.with_file("char_tom_front_right_walk.png", strip([figure()] * 4, 128, 240), None), "char_tom_front_right_walk", "strip=json missing")
+    def test_char_walk_feet_jump(self): self.fails_with(self.with_file("char_tom_front_right_walk.png", strip([figure(foot_shift=s) for s in (0, 9, 0, 9)], 128, 240), WALK), "char_tom_front_right_walk", "anchor_y_moves")
+    def test_char_walk_grows(self): self.fails_with(self.with_file("char_tom_front_right_walk.png", strip([figure(top_bob=b) for b in (0, 20, 0, 20)], 128, 240), WALK), "char_tom_front_right_walk", "height_varies")
+    def test_char_walk_empty_frame(self):
+        fr = [figure(), figure(), Image.new("RGBA", (128, 240), (0, 0, 0, 0)), figure()]
+        self.fails_with(self.with_file("char_tom_front_right_walk.png", strip(fr, 128, 240), WALK), "char_tom_front_right_walk", "frames_not_empty")
+    def test_char_walk_json_does_not_match_image(self): self.fails_with(self.with_file("char_tom_front_right_walk.png", strip([figure()] * 4, 128, 240), dict(WALK, frames=5)), "char_tom_front_right_walk", "strip=")
+
+    # --- effects (strips)
+    def test_fx_without_json(self): self.fails_with(self.with_file("fx_torch_flame.png", strip([flame()] * 4, 64, 64), None), "fx_torch_flame", "json missing")
+    def test_fx_one_frame(self): self.fails_with(self.with_file("fx_torch_flame.png", strip([flame()], 64, 64), dict(FX, frames=1)), "fx_torch_flame", "strip=")
+    def test_fx_fps_zero(self): self.fails_with(self.with_file("fx_torch_flame.png", strip([flame()] * 4, 64, 64), dict(FX, fps=0)), "fx_torch_flame", "strip=")
+    def test_fx_missing_field(self):
+        js = dict(FX); del js["loop"]
+        self.fails_with(self.with_file("fx_torch_flame.png", strip([flame()] * 4, 64, 64), js), "fx_torch_flame", "json fields: loop")
+    def test_fx_base_moves(self): self.fails_with(self.with_file("fx_torch_flame.png", strip([flame(dx=d) for d in (0, 10, 0, 10)], 64, 64), FX), "fx_torch_flame", "anchor_x_moves")
+
+    # --- objects, pairs, manifest
+    def test_chair_front_and_back_differ(self): self.fails_with(self.with_file("obj_chair_back_right.png", chair(width=44)), "obj_chair_front_right", "width_diff")
+    def test_chair_wrong_height(self): self.fails_with(self.with_file("obj_chair_front_right.png", chair(height=110)), "obj_chair_front_right", "height_vs_table")
+    def test_unknown_kind(self): self.fails_with(self.with_file("banana_0.png", floor()), "banana_0", "known_kind")
+    def test_no_manifest_entries(self):
+        bad, lines = check(good_set(), manifest=False)
+        self.assertGreater(bad, 0); self.assertIn("manifest=", "\n".join(lines))
+
+if __name__ == "__main__":
+    unittest.main()
