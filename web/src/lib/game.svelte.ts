@@ -1,4 +1,5 @@
 import { getSession } from './api';
+import type { Span } from './ansi';
 import { closeAction, retryDelay, type GameState, type ServerMessage } from './protocol';
 import { Transcript, type Entry } from './transcript';
 
@@ -12,6 +13,8 @@ export class Game {
 	status = $state<Status>('connecting');
 	world = $state.raw<GameState>({});
 	entries = $state.raw<Entry[]>([]);
+	/** A question from the game that has not ended its line. */
+	pending = $state.raw<Span[]>([]);
 	/** The next line is a password. */
 	secret = $state(false);
 
@@ -54,7 +57,11 @@ export class Game {
 
 	send(line: string): void {
 		if (this.status !== 'open') return;
-		if (!this.secret && line.trim()) {
+		// A password is not shown, but the question before it stays
+		if (this.secret) {
+			this.transcript.endLine();
+			this.publish();
+		} else if (line.trim()) {
 			this.transcript.echo(line);
 			this.publish();
 		}
@@ -117,6 +124,7 @@ export class Game {
 
 	private publish(): void {
 		this.entries = [...this.transcript.entries];
+		this.pending = this.transcript.pending;
 	}
 
 	private async closed(code: number, opened: boolean): Promise<void> {

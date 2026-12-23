@@ -87,6 +87,26 @@ test('the connection returns after the socket is lost', async ({ page }) => {
 	await expect(page.getByRole('log')).toContainText('A Worn Path');
 });
 
+test('the password command shows each question', async ({ page }) => {
+	await register(page, playerName());
+	await page.getByRole('button', { name: 'Got it' }).click();
+	const log = page.getByRole('log');
+
+	await command(page, 'password');
+	await expect(log).toContainText('Current password:');
+
+	const secret = page.locator('input[type="password"]');
+	for (const [value, next] of [
+		[password, 'New password:'],
+		['correct horse 43', 'Repeat the new password:'],
+		['correct horse 43', 'Password changed.']
+	]) {
+		await secret.fill(value);
+		await secret.press('Enter');
+		await expect(log).toContainText(next);
+	}
+});
+
 test('the social shortcuts in the room panel run their commands', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await register(page, playerName());

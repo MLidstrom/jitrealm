@@ -147,7 +147,7 @@
 			{#if welcome}
 				<WelcomeCard look={() => { closeWelcome(); send('look'); }} close={closeWelcome} />
 			{/if}
-			<Transcript bind:this={transcript} entries={game.entries} />
+			<Transcript bind:this={transcript} entries={game.entries} pending={game.pending} />
 			<CombatBanner combat={game.world.combat} send={send} disabled={!open} />
 			<div class="exits"><ExitList exits={game.world.room?.exits ?? []} disabled={!open} go={(d) => send(`go ${d}`)} /></div>
 			<Composer bind:this={composer} secret={game.secret} disabled={!open} {commands} world={game.world} {send} />

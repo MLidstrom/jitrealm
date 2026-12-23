@@ -43,6 +43,17 @@ test('pieces of text are joined into lines', () => {
 	);
 });
 
+test('a question without a line end can be shown while it waits', () => {
+	const transcript = new Transcript();
+	transcript.write('Current \x1b[1mpassword: ');
+
+	assert.equal(transcript.pending.map((s) => s.text).join(''), 'Current password: ');
+
+	transcript.endLine();
+	assert.deepEqual(transcript.pending, []);
+	assert.equal(transcript.entries.length, 1);
+});
+
 test('a room mark goes before the line that names the room', () => {
 	const transcript = new Transcript();
 	transcript.write('You leave north.\n\x1b[1mA Quiet Meadow\x1b[0m\nSoft grass.\n');

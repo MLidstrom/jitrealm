@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import type { Span } from '#lib/ansi.ts';
 	import { en } from '#lib/i18n/en.ts';
 	import { settings } from '#lib/settings.svelte.ts';
 	import type { Entry } from '#lib/transcript.ts';
 
-	let { entries }: { entries: Entry[] } = $props();
+	let { entries, pending = [] }: { entries: Entry[]; pending?: Span[] } = $props();
 
 	// The page holds the latest lines only; a long visit must not grow without end
 	const shown = $derived(entries.slice(-400));
@@ -41,7 +42,7 @@
 
 	// Follow the text, unless the player has scrolled up to read
 	$effect(() => {
-		if (shown.length === 0) return;
+		if (shown.length === 0 && pending.length === 0) return;
 		void tick().then(() => {
 			if (atBottom) toBottom();
 			else unread = true;
@@ -67,6 +68,9 @@
 		{:else}
 			<p class="empty">{en.emptyTranscript}</p>
 		{/each}
+		{#if pending.length}
+			<div class="line">{#each pending as span, i (i)}<span class={span.classes}>{span.text}</span>{/each}</div>
+		{/if}
 	</div>
 	{#if unread}
 		<button class="unread" onclick={toBottom}>{en.newMessages}</button>

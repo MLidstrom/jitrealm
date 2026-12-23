@@ -22,9 +22,15 @@ export class Transcript {
 		this.trim();
 	}
 
+	/** Text whose line has not ended yet, such as a question that waits for an answer. */
+	get pending(): Span[] {
+		const { spans } = parseAnsi(this.rest, this.style);
+		return spans.some((s) => s.text.trim()) ? spans : [];
+	}
+
 	/** Add the line the player typed. */
 	echo(command: string): void {
-		this.flush();
+		this.endLine();
 		this.entries.push({ id: this.nextId++, kind: 'echo', at: Date.now(), text: command });
 		this.trim();
 	}
@@ -34,7 +40,7 @@ export class Transcript {
 	 * mark is put before the line that names the room, when there is one close by.
 	 */
 	postmark(room: string, sky: string | null): void {
-		this.flush();
+		this.endLine();
 		const entry: Entry = { id: this.nextId++, kind: 'postmark', room, sky };
 		for (let i = this.entries.length - 1; i >= Math.max(0, this.entries.length - 30); i--) {
 			const candidate = this.entries[i];
@@ -54,7 +60,8 @@ export class Transcript {
 		this.style = plain;
 	}
 
-	private flush(): void {
+	/** Keep what has no line end yet as a line of its own. */
+	endLine(): void {
 		if (!this.rest) return;
 		this.addLine(this.rest);
 		this.rest = '';
