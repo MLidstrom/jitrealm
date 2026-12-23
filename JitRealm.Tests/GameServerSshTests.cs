@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using System.Text.Json;
 using JitRealm.Mud;
 using JitRealm.Mud.Configuration;
 using JitRealm.Mud.Network;
@@ -84,6 +85,31 @@ public sealed class GameServerSshTests : IAsyncLifetime
         await player.ExpectAsync("Goodbye!");
         await player.WaitForCloseAsync();
         Assert.Empty(_world.State.Sessions.GetAll());
+    }
+
+    [Fact]
+    public async Task ListsAndAliasesAreStillThereAfterLoggingInTwice()
+    {
+        var accounts = new PlayerAccountService(_settings);
+        await accounts.UpdateAsync("tester", account =>
+        {
+            account.State["ignored"] = JsonSerializer.SerializeToElement(new[] { "bob" });
+            account.State["friends"] = JsonSerializer.SerializeToElement(new[] { "carl" });
+            account.State["aliases"] = JsonSerializer.SerializeToElement(new Dictionary<string, string> { ["ll"] = "look" });
+        });
+
+        for (var i = 0; i < 2; i++)
+        {
+            var player = LogIn(Password);
+            await player.SendAfterAsync("The Test Hub", "ll");
+            await player.SendAfterAsync("The Test Hub", "quit");
+            await player.WaitForCloseAsync();
+        }
+
+        var state = (await accounts.LoadPlayerDataAsync("tester"))!.State;
+        Assert.Equal("bob", state["ignored"][0].GetString());
+        Assert.Equal("carl", state["friends"][0].GetString());
+        Assert.Equal("look", state["aliases"].GetProperty("ll").GetString());
     }
 
     [Fact]

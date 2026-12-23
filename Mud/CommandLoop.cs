@@ -491,25 +491,7 @@ public sealed class CommandLoop
             var stateStore = _state.Objects.GetStateStore(_playerId);
             if (stateStore is not null)
             {
-                foreach (var (key, value) in accountData.State)
-                {
-                    // Convert JsonElement to appropriate type
-                    object? converted = value.ValueKind switch
-                    {
-                        JsonValueKind.Number when value.TryGetInt32(out var i) => i,
-                        JsonValueKind.Number when value.TryGetInt64(out var l) => l,
-                        JsonValueKind.Number => value.GetDouble(),
-                        JsonValueKind.String => value.GetString(),
-                        JsonValueKind.True => true,
-                        JsonValueKind.False => false,
-                        _ => null
-                    };
-
-                    if (converted is not null)
-                    {
-                        stateStore.Set(key, converted);
-                    }
-                }
+                PlayerStateRestore.Apply(stateStore, accountData.State);
             }
         }
 
