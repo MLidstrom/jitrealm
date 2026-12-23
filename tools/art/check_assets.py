@@ -13,11 +13,13 @@ from collections import deque
 import numpy as np
 from PIL import Image
 
+# 2026-12-23: floor brightness band widened to 70 (dark soil) and saturation to 0.35 (grass, dirt)
+# when the outdoor tiles were added. Calibrated on stone, grass, dirt, cobble and soil only.
 # thresholds. The style bands were set from the first accepted set (2026-12-23, three kinds,
 # one stone, one brick, one chair) with a wide margin: treat them as a starting point and
 # adjust when the set grows.
 SPEC = {
-    "floor": {"size": (256, 128), "lum": (95, 165), "sat": 0.30, "seam_max": 1.25},   # floor: across the seam / change over the same distance inside the tile
+    "floor": {"size": (256, 128), "lum": (70, 165), "sat": 0.35, "seam_max": 1.25},   # floor: across the seam / change over the same distance inside the tile
     "wall":  {"size": (129, 320), "lum": (35, 100), "sat": 0.30, "seam_max": 6.0},
     "obj":   {"lum": (55, 150), "sat": 0.45},
 }
@@ -176,4 +178,5 @@ def main():
     print("\nRESULT:", "FAIL" if bad else "all passed", f"({bad} with problems)")
     sys.exit(1 if bad else 0)
 
-main()
+if __name__ == "__main__":
+    main()
