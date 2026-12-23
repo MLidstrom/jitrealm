@@ -6,7 +6,7 @@ namespace JitRealm.Tests;
 public class GameLoopContextShutdownTests
 {
     [Fact]
-    public void WhatFinishesAfterTheLoopHasEndedStillRuns()
+    public async Task WhatFinishesAfterTheLoopHasEndedStillRuns()
     {
         SynchronizationContext? context = null;
         GameLoopContext.Run(() =>
@@ -20,7 +20,7 @@ public class GameLoopContextShutdownTests
         Assert.True(posted.Wait(TimeSpan.FromSeconds(5)));
 
         var sent = false;
-        Task.Run(() => context.Send(_ => sent = true, null)).GetAwaiter().GetResult();
+        await Task.Run(() => context.Send(_ => sent = true, null));
         Assert.True(sent);
     }
 }
