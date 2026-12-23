@@ -67,9 +67,8 @@ public sealed class PlayerAuthenticator
         if (!keys.Any(k => k.Matches(keyBlob)))
             return LoginResult.InvalidCredentials;
 
-        if (remoteAddress is not null)
-            _throttle.RecordSuccess(remoteAddress);
-
+        // The address keeps its count of failures: logging in to an account of one's own
+        // must not buy more guesses at the accounts of others
         return _bans()?.IsBanned(name) == true ? LoginResult.Banned : LoginResult.Success;
     }
 
@@ -128,8 +127,6 @@ public sealed class PlayerAuthenticator
         }
 
         _accountFailures.RecordSuccess(name);
-        if (remoteAddress is not null)
-            _throttle.RecordSuccess(remoteAddress);
 
         return _bans()?.IsBanned(name) == true ? LoginResult.Banned : LoginResult.Success;
     }

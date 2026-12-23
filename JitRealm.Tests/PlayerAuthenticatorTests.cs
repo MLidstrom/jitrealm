@@ -69,6 +69,17 @@ public sealed class PlayerAuthenticatorTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task LoggingInToOnesOwnAccountDoesNotBuyMoreGuesses()
+    {
+        for (var i = 0; i < 4; i++)
+            await _authenticator.AuthenticateAsync("bob", "guess", "10.0.0.1");
+        await _authenticator.AuthenticateAsync("alice", "right-password", "10.0.0.1");
+        await _authenticator.AuthenticateAsync("bob", "guess", "10.0.0.1");
+
+        Assert.True(_authenticator.IsThrottled("10.0.0.1"));
+    }
+
+    [Fact]
     public async Task AfterTooManyFailures_EvenTheRightPasswordIsRefusedUntilTheLockoutEnds()
     {
         for (var i = 0; i < 5; i++)
