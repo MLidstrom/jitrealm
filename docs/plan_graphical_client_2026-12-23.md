@@ -1,0 +1,393 @@
+# Plan: grafisk klient enligt mockupen
+
+**Datum:** 2026-12-23
+**Status:** Plan. Ingen kod för scenen är byggd. Det som sägs om nuläget är kontrollerat mot koden samma dag.
+**Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)
+**Mål:** webbklienten ska se ut och fungera som mockupen (bild, 2026-12-23): isometrisk scen med fackelljus, kartor och knappar till vänster, karaktär och föremål till höger, text och kommandorad under scenen.
+**Detaljerad punktlista:** avsnitt 11.
+**Bygger på:**
+
+- [style_guide_graphics_2026-12-23.md](style_guide_graphics_2026-12-23.md): hur bilderna ska se ut och kontrolleras
+- [handover_art_brief_2026-12-23.md](handover_art_brief_2026-12-23.md): överlämning till den som ritar
+- [plan_client2_isometric_2026-12-21.md](plan_client2_isometric_2026-12-21.md): servern, protokollet och scenens uppbyggnad. Den här planen **ersätter inte** den. Den lägger ihop den med mockupens gränssnitt och egen grafik, och ändrar två av dess beslut (avsnitt 3).
+- [plan_web_mobile_client_2026-12-21.md](plan_web_mobile_client_2026-12-21.md) (kallas 1.0): appen som scenen byggs in i
+
+## 1. Utgångsläge (kontrollerat 2026-12-23)
+
+**Finns redan i webbklienten** (`web/src/lib/`): rumsvy med personer och utgångar (`RoomPanel`, `ExitList`), karta av besökta rum (`MapSheet`, `map.ts`, rum med x/y/z), karaktärspanel med HP och XP och ryggsäck (`CharacterPanel`), temaval (`ThemeSelect`: system, daylight, dusk, contrast), textflöde, kommandofält och kommandopalett, inställningar, PWA, 22 e2e-tester.
+
+**Finns inte:**
+
+| Mockupens del | Läge |
+|---|---|
+| Isometrisk scen, ljus, sprites | Inget. `pixi.js` är inte installerat i `web/`. Bara en fristående demo utanför repot. |
+| Klass (Trollkarl) | Spelet har inga klasser. Sökning i `World/` och `Mud/` gav ingen träff. |
+| Mana | Finns inte i spelet. |
+| Statusrader (Lätt stegring, Magiskt skydd) | Spelet har inga statuseffekter. |
+| XP mot nästa nivå (2 340 / 6 000) | Protokollet skickar bara `xp`. Formeln finns som privat `CalculateXpForLevel` i `World/std/player.cs`. |
+| Ikon per föremål | `Item` i protokollet har ingen ikonnyckel. |
+| Riktningsknappar, snabbval med tangenter (I, S, H) | Utgångarna är en lista, inga tangentgenvägar. |
+| Titelrad och menyrad (Arkiv, Visa, ...) | Det är fönsterram för ett skrivbordsprogram. Webbappen har det inte. |
+
+**Grafik som finns** (utanför repot, `C:\Users\matsl\sprite-test`): ett prov på golv, vägg och stol i målad stil, utomhusgolv (gräs, väg, kullersten, åkerjord) och en ljusdemo. Inget av det är införlivat i appen.
+
+## 2. Mockupen del för del
+
+| Del i bilden | Gör så här | Fas |
+|---|---|---|
+| Scenen: isometriskt rum, två höga väggar bak, **låga väggar fram** | Renderas i Pixi. Bakre kanterna höga, främre kanterna låga (halv höjd), bestäms av position, inte av planen. Ny bit i stilguiden. | G1, G3 |
+| Facklor med varmt, flimrande ljus och mörk omgivning | Mörkt lager med utsparade ljus (verifierat i demon), flimmer ±5 %. Ljuskällor anges i `tiles.json`. | G3, G4 |
+| Möbler: bokhylla, bord med ljus och bok, stol, kista, tunna, kruka, matta, dörr | Föremålssprites enligt storlekstabellen. Matta är ett golvdekal. Dörr är en väggbit. | G2, G7 |
+| Vänster: **Platser** (miniatyrkarta med markerat rum) | Befintlig karta, fast i kolumnen på bred skärm. | G5 |
+| Vänster: **Riktningar** (pilar och mittknapp) | Fyra pilar efter rummets utgångar (avstängda när utgång saknas), mittknapp = `look`. Upp/ned när sådana utgångar finns. | G5 |
+| Vänster: **Snabbval** med tangenter | Inventarium, Status, Hjälp, Inställningar. Genvägar bara när kommandofältet inte har fokus. | G5 |
+| Vänster: **Tema** | Befintlig `ThemeSelect`. | G5 |
+| Mitten: textflöde och `>`-prompt under scenen | Befintliga `Transcript` och `Composer`. Scen ovanför. | G5 |
+| Höger: **Karaktär** (namn, nivå, HP, XP) | Befintlig data. XP-stapeln får mål (`xpNext`, nytt fält). | G5 |
+| Höger: Klass, Mana, Status | **Beslut D2.** Ingen sådan data finns. | G0 |
+| Höger: **Inventarium** med ikoner | Ny ikonnyckel per föremål och ikonbilder. | G5, G7 |
+| Titelrad och menyrad | Byggs inte (se D3). | G0 |
+
+## 3. Ändringar mot tidigare planer
+
+| Fråga | Tidigare beslut | Nu |
+|---|---|---|
+| Grafik | "Fria CC0-paket" (klient 2.0, avsnitt 2) | **Egen grafik** i målad stil, ritad av en annan LLM enligt stilguiden. CC0-paket kan fortfarande fylla luckor om licensen är i ordning. |
+| Egen grafik | "Ingår inte i första versionen" (klient 2.0, avsnitt 2.1) | Ingår. Det är hela poängen med mockupen. |
+| Grafikrisk | Figurer är största risken, avgörs i fas 0 | Gäller fortfarande, och är nu tyngre eftersom vi gör figurerna själva (G6). |
+
+Klient 2.0-planen uppdateras med en hänvisning hit när den här planen godkänns.
+
+## 4. Beslut som Mats måste ta (G0)
+
+| Nr | Fråga | Förslag | Varför |
+|---|---|---|---|
+| D1 | Paneler och färger: mockupens blåsvarta fönster, eller 1.0:s designriktning Postmark (teman daylight, dusk, contrast och regeln "inga AI-tells", avsnitt 2.12 i 1.0)? | Behåll Postmark. Dusk-temat är det som ligger närmast mockupen. Scenen och ikonerna tar mockupens stil. | 1.0 förbjuder uttryckligen "generisk mörk dashboard". Mockupens paneler är också just en sådan mörk panelyta och skulle falla på punkt 1 och 2 i granskningen (avsnitt 2.12). |
+| D2 | Klass, Mana, Status: bygga i spelet eller utelämna? | Utelämna klass och mana. Visa "Status" som verkliga fakta (oskadad/skadad efter HP, i strid, borta, i grupp, rykte). | Nya spelsystem är en spelförändring, och dem godkänner du separat. Inget i klienten får visa data som saknas. |
+| D3 | Titelrad och menyrad? | Nej. Webbappen har topprad med rumsnamn, tid och väder, och kontomeny. | De är ram för ett skrivbordsfönster. |
+| D4 | Språk i gränssnittet: mockupen är på svenska, 1.0 har engelska (`i18n/en.ts`). | Behåll engelska nu, men samla all text i `i18n` så att svenska kan läggas till. | Byte till svenska är en egen uppgift och rör alla tester. |
+| D5 | Vilka rum ska se ut som mockupen först? | De fyra i klient 2.0 (stigen, torget, krogen, affären) och sedan smed, postkontor och gård. Biblioteket i bilden finns inte i världen. | Det är rum som finns och som klient 2.0 redan pekar ut. Biblioteket används bara som provrum för grafiken. |
+| D6 | Vem ritar, och med vilka verktyg? | Den andra LLM:en enligt överlämningen. Jag bygger kontrollerna och koden. | Beslutat av dig 2026-12-23. Vad den kan göra (bildverktyg, Python) är inte känt. |
+
+## 5. Faser
+
+Dagar är grova uppskattningar för en utvecklare eller ritare. Ingen är mätt. G2 och G6 kan gå parallellt med G3 till G5 och är den som oftast avgör tidtabellen.
+
+### G0. Beslut (0,5 dag)
+
+D1 till D6 ovan besvaras och planen uppdateras. Klart när alla har ett svar skrivet i avsnitt 4.
+
+### G1. Stilguide och kontroll klara (2 dagar)
+
+1. Lägg till i stilguiden: **låg vägg** (främre kant, halv höjd, samma sheering), **dörr** (väggbit med öppning, mått), **fackla** (väggsprite plus flamma i 4 bildrutor, 64 × 64 px), **matta** (golvdekal i diamantformat), **fönster** (väggbit), **figur** (fyra riktningar, stillbild plus gångcykel, 220 px hög, 4 vyer genom fram och bak plus spegling), **ikon** (64 × 64 px, genomskinlig, samma ljus), **animationsformat** (PNG-remsa plus JSON).
+2. Utöka `tools/art/check_assets.py` med slagen `wallLow_`, `door_`, `fx_`, `char_`, `icon_` och motsvarande negativa prov (felaktiga filer som måste underkännas).
+3. Bestäm kamerakravet för objekt så att fram- och bakvy kan jämföras (idag fångas inte olika vinkel automatiskt).
+4. Skriv `web/static/assets/LICENSES.md` och mappstrukturen `web/static/assets/scene/`.
+
+Klart när: guiden är version 1 (inte utkast), kontrollen passerar referensuppsättningen och underkänner alla negativa prov.
+
+### G2. Provrummet i grafik (3 till 5 dagar, ritaren)
+
+Biblioteket från mockupen som mål: stengolv, tegelväggar (hög och låg), dörr, två fackelsprites, bokhylla, bord med föremål, stol (4 vyer), kista, tunna, kruka, matta. Allt går genom grindarna i stilguiden, avsnitt 8.
+
+Klart när: alla filer passerar kontrollen, en människa har godkänt dem i ljusdemon, och de ligger i `web/static/assets/scene/` med manifest.
+
+### G3. Scenmotor i klienten (5 dagar)
+
+**Kräver ditt godkännande att installera `pixi.js` (8.x, cirka 94 MB i `node_modules`; målet för koden i bygget är högst 200 KB gzip enligt klient 2.0, ej mätt).**
+
+1. `web/src/lib/scene/`: `projection.ts` (2:1, klick till ruta och tillbaka), `order.ts` (ritordning), `lighting.ts` (mörkt lager, ljus, flimmer), `assets.ts` (laddning, atlas), `Scene.svelte` (Svelte äger tillståndet, Pixi ritar).
+2. Provsida `web/src/routes/design/scene/` med ett inkodat rum, utan server.
+3. `import 'pixi.js/unsafe-eval'` först, enligt klient 2.0 avsnitt 7 (CSP). Kontrollera att CSP-hasharna i bygget fortfarande stämmer.
+4. Lat laddning, så att första sidladdningen inte växer (1.0:s Lighthouse-budget).
+5. `prefers-reduced-motion`: inget flimmer, inga glidande rörelser.
+6. Enhetstester (`node:test`): projektion fram och tillbaka, ritordning, ljusberäkning. E2E-test med skärmbild.
+
+Klart när: provrummet ritas som i demon (ljus, flimmer ±5 %), klick ger rätt ruta, 60 bilder per sekund på dator och minst 30 på en vanlig telefon (mäts på riktig enhet, ej i test med programvarurendering), och budgeterna håller.
+
+### G4. Server: golvplaner, position och ljus (10 dagar)
+
+Det här är klient 2.0 fas 1 till 3, utan ändringar i innehållet: `IHasFloorPlan`, `FloorPlanReader`, `PositionService`, `PathFinder`, `WalkService`, protokollet (`scene`, `scene_update`, `walk`, `step`, `bubble`) och testerna i dess avsnitt 10. Tillägg för mockupen:
+
+- `tiles.json` får fälten `kind` (golv, vägg, dörr, föremål, golvdekal), `material`, `sprite` och `light` (`color`, `radius`, `flicker`).
+- `scene` får `ambient` (0 till 1, mörker från `TIME_D`) och en lista över ljuskällor.
+- Dolda utgångar skickas som vägg (har eget test, klient 2.0 avsnitt 4.4).
+
+Klart när: avsnitt 10 i klient 2.0 är grönt, och en dold utgång inte går att läsa ut ur trafiken.
+
+### G5. Gränssnitt enligt mockupen (4 till 5 dagar)
+
+1. Bred skärm (≥ 1100 px): tre kolumner enligt avsnitt 2 ovan. Mitten: scen överst (ungefär hälften), därunder textflöde och kommandofält.
+2. Protokoll: `xpNext` i spelartillståndet och `icon` per föremål (bakåtkompatibelt, ny `features`-nyckel behövs inte om fälten är valfria).
+3. Riktningsknappar, snabbval med tangenter, kollapsbar scen (mobil: högst 45 % av höjden, hoppar ihop när tangentbordet är uppe).
+4. Status enligt D2.
+5. Tester: designlint (`npm run design:lint`), axe, e2e för varje kolumn, tangenter, skärmbild på 1536 × 1024.
+
+Klart när: sidan jämförd med mockupen visar alla delar i avsnitt 2 som inte är avstängda av D1 till D3, och alla befintliga tester går igenom.
+
+### G6. Figurer (6 till 10 dagar, ritaren, mest osäker)
+
+Spelare och NPC:er i fyra riktningar med gångcykel. Först kvalitetsprov med **två** figurer (en människa, katten) innan fler görs. Om de inte klarar kameravinkelkravet i G1 används enkla spelpjäser med namnskylt (reserv från klient 2.0, avsnitt 8) tills vidare.
+
+Klart när: en figur går i fyra riktningar utan synliga hopp och ryms i storlekstabellen.
+
+### G7. Grafik och golvplaner för byn (10 till 15 dagar, ritaren och en utvecklare)
+
+I ordning: stigen, torget, krogen, affären, smeden, postkontoret, gården. Per rum: golvplan i rummets `.cs`, nödvändiga bilder (nya bilder levereras i omgångar genom grindarna), granskning i ljusdemon. Utomhus: gräs, väg, kullersten och åkerjord finns redan som prov. Övergångar mellan underlag blandas i koden ur en mask och ritas inte.
+
+Klart när: klient 2.0, avsnitt 11, punkt 1 till 3 är uppfyllda i de fyra första rummen.
+
+### G8. Samspel, polering och härdning (6 dagar)
+
+Klickmenyer och pratbubblor (klient 2.0 fas 5), dag och natt och väder i ljuset, prestanda och mobil, tillgänglighet (allt i scenen går att göra med text), Lighthouse, e2e med skärmbilder, dokumentation. Klart när klient 2.0, avsnitt 11, är uppfyllt och 1.0:s kvalitetsgrindar fortfarande håller.
+
+## 6. Beroenden och ordning
+
+```
+G0 ─► G1 ─► G2 ─┬─► G3 ─► G5 ─┐
+                │             ├─► G8
+        G4 ─────┴─► (G3+G4) ──┤
+                G6, G7 (ritaren, pågår parallellt när G1 är klart) ┘
+```
+
+- G3 kräver G2 (något att rita) men kan börja med platshållare.
+- G4 kräver inget av grafiken och kan göras före 1.0 är klar.
+- G5 kräver bara 1.0 och kan göras före scenen finns. Då visar mitten bara text.
+- Summa ungefär 45 till 60 arbetsdagar, främst beroende på G6 och G7.
+
+## 7. Grindar (gäller varje fas)
+
+- **Bilder:** automatisk kontroll (`tools/art/check_assets.py`), kontaktblad, mänsklig granskning i ljusdemon. En fil som kontrollen underkänner granskas inte.
+- **Kod:** `dotnet test`, `npm test`, `npm run check`, designlint, axe, e2e, Lighthouse-budgetar. `RoomChannelLintTests` och `LanguageLintTests` ska fortsatt gå igenom.
+- **Säkerhet:** servern litar aldrig på klienten (`walk` utanför plan avvisas), dolda utgångar läcker inte, CSP är oförändrad förutom Pixis undantag.
+- **CI:** nya jobb (bildkontroll, e2e med skärmbilder) läggs till först efter att du godkänt kostnaden. GitHub Actions kostar pengar.
+
+## 8. Mät mot mockupen
+
+Mockupen är ett mål, inte en pixelkopia. G5 och G8 är klara först när en granskare, med mockupen bredvid, kan bocka av:
+
+1. Scenen ligger överst i mitten med textflöde och prompt under.
+2. Bakre väggar höga, främre låga, mörk omgivning.
+3. Minst två ljuskällor med varmt, flimrande ljus som syns på sten och trä.
+4. Karta, riktningsknappar och snabbval i vänster kolumn med tangenter.
+5. Karaktär, status och inventarium med ikoner i höger kolumn.
+6. Samma ljusriktning och samma kameravinkel på allt i scenen.
+7. Temaval fungerar och alla teman uppfyller kontrast (1.0, avsnitt 2.10).
+8. Samma innehåll fungerar på mobil, med hopfällbar scen.
+
+## 9. Risker
+
+| Risk | Följd | Åtgärd |
+|---|---|---|
+| Figurer blir olika från olika vinklar | Spelet ser ofärdigt ut | Prov med två figurer före serieproduktion (G6), reserv med spelpjäser |
+| Den andra LLM:en kan inte köra kontrollen eller skapa bilder | G2, G6 och G7 stannar | Fråga innan G2 vad den kan. Annars gör jag skripten som genererar, och den granskar och beskriver |
+| Konstkvaliteten driver över tid | Bilder passar inte ihop | Referensuppsättning, kontrollens band justeras när setet växer, ny granskning vid varje omgång |
+| Scenen är tung på mobil | Hackig, varm telefon | Mät i G3 på riktig enhet, lägre upplösning och färre ljus som reserv |
+| Mockupens innehåll (klass, mana) lovar mer än spelet gör | Förväntan som inte kan infrias | D2 |
+| Postmark-riktningen och mockupen motsäger varandra | Dragkamp om utseendet | D1, innan G5 |
+| Färdiga väggar och golv upprepas synligt | Tråkigt, "kopierat" golv | Tre varianter per material och mer sammanhängande textur, granskas i G7 |
+| Pixi och CSP | Renderaren startar inte | `unsafe-eval`-importen och test i G3 |
+
+## 10. Första stegen efter godkännande
+
+1. Du svarar på D1 till D6 (G0).
+2. Jag skriver G1: guiden i version 1 och kontrollen med fler slag.
+3. Överlämningen till ritaren skickas när G1 är klar, så att den får det slutliga regelverket.
+4. Du godkänner installation av `pixi.js`, och G3 startar parallellt med G2.
+
+## 11. Detaljerad arbetsplan i punktform
+
+Så här används listan: en punkt bockas av först när dess test går igenom och dess "klart när" är uppfyllt. Ansvar står i hakparentes: **[C]** jag (kod, kontroller, dokument), **[R]** den som ritar, **[M]** Mats (beslut, godkännande, granskning). `(ny)` betyder att filen inte finns än. Sökvägar är förslag där de inte redan finns i repot. Inget committas eller pushas utan att Mats säger till, och installationer och nedladdningar kräver godkännande i förväg.
+
+### G0. Beslut
+
+- [ ] G0.1 [M] Svara på D1 (paneler och färger) och skriv svaret i avsnitt 4.
+- [ ] G0.2 [M] Svara på D2 (klass, mana, status). Utan svar byggs inget av dem.
+- [ ] G0.3 [M] Svara på D3 (ingen titel- och menyrad) och D4 (gränssnittsspråk).
+- [ ] G0.4 [M] Svara på D5 (rumsordning) och D6 (vem som ritar, och med vilka verktyg).
+- [ ] G0.5 [C] Fråga ritaren vad den kan: skapa bilder, köra Python, läsa filer. Skriv svaret i planen och i avsnitt 9.
+- [ ] G0.6 [C] Uppdatera klient 2.0-planen: grafikbeslutet (avsnitt 2) och "ingår inte" (avsnitt 2.1), med hänvisning hit.
+- [ ] G0.7 [C] Uppdatera planen med besluten. Klart när avsnitt 4 saknar obesvarade rader.
+
+### G1. Stilguide och kontroll klara
+
+**Stilguiden (version 1)**
+
+- [ ] G1.1 [C] Låg vägg: föreslagen storlek 129 × 192 px (halv höjd, 128 px, plus 64 px för lutningen). Samma skevning som hög vägg. Regel: bakre kanter höga, främre kanter låga.
+- [ ] G1.2 [C] Dörr: väggbit med öppning, samma mått som hög vägg. Öppen och stängd variant bestäms senare.
+- [ ] G1.3 [C] Fönster: väggbit, samma mått, glas utan inbakad ljusstrimma.
+- [ ] G1.4 [C] Fackla: sprite för fästet (en bild) och flamman i 4 bildrutor, 64 × 64 px, genomskinlig. Flamman får ingen glöd inbakad, glöden gör klienten.
+- [ ] G1.5 [C] Matta: golvdekal i diamantformat, 256 × 128 px, genomskinlig kant. Tre mattstorlekar (1×1, 2×1, 2×2 rutor) följer av upprepning, inte av nya bilder.
+- [ ] G1.6 [C] Figur: höjd 220 px, två vyer (framåt-höger, bakåt-höger), vänster genom spegling. Per vy en stillbild och en gångcykel på 4 bildrutor. Leveransformat: en PNG-remsa per vy och en JSON med bildrutornas mått.
+- [ ] G1.7 [C] Ikon: 64 × 64 px, genomskinlig, samma ljusriktning och palett. Standardikoner per sort (vapen, sköld, ring, ljus, mynt, mat, nyckel, bok).
+- [ ] G1.8 [C] Animationsformat: PNG-remsa plus JSON (`frames`, `fps`, `loop`). Samma format för fackla och gångcykel.
+- [ ] G1.9 [C] Kamerakrav för föremål: skriv ett mätbart krav (fotavtryckets lutning och bredd/höjd-förhållande) som gör att fram- och bakvy kan jämföras med kontrollen.
+- [ ] G1.10 [C] Ljuskällornas data: `light.color`, `light.radius`, `light.flicker` (fast ±5 %). Dokumentera i guiden så att ritaren vet att glöd inte ska ritas.
+
+**Kontrollen** (`tools/art/check_assets.py`)
+
+- [ ] G1.11 [C] Nya slag: `wallLow_`, `door_`, `window_`, `fx_` (animationsremsor), `char_` (figurer), `icon_`, `decal_` (mattor). Varje med mått, form, ljus- och mättnadsband.
+- [ ] G1.12 [C] Remsor: kontrollera att bildrutorna är lika stora, att ankarpunkten ligger fast mellan rutorna och att JSON stämmer med bilden.
+- [ ] G1.13 [C] Kamerakravet från G1.9 som automatisk kontroll (så långt det går att mäta).
+- [ ] G1.14 [C] Negativa prov för varje nytt slag: minst en medvetet felaktig fil per kontroll som måste underkännas. Spara dem som test, inte bara som engångskörning.
+- [ ] G1.15 [C] Kontrollens egna tester: `tools/art/test_check_assets.py` (ny), körs med `python -I`.
+- [ ] G1.16 [C] Lägg in justerade ljus- och mättnadsband efter att G2 gett fler prover. Gör det aldrig för att få en fil att passera.
+
+**Struktur och dokument**
+
+- [ ] G1.17 [C] Skapa `web/static/assets/scene/` (ny) med undermapparna `floor/`, `wall/`, `object/`, `char/`, `icon/`, `fx/`.
+- [ ] G1.18 [C] Skapa `web/static/assets/LICENSES.md` (ny): källa, verktyg, licens och datum per fil. Manifestet per mapp är sanningskällan och licensfilen byggs ur det.
+- [ ] G1.19 [C] Gör stilguiden till version 1 och ta bort "utkast"-märkningen.
+- [ ] G1.20 [M] Läs och godkänn guiden. Klart när G1.1 till G1.19 är gjorda och kontrollen passerar alla referensfiler och underkänner alla negativa prov.
+
+### G2. Provrummet i grafik
+
+- [ ] G2.1 [C] Skicka den slutliga överlämningen (`handover_art_brief_2026-12-23.md` uppdaterad efter G1) till ritaren.
+- [ ] G2.2 [R] Golv: stengolv, tre varianter, 256 × 128 px.
+- [ ] G2.3 [R] Väggar: tegel, fyra högbitar (vänster) och fyra (höger) i en sammanhängande remsa, samt motsvarande låga bitar.
+- [ ] G2.4 [R] Dörr och två fackelsprites (fäste plus 4 flamrutor).
+- [ ] G2.5 [R] Föremål: bokhylla, bord, stol (framåt-höger och bakåt-höger), kista, tunna, kruka, ljus och bok som tillbehör, matta.
+- [ ] G2.6 [R] Kör `check_assets.py <mapp> --sheet blad.png` tills allt går igenom. Lämna in kontaktbladet.
+- [ ] G2.7 [C] Lägg in filerna i ljusdemon (`C:\Users\matsl\sprite-test\pixi-demo`, utanför repot) och rendera en skärmbild.
+- [ ] G2.8 [M] Granska i ljusdemon mot referensbilden. Underkänn hellre än "tillräckligt bra".
+- [ ] G2.9 [C] Flytta godkända filer till `web/static/assets/scene/` med manifest. Klart när alla filer passerar kontrollen och är godkända av Mats.
+
+### G3. Scenmotor i klienten
+
+**Förberedelse**
+
+- [ ] G3.1 [M] Godkänn installation av `pixi.js` 8.x (nedladdning från npm, cirka 94 MB i `node_modules`).
+- [ ] G3.2 [C] `npm install pixi.js` i `web/` och notera versionen i `package.json`.
+- [ ] G3.3 [C] Läs Pixi-dokumentationen för den installerade versionen innan koden skrivs (rendertexturer, blandningslägen `erase` och `add`, `unsafe-eval`).
+
+**Moduler** (alla i `web/src/lib/scene/`, ny mapp)
+
+- [ ] G3.4 [C] `projection.ts`: ruta till skärm `sx = (x − y) · 128`, `sy = (x + y) · 64` (dubbel storlek), och omvänt för klick. Ingen Pixi-beroende, så att den går att testa.
+- [ ] G3.5 [C] `order.ts`: ritordning efter `x + y`, sedan höjd, så att högre föremål ritas rätt mot lägre.
+- [ ] G3.6 [C] `lighting.ts`: mörkt lager i en `RenderTexture`, ljus som utsparade mjuka cirklar (`blendMode = "erase"`), varm additiv glöd, flimmer ±5 % med tre sinusvågor (värden: `0,025·sin(7t) + 0,015·sin(17t) + 0,008·sin(31t)`, olika fas per ljus). Mörkernivån styrs av ett tal.
+- [ ] G3.7 [C] `assets.ts`: laddar bilderna efter manifest, bygger en bildatlas, skalar till skärmens upplösning.
+- [ ] G3.8 [C] `walls.ts`: väljer hög eller låg vägg efter kant (bakre hög, främre låg).
+- [ ] G3.9 [C] `Scene.svelte`: Svelte äger tillståndet, Pixi ritar. Bygg ner och bygg om utan minnesläckor (`destroy`).
+- [ ] G3.10 [C] Lat laddning: Pixi och bilder hämtas först när scenen visas. Kontrollera att första sidladdningens budget är oförändrad.
+- [ ] G3.11 [C] `prefers-reduced-motion`: inget flimmer, ingen glidande rörelse (hopp).
+- [ ] G3.12 [C] `import 'pixi.js/unsafe-eval'` före all annan Pixi-kod, och kontrollera att CSP och dess hashar håller.
+
+**Provsida och tester**
+
+- [ ] G3.13 [C] `web/src/routes/design/scene/+page.svelte` (ny): ett inkodat rum utan server, med reglage för mörker, radie och flimmer.
+- [ ] G3.14 [C] Enhetstester i `web/test/` (`node:test`): projektion fram och tillbaka, ritordning, val av vägghöjd, ljusberäkning.
+- [ ] G3.15 [C] E2E i `web/e2e/scene.spec.ts` (ny): sidan laddar utan konsolfel, klick på rutan ger rätt ruta, skärmbild.
+- [ ] G3.16 [M] Prova provsidan på en riktig telefon (bildhastighet, värme, läsbarhet) och beskriv vad du ser.
+- [ ] G3.17 [C] Mät kodstorlek (gzip) och grafikstorlek mot målen i klient 2.0, avsnitt 7. Klart när provrummet ritas som i demon, klick ger rätt ruta, 60 bilder per sekund på dator och minst 30 på telefon, och budgeterna håller. Om inte, skriv in det uppmätta värdet och justera målet med skäl.
+
+### G4. Server: golvplaner, position och ljus
+
+Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkterna nedan är tillägg och kontrollistan.
+
+**Golvplan och bildlista**
+
+- [ ] G4.1 [C] `Mud/IHasFloorPlan.cs` (ny): `FloorPlan`, `Legend`, `Doors`, `Spots`. Endast vanliga typer, så sandlådan behöver inga undantag.
+- [ ] G4.2 [C] `Mud/Spatial/FloorPlanReader.cs` (ny): tolkar och kontrollerar (lika långa rader, högst 32 × 32, alla tecken kända, varje utgång har dörr och är nåbar, varje namn i `tiles.json`).
+- [ ] G4.3 [C] `World/data/tiles.json` (ny): `kind`, `material`, `sprite`, `walkable`, `height`, `light` (`color`, `radius`, `flicker`). `WorldWatcher` bevakar filen.
+- [ ] G4.4 [C] Fel i en plan: rummet får ingen scen, wizards får veta varför (som vid kompileringsfel).
+- [ ] G4.5 [C] Tester: ojämna rader, okänt tecken, dörr utan utgång, onåbar dörr, tom plan.
+
+**Position, gång och rörelse**
+
+- [ ] G4.6 [C] Händelsen `Moved(objectId, från, till)` i `Mud/ContainerRegistry.cs`.
+- [ ] G4.7 [C] `Mud/Spatial/PositionService.cs` (ny): `objectId -> (rum, x, y)`, bara i minnet, räknas om efter omstart.
+- [ ] G4.8 [C] Ingångsdörr, startplats, föremål som släpps och NPC:er med plats i `Spots`, enligt klient 2.0, avsnitt 5.1.
+- [ ] G4.9 [C] `PathFinder.cs` (BFS, fyra riktningar) och `WalkService.cs` (ett steg per 250 ms, nytt mål ersätter gammalt).
+- [ ] G4.10 [C] Automatisk förflyttning när tal, gåva eller anfall riktas mot någon (kroken i `Mud/Perception/RoomNotifier.cs`). `look` flyttar ingen. Handlingen väntar aldrig.
+- [ ] G4.11 [C] Tester: position efter `go`, `goto`, `summon`, `follow`, `flee`, spawn, inloggning och omladdning. Vägsökning med spärrat och upptaget mål. Omladdning där en figurs ruta blir vägg.
+- [ ] G4.12 [C] Kontrollera att `RoomChannelLintTests`, `LanguageLintTests` och hela testsviten går igenom oförändrade.
+
+**Protokoll**
+
+- [ ] G4.13 [C] Nya meddelanden i `Mud/Network/Web/WebProtocol.cs`: `scene`, `scene_update`, `bubble` (server) och `walk`, `step` (klient). Ny `features`-nyckel `"scene"`.
+- [ ] G4.14 [C] `scene` bär dessutom `ambient` (0 till 1, från `TIME_D`) och en lista över ljuskällor med färg, radie och flimmer.
+- [ ] G4.15 [C] Dolda utgångar skickas som vägg. Eget test som genomsöker allt som skickas.
+- [ ] G4.16 [C] Gränser: `walk` och `step` får egen gräns (förslag 10 per sekund), mål utanför planen avvisas, `bubble` följer `ignore`, `whisper` och `chat` ger ingen bubbla, tysta rum (`IQuietRoom`) har ingen scen.
+- [ ] G4.17 [C] Hel `scene` ryms inom 64 KB. Test med största tillåtna plan.
+- [ ] G4.18 [C] Spegla typerna i `web/src/lib/protocol.ts` och tillståndet i `web/src/lib/game.svelte.ts`.
+- [ ] G4.19 [C] Ändra två rum som provrum: `World/Rooms/village_square.cs` och `World/Rooms/tavern.cs` får golvplaner. Klart när avsnitt 10 i klient 2.0 är grönt, ingen dold utgång kan läsas ut, och telnet och SSH är oförändrade.
+
+### G5. Gränssnitt enligt mockupen
+
+**Server- och protokolltillägg**
+
+- [ ] G5.1 [C] `xpNext`: nytt gränssnittsmedlem (drivrutinen får bara använda interface) som ger XP för nästa nivå ur `CalculateXpForLevel`. Skicka i spelartillståndet. Test.
+- [ ] G5.2 [C] Ikonnyckel per föremål: valfritt gränssnitt `IHasIcon.IconKey` (ny, virtuellt på `ItemBase`), annars standard efter sort. Skicka `icon` på `Item`.
+- [ ] G5.3 [C] `web/src/lib/protocol.ts`: `xpNext?` och `icon?` som valfria fält.
+
+**Layout och komponenter**
+
+- [ ] G5.4 [C] Bred skärm (≥ 1100 px): tre kolumner i `web/src/routes/play/+page.svelte`. Vänster: platser, riktningar, snabbval, tema. Mitten: scen, textflöde, kommandofält. Höger: karaktär, status, inventarium.
+- [ ] G5.5 [C] `MiniMap.svelte` (ny): den befintliga kartlogiken (`map.ts`) inbäddad i kolumnen, med markerat rum. `MapSheet` finns kvar för små skärmar.
+- [ ] G5.6 [C] `DirectionPad.svelte` (ny): fyra pilar efter rummets utgångar (avstängd när utgång saknas, med tillgänglig förklaring), mittknapp = `look`, upp och ned när sådana utgångar finns.
+- [ ] G5.7 [C] `QuickActions.svelte` (ny): Inventarium (I), Status (S), Hjälp (H), Inställningar. Genvägar gäller bara när kommandofältet inte har fokus.
+- [ ] G5.8 [C] `CharacterPanel.svelte`: staplar för HP och XP med `xpNext`, ikoner i inventariet, utrustade föremål markerade.
+- [ ] G5.9 [C] `StatusPanel.svelte` (ny): enligt D2 (verkliga fakta: oskadad eller skadad, i strid, borta, i grupp, rykte).
+- [ ] G5.10 [C] Texter i `web/src/lib/i18n/en.ts` (språk enligt D4).
+- [ ] G5.11 [C] Mobil: scenen högst 45 % av höjden, hopfällbar, fälls ihop när tangentbordet är uppe (via `visualViewport`).
+- [ ] G5.12 [C] Surfplatta (700 till 1099 px): två kolumner med paneler som lådor, som i 1.0.
+- [ ] G5.13 [C] Ingen scen (rum utan golvplan): mitten visar bara text, som 1.0.
+
+**Tester**
+
+- [ ] G5.14 [C] Enhetstester för riktningsknapparnas tillstånd och genvägarnas fokusregel.
+- [ ] G5.15 [C] `npm run design:lint`, `npm run check`, `npm test`.
+- [ ] G5.16 [C] E2E för varje kolumn, genvägar och hopfällbar scen. Axe på varje tema.
+- [ ] G5.17 [C] Skärmbild på 1536 × 1024 för jämförelse. Klart när sidan, jämförd med mockupen, visar alla delar i avsnitt 2 som inte stängts av D1 till D3 och alla gamla tester går igenom. [M] Jämför och godkänn.
+
+### G6. Figurer
+
+- [ ] G6.1 [R] Prov med två figurer: en människa och katten. Båda i vyerna framåt-höger och bakåt-höger, stillbild och gångcykel om 4 rutor.
+- [ ] G6.2 [C] Kör kontrollen (G1.11 till G1.13), granska kontaktbladet.
+- [ ] G6.3 [C] Spela upp gångcykeln i provsidan i fyra riktningar och leta efter hopp i fötterna och olika storlek.
+- [ ] G6.4 [M] Avgör: duger kvaliteten, eller används spelpjäser med namnskylt (reserven) tills vidare?
+- [ ] G6.5 [R] Om det duger: Tom, Lily, Bertram, butiksägare, smed och spelarfigur i några utseenden. En omgång i taget genom grindarna.
+- [ ] G6.6 [C] Valfritt gränssnitt `IHasSprite.SpriteKey` (ny, i drivrutinen): en figur som inte anger nyckel får standardfigur per sort (spelare, NPC, djur, monster).
+- [ ] G6.7 [C] Skilj figurerna åt i scenen: namnskylt vid hover och klick, färgkant för vald figur. Katt, smed och krögare ska gå att skilja åt även utan bild.
+- [ ] G6.8 [C] Klart när en figur går i fyra riktningar utan synliga hopp och ryms i storlekstabellen.
+
+### G7. Byn: grafik och golvplaner
+
+För varje rum (stigen, torget, krogen, affären, sedan smeden, postkontoret, gården):
+
+- [ ] G7.x.1 [C] Skriv en lista över vilka bilder rummet behöver som inte finns än.
+- [ ] G7.x.2 [R] Rita bilderna i en omgång. Utomhus: gräs, väg, kullersten och åkerjord finns som prov (tre varianter vardera, kullerstenen underkändes av kontrollen och behöver bättre utsnitt).
+- [ ] G7.x.3 [C] Kontroll och kontaktblad. Underkända filer går tillbaka.
+- [ ] G7.x.4 [C] Golvplan i rummets `.cs` (`World/Rooms/<rum>.cs`), med dörrar efter rummets utgångar och platser efter dess spawn-lista.
+- [ ] G7.x.5 [C] Övergångar mellan underlag blandas i koden ur en mask (gräs mot väg och så vidare). Ritas inte av ritaren.
+- [ ] G7.x.6 [C] Granska beskrivning och plan mot varandra så att texten inte säger något annat än bilden.
+- [ ] G7.x.7 [M] Granska rummet i klienten, i ljusdemon och på mobil, och godkänn.
+
+Utöver det:
+
+- [ ] G7.1 [C] Bokför vilka rum som är klara i en tabell i planen.
+- [ ] G7.2 [C] Klart när klient 2.0, avsnitt 11, punkt 1 till 3 är uppfyllda i de fyra första rummen.
+
+### G8. Samspel, polering och härdning
+
+- [ ] G8.1 [C] Klickmenyer på personer (Look, Talk, Give, Attack efter dagens regler) som skickar ett vanligt textkommando eller fyller kommandofältet.
+- [ ] G8.2 [C] Klick på en dörr: gå dit och kör sedan `go <riktning>`. Direktkommandot flyttar som förut.
+- [ ] G8.3 [C] Pratbubblor som följer samma regler som texten (`ignore` gäller).
+- [ ] G8.4 [C] Dag och natt: `ambient` från `TIME_D` styr mörkret, och rum utomhus får dagsljus.
+- [ ] G8.5 [C] Väder som lätt överlägg (regn, dimma) om det syns bra och inte tynger mobil. Annars utelämnas det.
+- [ ] G8.6 [C] Prestanda: begränsa antalet samtida ljus, sänk upplösningen på svaga enheter, mät minne vid byte av rum.
+- [ ] G8.7 [C] Tillgänglighet: canvasen har en textbeskrivning, allt i scenen går också att göra med text och paneler, tangentbordsstyrning av scenen, kontraster.
+- [ ] G8.8 [C] Kör Lighthouse (`npm run lighthouse`), e2e med skärmbilder och axe i alla teman.
+- [ ] G8.9 [C] Visuell regression: sparade skärmbilder av provrummet och ett rum i byn, jämförs med en tolerans. Beslut om körning i CI tas först när du godkänt kostnaden.
+- [ ] G8.10 [C] Uppdatera dokumentationen: `README.md`, `CLAUDE.md` (gitignorerad lokalt), `web/docs/design-review.md` och klient 2.0-planen.
+- [ ] G8.11 [M] Signera granskningen i `web/docs/design-review.md` för de skärmar som nu finns.
+- [ ] G8.12 [C] Klart när klient 2.0, avsnitt 11 (alla sex punkter), är uppfyllt och 1.0:s kvalitetsgrindar fortfarande håller.
+
+### Löpande, i varje fas
+
+- [ ] Rapportera vad som är verifierat och vad som är antaget, och säg hur det kontrollerades.
+- [ ] Inga spelförändringar utöver det som är godkänt. Nya spelsystem (klass, mana, statuseffekter) kräver ett eget beslut.
+- [ ] Inga hemligheter i repot. Inga konton eller lösenord i skript.
+- [ ] Ett avgränsat commit per färdig delpunkt, endast på uppmaning. Inget push utan uttryckligt ja.
+- [ ] Hålla GitHub Actions-körningarna få. Bunta ihop ändringar före push.
+- [ ] Stoppa servrar och demo-processer som jag startat, efter att du stängt fliken.
