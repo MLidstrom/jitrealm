@@ -64,6 +64,9 @@ public sealed class SshTransport : ISessionTransport
 
     public event Action<int, int>? WindowSizeChanged;
 
+    /// <summary>Raised once, when the game is done with the channel and it has been closed.</summary>
+    public event Action? Closed;
+
     private void OnInput(ReadOnlySpan<byte> data)
     {
         // The span is only valid inside this call, so copy it now.
@@ -149,6 +152,8 @@ public sealed class SshTransport : ISessionTransport
             {
                 // Already closed.
             }
+
+            Closed?.Invoke();
         });
     }
 

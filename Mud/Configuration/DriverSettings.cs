@@ -51,6 +51,8 @@ public sealed class DriverSettings
         foreach (var proxy in Web.TrustedProxies.Where(p => !System.Net.IPAddress.TryParse(p, out _)))
             errors.Add($"Web.TrustedProxies has \"{proxy}\", which is not an IP address.");
         NotNegative("Server.MaxConnections", Server.MaxConnections);
+        NotNegative("Server.MaxConnectionsPerAddress", Server.MaxConnectionsPerAddress);
+        NotNegative("Ssh.MaxConnectionsPerAddress", Ssh.MaxConnectionsPerAddress);
         NotNegative("Server.LoginTimeoutSeconds", Server.LoginTimeoutSeconds);
         NotNegative("Llm.MaxConcurrentRequests", Llm.MaxConcurrentRequests);
         NotNegative("Llm.MaxQueuedRequests", Llm.MaxQueuedRequests);
@@ -195,6 +197,11 @@ public sealed class SshSettings
     public int MaxConnections { get; set; } = 50;
 
     /// <summary>
+    /// Simultaneous SSH connections from one address (0 = unlimited). This machine itself is not counted.
+    /// </summary>
+    public int MaxConnectionsPerAddress { get; set; } = 10;
+
+    /// <summary>
     /// Failed password attempts allowed on one connection before it is closed.
     /// </summary>
     public int MaxAuthAttempts { get; set; } = 3;
@@ -236,6 +243,12 @@ public sealed class ServerSettings
     /// Maximum concurrent telnet connections (0 = unlimited). SSH has its own limit.
     /// </summary>
     public int MaxConnections { get; set; } = 100;
+
+    /// <summary>
+    /// Concurrent telnet connections from one address (0 = unlimited). This machine itself is not
+    /// counted, so players behind a proxy on it do not share a limit.
+    /// </summary>
+    public int MaxConnectionsPerAddress { get; set; } = 10;
 
     /// <summary>
     /// Seconds a connection has to log in or create a player before it is closed (0 = no limit).

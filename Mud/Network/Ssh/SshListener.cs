@@ -40,12 +40,14 @@ public sealed class SshListener : IDisposable
     private readonly SshServer _server;
     private readonly ConcurrentQueue<SshLogin> _pending = new();
     private int _connections;
+    private readonly AddressCounter _addresses;
     private bool _disposed;
 
     public SshListener(SshSettings settings, SshHostKey hostKey, PlayerAuthenticator authenticator)
     {
         _settings = settings;
         _authenticator = authenticator;
+        _addresses = new AddressCounter(settings.MaxConnectionsPerAddress);
         Address = TelnetServer.ParseBindAddress(settings.BindAddress, Console.WriteLine);
 
         FxLog.Configure(new LogOptions { MinLevel = FxLogLevel.Info, Sink = new LogSink() });
@@ -88,6 +90,14 @@ public sealed class SshListener : IDisposable
             return;
         }
 
+        if (!_addresses.TryAdd(address))
+        {
+            MudLog.For("Ssh").LogWarning("Refused {Address}: too many connections from one address", address);
+            session.Disconnect(DisconnectReason.TooManyConnections, "Too many connections from your address.");
+            Interlocked.Decrement(ref _connections);
+            return;
+        }
+
         var state = new ConnectionState();
         state.LoginTimer = new Timer(_ =>
         {
@@ -98,6 +108,7 @@ public sealed class SshListener : IDisposable
         session.Disconnected += (_, _) =>
         {
             Interlocked.Decrement(ref _connections);
+            _addresses.Remove(address);
             state.LoginTimer?.Dispose();
         };
 
@@ -107,12 +118,11 @@ public sealed class SshListener : IDisposable
             {
                 case UserAuthService auth:
                     auth.UserAuth += (_, e) => OnUserAuth(session, state, address, e);
-                    auth.Succeed += (_, _) => state.LoginTimer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
                     break;
 
                 case ConnectionService connection:
                     connection.PtyReceived += (_, e) => state.WindowSize = ((int)e.WidthChars, (int)e.HeightRows);
-                    connection.CommandOpened += (_, e) => OnCommandOpened(state, address, e);
+                    connection.CommandOpened += (_, e) => OnCommandOpened(session, state, address, e);
                     // Not subscribed on purpose, so they are refused: SubsystemRequested (SFTP),
                     // EnvReceived, TcpForwardRequest and TcpForwardRequestReceived.
                     break;
@@ -185,7 +195,7 @@ public sealed class SshListener : IDisposable
             session.Disconnect(DisconnectReason.ByApplication, "Too many failed login attempts.");
     }
 
-    private void OnCommandOpened(ConnectionState state, string? address, CommandRequestedArgs e)
+    private void OnCommandOpened(Session session, ConnectionState state, string? address, CommandRequestedArgs e)
     {
         // One interactive shell per connection. Commands ("exec") and everything else are refused
         // by leaving Agreed false.
@@ -198,7 +208,14 @@ public sealed class SshListener : IDisposable
         state.ShellOpened = true;
         e.Agreed = true;
         var registration = string.Equals(player, PlayerAccountService.ReservedRegistrationName, StringComparison.OrdinalIgnoreCase);
-        _pending.Enqueue(new SshLogin(new SshTransport(e.Channel, address, state.WindowSize), registration ? "" : player, registration));
+
+        // Only now, with a shell for the game to watch over, may the connection stay
+        state.LoginTimer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+
+        // A connection has no other use than its shell, so it must not outlive it
+        var transport = new SshTransport(e.Channel, address, state.WindowSize);
+        transport.Closed += () => session.Disconnect(DisconnectReason.ByApplication, "Goodbye.");
+        _pending.Enqueue(new SshLogin(transport, registration ? "" : player, registration));
     }
 
     public void Dispose()

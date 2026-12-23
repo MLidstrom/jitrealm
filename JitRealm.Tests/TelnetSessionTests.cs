@@ -35,6 +35,19 @@ public sealed class TelnetSessionTests : IDisposable
         _remote.Dispose();
     }
 
+    [Fact]
+    public async Task AHugeTerminalSizeIsCapped()
+    {
+        Send(Iac, Sb, Naws, 0xFE, 0xFE, 0xFE, 0xFE, Iac, Se);
+        Send("x\r\n");
+        Assert.Equal("x", await NextLineAsync());
+
+        Assert.Equal((500, 300), _session.TerminalSize);
+
+        _session.TerminalSize = (int.MaxValue, 0);
+        Assert.Equal((500, 10), _session.TerminalSize);
+    }
+
     private void Send(params byte[] bytes) => _remote.GetStream().Write(bytes);
 
     private void Send(string text) => Send(Encoding.UTF8.GetBytes(text));

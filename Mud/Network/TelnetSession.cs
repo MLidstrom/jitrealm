@@ -112,8 +112,12 @@ public sealed class TelnetSession : ISession, IDisposable
     public (int Width, int Height) TerminalSize
     {
         get => _terminalSize;
-        set => _terminalSize = value;
+        set => _terminalSize = ClampSize(value.Width, value.Height);
     }
+
+    // The client says how big its terminal is, and lines are padded out to that width
+    private static (int Width, int Height) ClampSize(int width, int height) =>
+        (Math.Clamp(width, 40, 500), Math.Clamp(height, 10, 300));
 
     public TelnetSession(TcpClient client, string sessionId)
         : this(new TcpTransport(client), sessionId)
@@ -684,9 +688,7 @@ public sealed class TelnetSession : ISession, IDisposable
         if (width <= 0 || height <= 0)
             return;
 
-        // Clamp to sane minimums to keep UI stable.
-        width = Math.Max(40, width);
-        height = Math.Max(10, height);
+        (width, height) = ClampSize(width, height);
 
         if (_terminalSize.Width == width && _terminalSize.Height == height)
             return;

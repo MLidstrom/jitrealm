@@ -211,6 +211,39 @@ public sealed class SshListenerTests : IAsyncLifetime
         Assert.Equal("", login.PlayerName);
     }
 
+    private static async Task<bool> DisconnectedWithinAsync(SshClient client, int seconds)
+    {
+        var end = DateTime.UtcNow.AddSeconds(seconds);
+        while (client.IsConnected && DateTime.UtcNow < end)
+            await Task.Delay(50);
+        return !client.IsConnected;
+    }
+
+    [Theory]
+    [InlineData("new")]
+    [InlineData("alice")]
+    public async Task AConnectionThatNeverOpensAShellIsClosed(string user)
+    {
+        StartListener(new SshSettings { LoginTimeoutSeconds = 2 });
+        using var client = Client(user);
+        client.Connect();
+
+        Assert.True(await DisconnectedWithinAsync(client, 15));
+    }
+
+    [Fact]
+    public async Task TheConnectionEndsWhenTheGameClosesTheShell()
+    {
+        using var client = Client();
+        client.Connect();
+        using var shell = client.CreateShellStream("xterm", 80, 24, 0, 0, 1024);
+        var session = OpenSession(await NextLoginAsync());
+
+        await session.CloseAsync();
+
+        Assert.True(await DisconnectedWithinAsync(client, 15));
+    }
+
     [Fact]
     public void RegistrationCanBeSwitchedOff()
     {

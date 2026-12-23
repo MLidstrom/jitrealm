@@ -37,7 +37,7 @@ public sealed partial class GameServer
 
         try
         {
-            session.TerminalSize = (Math.Max(40, login.Transport.WindowSize.Width), Math.Max(10, login.Transport.WindowSize.Height));
+            session.TerminalSize = login.Transport.WindowSize;
             session.EnableLineEditMode();
             if (login.IsRegistration)
             {
@@ -86,6 +86,15 @@ public sealed partial class GameServer
             {
                 Log.For("Server").LogWarning("Refused {Address}: too many connections", session.RemoteAddress);
                 await session.WriteLineAsync("Too many connections. Try again later.");
+                await session.CloseAsync();
+                return;
+            }
+            var perAddress = _settings.Server.MaxConnectionsPerAddress;
+            if (perAddress > 0 && AddressCounter.Counts(session.RemoteAddress)
+                && _telnetConnections.Count(s => s.RemoteAddress == session.RemoteAddress) >= perAddress)
+            {
+                Log.For("Server").LogWarning("Refused {Address}: too many connections from one address", session.RemoteAddress);
+                await session.WriteLineAsync("Too many connections from your address. Try again later.");
                 await session.CloseAsync();
                 return;
             }
