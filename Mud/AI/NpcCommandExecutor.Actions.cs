@@ -160,7 +160,8 @@ public sealed partial class NpcCommandExecutor
             var obj = _state.Objects?.Get<IMudObject>(objId);
             if (obj is null) continue;
 
-            if (obj is ILiving living && obj.Name.ToLowerInvariant().Contains(targetName))
+            // The whole name or alias: part of a name must not point the attack at someone else
+            if (obj is ILiving living && IsCalled(living, targetName))
             {
                 targetId = objId;
                 targetDisplayName = obj.Name;
@@ -180,6 +181,17 @@ public sealed partial class NpcCommandExecutor
             new RoomEvent { Type = RoomEventType.Combat, ActorId = npcId, ActorName = npcName, Target = targetDisplayName, TargetId = targetId });
 
         return true;
+    }
+
+    private static bool IsCalled(ILiving living, string name)
+    {
+        var bare = name.StartsWith("the ", StringComparison.Ordinal) ? name[4..]
+            : name.StartsWith("an ", StringComparison.Ordinal) ? name[3..]
+            : name.StartsWith("a ", StringComparison.Ordinal) ? name[2..]
+            : name;
+
+        return living.Aliases.Prepend(living.Name)
+            .Any(n => n.Equals(name, StringComparison.OrdinalIgnoreCase) || n.Equals(bare, StringComparison.OrdinalIgnoreCase));
     }
 
     private bool ExecuteFlee(string npcId, string npcName, string roomId, NpcCapabilities capabilities)

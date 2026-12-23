@@ -60,7 +60,7 @@ public sealed class VillagerTom : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGoa
 
     // === LLM Configuration ===
     public NpcCapabilities Capabilities =>
-        NpcCapabilities.Humanoid |
+        (NpcCapabilities.Humanoid & ~NpcCapabilities.CanAttack) |
         NpcCapabilities.CanWander |
         NpcCapabilities.CanManipulateItems;
 

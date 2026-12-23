@@ -59,7 +59,7 @@ public sealed class VillagerLily : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGo
 
     // === LLM Configuration ===
     public NpcCapabilities Capabilities =>
-        NpcCapabilities.Humanoid |
+        (NpcCapabilities.Humanoid & ~NpcCapabilities.CanAttack) |
         NpcCapabilities.CanWander |
         NpcCapabilities.CanManipulateItems;
 
