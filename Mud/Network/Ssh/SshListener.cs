@@ -85,7 +85,7 @@ public sealed class SshListener : IDisposable
         if (Interlocked.Increment(ref _connections) > _settings.MaxConnections)
         {
             MudLog.For("Ssh").LogWarning("Refused {Address}: too many connections", address);
-            session.Disconnect(DisconnectReason.TooManyConnections, "Too many connections.");
+            Refuse(session, "Too many connections.");
             Interlocked.Decrement(ref _connections);
             return;
         }
@@ -93,7 +93,7 @@ public sealed class SshListener : IDisposable
         if (!_addresses.TryAdd(address))
         {
             MudLog.For("Ssh").LogWarning("Refused {Address}: too many connections from one address", address);
-            session.Disconnect(DisconnectReason.TooManyConnections, "Too many connections from your address.");
+            Refuse(session, "Too many connections from your address.");
             Interlocked.Decrement(ref _connections);
             return;
         }
@@ -129,6 +129,12 @@ public sealed class SshListener : IDisposable
             }
         };
     }
+
+    // FxSsh fails with a NullReferenceException when a session is disconnected while it is being
+    // announced, so wait until it has started. Nothing is subscribed, so it cannot log in meanwhile.
+    private static void Refuse(Session session, string reason) =>
+        _ = Task.Delay(TimeSpan.FromMilliseconds(250))
+            .ContinueWith(_ => session.Disconnect(DisconnectReason.TooManyConnections, reason), TaskScheduler.Default);
 
     private void OnUserAuth(Session session, ConnectionState state, string? address, UserAuthArgs e)
     {
