@@ -15,6 +15,7 @@ that are compiled and loaded **at runtime**, and can be **unloaded/reloaded** wi
 - **Callouts** (v0.4): CallOut, Every, CancelCallOut for scheduled method calls
 - **Persistence** (v0.5): Save/load world state to JSON, auto-save on shutdown, auto-load on startup
 - **Multi-user** (v0.6): Telnet server, multiple concurrent players, sessions; built-in SSH server (password, public key, account creation, post-quantum key exchange where the system supports it)
+- **Web client**: play in the browser, on desktop or phone, installable as an app (see below)
 - **Security** (v0.7): Sandboxed world code with blocked dangerous APIs, execution timeouts
 - **Living objects** (v0.8): ILiving interface, HP/damage/heal system, World/std/living.cs base class
 - **Player as world object** (v0.9): IPlayer interface, cloneable player blueprints, level/XP system
@@ -27,7 +28,7 @@ that are compiled and loaded **at runtime**, and can be **unloaded/reloaded** wi
 - **Player Accounts** (v0.16): Login/registration with PBKDF2-SHA256 passwords (new passwords 8-128 characters), persistent player data (state, inventory, equipment, location)
 - **Wizard Tools** (v0.17): Filesystem navigation (pwd, ls, cd, cat, more, edit), teleportation (goto), wizard homes, performance diagnostics (perf)
 - **Unified Commands** (v0.18): All commands use single CommandRegistry system, consistent behavior between console and telnet modes
-- **LLM-Powered NPCs**: AI-driven NPC behavior via Ollama, with local or cloud models, context-aware reactions to room events
+- **LLM-Powered NPCs**: AI-driven NPC behavior via Ollama, with local or cloud models, context-aware reactions to room events; an OpenAI-compatible server can be used for chat instead
 - **Persistent NPC Goals + Memory**: optional PostgreSQL-backed per-NPC memory/goals with shared world knowledge base (pgvector-ready)
 - **Rich Terminal Output**: ANSI colors via Spectre.Console, toggleable per-session with `colors on|off`
 - **Command History**: Up/down arrows navigate command history, with full line editing (left/right, home/end, Ctrl+K/U)
@@ -94,10 +95,29 @@ dotnet run -- -s -p 2323                      # Short form
 | `--port <num>` | `-p` | Server port (default: 4000) |
 | `--bind <address>` | `-b` | Address to listen on (default: `127.0.0.1`, this machine only; `any` for all interfaces) |
 | `--set-password <player>` | | Change a player's password (asks for it without echo; stop the server first) |
+| `--forget-player <player>` | | Erase a player from the NPC histories and exit (stop the server first) |
+| `--web` | | Start the server with the web client |
+| `--web-port <num>` | | Port of the web client (default: 8080) |
+| `--seed-kb` | | Load `World/data/kb_seed.txt` into the NPCs' knowledge base (needs the memory database) |
+| `--backfill-embeddings` | | Embed memories and knowledge stored without an embedding |
 
 The server listens on `127.0.0.1` by default, so only this machine can connect. Set `Server.TelnetEnabled` to `false` to serve players over SSH only (the server then refuses to start if SSH is off too). Telnet is not encrypted, so for remote players use the built-in SSH server (below). To open telnet to other machines anyway, set `Server.AllowPlaintextRemote` to `true` and use `--bind any` (or a specific address); without the setting the server does not start.
 
 To connect as a player, use telnet: `telnet localhost 4000`
+
+### Web client
+
+The browser client needs Node.js (CI uses 22) to build once, and after each update of `web/`:
+
+```bash
+cd web
+npm ci
+npm run build
+cd ..
+dotnet run -- --web               # Server with the web client on http://localhost:8080
+```
+
+`"Web": { "Enabled": true }` in `appsettings.json` does the same as `--web`. It listens on `127.0.0.1`; for players on other machines put it behind a reverse proxy with TLS or give it a certificate ([SECURITY.md](SECURITY.md)). A player is in once: the newest browser takes over from an older one.
 
 ### Encrypted access over SSH
 
@@ -114,11 +134,11 @@ On start the server prints `SSH listening on ...` and the host key fingerprint (
 
 Key exchange prefers the post-quantum hybrid `mlkem768x25519-sha256` when both sides support it (checked with OpenSSH 10.6 and PuTTY 0.85; Windows' bundled OpenSSH 9.5 is too old and falls back to a classical exchange).
 
-**New players.** `ssh new@host` (any password) starts account creation: pick a name and a password, and you are in. Next time log in with that name. "new" is a reserved name. Switch it off with `"Ssh": { "AllowRegistration": false }`; at most three new accounts per address and hour.
+**New players.** `ssh new@host` (any password) starts account creation: pick a name and a password, and you are in. Next time log in with that name. "new" is a reserved name. Switch it off with `"Ssh": { "AllowRegistration": false }`; at most three new accounts per address and hour. `"Player": { "AllowRegistration": false }` takes no new players at all, over telnet, SSH and the web.
 
 **Public-key login.** Log in once with your password and run `sshkey add <the line from your .pub file>` (also `sshkey list` and `sshkey remove <number>`; at most 10 keys). After that `ssh -i <key> -p 2222 yourname@host` logs in without a password. The server supports ECDSA (nistp256/384/521) and RSA keys, **not ed25519**, so create one with `ssh-keygen -t ecdsa`. Verified with OpenSSH 10.6; PuTTY needs the key converted to its own format, which is not tested here.
 
-**Limits.** Connections, login time, new accounts, password guesses and LLM calls are capped; the settings and what they do are in [SECURITY.md](SECURITY.md).
+**Limits.** Connections (in total and per address), login time, typed lines per second, new accounts, password guesses and LLM calls are capped; the settings and what they do are in [SECURITY.md](SECURITY.md).
 
 ### Let a language model play
 
@@ -160,17 +180,43 @@ Key exchange prefers the post-quantum hybrid `mlkem768x25519-sha256` when both s
 - Three kills of one kind give your weapon a name ("a rusty sword called Wolfbane") and extra damage
 
 ### Social
+
+Talking:
 - `say <message>` — speak to the room
-- `shout <message>` / `yell` — shout to adjacent rooms
-- `whisper <player> <message>` / `tell` — private message
-- `who` — list online players
-- `password` — change your password (asks for it without echo)
-- `sshkey list|add|remove` — manage the public keys that may log you in over SSH
+- `tell <person> <message>` / `ask <person> <question>` — speak to one living in the room; the others hear it
+- `whisper <player> <message>` — private message to a player anywhere
+- `shout <message>` — shout, heard in adjacent rooms too
+- `chat <message>` / `ooc` — the open channel to all players; `chat on|off`
 - `emote <action>` / `em` / `:` — custom emote (e.g., "emote looks around")
-- `bow`, `wave`, `laugh`, `smile`, `nod`, `shrug`, `sigh`, `cheer`, `think`, `cry`, `dance`, `yawn` — pre-defined emotes
+- `bow`, `wave`, `laugh`, `smile`, `nod`, `shake`, `shrug`, `sigh`, `cheer`, `think`, `cry`, `dance`, `yawn` — pre-defined emotes
+
+Presence:
+- `who` — list online players, where they are and who is away
+- `sit`, `sleep`, `stand` — postures
+- `afk [text]` — show that you are away (set by itself after 10 minutes without input)
+- `pose [text|clear]` — a short line next to your name in the room
+- `desc`, `title`, `bio`, `profile [player]` — how others see you
+
+Together:
+- `friends [add|remove <player>]`, `join <friend>` — keep a friend list and go to a friend
+- `group` — form a group of up to 6 that shares kills; `gt <message>` talks to it
+- `follow <player>` / `unfollow` / `lose [player]` — walk after someone, or shake off followers
+- `praise <player>`, `warn <player>`, `reputation [player]` — how the village sees you
+- `ignore [player]` / `unignore <player>` — stop hearing someone
+- `report [player] <text>` — tell the wizards about a problem
+
+In certain rooms:
+- `mail` (post office) — `mail send <player> <text>`, `mail give [quantity] <item> to <player> [: text]`, `mail read|take|delete <n>`
+- `fame` (tavern) — the village's hall of fame
 
 ### Utility
-- `help` / `?` — show command help (wizard commands shown only for wizards)
+- `help` / `?` — show command help (wizard commands shown only for wizards); `help social` for the social commands
+- `guide` — the welcome guide for new players
+- `brief` / `verbose` — short or full room descriptions when you walk in
+- `alias <name> <text>` / `unalias <name>` — your own short commands
+- `yes` / `no` — answer a question a command has asked
+- `password` — change your password (asks for it without echo)
+- `sshkey list|add|remove` — manage the public keys that may log you in over SSH
 - `score` / `sc` — show detailed player stats (HP bar, XP, level, wealth)
 - `time` — show server time and playtime
 - `colors on|off` — toggle ANSI color codes for terminal output
@@ -222,6 +268,9 @@ These commands are visible in `help` and executable only for wizard users:
 - `users` — list connected sessions
 - `ban <player> [reason]` / `unban <player>` — manage player bans
 - `shutdown [delay]` — initiate graceful server shutdown
+- `reports [count]` — read the players' reports
+- `forgetplayer <player>` — erase a player from the NPC histories
+- `usage` — show memory, disk and database use
 
 ### Wizard Filesystem
 Wizards can navigate the `World/` directory using Unix-like commands:
@@ -274,6 +323,7 @@ These commands manage room connections by editing source files:
 **link** — Add exits to existing rooms:
 - `link north Rooms/tavern` — bidirectional link (creates exits in both directions)
 - `link east Rooms/shop --oneway` — one-way exit only
+- `link down Rooms/vault --hidden` — hide the exit from this room
 
 **unlink** — Remove exits from rooms:
 - `unlink north` — remove exit from current room only
@@ -305,10 +355,26 @@ Edit `appsettings.json` to customize driver settings:
     "Port": 4000,
     "TelnetEnabled": true,
     "BindAddress": "127.0.0.1",
-    "MaxConnections": 0,
+    "MaxConnections": 100,
+    "AllowPlaintextRemote": false,
+    "LoginTimeoutSeconds": 120,
     "WelcomeMessage": "Welcome to JitRealm, {PlayerName}!",
     "MudName": "JitRealm",
     "Version": "0.29"
+  },
+  "Web": {
+    "Enabled": false,
+    "Port": 8080,
+    "BindAddress": "127.0.0.1",
+    "StaticPath": "web/build",
+    "MaxConnections": 100,
+    "LoginTimeoutSeconds": 30,
+    "SessionHours": 12,
+    "RememberMeDays": 30,
+    "BehindProxy": false,
+    "TrustedProxies": [],
+    "AllowedOrigins": [],
+    "CertificatePath": ""
   },
   "Ssh": {
     "Enabled": false,
@@ -317,8 +383,7 @@ Edit `appsettings.json` to customize driver settings:
     "HostKeyPath": "hostkeys/ssh_host_ecdsa_key.pem",
     "MaxConnections": 50,
     "MaxAuthAttempts": 3,
-    "LoginTimeoutSeconds": 60,
-    "AllowRegistration": true
+    "LoginTimeoutSeconds": 60
   },
   "Paths": {
     "WorldDirectory": "World",
@@ -370,6 +435,9 @@ Edit `appsettings.json` to customize driver settings:
     "Model": "deepseek-v4.1-flash:cloud",
     "Think": "false",
     "Temperature": 0.4,
+    "MaxConcurrentRequests": 3,
+    "MaxQueuedRequests": 8,
+    "RepliesPerPlayerPerMinute": 12,
     "MaxTokens": 120,
     "TimeoutMs": 15000,
     "StoryModel": "deepseek-v4.1-flash:cloud",
@@ -381,7 +449,7 @@ Edit `appsettings.json` to customize driver settings:
     "EmbeddingModel": "mxbai-embed-large:latest",
     "DebugEnabled": false,
     "DebugLogPath": "llm_debug.log",
-    "DebugVerbose": true
+    "DebugVerbose": false
   },
   "Display": {
     "DefaultColorsEnabled": true
@@ -399,7 +467,7 @@ Edit `appsettings.json` to customize driver settings:
     "PurgeIntervalMinutes": 60,
     "MaxMemoriesPerNpc": 1000,
     "Retention": {
-      "OwnDialogHours": 24,
+      "EventDays": 7,
       "ConversationDays": 7,
       "CombatDays": 90,
       "WitnessedDeathDays": 180,
@@ -408,6 +476,10 @@ Edit `appsettings.json` to customize driver settings:
   }
 }
 ```
+
+Among the settings not listed in the file: `Server.MaxConnectionsPerAddress` and `Ssh.MaxConnectionsPerAddress` (10, this machine not counted), `Player.AllowRegistration` (true) and `Player.AutoAfkMinutes` (10). All settings are in [DriverSettings.cs](Mud/Configuration/DriverSettings.cs).
+
+To use an OpenAI-compatible server for chat, set `Llm.Provider` to `openai` and `Llm.OpenAiUrl` to its address; embeddings still come from Ollama.
 
 The server deletes expired NPC memories at start and then every `PurgeIntervalMinutes` (0 turns this off). Each NPC keeps at most `MaxMemoriesPerNpc` long-term memories; the least important and oldest go first. `Retention` sets how long each kind of memory lives (0 = forever). Deletion cannot be undone, so back up the database before lowering these values.
 
