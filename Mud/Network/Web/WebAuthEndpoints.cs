@@ -151,6 +151,9 @@ public sealed class WebAuthEndpoints
                 Log.For("Web").LogWarning("Registration refused for {Address}", remote);
                 await ThrottledAsync(context, "registration_blocked", _services.Authenticator.RegistrationRetryAfter(remote));
                 return;
+            case RegistrationStatus.Closed:
+                await ErrorAsync(context, StatusCodes.Status403Forbidden, "registration_closed", "This server takes no new players.");
+                return;
             case RegistrationStatus.NameTaken:
                 await ErrorAsync(context, StatusCodes.Status409Conflict, "name_taken");
                 return;
@@ -175,9 +178,17 @@ public sealed class WebAuthEndpoints
         return Task.CompletedTask;
     }
 
+    // A changed password ends the sessions that were logged in with the old one
+    private async Task<PlayerAccountData?> CurrentAccountAsync(HttpContext context) =>
+        CurrentLogin(context) is { } login
+        && await _services.Accounts.LoadPlayerDataAsync(login.PlayerName) is { } account
+        && account.PasswordHash == login.PasswordStamp
+            ? account
+            : null;
+
     private async Task SessionAsync(HttpContext context)
     {
-        if (CurrentLogin(context) is { } login && await _services.Accounts.LoadPlayerDataAsync(login.PlayerName) is { } account)
+        if (await CurrentAccountAsync(context) is { } account)
             await context.Response.WriteAsJsonAsync(new { authenticated = true, name = account.Name, isWizard = account.IsWizard }, WebProtocol.Json);
         else
             await context.Response.WriteAsJsonAsync(new { authenticated = false }, WebProtocol.Json);
@@ -185,7 +196,7 @@ public sealed class WebAuthEndpoints
 
     private async Task CommandsAsync(HttpContext context)
     {
-        if (CurrentLogin(context) is not { } login || await _services.Accounts.LoadPlayerDataAsync(login.PlayerName) is not { } account)
+        if (await CurrentAccountAsync(context) is not { } account)
         {
             await ErrorAsync(context, StatusCodes.Status401Unauthorized, "not_authenticated");
             return;

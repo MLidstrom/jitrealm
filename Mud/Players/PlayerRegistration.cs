@@ -11,7 +11,10 @@ public enum RegistrationStatus
 
     InvalidName,
     InvalidPassword,
-    NameTaken
+    NameTaken,
+
+    /// <summary>The server takes no new players.</summary>
+    Closed
 }
 
 /// <param name="Account">The new account, when <paramref name="Status"/> is Created.</param>
@@ -31,8 +34,12 @@ public sealed class PlayerRegistration
     private readonly ConcurrentDictionary<string, bool> _claimed = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _addressLock = new();
 
-    public PlayerRegistration(PlayerAccountService accounts, PlayerAuthenticator authenticator, IEnumerable<string> reserved)
+    private readonly bool _open;
+
+    public PlayerRegistration(PlayerAccountService accounts, PlayerAuthenticator authenticator, IEnumerable<string> reserved,
+        bool open = true)
     {
+        _open = open;
         _accounts = accounts;
         _authenticator = authenticator;
         _reserved = reserved;
@@ -40,6 +47,8 @@ public sealed class PlayerRegistration
 
     public async Task<RegistrationResult> RegisterAsync(string name, string password, string? remoteAddress)
     {
+        if (!_open)
+            return new(RegistrationStatus.Closed);
         if (_authenticator.IsRegistrationBlocked(remoteAddress))
             return new(RegistrationStatus.Blocked);
         if (PlayerAccountService.ValidateNewPlayerName(name, _reserved) is { } nameError)
@@ -53,7 +62,10 @@ public sealed class PlayerRegistration
         try
         {
             if (await _accounts.PlayerExistsAsync(name))
+            {
+                _authenticator.RecordTakenName(remoteAddress);
                 return new(RegistrationStatus.NameTaken);
+            }
 
             // Checked and counted in one go, so that requests made at once cannot all pass
             lock (_addressLock)

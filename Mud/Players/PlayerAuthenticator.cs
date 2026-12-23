@@ -34,6 +34,9 @@ public sealed class PlayerAuthenticator
     private readonly LoginThrottle _registrations;
     private readonly LoginThrottle _accountFailures;
 
+    // "That name is taken" tells who plays here, so it cannot be asked without end
+    private readonly LoginThrottle _takenNames = new(10, TimeSpan.FromHours(1), TimeSpan.FromHours(1));
+
     public PlayerAuthenticator(PlayerAccountService accounts, Func<BanManager?> bans, LoginThrottle throttle,
         Func<DateTimeOffset>? now = null, int registrationsPerHour = 3)
     {
@@ -48,7 +51,23 @@ public sealed class PlayerAuthenticator
     /// True while logins from <paramref name="remoteAddress"/> are being refused.
     /// </summary>
     public bool IsThrottled(string? remoteAddress) =>
-        remoteAddress is not null && _throttle.IsBlocked(remoteAddress);
+        remoteAddress is not null && _throttle.IsBlocked(Source(remoteAddress));
+
+    // Whoever has one IPv6 address has the whole /64 around it, so that is what is counted
+    internal static string Source(string address)
+    {
+        if (!System.Net.IPAddress.TryParse(address, out var ip)
+            || ip.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6)
+            return address;
+        if (ip.IsIPv4MappedToIPv6)
+            return ip.MapToIPv4().ToString();
+        if (System.Net.IPAddress.IsLoopback(ip))
+            return address;
+
+        var bytes = ip.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return new System.Net.IPAddress(bytes) + "/64";
+    }
 
     /// <summary>
     /// Whether <paramref name="keyBlob"/> is one of the player's authorized keys. Proof of owning the
@@ -76,20 +95,34 @@ public sealed class PlayerAuthenticator
     public TimeSpan RetryAfter(string name, string? remoteAddress)
     {
         var account = _accountFailures.BlockedFor(name);
-        var address = remoteAddress is null ? TimeSpan.Zero : _throttle.BlockedFor(remoteAddress);
+        var address = remoteAddress is null ? TimeSpan.Zero : _throttle.BlockedFor(Source(remoteAddress));
         return account > address ? account : address;
     }
 
-    public TimeSpan RegistrationRetryAfter(string? remoteAddress) =>
-        remoteAddress is null ? TimeSpan.Zero : _registrations.BlockedFor(remoteAddress);
+    public TimeSpan RegistrationRetryAfter(string? remoteAddress)
+    {
+        if (remoteAddress is null)
+            return TimeSpan.Zero;
+
+        var created = _registrations.BlockedFor(Source(remoteAddress));
+        var asked = _takenNames.BlockedFor(Source(remoteAddress));
+        return created > asked ? created : asked;
+    }
 
     public bool IsRegistrationBlocked(string? remoteAddress) =>
-        remoteAddress is not null && _registrations.IsBlocked(remoteAddress);
+        remoteAddress is not null
+        && (_registrations.IsBlocked(Source(remoteAddress)) || _takenNames.IsBlocked(Source(remoteAddress)));
+
+    public void RecordTakenName(string? remoteAddress)
+    {
+        if (remoteAddress is not null)
+            _takenNames.RecordFailure(Source(remoteAddress));
+    }
 
     public void RecordRegistration(string? remoteAddress)
     {
         if (remoteAddress is not null)
-            _registrations.RecordFailure(remoteAddress);
+            _registrations.RecordFailure(Source(remoteAddress));
     }
 
     public async Task<LoginResult> AuthenticateAsync(string name, string password, string? remoteAddress)
@@ -101,7 +134,7 @@ public sealed class PlayerAuthenticator
         if (PlayerAccountService.ValidatePlayerName(name) is not null)
         {
             if (remoteAddress is not null)
-                _throttle.RecordFailure(remoteAddress);
+                _throttle.RecordFailure(Source(remoteAddress));
             return LoginResult.InvalidCredentials;
         }
 
@@ -122,7 +155,7 @@ public sealed class PlayerAuthenticator
         {
             _accountFailures.RecordFailure(name);
             if (remoteAddress is not null)
-                _throttle.RecordFailure(remoteAddress);
+                _throttle.RecordFailure(Source(remoteAddress));
             return LoginResult.InvalidCredentials;
         }
 

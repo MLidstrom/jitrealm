@@ -90,6 +90,11 @@ public sealed class WebGateway : IAsyncDisposable
         builder.WebHost.ConfigureKestrel(options =>
         {
             options.AddServerHeader = false;
+            // Only logins are sent as requests, and they are small
+            options.Limits.MaxRequestBodySize = 16 * 1024;
+            options.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(15);
+            if (_settings.MaxConnections > 0)
+                options.Limits.MaxConcurrentConnections = _settings.MaxConnections * 4;
             options.Listen(address, _settings.Port, listen =>
             {
                 if (_settings.CertificatePath.Length > 0)

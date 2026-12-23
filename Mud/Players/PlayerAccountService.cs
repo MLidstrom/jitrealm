@@ -292,7 +292,11 @@ public sealed class PlayerAccountService
     {
         var account = await LoadPlayerDataAsync(name);
         if (account is null)
+        {
+            // As slow as for a wrong password, so the time does not tell which names exist
+            await HashingAsync(() => Derive(password, new byte[16], HashIterations));
             return false;
+        }
 
         if (!VerifyPassword(password, account, out var needsUpgrade))
             return false;
@@ -366,7 +370,7 @@ public sealed class PlayerAccountService
             {
                 await WriteAsync(name, data);
                 return true;
-            }, missing: false)
+            }, missing: false, creates: true)
             : throw new ArgumentException("Not a player name.", nameof(name));
 
     /// <summary>
@@ -388,10 +392,11 @@ public sealed class PlayerAccountService
     private Task WriteAsync(string name, PlayerAccountData data) =>
         AtomicFile.WriteTextAsync(GetPlayerFilePath(name), JsonSerializer.Serialize(data, _jsonOptions));
 
-    private async Task<T> LockedAsync<T>(string name, Func<Task<T>> work, T missing)
+    private async Task<T> LockedAsync<T>(string name, Func<Task<T>> work, T missing, bool creates = false)
     {
         // There is no account, and nothing to lock, behind a name that cannot be a file name
-        if (!IsStorableName(name))
+        // Nor for a name nobody has: the locks are kept, so asking must not add them
+        if (!IsStorableName(name) || !creates && !File.Exists(GetPlayerFilePath(name)))
             return missing;
 
         var gate = Locks.GetOrAdd(GetPlayerFilePath(name), _ => new SemaphoreSlim(1, 1));

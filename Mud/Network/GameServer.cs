@@ -56,7 +56,7 @@ public sealed partial class GameServer
         state.Reputation = new ReputationService(_accounts);
         _authenticator = new PlayerAuthenticator(_accounts, () => state.BanManager, new LoginThrottle(),
             registrationsPerHour: settings.Player.MaxRegistrationsPerHour);
-        _registration = new PlayerRegistration(_accounts, _authenticator, settings.Server.ReservedNames);
+        _registration = new PlayerRegistration(_accounts, _authenticator, settings.Server.ReservedNames, settings.Player.AllowRegistration);
         _localCommands = new LocalCommandDispatcher(state);
         _commandRegistry = CommandFactory.CreateRegistry();
         _commandDispatcher = new TelnetCommandDispatcher(state, _commandRegistry, CreateContextFor);

@@ -103,6 +103,13 @@ public static class WizardFilesystem
     }
 
     /// <summary>
+    /// Whether a name for a new file stays where it is put: no "..", no backslash, no drive.
+    /// </summary>
+    public static bool IsNewFileName(string name) =>
+        !name.Contains('\\') && !name.Contains(':') && !name.StartsWith("//", StringComparison.Ordinal)
+        && !name.Split('/').Contains("..");
+
+    /// <summary>
     /// Convert a virtual path (relative to World/) to an absolute filesystem path.
     /// </summary>
     public static string ToFilesystemPath(string virtualPath, string worldRoot)

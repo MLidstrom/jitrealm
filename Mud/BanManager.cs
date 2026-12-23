@@ -103,9 +103,9 @@ public sealed class BanManager
         }
         catch (Exception ex)
         {
-            // If we can't load, start fresh
-            Log.For("Bans").LogError(ex, "Could not read {Path}; starting with no bans", _banFilePath);
-            _bans = new Dictionary<string, BanRecord>(StringComparer.OrdinalIgnoreCase);
+            // Starting without the list would let the banned in, and the next ban would overwrite it
+            throw new InvalidOperationException(
+                $"The ban list {_banFilePath} could not be read. Repair or remove it and start again.", ex);
         }
     }
 
@@ -121,7 +121,9 @@ public sealed class BanManager
         }
         catch (Exception ex)
         {
+            // The one who bans must not believe it will last
             Log.For("Bans").LogError(ex, "Could not save {Path}", _banFilePath);
+            throw;
         }
     }
 }

@@ -180,7 +180,8 @@ public sealed class WebConnection
                     return;
             }
         }
-        catch (JsonException)
+        // GetString throws InvalidOperationException on half a surrogate pair
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
             Fault("invalid_message", "Not a JSON message.");
         }

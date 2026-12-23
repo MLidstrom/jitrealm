@@ -282,18 +282,31 @@ public sealed partial class GameServer
             return;
         }
 
-        // Load player data
-        var accountData = await _accounts.LoadPlayerDataAsync(name);
+        PlayerAccountData? accountData = null;
+        var ready = false;
+        try
+        {
+            // Load player data
+            accountData = await _accounts.LoadPlayerDataAsync(name);
+
+            // Update last login time
+            if (accountData is not null)
+                await _accounts.UpdateLastLoginAsync(name);
+            ready = accountData is not null;
+        }
+        finally
+        {
+            // Or the name would count as logged in until the server is restarted
+            if (!ready)
+                _loggedInPlayers.Remove(name);
+        }
+
         if (accountData is null)
         {
-            _loggedInPlayers.Remove(name);
             await session.WriteLineAsync("Error loading player data. Disconnecting.");
             await session.CloseAsync();
             return;
         }
-
-        // Update last login time
-        await _accounts.UpdateLastLoginAsync(name);
 
         // Create player in world
         await SetupPlayerInWorldAsync(session, accountData);
@@ -302,6 +315,13 @@ public sealed partial class GameServer
     private async Task HandleCreatePlayerAsync(TelnetSession session)
     {
         await session.WriteLineAsync("");
+
+        if (!_settings.Player.AllowRegistration)
+        {
+            await session.WriteLineAsync("This server takes no new players.");
+            await session.CloseAsync();
+            return;
+        }
 
         if (_authenticator.IsRegistrationBlocked(session.RemoteAddress))
         {
@@ -335,6 +355,13 @@ public sealed partial class GameServer
 
             if (await _accounts.PlayerExistsAsync(name))
             {
+                _authenticator.RecordTakenName(session.RemoteAddress);
+                if (_authenticator.IsRegistrationBlocked(session.RemoteAddress))
+                {
+                    await RefuseRegistrationAsync(session);
+                    return;
+                }
+
                 await session.WriteLineAsync("That name is already taken. Try again.");
                 name = null;
                 continue;

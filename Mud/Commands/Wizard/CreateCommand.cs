@@ -48,6 +48,12 @@ public class CreateCommand : WizardCommandBase
         var objectName = args[1];
         var variant = args.Length > 2 ? args[2].ToLowerInvariant() : null;
 
+        if (!WizardFilesystem.IsNewFileName(objectName))
+        {
+            context.Output("Objects are made inside World/: no '..', backslash or drive in the name.");
+            return;
+        }
+
         // Validate object type
         if (!TypeMappings.TryGetValue(objectType, out var mapping))
         {

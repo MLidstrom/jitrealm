@@ -28,6 +28,12 @@ public class DigCommand : WizardCommandBase
         var isOneWay = args.Any(a => a.Equals("--oneway", StringComparison.OrdinalIgnoreCase));
         var isForced = args.Any(a => a.Equals("--force", StringComparison.OrdinalIgnoreCase));
 
+        if (!WizardFilesystem.IsNewFileName(roomName))
+        {
+            context.Output("A room is made inside World/: no '..', backslash or drive in the name.");
+            return;
+        }
+
         // Validate direction
         var normalizedDir = DirectionHelper.NormalizeDirection(direction);
         if (!DirectionHelper.IsValidDirection(normalizedDir))

@@ -419,6 +419,12 @@ public sealed class PlayerSettings
     public int MaxRegistrationsPerHour { get; set; } = 3;
 
     /// <summary>
+    /// Whether new players can be created over telnet, SSH and the web. SSH also has
+    /// <c>Ssh.AllowRegistration</c> of its own.
+    /// </summary>
+    public bool AllowRegistration { get; set; } = true;
+
+    /// <summary>
     /// Starting HP for new players.
     /// </summary>
     public int StartingHP { get; set; } = 100;
