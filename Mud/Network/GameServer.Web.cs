@@ -53,11 +53,25 @@ public sealed partial class GameServer
 
             if (_loggedInPlayers.Contains(account.Name))
             {
-                // A reloaded page can be here before the old connection has been logged out
-                if (_state.Sessions.GetByPlayerName(account.Name) is { IsConnected: false })
-                    web.Requeue(session);
-                else
-                    session.Close(WebProtocol.CloseForbidden, "This account is open in another tab or device.");
+                switch (_state.Sessions.GetByPlayerName(account.Name))
+                {
+                    // The newest browser takes over: the old connection may be one whose network is
+                    // gone without the server having noticed, and would otherwise lock the player out
+                    case WebSession { IsConnected: true } old:
+                        old.Close(WebProtocol.CloseForbidden, "This account was opened in another tab or device.");
+                        web.Requeue(session);
+                        break;
+
+                    // A reloaded page can be here before the old connection has been logged out
+                    case { IsConnected: false }:
+                        web.Requeue(session);
+                        break;
+
+                    default:
+                        session.Close(WebProtocol.CloseForbidden, "This account is open in another tab or device.");
+                        break;
+                }
+
                 return;
             }
 

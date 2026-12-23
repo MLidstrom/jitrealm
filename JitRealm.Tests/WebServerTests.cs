@@ -168,7 +168,7 @@ public sealed class WebServerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task APlayerIsOnlyInOnce()
+    public async Task TheNewestBrowserTakesOver()
     {
         using var browser = Browser();
         await browser.PostAsync("/api/auth/register", "Tester");
@@ -176,10 +176,11 @@ public sealed class WebServerTests : IAsyncLifetime
         await first.ExpectAsync("state");
 
         using var second = await browser.ConnectAsync();
-        Assert.Equal(4003, await second.ExpectCloseAsync());
+        Assert.Equal(4003, await first.ExpectCloseAsync());
+        await second.ExpectAsync("state");
 
-        await first.SendInputAsync("look");
-        await first.ExpectOutputAsync("Damp and dark.");
+        await second.SendInputAsync("look");
+        await second.ExpectOutputAsync("Damp and dark.");
     }
 
     [Fact]
