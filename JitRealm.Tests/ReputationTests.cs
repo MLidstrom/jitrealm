@@ -143,9 +143,21 @@ public sealed class ReputationTests : IAsyncLifetime
         Assert.NotNull(info.Reputation);
         var context = new NpcContext
         {
-            NpcId = "n", NpcName = "Tom", CurrentHP = 10, MaxHP = 10, InCombat = false, CombatTargetId = null, CombatTargetName = null,
-            RoomId = "r", RoomName = "Room", RoomDescription = "A room.", RoomExits = new List<string>(),
-            PlayersInRoom = new[] { info }, NpcsInRoom = new List<EntityInfo>(), ItemsInRoom = new List<string>(), RecentEvents = new List<string>()
+            NpcId = "n",
+            NpcName = "Tom",
+            CurrentHP = 10,
+            MaxHP = 10,
+            InCombat = false,
+            CombatTargetId = null,
+            CombatTargetName = null,
+            RoomId = "r",
+            RoomName = "Room",
+            RoomDescription = "A room.",
+            RoomExits = new List<string>(),
+            PlayersInRoom = new[] { info },
+            NpcsInRoom = new List<EntityInfo>(),
+            ItemsInRoom = new List<string>(),
+            RecentEvents = new List<string>()
         };
         var text = context.BuildEnvironmentDescription();
         Assert.Contains("Bob (is ", text);

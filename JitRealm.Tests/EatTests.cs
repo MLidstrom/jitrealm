@@ -1,6 +1,6 @@
-using Xunit;
 using JitRealm.Mud;
 using JitRealm.Mud.Commands.Inventory;
+using Xunit;
 
 namespace JitRealm.Tests;
 

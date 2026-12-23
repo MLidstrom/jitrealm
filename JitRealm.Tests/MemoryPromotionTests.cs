@@ -38,7 +38,11 @@ public sealed class MemoryPromotionTests : IAsyncLifetime
 
     private RoomEvent Fight(string? targetId, string target) => new()
     {
-        Type = RoomEventType.Combat, ActorId = _player, ActorName = "Alice", Target = target, TargetId = targetId
+        Type = RoomEventType.Combat,
+        ActorId = _player,
+        ActorName = "Alice",
+        Target = target,
+        TargetId = targetId
     };
 
     [Fact]
@@ -62,8 +66,12 @@ public sealed class MemoryPromotionTests : IAsyncLifetime
     {
         var emote = new RoomEvent
         {
-            Type = RoomEventType.Emote, ActorId = _player, ActorName = "Alice",
-            Target = "dummy", TargetId = _target, Message = "pats you on the shoulder"
+            Type = RoomEventType.Emote,
+            ActorId = _player,
+            ActorName = "Alice",
+            Target = "dummy",
+            TargetId = _target,
+            Message = "pats you on the shoulder"
         };
 
         var memory = MemoryPromotionRules.CreateInteractionMemory(
@@ -95,8 +103,12 @@ public sealed class MemoryPromotionTests : IAsyncLifetime
     {
         var gift = new RoomEvent
         {
-            Type = RoomEventType.ItemGiven, ActorId = _player, ActorName = "Alice",
-            Target = "dummy", TargetId = _target, Message = "a flower"
+            Type = RoomEventType.ItemGiven,
+            ActorId = _player,
+            ActorName = "Alice",
+            Target = "dummy",
+            TargetId = _target,
+            Message = "a flower"
         };
 
         Assert.Equal("gift_received", MemoryOf(_target, gift)!.Kind);

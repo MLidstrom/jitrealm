@@ -91,8 +91,12 @@ public sealed class NamesTests : IAsyncLifetime
     {
         var expected = new Dictionary<string, string>
         {
-            ["villager_tom.cs"] = "Tom", ["lily.cs"] = "Lily", ["shopkeeper.cs"] = "Barnaby",
-            ["innkeeper.cs"] = "Bertram", ["blacksmith.cs"] = "Greta", ["postmaster.cs"] = "Cornelius"
+            ["villager_tom.cs"] = "Tom",
+            ["lily.cs"] = "Lily",
+            ["shopkeeper.cs"] = "Barnaby",
+            ["innkeeper.cs"] = "Bertram",
+            ["blacksmith.cs"] = "Greta",
+            ["postmaster.cs"] = "Cornelius"
         };
         foreach (var (file, name) in expected)
         {

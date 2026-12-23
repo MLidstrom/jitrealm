@@ -1,10 +1,10 @@
+using System.Threading.Channels;
+using JitRealm.Mud.Configuration;
 using JitRealm.Mud.Diagnostics;
 using Microsoft.Extensions.Logging;
-using JitRealm.Mud.Configuration;
 using Npgsql;
 using Pgvector;
 using Pgvector.Npgsql;
-using System.Threading.Channels;
 
 namespace JitRealm.Mud.AI;
 

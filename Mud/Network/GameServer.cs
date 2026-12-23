@@ -1,4 +1,3 @@
-using JitRealm.Mud.Social;
 using System.Diagnostics;
 using JitRealm.Mud.Commands;
 using JitRealm.Mud.Configuration;
@@ -6,6 +5,7 @@ using JitRealm.Mud.Diagnostics;
 using JitRealm.Mud.Network.Ssh;
 using JitRealm.Mud.Persistence;
 using JitRealm.Mud.Players;
+using JitRealm.Mud.Social;
 using Microsoft.Extensions.Logging;
 
 namespace JitRealm.Mud.Network;

@@ -1,6 +1,6 @@
 using Npgsql;
-using Pgvector;
 using NpgsqlTypes;
+using Pgvector;
 
 namespace JitRealm.Mud.AI;
 

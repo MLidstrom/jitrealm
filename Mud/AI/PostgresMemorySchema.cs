@@ -1,6 +1,6 @@
+using JitRealm.Mud.Configuration;
 using JitRealm.Mud.Diagnostics;
 using Microsoft.Extensions.Logging;
-using JitRealm.Mud.Configuration;
 using Npgsql;
 
 namespace JitRealm.Mud.AI;

@@ -70,10 +70,23 @@ public sealed class NpcHistoryTests
     {
         var context = new NpcContext
         {
-            NpcId = "npcs/a.cs#000001", NpcName = "a", CurrentHP = 1, MaxHP = 1, InCombat = false,
-            CombatTargetId = null, CombatTargetName = null, Inventory = [], RoomId = "r", RoomName = "R",
-            RoomDescription = "", RoomExits = [], PlayersInRoom = [], NpcsInRoom = [], ItemsInRoom = [],
-            LocalRoomCommands = [], Now = "today 12:00:00",
+            NpcId = "npcs/a.cs#000001",
+            NpcName = "a",
+            CurrentHP = 1,
+            MaxHP = 1,
+            InCombat = false,
+            CombatTargetId = null,
+            CombatTargetName = null,
+            Inventory = [],
+            RoomId = "r",
+            RoomName = "R",
+            RoomDescription = "",
+            RoomExits = [],
+            PlayersInRoom = [],
+            NpcsInRoom = [],
+            ItemsInRoom = [],
+            LocalRoomCommands = [],
+            Now = "today 12:00:00",
             RecentEvents = ["[today 11:59:00] first", "[today 11:59:30] second"],
             LongTermMemories = ["[yesterday 10:00] old one"],
             RecentSpeech = ["said last", "said first"]

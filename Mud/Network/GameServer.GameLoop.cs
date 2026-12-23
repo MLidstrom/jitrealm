@@ -1,6 +1,6 @@
-using JitRealm.Mud.Social;
 using JitRealm.Mud.Diagnostics;
 using JitRealm.Mud.Security;
+using JitRealm.Mud.Social;
 using Microsoft.Extensions.Logging;
 
 namespace JitRealm.Mud.Network;

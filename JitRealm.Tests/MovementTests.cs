@@ -1,7 +1,7 @@
-using Xunit;
 using JitRealm.Mud;
 using JitRealm.Mud.Commands;
 using JitRealm.Mud.Commands.Navigation;
+using Xunit;
 
 namespace JitRealm.Tests;
 

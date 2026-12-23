@@ -1,8 +1,8 @@
-using JitRealm.Mud.Diagnostics;
-using Microsoft.Extensions.Logging;
 using System.Net.Sockets;
 using System.Text;
+using JitRealm.Mud.Diagnostics;
 using JitRealm.Mud.Formatting;
+using Microsoft.Extensions.Logging;
 
 namespace JitRealm.Mud.Network;
 

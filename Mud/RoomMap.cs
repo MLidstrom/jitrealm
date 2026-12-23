@@ -18,14 +18,26 @@ public sealed class RoomMap
 {
     private static readonly Dictionary<string, RoomPlace> Steps = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["north"] = new(0, 1, 0), ["south"] = new(0, -1, 0),
-        ["east"] = new(1, 0, 0), ["west"] = new(-1, 0, 0),
-        ["northeast"] = new(1, 1, 0), ["northwest"] = new(-1, 1, 0),
-        ["southeast"] = new(1, -1, 0), ["southwest"] = new(-1, -1, 0),
-        ["up"] = new(0, 0, 1), ["down"] = new(0, 0, -1),
-        ["ne"] = new(1, 1, 0), ["nw"] = new(-1, 1, 0), ["se"] = new(1, -1, 0), ["sw"] = new(-1, -1, 0),
-        ["n"] = new(0, 1, 0), ["s"] = new(0, -1, 0), ["e"] = new(1, 0, 0), ["w"] = new(-1, 0, 0),
-        ["u"] = new(0, 0, 1), ["d"] = new(0, 0, -1),
+        ["north"] = new(0, 1, 0),
+        ["south"] = new(0, -1, 0),
+        ["east"] = new(1, 0, 0),
+        ["west"] = new(-1, 0, 0),
+        ["northeast"] = new(1, 1, 0),
+        ["northwest"] = new(-1, 1, 0),
+        ["southeast"] = new(1, -1, 0),
+        ["southwest"] = new(-1, -1, 0),
+        ["up"] = new(0, 0, 1),
+        ["down"] = new(0, 0, -1),
+        ["ne"] = new(1, 1, 0),
+        ["nw"] = new(-1, 1, 0),
+        ["se"] = new(1, -1, 0),
+        ["sw"] = new(-1, -1, 0),
+        ["n"] = new(0, 1, 0),
+        ["s"] = new(0, -1, 0),
+        ["e"] = new(1, 0, 0),
+        ["w"] = new(-1, 0, 0),
+        ["u"] = new(0, 0, 1),
+        ["d"] = new(0, 0, -1),
     };
 
     private readonly Dictionary<string, RoomPlace> _places = new(StringComparer.OrdinalIgnoreCase);

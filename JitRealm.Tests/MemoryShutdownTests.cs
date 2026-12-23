@@ -9,7 +9,7 @@ public sealed class MemoryShutdownTests
     private sealed class RecordingMemory : InMemoryNpcMemory
     {
         public List<NpcMemoryWrite> Written { get; } = new();
-                public override Task AddAsync(NpcMemoryWrite write, CancellationToken cancellationToken = default)
+        public override Task AddAsync(NpcMemoryWrite write, CancellationToken cancellationToken = default)
         {
             lock (Written) Written.Add(write);
             return Task.CompletedTask;

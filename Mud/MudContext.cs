@@ -1,7 +1,7 @@
-using JitRealm.Mud.Diagnostics;
-using Microsoft.Extensions.Logging;
 using JitRealm.Mud.AI;
+using JitRealm.Mud.Diagnostics;
 using JitRealm.Mud.Security;
+using Microsoft.Extensions.Logging;
 using Pgvector;
 
 namespace JitRealm.Mud;
@@ -195,7 +195,7 @@ public sealed class MudContext : IMudContext
 
         // Everyone in the room sees it start
         CombatLines.Attack(_internalWorld, attackerId, targetId, roomId,
-            new RoomEvent { Type = RoomEventType.Combat, ActorId = attackerId, ActorName = RoomEvents.NameOf(_internalWorld, attackerId), Target = RoomEvents.NameOf(_internalWorld, targetId), TargetId = targetId });        return true;
+            new RoomEvent { Type = RoomEventType.Combat, ActorId = attackerId, ActorName = RoomEvents.NameOf(_internalWorld, attackerId), Target = RoomEvents.NameOf(_internalWorld, targetId), TargetId = targetId }); return true;
     }
 
     public async Task<string?> SpawnAsync(string blueprintId, string containerId)
