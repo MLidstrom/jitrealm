@@ -4,6 +4,7 @@
 **Status:** Plan. Inget är byggt.
 **Målgrupp:** utvecklare, designers och världsbyggare i JitRealm
 **Bygger på:** [plan_web_mobile_client_2026-12-21.md](plan_web_mobile_client_2026-12-21.md) (kallas 1.0 här)
+**Se även:** [plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md) (gränssnitt enligt mockupen, egen grafik, fasplan G0 till G8)
 
 ## 1. Sammanfattning
 
@@ -21,7 +22,7 @@ kommandona och spelreglerna är desamma som i dag, och telnet och SSH fungerar s
 | Förflyttning | Klick eller tryck på en ruta, och dessutom piltangenter/WASD. |
 | Telnet och SSH | Figuren placeras och flyttas automatiskt. Inga nya kommandon. |
 | Golvplaner | Text i rummets `.cs`-fil, omladdning när filen sparas. |
-| Grafik | Fria CC0-paket. |
+| Grafik | ~~Fria CC0-paket.~~ Ändrat 2026-12-23: egen grafik i målad stil enligt [plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md). CC0-paket får fylla luckor om licensen är i ordning. |
 | Första målet | En liten del av byn: gå runt, se andra, klicka för att prata. |
 
 ### 2.1 Ingår inte i första versionen
@@ -31,7 +32,7 @@ kommandona och spelreglerna är desamma som i dag, och telnet och SSH fungerar s
 - Stridsanimationer.
 - NPC:er som vandrar omkring inom ett rum av sig själva.
 - Editor för golvplaner i klienten.
-- Egen grafik, ljud och musik.
+- Ljud och musik. (Egen grafik ingår från 2026-12-23, se [plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md).)
 
 ## 3. Upplevelsen
 

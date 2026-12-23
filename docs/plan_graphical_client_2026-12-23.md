@@ -1,7 +1,7 @@
 # Plan: grafisk klient enligt mockupen
 
 **Datum:** 2026-12-23
-**Status:** Plan. Ingen kod för scenen är byggd. Det som sägs om nuläget är kontrollerat mot koden samma dag.
+**Status:** Plan, besluten D1 till D6 tagna 2026-12-23. Ingen kod för scenen är byggd. Det som sägs om nuläget är kontrollerat mot koden samma dag.
 **Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)
 **Mål:** webbklienten ska se ut och fungera som mockupen (bild, 2026-12-23): isometrisk scen med fackelljus, kartor och knappar till vänster, karaktär och föremål till höger, text och kommandorad under scenen.
 **Detaljerad punktlista:** avsnitt 11.
@@ -58,16 +58,18 @@
 
 Klient 2.0-planen uppdateras med en hänvisning hit när den här planen godkänns.
 
-## 4. Beslut som Mats måste ta (G0)
+## 4. Beslut (G0)
 
-| Nr | Fråga | Förslag | Varför |
+**Beslutat 2026-12-23:** Mats svarade "kör på dina förslag" på D1 till D6. Kolumnen Förslag är alltså det som gäller. En del är beroende av svar utanför Mats: se D6 och G0.5.
+
+| Nr | Fråga | Beslut (förslaget antaget) | Varför |
 |---|---|---|---|
 | D1 | Paneler och färger: mockupens blåsvarta fönster, eller 1.0:s designriktning Postmark (teman daylight, dusk, contrast och regeln "inga AI-tells", avsnitt 2.12 i 1.0)? | Behåll Postmark. Dusk-temat är det som ligger närmast mockupen. Scenen och ikonerna tar mockupens stil. | 1.0 förbjuder uttryckligen "generisk mörk dashboard". Mockupens paneler är också just en sådan mörk panelyta och skulle falla på punkt 1 och 2 i granskningen (avsnitt 2.12). |
 | D2 | Klass, Mana, Status: bygga i spelet eller utelämna? | Utelämna klass och mana. Visa "Status" som verkliga fakta (oskadad/skadad efter HP, i strid, borta, i grupp, rykte). | Nya spelsystem är en spelförändring, och dem godkänner du separat. Inget i klienten får visa data som saknas. |
 | D3 | Titelrad och menyrad? | Nej. Webbappen har topprad med rumsnamn, tid och väder, och kontomeny. | De är ram för ett skrivbordsfönster. |
 | D4 | Språk i gränssnittet: mockupen är på svenska, 1.0 har engelska (`i18n/en.ts`). | Behåll engelska nu, men samla all text i `i18n` så att svenska kan läggas till. | Byte till svenska är en egen uppgift och rör alla tester. |
 | D5 | Vilka rum ska se ut som mockupen först? | De fyra i klient 2.0 (stigen, torget, krogen, affären) och sedan smed, postkontor och gård. Biblioteket i bilden finns inte i världen. | Det är rum som finns och som klient 2.0 redan pekar ut. Biblioteket används bara som provrum för grafiken. |
-| D6 | Vem ritar, och med vilka verktyg? | Den andra LLM:en enligt överlämningen. Jag bygger kontrollerna och koden. | Beslutat av dig 2026-12-23. Vad den kan göra (bildverktyg, Python) är inte känt. |
+| D6 | Vem ritar, och med vilka verktyg? | Den andra LLM:en enligt överlämningen. Jag bygger kontrollerna och koden. | Vad den kan göra (bildverktyg, Python) är fortfarande inte känt (G0.5). |
 
 ## 5. Faser
 
@@ -201,13 +203,13 @@ Så här används listan: en punkt bockas av först när dess test går igenom o
 
 ### G0. Beslut
 
-- [ ] G0.1 [M] Svara på D1 (paneler och färger) och skriv svaret i avsnitt 4.
-- [ ] G0.2 [M] Svara på D2 (klass, mana, status). Utan svar byggs inget av dem.
-- [ ] G0.3 [M] Svara på D3 (ingen titel- och menyrad) och D4 (gränssnittsspråk).
-- [ ] G0.4 [M] Svara på D5 (rumsordning) och D6 (vem som ritar, och med vilka verktyg).
+- [x] G0.1 [M] Svara på D1 (paneler och färger) och skriv svaret i avsnitt 4.
+- [x] G0.2 [M] Svara på D2 (klass, mana, status). Utan svar byggs inget av dem.
+- [x] G0.3 [M] Svara på D3 (ingen titel- och menyrad) och D4 (gränssnittsspråk).
+- [x] G0.4 [M] Svara på D5 (rumsordning) och D6 (vem som ritar, och med vilka verktyg).
 - [ ] G0.5 [C] Fråga ritaren vad den kan: skapa bilder, köra Python, läsa filer. Skriv svaret i planen och i avsnitt 9.
-- [ ] G0.6 [C] Uppdatera klient 2.0-planen: grafikbeslutet (avsnitt 2) och "ingår inte" (avsnitt 2.1), med hänvisning hit.
-- [ ] G0.7 [C] Uppdatera planen med besluten. Klart när avsnitt 4 saknar obesvarade rader.
+- [x] G0.6 [C] Uppdatera klient 2.0-planen: grafikbeslutet (avsnitt 2) och "ingår inte" (avsnitt 2.1), med hänvisning hit.
+- [x] G0.7 [C] Uppdatera planen med besluten. Klart när avsnitt 4 saknar obesvarade rader. (Gjort 2026-12-23. G0.5 återstår och blockerar G2.)
 
 ### G1. Stilguide och kontroll klara
 
