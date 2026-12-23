@@ -19,6 +19,11 @@ public sealed class HallOfFame
 
     private readonly PlayerAccountService _accounts;
 
+    // The board is read from every account file, and anyone can ask for it at any time
+    private static readonly TimeSpan CacheFor = TimeSpan.FromSeconds(60);
+    private IReadOnlyList<string>? _board;
+    private DateTime _builtAt;
+
     public HallOfFame(PlayerAccountService accounts)
     {
         _accounts = accounts;
@@ -62,7 +67,13 @@ public sealed class HallOfFame
 
     public async Task RunAsync(Action<string> output)
     {
-        foreach (var line in await BuildAsync())
+        if (_board is null || DateTime.UtcNow - _builtAt > CacheFor)
+        {
+            _board = await BuildAsync();
+            _builtAt = DateTime.UtcNow;
+        }
+
+        foreach (var line in _board)
             output(line);
     }
 

@@ -14,6 +14,10 @@ public sealed partial class GameServer
         {
             if (!session.IsConnected) continue;
 
+            // What is typed faster than this waits its turn. The web client has its own limit.
+            if (session is TelnetSession telnet && telnet.HasPendingInput && !MayRunCommand(telnet))
+                continue;
+
             try
             {
                 var input = await session.ReadLineAsync();
@@ -57,6 +61,30 @@ public sealed partial class GameServer
                 Log.For("Server").LogError(ex, "[{SessionId}] Error", session.SessionId);
             }
         }
+    }
+
+    private const double CommandsPerSecond = 5;
+    private const double CommandBurst = 20;
+
+    private sealed class Allowance
+    {
+        public double Commands = CommandBurst;
+        public long RefilledAt = Environment.TickCount64;
+    }
+
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ISession, Allowance> _allowances = new();
+
+    private bool MayRunCommand(ISession session)
+    {
+        var allowance = _allowances.GetValue(session, _ => new Allowance());
+        var now = Environment.TickCount64;
+        allowance.Commands = Math.Min(CommandBurst, allowance.Commands + (now - allowance.RefilledAt) / 1000.0 * CommandsPerSecond);
+        allowance.RefilledAt = now;
+        if (allowance.Commands < 1)
+            return false;
+
+        allowance.Commands--;
+        return true;
     }
 
     // The password dialog spans several lines, so it waits here between game ticks

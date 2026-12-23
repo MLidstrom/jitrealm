@@ -1,4 +1,7 @@
 using JitRealm.Mud.AI;
+using JitRealm.Mud.Diagnostics;
+using JitRealm.Mud.Network;
+using Microsoft.Extensions.Logging;
 
 namespace JitRealm.Mud.Commands.Wizard;
 
@@ -43,16 +46,34 @@ public sealed class StoryCommand : WizardCommandBase
             "Output plain text only (no markdown headings).";
 
         context.Output("[Story] Thinking...");
-        var result = await llm.CompleteAsync(systemPrompt, prompt, LlmProfile.Story);
 
-        if (string.IsNullOrWhiteSpace(result))
+        var session = context.Session;
+        var writing = WriteStoryAsync(session, llm, systemPrompt, prompt);
+
+        // The answer takes up to two minutes. The server does not wait for it, or nobody else
+        // could play meanwhile; the single-player console has nothing to go on with.
+        if (session is ConsoleSession)
+            await writing;
+    }
+
+    private static async Task WriteStoryAsync(ISession session, ILlmService llm, string systemPrompt, string prompt)
+    {
+        try
         {
-            context.Output("[Story] No response (LLM request failed or timed out).");
-            return;
-        }
+            var result = await llm.CompleteAsync(systemPrompt, prompt, LlmProfile.Story);
+            if (string.IsNullOrWhiteSpace(result))
+            {
+                await session.WriteLineAsync("[Story] No response (LLM request failed or timed out)."); // room-channel: ok
+                return;
+            }
 
-        context.Output("=== Story Output ===");
-        context.Output(result.Trim());
+            await session.WriteLineAsync("=== Story Output ==="); // room-channel: ok
+            await session.WriteLineAsync(result.Trim()); // room-channel: ok
+        }
+        catch (Exception ex)
+        {
+            Log.For("Story").LogError(ex, "Could not write a story");
+        }
     }
 }
 
