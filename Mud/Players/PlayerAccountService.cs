@@ -72,6 +72,9 @@ public sealed class PlayerAccountService
     /// </summary>
     public Task<bool> PlayerExistsAsync(string name)
     {
+        if (!IsStorableName(name))
+            return Task.FromResult(false);
+
         var filePath = GetPlayerFilePath(name);
         return Task.FromResult(File.Exists(filePath));
     }
@@ -112,6 +115,23 @@ public sealed class PlayerAccountService
         }
     }
 
+    // \z and not $: $ also matches before a final line break
+    private static readonly Regex NamePattern = new(@"^[a-zA-Z][a-zA-Z0-9]*\z", RegexOptions.CultureInvariant);
+
+    // Windows treats these as devices, not as files or directories
+    private static readonly HashSet<string> DeviceNames = new(
+        new[] { "con", "prn", "aux", "nul" }.Concat(Enumerable.Range(0, 10).SelectMany(i => new[] { $"com{i}", $"lpt{i}" })),
+        StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// True when a name may be used in a file path. Names come from whoever is connected, so
+    /// every path is built through this: letters and digits only, never a separator or a root.
+    /// </summary>
+    public static bool IsStorableName(string? name) =>
+        name is { Length: >= MinNameLength and <= MaxNameLength }
+        && NamePattern.IsMatch(name)
+        && !DeviceNames.Contains(name);
+
     /// <summary>
     /// Validate a player name.
     /// </summary>
@@ -127,10 +147,10 @@ public sealed class PlayerAccountService
         if (name.Length > MaxNameLength)
             return $"Name cannot be longer than {MaxNameLength} characters.";
 
-        if (!Regex.IsMatch(name, @"^[a-zA-Z][a-zA-Z0-9]*$"))
+        if (!NamePattern.IsMatch(name))
             return "Name must start with a letter and contain only letters and numbers.";
 
-        if (string.Equals(name, ReservedRegistrationName, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(name, ReservedRegistrationName, StringComparison.OrdinalIgnoreCase) || DeviceNames.Contains(name))
             return "That name is reserved.";
 
         return null;
@@ -246,7 +266,7 @@ public sealed class PlayerAccountService
             account.SshPublicKeys.Add(key.ToLine());
             await WriteAsync(name, account);
             return null;
-        });
+        }, missing: "No such player.");
     }
 
     /// <summary>
@@ -262,7 +282,7 @@ public sealed class PlayerAccountService
             account.SshPublicKeys.RemoveAt(number - 1);
             await WriteAsync(name, account);
             return true;
-        });
+        }, missing: false);
 
     /// <summary>
     /// Validate player credentials.
@@ -308,7 +328,7 @@ public sealed class PlayerAccountService
     /// Load player data from file.
     /// </summary>
     public Task<PlayerAccountData?> LoadPlayerDataAsync(string name) =>
-        LockedAsync(name, () => ReadAsync(name));
+        LockedAsync(name, () => ReadAsync(name), missing: null);
 
     private async Task<PlayerAccountData?> ReadAsync(string name)
     {
@@ -319,7 +339,16 @@ public sealed class PlayerAccountService
         try
         {
             var json = await File.ReadAllTextAsync(filePath);
-            return JsonSerializer.Deserialize<PlayerAccountData>(json, _jsonOptions);
+            var account = JsonSerializer.Deserialize<PlayerAccountData>(json, _jsonOptions);
+
+            // Changes are written to the file of account.Name, so it has to be the one that was read
+            if (account is not null && !string.Equals(account.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                Log.For("Accounts").LogError("The account file of {Name} holds another name; it is not used", name);
+                return null;
+            }
+
+            return account;
         }
         catch (Exception ex)
         {
@@ -332,11 +361,13 @@ public sealed class PlayerAccountService
     /// Save player data to file.
     /// </summary>
     public Task SavePlayerDataAsync(string name, PlayerAccountData data) =>
-        LockedAsync(name, async () =>
-        {
-            await WriteAsync(name, data);
-            return true;
-        });
+        IsStorableName(name)
+            ? LockedAsync(name, async () =>
+            {
+                await WriteAsync(name, data);
+                return true;
+            }, missing: false)
+            : throw new ArgumentException("Not a player name.", nameof(name));
 
     /// <summary>
     /// Change an account. Use this rather than loading and saving, so that two changes made
@@ -352,13 +383,17 @@ public sealed class PlayerAccountService
             change(account);
             await WriteAsync(name, account);
             return true;
-        });
+        }, missing: false);
 
     private Task WriteAsync(string name, PlayerAccountData data) =>
         AtomicFile.WriteTextAsync(GetPlayerFilePath(name), JsonSerializer.Serialize(data, _jsonOptions));
 
-    private async Task<T> LockedAsync<T>(string name, Func<Task<T>> work)
+    private async Task<T> LockedAsync<T>(string name, Func<Task<T>> work, T missing)
     {
+        // There is no account, and nothing to lock, behind a name that cannot be a file name
+        if (!IsStorableName(name))
+            return missing;
+
         var gate = Locks.GetOrAdd(GetPlayerFilePath(name), _ => new SemaphoreSlim(1, 1));
         await gate.WaitAsync();
         try
@@ -384,6 +419,9 @@ public sealed class PlayerAccountService
     /// </summary>
     public string GetPlayerDirectory(string name)
     {
+        if (!IsStorableName(name))
+            throw new ArgumentException("Not a player name.", nameof(name));
+
         var normalizedName = name.ToLowerInvariant();
         var firstLetter = normalizedName[0].ToString();
         return Path.Combine(_playersDirectory, firstLetter, normalizedName);
