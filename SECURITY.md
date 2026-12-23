@@ -66,7 +66,8 @@ does not work there by design.
   throttling, three new accounts per address and hour, the name and password rules.
 - A login is a random 256-bit token in an `HttpOnly`, `SameSite=Lax` cookie; the server keeps only
   its hash, in memory. It lasts `Web.SessionHours` (12), or `Web.RememberMeDays` (30), at most five per
-  account. Logging out, a restart, a changed password or a ban ends it.
+  account. Logging out, a restart, a changed password or a ban ends it. A player is in once: the
+  newest browser takes over from an older one.
 - Logging in and opening `/ws` require the `Origin` of the server itself (or of `Web.AllowedOrigins`).
 - Game text is sent as data, never as HTML. The pages have a Content-Security-Policy that allows only
   files from the server and the client's own start script.
@@ -76,13 +77,25 @@ does not work there by design.
 ## Limits on connections
 
 - Telnet accepts at most `Server.MaxConnections` (100) connections at once; SSH has `Ssh.MaxConnections`.
+  One address gets at most `Server.MaxConnectionsPerAddress` and `Ssh.MaxConnectionsPerAddress` (10) of
+  them; this machine itself is not counted.
+- An SSH connection stays only with an open shell, and ends with it.
+- Telnet and SSH run five typed lines a second after a burst of twenty; the rest wait.
 - A connection that has not logged in within `Server.LoginTimeoutSeconds` (120) is closed.
 - A typed line is cut at 4096 characters, and the server stops reading from a client while 100 of its lines wait.
 - Each address gets at most three new accounts per hour, over telnet and SSH alike. The local console is not limited.
-- Wrong passwords are throttled per address, and after ten in 15 minutes per account for five minutes. This means
+  Ten tries at a taken name within an hour stop registration from the address as well.
+  `Player.AllowRegistration=false` takes no new players at all.
+- IPv6 addresses are counted by their /64 network in the login and registration limits.
+- Wrong passwords are throttled per address (a successful login does not clear the count), and after ten in 15 minutes per account for five minutes. This means
   someone can keep a known account's password login locked; public key login is not affected.
 - A port out of range or a negative limit in the configuration stops the server at start.
 - New players cannot take the villagers' names or words that sound like staff (`Server.ReservedNames`).
+
+## Player names and files
+
+Player names become file names. `PlayerAccountService` builds no path from anything but 3-20 letters
+and digits, and does not use an account file that names another account.
 
 ## Secrets
 
