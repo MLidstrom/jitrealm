@@ -20,6 +20,28 @@ public sealed class WorldState
         _clock = clock ?? new SystemClock();
         Heartbeats = new HeartbeatScheduler(_clock);
         CallOuts = new CallOutScheduler(_clock);
+        Containers.Left += TakeOff;
+    }
+
+    // Nothing stays worn or wielded once its wearer no longer has it, or two could use one sword
+    private void TakeOff(string itemId, string holderId)
+    {
+        foreach (var (slot, equippedId) in Equipment.GetAllEquipped(holderId).ToList())
+        {
+            if (!string.Equals(equippedId, itemId, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            Equipment.Unequip(holderId, slot);
+
+            try
+            {
+                Objects?.Get<IEquippable>(itemId)?.OnUnequip(holderId, CreateContext(itemId));
+            }
+            catch (Exception ex)
+            {
+                Log.For("Equipment").LogError(ex, "OnUnequip failed for {Item}", itemId);
+            }
+        }
     }
 
     /// <summary>

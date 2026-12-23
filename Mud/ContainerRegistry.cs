@@ -13,6 +13,12 @@ public sealed class ContainerRegistry
     private readonly Dictionary<string, string> _location = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// Raised with (objectId, containerId) when an object has left a container, whichever way it went.
+    /// Loading a saved world replaces the contents and does not raise it.
+    /// </summary>
+    public event Action<string, string>? Left;
+
+    /// <summary>
     /// Add an object to a container. Removes from previous container if any.
     /// </summary>
     public void Add(string containerId, string objectId)
@@ -32,6 +38,7 @@ public sealed class ContainerRegistry
         }
         set.Add(objectId);
         _location[objectId] = containerId;
+        NotifyLeft(objectId, oldContainer, containerId);
     }
 
     /// <summary>
@@ -44,6 +51,7 @@ public sealed class ContainerRegistry
             if (_contents.TryGetValue(container, out var set))
                 set.Remove(objectId);
             _location.Remove(objectId);
+            Left?.Invoke(objectId, container);
         }
     }
 
@@ -68,6 +76,13 @@ public sealed class ContainerRegistry
         }
         set.Add(objectId);
         _location[objectId] = newContainerId;
+        NotifyLeft(objectId, oldContainer, newContainerId);
+    }
+
+    private void NotifyLeft(string objectId, string? from, string to)
+    {
+        if (from is not null && !string.Equals(from, to, StringComparison.OrdinalIgnoreCase))
+            Left?.Invoke(objectId, from);
     }
 
     /// <summary>
