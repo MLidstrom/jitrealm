@@ -33,9 +33,9 @@ Mockupbilden finns inte som fil i repot. Den beskrivs del för del i planen, avs
 
 ## 4. Läget (kontrollerat 2026-12-24 08:45)
 
-**Git:** grenen `main`, ett lokalt commit före `origin/main`.
-- `7931deb` "Floor plans: IHasFloorPlan, FloorPlanReader, tile catalogue and tests" är **inte pushad**.
-- Arbetskopian har en ocommittad ändring i planfilen (raden i ordningsdiagrammet sa felaktigt "G3 (klart)"; den är rättad men inte committad).
+**Git:** grenen `main`, två lokala commits före `origin/main` (inget av dem är pushat).
+- `7931deb` "Floor plans: IHasFloorPlan, FloorPlanReader, tile catalogue and tests" och `4f3f2f2` "Docs: handover of the graphical client plan to another agent; fix G3 label in the plan" är **inte pushade**. (Den här filen ändrades i ytterligare en lokal commit efter `4f3f2f2`; `git log --oneline -4` visar den.)
+- Arbetskopian är ren utom de två filerna nedan. Raden i planens ordningsdiagram som felaktigt sa "G3 (klart)" är rättad och committad i `4f3f2f2`.
 - Ocommittade filer som aldrig ska committas: `docs/code_review_2026-12-23.md` och `docs/plan_security_fixes_2026-12-23.md` (repot är publikt och hålen är inte lagade).
 - Tidigare commits som redan är pushade: `a823e35`, `81ee43f`, `0a306fe`, `d294f74`, `44b04e0`.
 - CI för pushen 2026-12-23 16:49 är **inte kontrollerad**.
@@ -67,7 +67,7 @@ Mockupbilden finns inte som fil i repot. Den beskrivs del för del i planen, avs
 
 ## 6. Nästa steg (det som går att göra utan Mats)
 
-1. Be Mats committa eller slänga den ocommittade rättelsen i planfilen, och fråga om `7931deb` ska pushas.
+1. Fråga Mats om de lokala commits ska pushas (en separat fråga, och han kan vilja bunta ihop fler ändringar först för att hålla nere CI-körningarna).
 2. G4.3 och G4.4, sedan G4.6 till G4.12 (position och gång), därefter G4.13 till G4.19 (protokoll och provrum).
 3. Kör efter varje steg hela sviten (`dotnet test JitRealm.Tests`) och minst `RoomChannelLintTests` och `LanguageLintTests`.
 4. Bocka av punkter i planen när de är gjorda och verifierade, och skriv hur de kontrollerades.
@@ -121,4 +121,4 @@ dotnet test JitRealm.Tests --filter "FullyQualifiedName~FloorPlanTests"
 python -I tools/art/test_check_assets.py
 ```
 
-Förväntat: ett lokalt commit före origin, 27 godkända golvplanstester, 35 godkända kontrolltester.
+Förväntat: tre lokala commits före origin (golvplanerna, överlämningen och den här rättelsen), 27 godkända golvplanstester, 35 godkända kontrolltester.
