@@ -45,8 +45,11 @@ def strip(frames, w, h):
 def flame(w=64, h=64, dx=0):
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); ImageDraw.Draw(im).ellipse((20 + dx, 10, 44 + dx, h - 2), fill=(255, 170, 60, 255)); return im
 
-def chair(width=60, height=140):
-    return figure(height, width, color=(110, 96, 82), canvas=(72, 150))
+def chair(width=60, height=140, canvas=256):
+    return figure(height, width, color=(110, 96, 82), canvas=(canvas, 200))
+
+def rug(canvas=640):
+    return shape_img((canvas, 320), C.diamond(canvas, 320), (120, 70, 65))
 
 WALK = dict(frames=4, w=128, h=240, fps=8, loop=True)
 FX = dict(frames=4, w=64, h=64, fps=8, loop=True)
@@ -54,12 +57,15 @@ FX = dict(frames=4, w=64, h=64, fps=8, loop=True)
 def good_set():
     f = {}  # name -> (image, json or None)
     f["floor_stone_0.png"] = (floor(), None)
+    f["wallCap_stone_0.png"] = (floor((90, 90, 96)), None)
     for side, left in (("left", True), ("right", False)):
         for k in (0, 1):
-            f[f"wall_{side}_{k}.png"] = (wall(left), None)
-            f[f"wallLow_{side}_{k}.png"] = (low(left), None)
-    f["door_left_0.png"] = (wall(True, color=(85, 72, 62)), None)
-    f["window_right_0.png"] = (wall(False, color=(70, 80, 100)), None)
+            f[f"wall_stone_{side}_{k}.png"] = (wall(left), None)
+            f[f"wallLow_stone_{side}_{k}.png"] = (low(left), None)
+            # a second material, unlike the first: its pieces are compared among themselves only
+            f[f"wall_brick_{side}_{k}.png"] = (wall(left, color=(84, 70, 66)), None)
+    f["door_stone_left_0.png"] = (wall(True, color=(85, 72, 62)), None)
+    f["window_stone_right_0.png"] = (wall(False, color=(70, 80, 100)), None)
     f["decal_rug_0.png"] = (shape_img((256, 128), C.diamond(256, 128, -0.1), (120, 70, 65)), None)
     f["icon_sword.png"] = (icon(), None)
     f["char_tom_front_right_idle.png"] = (figure(), None)
@@ -68,6 +74,7 @@ def good_set():
     f["fx_torch_flame.png"] = (strip([flame(dx=d) for d in (0, 1, 0, -1)], 64, 64), FX)
     f["obj_chair_front_right.png"] = (chair(), None)
     f["obj_chair_back_right.png"] = (chair(), None)
+    f["obj_rug_front_right.png"] = (rug(), None)
     return f
 
 def check(files, manifest=True, drop=()):
@@ -105,15 +112,15 @@ class CheckerTests(unittest.TestCase):
     def test_decal_wrong_size(self): self.fails_with(self.with_file("decal_rug_0.png", shape_img((200, 100), C.diamond(200, 100), (120, 70, 65))), "decal_rug_0", "size=")
 
     # --- walls, low walls, doors, windows
-    def test_wall_wrong_size(self): self.fails_with(self.with_file("wall_left_0.png", wall(True).resize((128, 320))), "wall_left_0", "size=")
-    def test_wall_wrong_slope(self): self.fails_with(self.with_file("wall_left_0.png", wall(False)), "wall_left_0", "outside_shape")  # a right piece named left
-    def test_wall_side_missing(self): self.fails_with(self.with_file("wall_front_0.png", wall(True)), "wall_front_0", "side_in_name")
-    def test_wall_seam_between_pieces(self): self.fails_with(self.with_file("wall_left_1.png", wall(True, color=(110, 112, 120))), "wall_left_0", "seam=")
-    def test_wall_too_short_for_shape(self): self.fails_with(self.with_file("wall_left_0.png", wall(True, height=200)), "wall_left_0", "fills_shape")
-    def test_wall_low_wrong_height(self): self.fails_with(self.with_file("wallLow_left_0.png", wall(True, 192, 100)), "wallLow_left_0", "fills_shape")
-    def test_wall_low_given_full_size(self): self.fails_with(self.with_file("wallLow_left_0.png", wall(True)), "wallLow_left_0", "size=")
-    def test_door_wrong_size(self): self.fails_with(self.with_file("door_left_0.png", low(True)), "door_left_0", "size=")
-    def test_window_outside_shape(self): self.fails_with(self.with_file("window_right_0.png", wall(True, color=(70, 80, 100))), "window_right_0", "outside_shape")
+    def test_wall_wrong_size(self): self.fails_with(self.with_file("wall_stone_left_0.png", wall(True).resize((128, 320))), "wall_stone_left_0", "size=")
+    def test_wall_wrong_slope(self): self.fails_with(self.with_file("wall_stone_left_0.png", wall(False)), "wall_stone_left_0", "outside_shape")  # a right piece named left
+    def test_wall_side_missing(self): self.fails_with(self.with_file("wall_stone_front_0.png", wall(True)), "wall_stone_front_0", "side_in_name")
+    def test_wall_seam_between_pieces(self): self.fails_with(self.with_file("wall_stone_left_1.png", wall(True, color=(110, 112, 120))), "wall_stone_left_0", "seam=")
+    def test_wall_too_short_for_shape(self): self.fails_with(self.with_file("wall_stone_left_0.png", wall(True, height=200)), "wall_stone_left_0", "fills_shape")
+    def test_wall_low_wrong_height(self): self.fails_with(self.with_file("wallLow_stone_left_0.png", wall(True, 192, 100)), "wallLow_stone_left_0", "fills_shape")
+    def test_wall_low_given_full_size(self): self.fails_with(self.with_file("wallLow_stone_left_0.png", wall(True)), "wallLow_stone_left_0", "size=")
+    def test_door_wrong_size(self): self.fails_with(self.with_file("door_stone_left_0.png", low(True)), "door_stone_left_0", "size=")
+    def test_window_outside_shape(self): self.fails_with(self.with_file("window_stone_right_0.png", wall(True, color=(70, 80, 100))), "window_stone_right_0", "outside_shape")
 
     # --- icons
     def test_icon_wrong_size(self): self.fails_with(self.with_file("icon_sword.png", icon((48, 48), 20)), "icon_sword", "size=")
@@ -145,7 +152,21 @@ class CheckerTests(unittest.TestCase):
 
     # --- objects, pairs, manifest
     def test_chair_front_and_back_differ(self): self.fails_with(self.with_file("obj_chair_back_right.png", chair(width=44)), "obj_chair_front_right", "width_diff")
-    def test_chair_wrong_height(self): self.fails_with(self.with_file("obj_chair_front_right.png", chair(height=110)), "obj_chair_front_right", "height_vs_table")
+    def test_object_height_is_free(self):
+        f = good_set()
+        for view in ("front_right", "back_right"): f[f"obj_chair_{view}.png"] = (chair(height=90), None)
+        bad, lines = check(f)
+        self.assertEqual(bad, 0, "\n".join(lines))
+    def test_object_wrong_width(self): self.fails_with(self.with_file("obj_chair_front_right.png", chair(canvas=200)), "obj_chair_front_right", "width_vs_size")
+    def test_object_width_follows_size(self): self.fails_with(self.with_file("obj_rug_front_right.png", rug(256)), "obj_rug_front_right", "width_vs_size")
+    def test_standing_object_keeps_the_narrow_saturation_band(self):
+        f = good_set()
+        for view in ("front_right", "back_right"): f[f"obj_chair_{view}.png"] = (figure(140, 60, color=(120, 70, 65), canvas=(256, 200)), None)
+        self.fails_with(f, "obj_chair_front_right", "saturation")
+    def test_object_not_in_tiles(self): self.fails_with(self.with_file("obj_sofa_front_right.png", chair()), "obj_sofa_front_right", "in_tiles_json")
+    def test_object_without_view(self): self.fails_with(self.with_file("obj_chair.png", chair()), "obj_chair.png", "view_in_name")
+    def test_wall_without_material(self): self.fails_with(self.with_file("wall_left_0.png", wall(True)), "wall_left_0", "material_and_side_in_name")
+    def test_cap_not_a_diamond(self): self.fails_with(self.with_file("wallCap_stone_0.png", Image.new("RGBA", (256, 128), (90, 90, 96, 255))), "wallCap_stone_0", "outside_diamond")
     def test_unknown_kind(self): self.fails_with(self.with_file("banana_0.png", floor()), "banana_0", "known_kind")
     def test_no_manifest_entries(self):
         bad, lines = check(good_set(), manifest=False)

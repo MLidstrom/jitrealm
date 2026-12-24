@@ -4,15 +4,17 @@
     python -I tools/art/check_assets.py <folder> [--sheet contact.png]
 
 Needs Pillow and numpy. Exit code 1 if any file fails. The checks catch format, geometry,
-seams, stray pixels, halos, size against the size table, animation strips, front/back pairs,
-and drift in brightness/saturation. They do NOT judge taste: that stays a human review
+seams, stray pixels, halos, object width against its size in tiles, character height, animation
+strips, front/back pairs, and drift in brightness/saturation. They do NOT judge taste: that stays a human review
 (the contact sheet and the light demo), see the guide, section 8.
 
-File names tell the kind: floor_, wall_, wallLow_, door_, window_, decal_, icon_, char_,
-fx_, obj_. Animation strips (fx_, and char_ walk cycles) have a JSON next to the PNG:
+File names tell the kind: floor_, wall_, wallLow_, wallCap_, door_, window_, decal_, icon_,
+char_, fx_, obj_. Wall pieces name their material and side (wall_stone_left_0.png). An object is
+obj_<sprite>_<view>.png, and its width must be (width + depth) * 128 px for the size that
+World/data/tiles.json gives the sprite; its height is not checked. Animation strips (fx_, and char_ walk cycles) have a JSON next to the PNG:
 {"frames": 4, "w": 64, "h": 64, "fps": 8, "loop": true}.
 """
-import json, sys, os
+import json, re, sys, os
 from collections import deque
 import numpy as np
 from PIL import Image
@@ -25,6 +27,7 @@ SPEC = {
     "floor":   {"size": (256, 128), "lum": (70, 165), "sat": 0.35, "seam_max": 1.25},   # seam: across the seam / change over the same distance inside the tile
     "wall":    {"size": (129, 320), "lum": (35, 100), "sat": 0.30, "seam_max": 6.0, "shape": (256, 64)},
     "wallLow": {"size": (129, 192), "lum": (35, 100), "sat": 0.30, "seam_max": 6.0, "shape": (128, 64)},
+    "wallCap": {"size": (256, 128), "lum": (35, 165), "sat": 0.45, "seam_max": 1.25},
     "door":    {"size": (129, 320), "lum": (20, 140), "sat": 0.45, "shape": (256, 64)},
     "window":  {"size": (129, 320), "lum": (20, 140), "sat": 0.45, "shape": (256, 64)},
     "decal":   {"size": (256, 128), "lum": (30, 180), "sat": 0.60},
@@ -33,7 +36,9 @@ SPEC = {
     "fx":      {},
     "obj":     {"lum": (55, 150), "sat": 0.45},
 }
-OBJ_HEIGHT = {"chair": 140}          # px at double size, from the size table in the guide
+TILES_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "World", "data", "tiles.json")
+HALF_TILE = 128                      # an object on b by d tiles is (b + d) * HALF_TILE wide
+WALL_NAME = re.compile(r"^(wall|wallLow|door|window)_([a-z0-9]+)_(left|right)_(\d+)\.png$")
 CHAR_HEIGHT = 220
 HEIGHT_TOL = 0.04
 PAIR_WIDTH_TOL = 0.12                # front and back view of the same thing: same width within 12 %
@@ -50,6 +55,32 @@ def kind_of(name):
         if name.startswith(k + "_"):
             return k
     return None
+
+def sprite_sizes(tiles_path):
+    """Sprite name to (width, depth) in tiles, for the things in the catalogue."""
+    tiles = _load(tiles_path)["tiles"]
+    return {t["sprite"]: tuple(t.get("size", (1, 1))) for t in tiles.values() if t["kind"] in ("object", "decal")}
+
+def flat_sprites(tiles_path):
+    """Sprites of the flat things (height 0, such as rugs). They keep the colour bands of a floor decal."""
+    return {t["sprite"] for t in _load(tiles_path)["tiles"].values() if t["kind"] in ("object", "decal") and t.get("height", 0) == 0}
+
+def band_of(name, kind, flat):
+    m = re.match(r"^obj_(.+)_(front_right|back_right)\.png$", name)
+    return SPEC["decal"] if kind == "obj" and m and m.group(1) in flat else SPEC[kind]
+
+def check_object(img, name, width, sizes):
+    """A piece of furniture: known in tiles.json and as wide as its tiles."""
+    r = check_sprite(img, aspect=(0.2, 5))
+    m = re.match(r"^obj_(.+)_(front_right|back_right)\.png$", name)
+    if not m:
+        r["view_in_name"] = (name, False)
+    elif m.group(1) not in sizes:
+        r["in_tiles_json"] = (m.group(1), False)
+    else:
+        want = sum(sizes[m.group(1)]) * HALF_TILE
+        r["width_vs_size"] = (width, width == want)
+    return r
 
 def lum_sat(rgba):
     a = rgba[:, :, 3] >= 250
@@ -175,23 +206,24 @@ def check_strip(frames):
     r["height_varies"] = (round((max(hs) - min(hs)) / max(hs), 3), (max(hs) - min(hs)) / max(hs) <= STRIP_HEIGHT_TOL)
     return r
 
-def check_file(f, folder, im, a, k):
+def check_file(f, folder, im, a, k, sizes):
     """All checks for one file that need only the file itself."""
     res = {}
     want = SPEC[k].get("size")
     if want: res["size"] = (im.size, im.size == want)
     sized = (not want) or im.size == want
     if k == "floor" and sized: res.update(check_floor(a))
+    elif k == "wallCap" and sized: res.update(check_floor(a))
     elif k == "decal" and sized: res.update(check_outside_diamond(a))
-    elif k in ("wall", "wallLow", "door", "window") and sized: res.update(check_wall(a, f, SPEC[k]["shape"]))
+    elif k in ("wall", "wallLow", "door", "window") and sized:
+        res.update(check_wall(a, f, SPEC[k]["shape"]))
+        if not WALL_NAME.match(f): res["material_and_side_in_name"] = (f, False)
     elif k == "icon" and sized:
         res.update(check_sprite(a, aspect=(0.2, 5), one_piece_min=0.98))
         bb = bbox(a[:, :, 3])
         if bb: res["icon_fills_frame"] = (max(bb[2] - bb[0], bb[3] - bb[1]), max(bb[2] - bb[0], bb[3] - bb[1]) >= 48)
     elif k == "obj":
-        want_h = next((v for key, v in OBJ_HEIGHT.items() if key in f), None)
-        res.update(check_sprite(a, want_h))
-        if want_h is None: res["not_in_size_table"] = (0, True)
+        res.update(check_object(a, f, im.width, sizes))
     elif k in ("char", "fx"):
         frames, err = load_strip(f, a, folder)
         is_strip = frames is not None
@@ -232,23 +264,29 @@ def pair_checks(folder, files, out):
 
 def wall_seams(folder, files, out):
     bad = 0
-    for kind in ("wall", "wallLow"):
-        for side in ("left", "right"):
-            parts = sorted(f for f in files if f.startswith(f"{kind}_{side}_"))
-            for a, b in zip(parts, parts[1:]):
-                A = np.asarray(Image.open(os.path.join(folder, a)).convert("RGBA")).astype(float)
-                B = np.asarray(Image.open(os.path.join(folder, b)).convert("RGBA")).astype(float)
-                if A.shape != B.shape or A.shape[1] != 129: continue
-                h = A.shape[0]; off = 64 if side == "left" else -64
-                rows = [r for r in range(8, h - 8) if 0 <= r + off < h and A[r, 128, 3] > 250 and B[r + off, 0, 3] > 250]
-                d = float(np.mean([np.abs(A[r, 128, :3] - B[r + off, 0, :3]).mean() for r in rows])) if rows else 999
-                ok = d <= SPEC[kind]["seam_max"]; bad += (not ok)
-                out(("ok   " if ok else "FAIL ") + f"{a} -> {b}".ljust(30) + f"  seam={round(d, 2)}{'' if ok else '!'}")
+    runs = {}                            # one run per kind, material and side, in number order
+    for f in files:
+        m = WALL_NAME.match(f)
+        if m and m.group(1) in ("wall", "wallLow"):
+            runs.setdefault(m.group(1, 2, 3), []).append((int(m.group(4)), f))
+    for (kind, _, side), numbered in sorted(runs.items()):
+        parts = [f for _, f in sorted(numbered)]
+        for a, b in zip(parts, parts[1:]):
+            A = np.asarray(Image.open(os.path.join(folder, a)).convert("RGBA")).astype(float)
+            B = np.asarray(Image.open(os.path.join(folder, b)).convert("RGBA")).astype(float)
+            if A.shape != B.shape or A.shape[1] != 129: continue
+            h = A.shape[0]; off = 64 if side == "left" else -64
+            rows = [r for r in range(8, h - 8) if 0 <= r + off < h and A[r, 128, 3] > 250 and B[r + off, 0, 3] > 250]
+            d = float(np.mean([np.abs(A[r, 128, :3] - B[r + off, 0, :3]).mean() for r in rows])) if rows else 999
+            ok = d <= SPEC[kind]["seam_max"]; bad += (not ok)
+            out(("ok   " if ok else "FAIL ") + f"{a} -> {b}".ljust(30) + f"  seam={round(d, 2)}{'' if ok else '!'}")
     return bad
 
-def run(folder, sheet=None, out=print):
+def run(folder, sheet=None, out=print, tiles_path=TILES_JSON):
     """Check every PNG in the folder. Returns the number of files and pairs with problems."""
     man = _load(os.path.join(folder, "manifest.json"))
+    sizes = sprite_sizes(tiles_path)
+    flat = flat_sprites(tiles_path)
     files = sorted(f for f in os.listdir(folder) if f.endswith(".png"))
     bad = 0; imgs = []
     for f in files:
@@ -258,11 +296,12 @@ def run(folder, sheet=None, out=print):
             res["known_kind"] = (f, False)
         else:
             a = np.asarray(im.convert("RGBA")); imgs.append((f, im.convert("RGBA")))
-            res.update(check_file(f, folder, im, a, k))
+            res.update(check_file(f, folder, im, a, k, sizes))
             if "lum" in SPEC[k]:
-                lum, sat = lum_sat(a); lo, hi = SPEC[k]["lum"]
+                band = band_of(f, k, flat)
+                lum, sat = lum_sat(a); lo, hi = band["lum"]
                 res["brightness"] = (round(lum), lo <= lum <= hi)
-                res["saturation"] = (round(sat, 2), sat <= SPEC[k]["sat"])
+                res["saturation"] = (round(sat, 2), sat <= band["sat"])
         m = man.get(f, {}); miss = [x for x in MANIFEST_FIELDS if not m.get(x)]
         if not (m.get("seed") is not None or m.get("prompt_file")): miss.append("seed/prompt")
         res["manifest"] = (",".join(miss) or "ok", not miss)

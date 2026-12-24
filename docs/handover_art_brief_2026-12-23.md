@@ -19,8 +19,10 @@ soft painterly isometric dungeon tiles; not pixel art.
   wall on the upper-left edge rises to the right, the one on the upper-right edge falls to the
   right, both with slope 1:2. Height 256 px plus 64 px for the slope.
 - Objects stand on the floor: transparent background, bottom-centre of the footprint is the
-  anchor. Heights come from the size table in the guide (a chair is 140 px, a person about
-  220 px at double size). The camera is the same for everything.
+  anchor. **Changed 2026-12-24:** an object is exactly as wide as its tiles, (b + d) * 128 px
+  for its `size` [b, d] in `World/data/tiles.json`; its height is free (guide values: chair and table
+  1 cube side = 128 px, wardrobe and wall 2; rugs are flat). A person is about 220 px. See
+  `docs/spec_tileset_2026-12-24.md`. The camera is the same for everything.
 - Light in the art: even, neutral, from the upper left.
 
 ## 3. What to deliver
@@ -35,10 +37,11 @@ The full list of kinds, sizes and names is section 11 of the style guide. Summar
 |---|---|---|---|
 | Floor tile | `floor_<material>_<n>.png` | 256 x 128 | 3 variants per material |
 | Floor decal (rug) | `decal_<name>_<n>.png` | 256 x 128 | as needed |
-| High wall piece | `wall_left_<n>.png`, `wall_right_<n>.png` | 129 x 320 | 4 each, one continuous run |
-| Low wall piece (near edges) | `wallLow_left_<n>.png`, `wallLow_right_<n>.png` | 129 x 192 | 4 each |
-| Door, window (wall pieces) | `door_left_<n>.png`, `window_right_<n>.png` ... | 129 x 320 | 1 each side to start |
-| Object | `obj_<name>_front_right.png`, `obj_<name>_back_right.png` | per size table | left views are mirrored in code |
+| High wall piece | `wall_<material>_left_<n>.png`, `wall_<material>_right_<n>.png` | 129 x 320 | 4 each, one continuous run |
+| Wall top | `wallCap_<material>_<n>.png` | 256 x 128 | 1 to 3 |
+| Low wall piece (near edges) | `wallLow_<material>_left_<n>.png`, `wallLow_<material>_right_<n>.png` | 129 x 192 | 4 each |
+| Door, window (wall pieces) | `door_<material>_left_<n>.png`, `window_<material>_right_<n>.png` ... | 129 x 320 | 1 each side to start |
+| Object | `obj_<sprite>_front_right.png`, `obj_<sprite>_back_right.png` (flat: front only) | width (b + d) * 128 | left views are mirrored in code |
 | Character | `char_<name>_<view>_idle.png`, `char_<name>_<view>_walk.png` + `.json` | height 220; walk = 4 frames of 128 x 240 | views `front_right`, `back_right` |
 | Effect (torch flame) | `fx_<name>.png` + `.json` | 4 frames of 64 x 64 | 1 to start |
 | Inventory icon | `icon_<name>.png` | 64 x 64 | per item sort |

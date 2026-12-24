@@ -37,6 +37,8 @@ gäller avgörs separat.
 
 ## 3. Storlekstabell (fotavtryck och höjd)
 
+**Ändrat 2026-12-24:** för möbler gäller [spec_tileset_2026-12-24.md](spec_tileset_2026-12-24.md), avsnitt 5 (hela rutor, höjd i kubsidor, bredden kontrolleras, höjden är fri). Tabellen nedan gäller människor och djur.
+
 | Sak | Fotavtryck (tiles) | Höjd (logiska px) |
 |---|---|---|
 | Stol, pall | 0,5 × 0,5 | 70 |
@@ -185,11 +187,12 @@ Alla mått är i dubbel storlek (px). Alla bilder är PNG med alfa. Kontrollen i
 |---|---|---|---|
 | Golv | `floor_<material>_<n>.png` | 256 × 128 | Diamant, tre varianter per material, sömlös i alla led |
 | Golvdekal (matta, fläck) | `decal_<namn>_<n>.png` | 256 × 128 | Diamant, mjuk kant tillåten, ingenting utanför diamanten |
-| Hög vägg | `wall_left_<n>.png`, `wall_right_<n>.png` | 129 × 320 | Parallellogram, höjd 256 + lutning 64, 1 px överlapp åt höger |
-| Låg vägg | `wallLow_left_<n>.png`, `wallLow_right_<n>.png` | 129 × 192 | Samma skevning, höjd 128 + lutning 64 |
-| Dörr | `door_left_<n>.png`, `door_right_<n>.png` | 129 × 320 | Hög vägg med öppning. Stängd dörr i version 1 |
-| Fönster | `window_left_<n>.png`, `window_right_<n>.png` | 129 × 320 | Hög vägg med fönster, ingen inbakad ljusstrimma |
-| Föremål | `obj_<namn>_<vy>.png` | enligt storlekstabellen | Vyer `front_right` och `back_right`, vänster genom spegling |
+| Hög vägg | `wall_<material>_left_<n>.png`, `wall_<material>_right_<n>.png` | 129 × 320 | Parallellogram, höjd 256 + lutning 64, 1 px överlapp åt höger |
+| Väggens ovansida | `wallCap_<material>_<n>.png` | 256 × 128 | Diamant, sömlös |
+| Låg vägg | `wallLow_<material>_left_<n>.png`, `wallLow_<material>_right_<n>.png` | 129 × 192 | Samma skevning, höjd 128 + lutning 64 |
+| Dörr | `door_<material>_left_<n>.png`, `door_<material>_right_<n>.png` | 129 × 320 | Hög vägg med öppning. Stängd dörr i version 1 |
+| Fönster | `window_<material>_left_<n>.png`, `window_<material>_right_<n>.png` | 129 × 320 | Hög vägg med fönster, ingen inbakad ljusstrimma |
+| Möbel | `obj_<sprite>_<vy>.png` | bredd (b + d) · 128, höjd fri | Vyer `front_right` och `back_right`, vänster genom spegling |
 | Figur, stillbild | `char_<namn>_<vy>_idle.png` | höjd 220 | Duk 128 × 240, fötterna vid nedre kanten, mitten i duken |
 | Figur, gång | `char_<namn>_<vy>_walk.png` + `.json` | 4 × 128 × 240 | PNG-remsa, fötterna fasta |
 | Effekt (flamma) | `fx_<namn>.png` + `.json` | 4 × 64 × 64 | PNG-remsa, basen i nedre mitten |

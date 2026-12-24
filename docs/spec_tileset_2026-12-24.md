@@ -183,18 +183,17 @@ Exempel:
 
 1. `python -I tools/art/check_assets.py web/static/assets/scene/sets/<set> --sheet blad.png` går igenom.
 2. Mats har godkänt kontaktbladet och setet i ljusdemon.
-3. Varje post i `tiles.json` som pekar på setet har sina filer.
+3. Varje post i `tiles.json` som pekar på setet har sina filer (ses för hand, kontrollen gör det inte).
 
-Kontrollen mäter mått, form, sömmar, ljus, mättnad och manifest, men inte smak.
+Kontrollen mäter mått, form, sömmar, ljus, mättnad och manifest, men inte smak. En möbels **bredd** måste stämma med `size`; höjden är fri och `height` är ett riktmärke för proportionerna.
 
 ## 9. Vad som måste ändras innan specifikationen gäller
 
-Servern klarar redan `size`, `height` och `FlatThings` (2026-12-24). Kvar:
+Klart 2026-12-24: servern klarar `size`, `height` och `FlatThings`, och bildkontrollen känner `wallCap`, väggnamn med material och möblernas bredd.
 
-| Vad | Ändring |
+| Kvar | Ändring |
 |---|---|
-| `check_assets.py` | Ny typ `wallCap`. Sömkontrollen för väggar ska gruppera på material: med de nya namnen **hoppar den annars tyst över** väggsömmarna. Punkt 3 i avsnitt 8 är en ny kontroll. Formkravet och höjderna för möbler måste utgå från `size` och `height`: dagens underkänner breda och låga bilder och kräver att en stol är 140 px. |
-| Stilguiden och ritarens överlämning | Nya filnamn, väggovansidan, mappen `sets/` och höjderna i rutsidor. |
+| `tiles.json` | Fälten `set`, `mount` och `effect`. |
 | Klienten (G3) | Reglerna i avsnitt 4. |
 
 ## 10. Begränsningar i första versionen
