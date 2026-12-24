@@ -6,11 +6,18 @@ public sealed record PlanDoor(int X, int Y, string Exit);
 /// <summary>A place where a blueprint stands, or where an arrival without a door is put.</summary>
 public sealed record PlanSpot(int X, int Y, string Blueprint);
 
+/// <summary>
+/// A piece of furniture or a flat thing: its upper left cell and the cells it covers as placed.
+/// <paramref name="Turned"/> means that its sides are swapped against the catalogue.
+/// </summary>
+public sealed record PlanThing(string Tile, int X, int Y, int Width, int Depth, bool Turned);
+
 /// <summary>A floor plan that has been read and checked.</summary>
 public sealed class ReadPlan
 {
     public ReadPlan(int width, int height, char[][] cells, IReadOnlyList<PlanDoor> doors,
-        IReadOnlyList<PlanSpot> spots, (int X, int Y)? start)
+        IReadOnlyList<PlanSpot> spots, (int X, int Y)? start,
+        IReadOnlyList<PlanThing> things, IReadOnlyList<PlanThing> flatThings)
     {
         Width = width;
         Height = height;
@@ -18,6 +25,8 @@ public sealed class ReadPlan
         Doors = doors;
         Spots = spots;
         Start = start;
+        Things = things;
+        FlatThings = flatThings;
     }
 
     public int Width { get; }
@@ -32,6 +41,12 @@ public sealed class ReadPlan
     public IReadOnlyList<PlanSpot> Spots { get; }
 
     public (int X, int Y)? Start { get; }
+
+    /// <summary>The furniture on the plan, one entry per thing however many cells it takes.</summary>
+    public IReadOnlyList<PlanThing> Things { get; }
+
+    /// <summary>The flat things that lie under the rest, in the order they are laid.</summary>
+    public IReadOnlyList<PlanThing> FlatThings { get; }
 }
 
 public sealed record FloorPlanResult(ReadPlan? Plan, IReadOnlyList<string> Errors)
@@ -50,7 +65,8 @@ public static class FloorPlanReader
     public const string StartSpot = "start";
 
     public static FloorPlanResult Read(IHasFloorPlan room, TileCatalog tiles) =>
-        Read(room.FloorPlan, room.Legend, room.Doors, room.Spots, room.Exits.Keys, room.HiddenExits, tiles);
+        Read(room.FloorPlan, room.Legend, room.Doors, room.Spots, room.Exits.Keys, room.HiddenExits, tiles,
+            room.FlatThings);
 
     public static FloorPlanResult Read(
         IReadOnlyList<string> rows,
@@ -59,7 +75,8 @@ public static class FloorPlanReader
         IReadOnlyDictionary<char, string> spots,
         IEnumerable<string> exits,
         IReadOnlySet<string> hiddenExits,
-        TileCatalog tiles)
+        TileCatalog tiles,
+        IReadOnlyList<(string Tile, int X, int Y, bool Turned)>? flat = null)
     {
         var errors = new List<string>();
 
@@ -116,6 +133,9 @@ public static class FloorPlanReader
             }
         }
 
+        var things = ReadThings(rows, legend, tiles, errors);
+        var flatThings = ReadFlat(rows, legend, tiles, flat ?? [], errors);
+
         // Every visible exit has a door
         var doorExits = new HashSet<string>(doors.Values, StringComparer.OrdinalIgnoreCase);
         foreach (var exit in exitSet.Where(e => !hiddenExits.Contains(e) && !doorExits.Contains(e)))
@@ -140,9 +160,127 @@ public static class FloorPlanReader
 
         return errors.Count > 0
             ? new FloorPlanResult(null, errors)
-            : new FloorPlanResult(new ReadPlan(width, height, cells, doorList, spotList, start), errors);
+            : new FloorPlanResult(new ReadPlan(width, height, cells, doorList, spotList, start, things, flatThings), errors);
 
         FloorPlanResult Fail(string message) => new(null, [message]);
+    }
+
+    /// <summary>
+    /// The furniture on the plan. A thing of one cell is one per character. For a larger thing each
+    /// connected area of one character is one thing and must be exactly its size, either way round.
+    /// </summary>
+    private static List<PlanThing> ReadThings(IReadOnlyList<string> rows,
+        IReadOnlyDictionary<char, string> legend, TileCatalog tiles, List<string> errors)
+    {
+        var things = new List<PlanThing>();
+
+        foreach (var (c, name) in legend)
+            if (tiles.Find(name) is { IsFlat: true } && rows.Any(r => r.Contains(c)))
+                errors.Add($"Legend '{c}' puts \"{name}\" on the plan, but it is flat: list it in FlatThings.");
+
+        var taken = new HashSet<(int, int)>();
+        for (var y = 0; y < rows.Count; y++)
+        {
+            for (var x = 0; x < rows[y].Length; x++)
+            {
+                var c = rows[y][x];
+                if (taken.Contains((x, y)) || !legend.TryGetValue(c, out var name) ||
+                    tiles.Find(name) is not { IsThing: true, IsFlat: false } tile)
+                    continue;
+
+                if ((tile.Width, tile.Depth) == (1, 1))
+                {
+                    things.Add(new PlanThing(name, x, y, 1, 1, false));
+                    continue;
+                }
+
+                var area = Area(rows, x, y, taken);
+                var left = area.Min(p => p.X);
+                var top = area.Min(p => p.Y);
+                var width = area.Max(p => p.X) - left + 1;
+                var depth = area.Max(p => p.Y) - top + 1;
+                var asListed = (width, depth) == (tile.Width, tile.Depth);
+                var turned = !asListed && (width, depth) == (tile.Depth, tile.Width);
+                if (area.Count != width * depth || !(asListed || turned))
+                {
+                    errors.Add($"\"{name}\" ('{c}') at row {y + 1}, column {x + 1} must fill {tile.Width} by {tile.Depth} cells " +
+                        "(or turned). Two of them side by side need a character each.");
+                    continue;
+                }
+
+                things.Add(new PlanThing(name, left, top, width, depth, turned));
+            }
+        }
+
+        return things;
+    }
+
+    /// <summary>The cells joined to a first one, in four directions, that hold the same character.</summary>
+    private static List<(int X, int Y)> Area(IReadOnlyList<string> rows, int x, int y, HashSet<(int, int)> taken)
+    {
+        var c = rows[y][x];
+        var area = new List<(int X, int Y)>();
+        var queue = new Queue<(int X, int Y)>();
+        taken.Add((x, y));
+        queue.Enqueue((x, y));
+        while (queue.Count > 0)
+        {
+            var cell = queue.Dequeue();
+            area.Add(cell);
+            foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {
+                var nx = cell.X + dx;
+                var ny = cell.Y + dy;
+                if (ny < 0 || ny >= rows.Count || nx < 0 || nx >= rows[ny].Length || rows[ny][nx] != c || !taken.Add((nx, ny)))
+                    continue;
+                queue.Enqueue((nx, ny));
+            }
+        }
+
+        return area;
+    }
+
+    /// <summary>The flat things: each must be flat, lie wholly on the plan and not on a wall.</summary>
+    private static List<PlanThing> ReadFlat(IReadOnlyList<string> rows, IReadOnlyDictionary<char, string> legend,
+        TileCatalog tiles, IReadOnlyList<(string Tile, int X, int Y, bool Turned)> flat, List<string> errors)
+    {
+        var things = new List<PlanThing>();
+        foreach (var (name, x, y, turned) in flat)
+        {
+            var at = $"Flat thing \"{name}\" at row {y + 1}, column {x + 1}";
+            var tile = name is null ? null : tiles.Find(name);
+            if (tile is null)
+            {
+                errors.Add($"{at} is not in tiles.json.");
+                continue;
+            }
+            if (!tile.IsFlat)
+            {
+                errors.Add($"{at} is not flat (an object of height 0): put it on the plan instead.");
+                continue;
+            }
+
+            var width = turned ? tile.Depth : tile.Width;
+            var depth = turned ? tile.Width : tile.Depth;
+            if (x < 0 || y < 0 || y + depth > rows.Count ||
+                Enumerable.Range(y, depth).Any(row => x + width > rows[row].Length))
+            {
+                errors.Add($"{at} reaches outside the plan.");
+                continue;
+            }
+
+            var onWall = Enumerable.Range(y, depth).Any(row => Enumerable.Range(x, width).Any(col =>
+                legend.TryGetValue(rows[row][col], out var under) && tiles.Find(under)?.Kind == "wall"));
+            if (onWall)
+            {
+                errors.Add($"{at} lies on a wall.");
+                continue;
+            }
+
+            things.Add(new PlanThing(name!, x, y, width, depth, turned && tile.Width != tile.Depth));
+        }
+
+        return things;
     }
 
     /// <summary>Which cells can be walked to from a first cell, in four directions. Doors and spots can be walked on.</summary>

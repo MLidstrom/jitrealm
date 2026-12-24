@@ -307,6 +307,7 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 - [x] G4.3 [C] `World/data/tiles.json` (ny): `kind`, `material`, `sprite`, `walkable`, `height`, `light` (`color`, `radius`, `flicker`). `WorldWatcher` bevakar filen. (Klart 2026-12-24: `WorldWatcher` läser om filen och kontrollerar inlästa rum mot den; en trasig fil lämnar den gamla listan i bruk. Tile-namnen är platshållare tills G2 ger riktiga bilder.)
 - [x] G4.4 [C] Fel i en plan: rummet får ingen scen, wizards får veta varför (som vid kompileringsfel). (Klart 2026-12-24: `Mud/Spatial/FloorPlans.cs`; felet loggas och skrivs till inloggade wizards vid nästa tick. Testat i `FloorPlanWorldTests`; själva utskriften till en wizard i spelet är inte provad för hand.)
 - [x] G4.5 [C] Tester: ojämna rader, okänt tecken, dörr utan utgång, onåbar dörr, tom plan.
+- [x] G4.20 [C] Saker på flera rutor (`size` i `tiles.json`), höjd i rutsidor (0 = platt) och platta saker för sig (`FlatThings`), enligt [spec_tileset_2026-12-24.md](spec_tileset_2026-12-24.md). (Klart 2026-12-24, testat i `FloorPlanTests` och `FloorPlanWorldTests`.)
 
 **Position, gång och rörelse**
 

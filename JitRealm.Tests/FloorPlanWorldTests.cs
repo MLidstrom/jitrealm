@@ -60,6 +60,27 @@ public sealed class FloorPlanWorldTests
     }
 
     [Fact]
+    public async Task ARoomInTheSandboxCanListFlatThings()
+    {
+        using var world = await TestWorld.CreateAsync();
+        world.Write("data/tiles.json", """
+            { "tiles": {
+                "wall":  { "kind": "wall",   "sprite": "w", "walkable": false, "height": 2 },
+                "floor": { "kind": "floor",  "sprite": "f", "walkable": true },
+                "rug":   { "kind": "object", "sprite": "r", "walkable": true, "height": 0, "size": [2, 1] } } }
+            """);
+        world.Write(Room, Source(GoodRows).Replace(
+            "public IReadOnlyList<string> FloorPlan",
+            "public IReadOnlyList<(string Tile, int X, int Y, bool Turned)> FlatThings => new[] { (\"rug\", 1, 1, false) };\n    public IReadOnlyList<string> FloorPlan"));
+
+        var room = await world.State.Objects!.LoadAsync<IRoom>(Room, world.State);
+
+        var plan = world.State.FloorPlans.Get(room);
+        Assert.NotNull(plan);
+        Assert.Equal("rug", Assert.Single(plan.FlatThings).Tile);
+    }
+
+    [Fact]
     public async Task ARoomWithoutAPlanIsNotChecked()
     {
         using var world = await TestWorld.CreateAsync();

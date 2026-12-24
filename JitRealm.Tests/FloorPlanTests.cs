@@ -244,6 +244,122 @@ public sealed class FloorPlanTests
         Assert.Contains(mentions, error);
     }
 
+    private static TileCatalog Furnished() => new(
+    [
+        .. Tiles().All,
+        new TileInfo("shelf", "object", "wood", "shelf", false, 2, null, 1, 2),
+        new TileInfo("rug", "object", "cloth", "rug", true, 0, null, 3, 2),
+    ]);
+
+    private static readonly IReadOnlyDictionary<char, string> ShelfLegend =
+        new Dictionary<char, string>(Legend) { ['B'] = "shelf", ['C'] = "shelf" };
+
+    private static FloorPlanResult Furnish(string[] rows,
+        params (string Tile, int X, int Y, bool Turned)[] flat) =>
+        FloorPlanReader.Read(rows, ShelfLegend, new Dictionary<char, string>(), new Dictionary<char, string>(),
+            [], new HashSet<string>(), Furnished(), flat);
+
+    [Fact]
+    public void AThingOfSeveralCellsIsOneThing()
+    {
+        var r = Furnish(["B...", "B.BB"]);
+
+        Assert.True(r.Ok, string.Join("; ", r.Errors));
+        Assert.Equal(
+            [new PlanThing("shelf", 0, 0, 1, 2, false), new PlanThing("shelf", 2, 1, 2, 1, true)],
+            r.Plan!.Things);
+    }
+
+    [Fact]
+    public void TwoAlikeSideBySideNeedACharacterEach()
+    {
+        Assert.False(Furnish(["BB..", "BB.."]).Ok);
+
+        var r = Furnish(["BC..", "BC.."]);
+
+        Assert.True(r.Ok, string.Join("; ", r.Errors));
+        Assert.Equal(2, r.Plan!.Things.Count);
+    }
+
+    [Theory]
+    [InlineData("B...", "....")]
+    [InlineData("B...", "B...", "B...")]
+    [InlineData("BB..", "B...")]
+    public void AnAreaOfTheWrongShapeIsRefused(params string[] rows)
+    {
+        var r = Furnish(rows);
+
+        Assert.False(r.Ok);
+        Assert.Contains(r.Errors, e => e.Contains("\"shelf\"") && e.Contains("1 by 2"));
+    }
+
+    [Fact]
+    public void ThingsStandOnAFlatThing()
+    {
+        var r = Furnish(["....", ".T..", "...."], ("rug", 0, 0, false));
+
+        Assert.True(r.Ok, string.Join("; ", r.Errors));
+        Assert.Equal(new PlanThing("rug", 0, 0, 3, 2, false), Assert.Single(r.Plan!.FlatThings));
+        Assert.Equal(new PlanThing("table", 1, 1, 1, 1, false), Assert.Single(r.Plan.Things));
+    }
+
+    [Fact]
+    public void AFlatThingCanBeTurned()
+    {
+        var r = Furnish(["....", "....", "...."], ("rug", 1, 0, true));
+
+        Assert.True(r.Ok, string.Join("; ", r.Errors));
+        Assert.Equal(new PlanThing("rug", 1, 0, 2, 3, true), Assert.Single(r.Plan!.FlatThings));
+    }
+
+    [Theory]
+    [InlineData("rug", 2, 0, "outside")]
+    [InlineData("rug", -1, 0, "outside")]
+    [InlineData("rug", 0, 2, "outside")]
+    [InlineData("table", 0, 0, "not flat")]
+    [InlineData("sofa", 0, 0, "tiles.json")]
+    public void AMisplacedFlatThingIsRefused(string tile, int x, int y, string mentions)
+    {
+        var r = Furnish(["....", "....", "...."], (tile, x, y, false));
+
+        Assert.False(r.Ok);
+        Assert.Contains(r.Errors, e => e.Contains(mentions));
+    }
+
+    [Fact]
+    public void AFlatThingOnAWallIsRefused()
+    {
+        var r = Furnish(["#...", "...."], ("rug", 0, 0, false));
+
+        Assert.False(r.Ok);
+        Assert.Contains(r.Errors, e => e.Contains("wall"));
+    }
+
+    [Fact]
+    public void AFlatThingWrittenOnThePlanIsRefused()
+    {
+        var legend = new Dictionary<char, string>(Legend) { ['R'] = "rug" };
+
+        var r = Read(rows: ["##N##", "#..i#", "#.R.#", "#@..#", "#####"], legend: legend, tiles: Furnished());
+
+        Assert.False(r.Ok);
+        Assert.Contains(r.Errors, e => e.Contains("FlatThings"));
+    }
+
+    [Theory]
+    [InlineData("""{ "kind": "object", "sprite": "a", "walkable": false, "height": 1, "size": [0, 1] }""", "size")]
+    [InlineData("""{ "kind": "object", "sprite": "a", "walkable": false, "height": 1, "size": 2 }""", "size")]
+    [InlineData("""{ "kind": "floor", "sprite": "a", "walkable": true, "size": [2, 1] }""", "size")]
+    [InlineData("""{ "kind": "object", "sprite": "a", "walkable": true, "height": 1 }""", "walkable")]
+    [InlineData("""{ "kind": "object", "sprite": "a", "walkable": false, "height": 0 }""", "walkable")]
+    public void ASizeOrHeightThatDoesNotFitIsRefused(string tile, string mentions)
+    {
+        var (catalog, error) = TileCatalog.Parse($$"""{ "tiles": { "a": {{tile}} } }""");
+
+        Assert.Null(catalog);
+        Assert.Contains(mentions, error);
+    }
+
     [Fact]
     public void TheShippedCatalogIsValid()
     {

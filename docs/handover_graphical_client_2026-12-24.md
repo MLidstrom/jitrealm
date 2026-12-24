@@ -1,6 +1,6 @@
 # Överlämning: den grafiska klienten (Millbrook, klient 2.0)
 
-**Datum:** 2026-12-24, 11:42 (WEST)
+**Datum:** 2026-12-24, 12:30 (WEST)
 **Målgrupp:** en annan kodagent (Claude Code eller liknande) som tar över arbetet med planen, i det här repot.
 **Ägare och beslutsfattare:** Mats (skriver svenska, svara på svenska).
 
@@ -31,9 +31,9 @@ Mockupbilden finns inte som fil i repot. Den beskrivs del för del i planen, avs
 - D5 (ändrat 2026-12-24): biblioteket från mockupen blir ett riktigt rum och tas först, sedan stigen, torget, krogen, affären, smed, postkontor, gård.
 - D6: en annan LLM ritar; du bygger kontroller och kod.
 
-## 4. Läget (kontrollerat 2026-12-24 11:37)
+## 4. Läget (kontrollerat 2026-12-24 12:30)
 
-**Git:** grenen `main`, fyra lokala commits före `origin/main` (ingen av dem är pushad).
+**Git:** grenen `main`, sex lokala commits före `origin/main` (ingen av dem är pushad; `git log --oneline -6` visar dem). Listan nedan nämner de fyra första, därefter kom `372ae3a` (besluten ändrade efter mockupen) och commiten för tile-set, flera rutor och platta saker.
 - `7931deb` "Floor plans: IHasFloorPlan, FloorPlanReader, tile catalogue and tests", `4f3f2f2` "Docs: handover of the graphical client plan to another agent; fix G3 label in the plan", `d9a9df0` "Docs: handover reflects the commits that now exist" och den commit för G4.3 och G4.4 som den här versionen av filen ingår i (`git log --oneline -4` visar den).
 - Arbetskopian är ren utom de två filerna nedan. Raden i planens ordningsdiagram som felaktigt sa "G3 (klart)" är rättad och committad i `4f3f2f2`.
 - Ocommittade filer som inte ska committas utan att Mats säger till: `docs/code_review_2026-12-23.md` och `docs/plan_security_fixes_2026-12-23.md` (repot är publikt). Enligt säkerhetsplanen är fixarna sammanslagna och pushade; det som står öppet där är en andra granskningsomgång.
@@ -47,6 +47,8 @@ Mockupbilden finns inte som fil i repot. Den beskrivs del för del i planen, avs
 - G1: stilguiden v1, kontrollskriptet `tools/art/check_assets.py` (alla tillgångstyper), 35 tester i `tools/art/test_check_assets.py` (kör `python -I tools/art/test_check_assets.py`; resultat: 35 godkända), mapparna `web/static/assets/scene/{floor,wall,object,char,icon,fx}` och `web/static/assets/LICENSES.md`.
 - G4.1, G4.2, G4.5: `Mud/IHasFloorPlan.cs`, `Mud/Spatial/FloorPlanReader.cs`, `Mud/Spatial/TileCatalog.cs`, `World/data/tiles.json`, `JitRealm.Tests/FloorPlanTests.cs` (27 tester).
 - G4.3, G4.4: `Mud/Spatial/FloorPlans.cs` (tjänsten `WorldState.FloorPlans`: kontrollerar ett rums plan när det laddas, återställs eller laddas om; `Get(room)` ger den lästa planen), anrop i `ObjectManager`, `WorldWatcher` bevakar även `data/tiles.json`, fel skrivs till wizards i `GameServer` och `CommandLoop`. 7 tester i `JitRealm.Tests/FloorPlanWorldTests.cs`. Hela sviten 2026-12-24 09:07: 1093 godkända, 0 fel, 31 överhoppade (Postgres, ingen databas).
+- G4.20: `size` i `tiles.json` (saker på flera rutor), höjd i rutsidor (0 = platt, går att gå på) och rummets `FlatThings` (mattor och annat platt, så att saker kan stå på dem). Hela sviten 2026-12-24: 1113 godkända, 0 fel, 31 överhoppade (Postgres).
+- `docs/spec_tileset_2026-12-24.md`: specifikationen för tile-set. En kub är 256 × 256 i filen (beslutat). Avsnitt 9 säger vad som återstår, bland annat att bildkontrollen fortfarande kräver en 140 px hög stol.
 
 **Inte klart:**
 - G4.6 och framåt: position (`PositionService`), gång (`PathFinder`, `WalkService`), protokoll (`scene`, `scene_update`, `bubble`, `walk`, `step`), spegling i `web/src/lib/protocol.ts`.
@@ -124,4 +126,4 @@ dotnet test JitRealm.Tests --filter "FullyQualifiedName~FloorPlan"
 python -I tools/art/test_check_assets.py
 ```
 
-Förväntat: fyra lokala commits före origin (golvplanerna, två för överlämningen och G4.3/G4.4), 34 godkända golvplanstester, 35 godkända kontrolltester.
+Förväntat: sex lokala commits före origin (om inget har pushats), 54 godkända golvplanstester, 35 godkända kontrolltester.

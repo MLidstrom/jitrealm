@@ -21,4 +21,11 @@ public interface IHasFloorPlan : IRoom
     /// place where someone who arrives without a door is put.
     /// </summary>
     IReadOnlyDictionary<char, string> Spots { get; }
+
+    /// <summary>
+    /// The flat things (height 0, such as rugs): the tile, the upper left cell it covers, and whether it
+    /// is turned a quarter. They are listed apart from the plan so that other things can stand on them.
+    /// Where two overlap, the later one lies on top.
+    /// </summary>
+    IReadOnlyList<(string Tile, int X, int Y, bool Turned)> FlatThings => [];
 }

@@ -6,8 +6,11 @@ namespace JitRealm.Mud.Spatial;
 public sealed record TileLight(string Color, double Radius, double Flicker);
 
 /// <summary>
-/// One entry of <c>World/data/tiles.json</c>. The server reads <see cref="Walkable"/>; the client
-/// reads the rest (which sprite to draw, how tall it is for draw order, what light it gives).
+/// One entry of <c>World/data/tiles.json</c>. The server reads <see cref="Walkable"/> and the size;
+/// the client reads the rest (which sprite to draw, how tall it is, what light it gives).
+/// <see cref="Height"/> is counted in tile sides: a chair or a table is 1, a wall or a wardrobe 2.
+/// A thing of height 0 is flat: it can be walked over and things can stand on it.
+/// <see cref="Width"/> (along x) and <see cref="Depth"/> (along y) are the cells it takes up.
 /// </summary>
 public sealed record TileInfo(
     string Name,
@@ -16,12 +19,23 @@ public sealed record TileInfo(
     string Sprite,
     bool Walkable,
     int Height,
-    TileLight? Light);
+    TileLight? Light,
+    int Width = 1,
+    int Depth = 1)
+{
+    /// <summary>Furniture and the like, as opposed to floor and wall.</summary>
+    public bool IsThing => Kind is "object" or "decal";
+
+    public bool IsFlat => IsThing && Height == 0;
+}
 
 /// <summary>The tiles a floor plan may use, by name.</summary>
 public sealed class TileCatalog
 {
     public static readonly string[] Kinds = ["floor", "wall", "object", "decal"];
+
+    /// <summary>The longest side a thing can have, in cells.</summary>
+    public const int MaxThingSize = 8;
 
     private readonly Dictionary<string, TileInfo> _tiles;
 
@@ -112,7 +126,27 @@ public sealed class TileCatalog
             light = new TileLight(color, radius, flicker);
         }
 
-        return (new TileInfo(name, kind, Text(e, "material") ?? "", sprite, walkable.GetBoolean(), height, light), null);
+        var (width, depth) = (1, 1);
+        if (e.TryGetProperty("size", out var size))
+        {
+            if (size.ValueKind != JsonValueKind.Array || size.GetArrayLength() != 2 ||
+                !ReadSide(size[0], out width) || !ReadSide(size[1], out depth))
+                return (null, $"\"size\" must be two whole numbers from 1 to {MaxThingSize}.");
+        }
+
+        var tile = new TileInfo(name, kind, Text(e, "material") ?? "", sprite, walkable.GetBoolean(), height, light, width, depth);
+        if (!tile.IsThing && (width, depth) != (1, 1))
+            return (null, "only an object can have a \"size\" larger than one cell.");
+        if (tile.IsThing && tile.Walkable != (height == 0))
+            return (null, "\"walkable\" must be true for an object of height 0 and false for a taller one.");
+
+        return (tile, null);
+    }
+
+    private static bool ReadSide(JsonElement e, out int side)
+    {
+        side = 0;
+        return e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out side) && side is >= 1 and <= MaxThingSize;
     }
 
     private static string? Text(JsonElement e, string name) =>
