@@ -148,7 +148,7 @@ Klickmenyer och pratbubblor (klient 2.0 fas 5), dag och natt och väder i ljuset
 ## 6. Beroenden och ordning
 
 ```
-G0 ─► G1 ─┬─► G2 ──────┬─► G3 (klart) ─┐
+G0 ─► G1 ─┬─► G2 ──────┬─► G3 ─────────┐
           └─► G6       └─► G7 ◄─ G4    ├─► G8
                             G5 ────────┘
 ```
