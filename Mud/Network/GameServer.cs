@@ -172,6 +172,7 @@ public sealed partial class GameServer
 
                 Stage = "applying world changes";
                 await ApplyWorldChangesAsync(watcher);
+                await ReportFloorPlanFaultsAsync();
 
                 Stage = "heartbeats";
                 // Process heartbeats (world-wide)

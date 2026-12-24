@@ -27,6 +27,16 @@ public sealed partial class GameServer
         }
     }
 
+    // A room that was loaded may have had a floor plan with a fault
+    private async Task ReportFloorPlanFaultsAsync()
+    {
+        foreach (var line in _state.FloorPlans.TakeReports())
+        {
+            foreach (var session in _state.Sessions.GetAll().Where(s => s.IsWizard))
+                await session.WriteLineAsync(line);
+        }
+    }
+
     private int ProcessHeartbeats()
     {
         var dueObjects = _state.Heartbeats.GetDueHeartbeats();

@@ -161,6 +161,12 @@ public sealed class CommandLoop
                         Console.WriteLine(line);
                 }
 
+                foreach (var fault in _state.FloorPlans.TakeReports())
+                {
+                    if (_session.IsWizard)
+                        Console.WriteLine(fault);
+                }
+
                 // Process any due heartbeats
                 ProcessHeartbeats();
 

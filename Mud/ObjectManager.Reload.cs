@@ -212,6 +212,8 @@ public sealed partial class ObjectManager
             Log.For("Objects").LogError(ex, "Reload hook failed for {InstanceId}", instanceId);
         }
 
+        state.FloorPlans.Check(instance);
+
         state.Heartbeats.Unregister(instanceId);
         if (instance is IHeartbeat heartbeat)
             state.Heartbeats.Register(instanceId, heartbeat.HeartbeatInterval);

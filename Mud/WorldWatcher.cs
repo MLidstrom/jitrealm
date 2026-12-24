@@ -18,6 +18,7 @@ public sealed class WorldWatcher : IDisposable
     private readonly ConcurrentDictionary<string, byte> _changed = new(StringComparer.OrdinalIgnoreCase);
     private long _lastEventTicks;
     private volatile bool _overflowed;
+    private volatile bool _tilesChanged;
 
     public WorldWatcher(string worldRoot)
     {
@@ -28,6 +29,7 @@ public sealed class WorldWatcher : IDisposable
             NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
             InternalBufferSize = 64 * 1024
         };
+        _watcher.Filters.Add(Path.GetFileName(Spatial.FloorPlans.CatalogFile));
         _watcher.Changed += (_, e) => Note(e.FullPath);
         _watcher.Created += (_, e) => Note(e.FullPath);
         _watcher.Deleted += (_, e) => Note(e.FullPath);
@@ -47,7 +49,7 @@ public sealed class WorldWatcher : IDisposable
     /// </summary>
     public async Task<WorldReloadResult?> ApplyAsync(WorldState state)
     {
-        if (_changed.IsEmpty && !_overflowed)
+        if (_changed.IsEmpty && !_overflowed && !_tilesChanged)
             return null;
         if (DateTime.UtcNow.Ticks - Interlocked.Read(ref _lastEventTicks) < Quiet.Ticks)
             return null;
@@ -55,6 +57,8 @@ public sealed class WorldWatcher : IDisposable
         var ids = _changed.Keys.ToList();
         foreach (var id in ids)
             _changed.TryRemove(id, out _);
+        var tilesChanged = _tilesChanged || _overflowed;
+        _tilesChanged = false;
         if (_overflowed)
         {
             _overflowed = false;
@@ -75,9 +79,23 @@ public sealed class WorldWatcher : IDisposable
             }
         }
 
+        var codeReloaded = result.Reloaded.Count > 0;
+
+        if (tilesChanged && File.Exists(Path.Combine(_root, Spatial.FloorPlans.CatalogFile)))
+        {
+            var loaded = state.Objects.ListInstanceIds()
+                .Select(id => state.Objects.Get<IMudObject>(id))
+                .OfType<IMudObject>()
+                .ToList();
+            if (state.FloorPlans.ReloadTiles(loaded) is { } tileError)
+                result.Errors.Add(tileError);
+            else
+                result.Reloaded.Add(Spatial.FloorPlans.CatalogFile);
+        }
+
         foreach (var error in result.Errors)
             Log.For("World").LogWarning("Not reloaded: {Error}", error);
-        if (result.Reloaded.Count > 0)
+        if (codeReloaded)
             Security.SafeInvoker.ResetQuarantine();
 
         if (result.Reloaded.Count > 0)
@@ -88,10 +106,14 @@ public sealed class WorldWatcher : IDisposable
 
     private void Note(string path)
     {
-        if (!path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
+        var relative = Path.GetRelativePath(_root, path).Replace('\\', '/');
+        if (relative.Equals(Spatial.FloorPlans.CatalogFile, StringComparison.OrdinalIgnoreCase))
+            _tilesChanged = true;
+        else if (path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
+            _changed[relative] = 0;
+        else
             return;
 
-        _changed[Path.GetRelativePath(_root, path).Replace('\\', '/')] = 0;
         Interlocked.Exchange(ref _lastEventTicks, DateTime.UtcNow.Ticks);
     }
 

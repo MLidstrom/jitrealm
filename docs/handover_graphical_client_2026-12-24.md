@@ -1,6 +1,6 @@
 # Överlämning: den grafiska klienten (Millbrook, klient 2.0)
 
-**Datum:** 2026-12-24, 08:50 (WEST)
+**Datum:** 2026-12-24, 11:37 (WEST)
 **Målgrupp:** en annan kodagent (Claude Code eller liknande) som tar över arbetet med planen, i det här repot.
 **Ägare och beslutsfattare:** Mats (skriver svenska, svara på svenska).
 
@@ -31,12 +31,12 @@ Mockupbilden finns inte som fil i repot. Den beskrivs del för del i planen, avs
 - D5: rumsordning: stigen, torget, krogen, affären; därefter smed, postkontor, gård. Biblioteket i mockupen finns inte i världen och är bara ett grafikprov.
 - D6: en annan LLM ritar; du bygger kontroller och kod.
 
-## 4. Läget (kontrollerat 2026-12-24 08:45)
+## 4. Läget (kontrollerat 2026-12-24 11:37)
 
-**Git:** grenen `main`, två lokala commits före `origin/main` (inget av dem är pushat).
-- `7931deb` "Floor plans: IHasFloorPlan, FloorPlanReader, tile catalogue and tests" och `4f3f2f2` "Docs: handover of the graphical client plan to another agent; fix G3 label in the plan" är **inte pushade**. (Den här filen ändrades i ytterligare en lokal commit efter `4f3f2f2`; `git log --oneline -4` visar den.)
+**Git:** grenen `main`, fyra lokala commits före `origin/main` (ingen av dem är pushad).
+- `7931deb` "Floor plans: IHasFloorPlan, FloorPlanReader, tile catalogue and tests", `4f3f2f2` "Docs: handover of the graphical client plan to another agent; fix G3 label in the plan", `d9a9df0` "Docs: handover reflects the commits that now exist" och den commit för G4.3 och G4.4 som den här versionen av filen ingår i (`git log --oneline -4` visar den).
 - Arbetskopian är ren utom de två filerna nedan. Raden i planens ordningsdiagram som felaktigt sa "G3 (klart)" är rättad och committad i `4f3f2f2`.
-- Ocommittade filer som aldrig ska committas: `docs/code_review_2026-12-23.md` och `docs/plan_security_fixes_2026-12-23.md` (repot är publikt och hålen är inte lagade).
+- Ocommittade filer som inte ska committas utan att Mats säger till: `docs/code_review_2026-12-23.md` och `docs/plan_security_fixes_2026-12-23.md` (repot är publikt). Enligt säkerhetsplanen är fixarna sammanslagna och pushade; det som står öppet där är en andra granskningsomgång.
 - Tidigare commits som redan är pushade: `a823e35`, `81ee43f`, `0a306fe`, `d294f74`, `44b04e0`.
 - CI för pushen 2026-12-23 16:49 är **inte kontrollerad**.
 
@@ -45,15 +45,16 @@ Mockupbilden finns inte som fil i repot. Den beskrivs del för del i planen, avs
 **Klart och verifierat:**
 - G0: D1–D6 (G0.1 till G0.4, G0.6, G0.7).
 - G1: stilguiden v1, kontrollskriptet `tools/art/check_assets.py` (alla tillgångstyper), 35 tester i `tools/art/test_check_assets.py` (kör `python -I tools/art/test_check_assets.py`; resultat: 35 godkända), mapparna `web/static/assets/scene/{floor,wall,object,char,icon,fx}` och `web/static/assets/LICENSES.md`.
-- G4.1, G4.2, G4.5: `Mud/IHasFloorPlan.cs`, `Mud/Spatial/FloorPlanReader.cs`, `Mud/Spatial/TileCatalog.cs`, `World/data/tiles.json`, `JitRealm.Tests/FloorPlanTests.cs` (27 tester). Hela sviten: 1086 godkända, 0 fel, 31 överhoppade (Postgres, ingen databas).
+- G4.1, G4.2, G4.5: `Mud/IHasFloorPlan.cs`, `Mud/Spatial/FloorPlanReader.cs`, `Mud/Spatial/TileCatalog.cs`, `World/data/tiles.json`, `JitRealm.Tests/FloorPlanTests.cs` (27 tester).
+- G4.3, G4.4: `Mud/Spatial/FloorPlans.cs` (tjänsten `WorldState.FloorPlans`: kontrollerar ett rums plan när det laddas, återställs eller laddas om; `Get(room)` ger den lästa planen), anrop i `ObjectManager`, `WorldWatcher` bevakar även `data/tiles.json`, fel skrivs till wizards i `GameServer` och `CommandLoop`. 7 tester i `JitRealm.Tests/FloorPlanWorldTests.cs`. Hela sviten 2026-12-24 09:07: 1093 godkända, 0 fel, 31 överhoppade (Postgres, ingen databas).
 
 **Inte klart:**
-- G4.3: `WorldWatcher` bevakar bara `*.cs` och måste också bevaka `tiles.json`.
-- G4.4: kopplingen som anropar läsaren när ett rum laddas, ger rummet ingen scen vid fel och berättar för wizards varför (som vid kompileringsfel).
 - G4.6 och framåt: position (`PositionService`), gång (`PathFinder`, `WalkService`), protokoll (`scene`, `scene_update`, `bubble`, `walk`, `step`), spegling i `web/src/lib/protocol.ts`.
+- Inget skickar en plan till klienten än; `FloorPlans.Get` används av G4.6 och framåt.
 - Inget rum har en golvplan än (G4.19: `village_square.cs` och `tavern.cs`).
 
 **Antaget, inte kontrollerat:**
+- Att felmeddelandet om en golvplan verkligen syns för en wizard i ett körande spel. Det är inte provat för hand.
 - Att tomma mappar och `LICENSES.md` under `web/static/assets/` inte stör webbygget eller PWA-cachen. Jag byggde inte webben.
 - Dagsuppskattningarna i planen är grova.
 - Att `tiles.json`-namnen räcker för de första rummen. Spritenamnen är platshållare tills ritaren levererat.
@@ -68,7 +69,7 @@ Mockupbilden finns inte som fil i repot. Den beskrivs del för del i planen, avs
 ## 6. Nästa steg (det som går att göra utan Mats)
 
 1. Fråga Mats om de lokala commits ska pushas (en separat fråga, och han kan vilja bunta ihop fler ändringar först för att hålla nere CI-körningarna).
-2. G4.3 och G4.4, sedan G4.6 till G4.12 (position och gång), därefter G4.13 till G4.19 (protokoll och provrum).
+2. G4.6 till G4.12 (position och gång), därefter G4.13 till G4.19 (protokoll och provrum).
 3. Kör efter varje steg hela sviten (`dotnet test JitRealm.Tests`) och minst `RoomChannelLintTests` och `LanguageLintTests`.
 4. Bocka av punkter i planen när de är gjorda och verifierade, och skriv hur de kontrollerades.
 
@@ -117,8 +118,8 @@ Kör detta innan du gör något annat och rapportera utfallet till Mats:
 ```
 git status -sb
 git log --oneline -3
-dotnet test JitRealm.Tests --filter "FullyQualifiedName~FloorPlanTests"
+dotnet test JitRealm.Tests --filter "FullyQualifiedName~FloorPlan"
 python -I tools/art/test_check_assets.py
 ```
 
-Förväntat: tre lokala commits före origin (golvplanerna, överlämningen och den här rättelsen), 27 godkända golvplanstester, 35 godkända kontrolltester.
+Förväntat: fyra lokala commits före origin (golvplanerna, två för överlämningen och G4.3/G4.4), 34 godkända golvplanstester, 35 godkända kontrolltester.

@@ -356,6 +356,8 @@ public sealed partial class ObjectManager
                     instance.Create(state);
                 }
 
+                state.FloorPlans.Check(instance);
+
                 var handle = new InstanceHandle
                 {
                     Id = ObjectId.Parse(saved.InstanceId),
@@ -462,6 +464,8 @@ public sealed partial class ObjectManager
             // Legacy Create method
             instance.Create(state);
         }
+
+        state.FloorPlans.Check(instance);
 
         var handle = new InstanceHandle
         {

@@ -1,7 +1,7 @@
 # Plan: grafisk klient enligt mockupen
 
 **Datum:** 2026-12-23
-**Status:** Besluten D1 till D6 tagna 2026-12-23. G1 är gjord utom G1.16 och G1.20. G4 är påbörjad (G4.1, G4.2 och G4.5). Ingen scen ritas än. Kontrollerad mot koden 2026-12-23.
+**Status:** Besluten D1 till D6 tagna 2026-12-23. G1 är gjord utom G1.16 och G1.20. G4 är påbörjad (G4.1 till G4.5). Ingen scen ritas än. Kontrollerad mot koden 2026-12-23.
 **Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)
 **Mål:** webbklienten ska se ut och fungera som mockupen (bild, 2026-12-23): isometrisk scen med fackelljus, kartor och knappar till vänster, karaktär och föremål till höger, text och kommandorad under scenen.
 **Detaljerad punktlista:** avsnitt 11.
@@ -295,8 +295,8 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 
 - [x] G4.1 [C] `Mud/IHasFloorPlan.cs` (ny): `FloorPlan`, `Legend`, `Doors`, `Spots`. Endast vanliga typer, så sandlådan behöver inga undantag.
 - [x] G4.2 [C] `Mud/Spatial/FloorPlanReader.cs` (ny): tolkar och kontrollerar (lika långa rader, högst 32 × 32, alla tecken kända, varje synlig utgång har dörr, dörrar och platser går att nå, varje namn i `tiles.json`).
-- [ ] G4.3 [C] `World/data/tiles.json` (ny): `kind`, `material`, `sprite`, `walkable`, `height`, `light` (`color`, `radius`, `flicker`). `WorldWatcher` bevakar filen. (Filen och läsaren `TileCatalog` är klara och testade 2026-12-23; bevakningen av filen återstår, och tile-namnen är platshållare tills G2 ger riktiga bilder.)
-- [ ] G4.4 [C] Fel i en plan: rummet får ingen scen, wizards får veta varför (som vid kompileringsfel).
+- [x] G4.3 [C] `World/data/tiles.json` (ny): `kind`, `material`, `sprite`, `walkable`, `height`, `light` (`color`, `radius`, `flicker`). `WorldWatcher` bevakar filen. (Klart 2026-12-24: `WorldWatcher` läser om filen och kontrollerar inlästa rum mot den; en trasig fil lämnar den gamla listan i bruk. Tile-namnen är platshållare tills G2 ger riktiga bilder.)
+- [x] G4.4 [C] Fel i en plan: rummet får ingen scen, wizards får veta varför (som vid kompileringsfel). (Klart 2026-12-24: `Mud/Spatial/FloorPlans.cs`; felet loggas och skrivs till inloggade wizards vid nästa tick. Testat i `FloorPlanWorldTests`; själva utskriften till en wizard i spelet är inte provad för hand.)
 - [x] G4.5 [C] Tester: ojämna rader, okänt tecken, dörr utan utgång, onåbar dörr, tom plan.
 
 **Position, gång och rörelse**

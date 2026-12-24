@@ -21,7 +21,11 @@ public sealed class WorldState
         Heartbeats = new HeartbeatScheduler(_clock);
         CallOuts = new CallOutScheduler(_clock);
         Containers.Left += TakeOff;
+        FloorPlans = new Spatial.FloorPlans(() => Objects?.WorldRoot);
     }
+
+    /// <summary>The floor plans of the rooms that have one, and the tiles they use.</summary>
+    public Spatial.FloorPlans FloorPlans { get; }
 
     // Nothing stays worn or wielded once its wearer no longer has it, or two could use one sword
     private void TakeOff(string itemId, string holderId)
