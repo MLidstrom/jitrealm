@@ -1,6 +1,6 @@
 # Överlämning: den grafiska klienten (Millbrook, klient 2.0)
 
-**Datum:** 2026-12-24, 11:37 (WEST)
+**Datum:** 2026-12-24, 11:42 (WEST)
 **Målgrupp:** en annan kodagent (Claude Code eller liknande) som tar över arbetet med planen, i det här repot.
 **Ägare och beslutsfattare:** Mats (skriver svenska, svara på svenska).
 
@@ -24,11 +24,11 @@ Mockupbilden finns inte som fil i repot. Den beskrivs del för del i planen, avs
 
 ## 3. Besluten som redan är tagna (planen, avsnitt 4)
 
-- D1: behåll designriktningen "Postmark" (temat Dusk ligger närmast mockupen; scenen och ikonerna tar mockupens stil).
-- D2: ingen klass och ingen mana. Panelen "Status" visar verkliga fakta (oskadad/skadad efter HP, i strid, borta, i grupp, rykte). Klass, mana och statuseffekter är **spelförändringar** som kräver ett eget beslut av Mats.
-- D3: ingen titelrad eller menyrad.
-- D4: gränssnittet förblir på engelska nu. All text ska ligga i `web/src/lib/i18n/en.ts` så att svenska kan läggas till.
-- D5: rumsordning: stigen, torget, krogen, affären; därefter smed, postkontor, gård. Biblioteket i mockupen finns inte i världen och är bara ett grafikprov.
+- D1 (ändrat 2026-12-24): följ mockupen. Mörkblått tema förvalt, de gamla temana finns kvar. Målet är att klienten ska se ut som bilden.
+- D2: ingen klass och ingen mana. Panelen "Status" visar verkliga fakta (oskadad/skadad efter HP, i strid, borta, i grupp, rykte). Klass, mana och statuseffekter är **spelförändringar** som tas som ett eget projekt senare.
+- D3 (ändrat 2026-12-24): titelrad och menyrad byggs i sidan, utan fönsterknappar.
+- D4 (ändrat 2026-12-24): gränssnittet blir på svenska (`web/src/lib/i18n/sv.ts`, `en.ts` finns kvar). Speltexten är kvar på engelska.
+- D5 (ändrat 2026-12-24): biblioteket från mockupen blir ett riktigt rum och tas först, sedan stigen, torget, krogen, affären, smed, postkontor, gård.
 - D6: en annan LLM ritar; du bygger kontroller och kod.
 
 ## 4. Läget (kontrollerat 2026-12-24 11:37)
@@ -64,6 +64,8 @@ Mockupbilden finns inte som fil i repot. Den beskrivs del för del i planen, avs
 - **G0.5:** vilken LLM som ritar, och vilka verktyg den har (kan den skapa bilder, köra Python, läsa filer?). Blockerar G2.
 - **G0.8:** gäller förbudet mot "AI-genererad konst" i klient 1.0, avsnitt 2.12, spelscenens grafik? Både våra FLUX-bilder och det jag undersökte (Stone Crypt) är AI-assisterade. Blockerar G2.
 - **G1.20:** godkänn stilguiden.
+- **G0.9:** var biblioteket ska ligga i världen.
+- **G0.10:** titelradens namn, "Millbrook" eller "GothicMUD Client".
 - **G3.1:** installation av `pixi.js` 8.x (cirka 94 MB i `node_modules`). Ingen installation utan hans ja.
 
 ## 6. Nästa steg (det som går att göra utan Mats)

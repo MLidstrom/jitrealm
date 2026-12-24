@@ -1,7 +1,7 @@
 # Plan: grafisk klient enligt mockupen
 
-**Datum:** 2026-12-23
-**Status:** Besluten D1 till D6 tagna 2026-12-23. G1 är gjord utom G1.16 och G1.20. G4 är påbörjad (G4.1 till G4.5). Ingen scen ritas än. Kontrollerad mot koden 2026-12-23.
+**Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5)
+**Status:** Besluten D1 till D6 tagna 2026-12-23. G1 är gjord utom G1.16 och G1.20. G4 är påbörjad (G4.1 till G4.5). Ingen scen ritas än. Kontrollerad mot koden 2026-12-23. 2026-12-24 ändrades D1, D3, D4 och D5 så att klientens utseende följer mockupen.
 **Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)
 **Mål:** webbklienten ska se ut och fungera som mockupen (bild, 2026-12-23): isometrisk scen med fackelljus, kartor och knappar till vänster, karaktär och föremål till höger, text och kommandorad under scenen.
 **Detaljerad punktlista:** avsnitt 11.
@@ -44,9 +44,12 @@
 | Vänster: **Tema** | Befintlig `ThemeSelect`. | G5 |
 | Mitten: textflöde och `>`-prompt under scenen | Befintliga `Transcript` och `Composer`. Scen ovanför. | G5 |
 | Höger: **Karaktär** (namn, nivå, HP, XP) | Befintlig data. XP-stapeln får mål (`xpNext`, nytt fält). | G5 |
-| Höger: Klass, Mana, Status | **Beslut D2.** Ingen sådan data finns. | G0 |
+| Höger: Klass, Mana, Status | Status visar verkliga fakta. Klass och mana är ett eget spelprojekt senare (**D2**). | G5 |
 | Höger: **Inventarium** med ikoner | Ny ikonnyckel per föremål och ikonbilder. | G5, G7 |
-| Titelrad och menyrad | Byggs inte (se D3). | G0 |
+| Titelrad och menyrad (Arkiv, Visa, Handlingar, Hjälp) | Byggs i sidan på bred skärm (**D3**). Fönsterknapparna (minimera, maximera, stäng) byggs inte: dem äger webbläsaren eller den installerade appen. | G5 |
+| Mörkblå paneler, temaval "Dark Blue" | Nytt tema som är förvalt (**D1**). | G5 |
+| Svenska i menyer, paneler och knappar | Gränssnittet på svenska (**D4**). Speltexten är kvar på engelska. | G5 |
+| Rummet i bilden: biblioteket i slottet | Blir ett riktigt rum i världen (**D5**). | G2, G7 |
 
 ## 3. Ändringar mot tidigare planer
 
@@ -62,15 +65,15 @@ Klient 2.0-planen har fått en hänvisning hit (G0.6).
 
 ## 4. Beslut (G0)
 
-**Beslutat 2026-12-23:** Mats svarade "kör på dina förslag" på D1 till D6. Kolumnen Förslag är alltså det som gäller. En del är beroende av svar utanför Mats: se D6 och G0.5.
+**Beslutat 2026-12-23:** Mats svarade "kör på dina förslag" på D1 till D6. Kolumnen Förslag blev då det som gällde. En del är beroende av svar utanför Mats: se D6 och G0.5.
 
 | Nr | Fråga | Beslut (förslaget antaget) | Varför |
 |---|---|---|---|
-| D1 | Paneler och färger: mockupens blåsvarta fönster, eller 1.0:s designriktning Postmark (teman daylight, dusk, contrast och regeln "inga AI-tells", avsnitt 2.12 i 1.0)? | Behåll Postmark. Dusk-temat är det som ligger närmast mockupen. Scenen och ikonerna tar mockupens stil. | 1.0 förbjuder uttryckligen "generisk mörk dashboard". Mockupens paneler är också just en sådan mörk panelyta och skulle falla på punkt 1 och 2 i granskningen (avsnitt 2.12). |
-| D2 | Klass, Mana, Status: bygga i spelet eller utelämna? | Utelämna klass och mana. Visa "Status" som verkliga fakta (oskadad/skadad efter HP, i strid, borta, i grupp, rykte). | Nya spelsystem är en spelförändring, och dem godkänner du separat. Inget i klienten får visa data som saknas. |
-| D3 | Titelrad och menyrad? | Nej. Webbappen har redan en egen topprad. | De är ram för ett skrivbordsfönster. Rumsnamnet står redan i topprad, tid och väder i textflödet och utloggning i Inställningar. |
-| D4 | Språk i gränssnittet: mockupen är på svenska, 1.0 har engelska (`i18n/en.ts`). | Behåll engelska nu, men samla all text i `i18n` så att svenska kan läggas till. | Byte till svenska är en egen uppgift och rör alla tester. |
-| D5 | Vilka rum ska se ut som mockupen först? | De fyra i klient 2.0 (stigen, torget, krogen, affären) och sedan smed, postkontor och gård. Biblioteket i bilden finns inte i världen. | Det är rum som finns och som klient 2.0 redan pekar ut. Biblioteket används bara som provrum för grafiken. |
+| D1 | Paneler och färger: mockupens blåsvarta fönster, eller 1.0:s designriktning Postmark (teman daylight, dusk, contrast och regeln "inga AI-tells", avsnitt 2.12 i 1.0)? | **Ändrat 2026-12-24:** följ bilden. Ett nytt mörkblått tema ("Dark Blue") blir förvalt; daylight, dusk och contrast finns kvar. | Mockupen är målet. Det går emot förbudet mot "generisk mörk dashboard" i 1.0, avsnitt 2.12, som därför får ett skrivet undantag (G5.19). |
+| D2 | Klass, Mana, Status: bygga i spelet eller utelämna? | Utelämna klass och mana. Visa "Status" som verkliga fakta (oskadad/skadad efter HP, i strid, borta, i grupp, rykte). **2026-12-24:** klass, mana och statuseffekter tas som ett eget spelprojekt senare. | Nya spelsystem är en spelförändring, och dem godkänner du separat. Inget i klienten får visa data som saknas. |
+| D3 | Titelrad och menyrad? | **Ändrat 2026-12-24:** ja, byggs i sidan enligt bilden. | Mockupen är målet. Menyvalen leder till funktioner som redan finns; inga döda val. |
+| D4 | Språk i gränssnittet: mockupen är på svenska, 1.0 har engelska (`i18n/en.ts`). | **Ändrat 2026-12-24:** gränssnittet blir på svenska (`i18n/sv.ts`), `en.ts` finns kvar. **Speltexten** (rum, NPC:er, meddelanden) är kvar på engelska. | Mockupen är målet för gränssnittet. Att översätta världen, NPC:ernas språk och språkreglerna ingår inte. |
+| D5 | Vilka rum ska se ut som mockupen först? | **Ändrat 2026-12-24:** biblioteket blir ett riktigt rum och tas först, eftersom dess bilder görs i G2. Sedan de fyra i klient 2.0 (stigen, torget, krogen, affären) och därefter smed, postkontor och gård. | Det är rummet i mockupen. Var det ska ligga i världen är inte avgjort (G0.9). |
 | D6 | Vem ritar, och med vilka verktyg? | Den andra LLM:en enligt överlämningen. Jag bygger kontrollerna och koden. | Vad den kan göra (bildverktyg, Python) är fortfarande inte känt (G0.5). |
 
 ## 5. Faser
@@ -119,15 +122,16 @@ Det här är klient 2.0 fas 1 till 3, utan ändringar i innehållet: `IHasFloorP
 
 Klart när: avsnitt 10 i klient 2.0 är grönt, och en dold utgång inte går att läsa ut ur trafiken.
 
-### G5. Gränssnitt enligt mockupen (4 till 5 dagar)
+### G5. Gränssnitt enligt mockupen (7 till 9 dagar)
 
 1. Bred skärm (≥ 1100 px): tre kolumner enligt avsnitt 2 ovan. Mitten: scen överst (ungefär hälften), därunder textflöde och kommandofält.
 2. Protokoll: `xpNext` i spelartillståndet och `icon` per föremål (bakåtkompatibelt, ny `features`-nyckel behövs inte om fälten är valfria).
 3. Riktningsknappar, snabbval med tangenter, kollapsbar scen (mobil: högst 45 % av höjden, hoppar ihop när tangentbordet är uppe).
 4. Status enligt D2.
-5. Tester: designlint (`npm run design:lint`), axe, e2e för varje kolumn, tangenter, skärmbild på 1536 × 1024.
+5. Mörkblått tema (D1), titelrad och menyrad (D3) och svenskt gränssnitt (D4).
+6. Tester: designlint (`npm run design:lint`), axe, e2e för varje kolumn, tangenter, skärmbild på 1536 × 1024.
 
-Klart när: sidan jämförd med mockupen visar alla delar i avsnitt 2 som inte är avstängda av D1 till D3, och alla befintliga tester går igenom.
+Klart när: sidan jämförd med mockupen visar alla delar i avsnitt 2 utom klass och mana (D2), och alla befintliga tester går igenom.
 
 ### G6. Figurer (6 till 10 dagar, ritaren, mest osäker)
 
@@ -137,9 +141,9 @@ Klart när: en figur går i fyra riktningar utan synliga hopp och ryms i storlek
 
 ### G7. Grafik och golvplaner för byn (10 till 15 dagar, ritaren och en utvecklare)
 
-I ordning: stigen, torget, krogen, affären, smeden, postkontoret, gården. Per rum: golvplan i rummets `.cs`, nödvändiga bilder (nya bilder levereras i omgångar genom grindarna), granskning i ljusdemon. Utomhus: gräs, väg, kullersten och åkerjord finns redan som prov. Övergångar mellan underlag blandas i koden ur en mask och ritas inte.
+I ordning: biblioteket, stigen, torget, krogen, affären, smeden, postkontoret, gården. Per rum: golvplan i rummets `.cs`, nödvändiga bilder (nya bilder levereras i omgångar genom grindarna), granskning i ljusdemon. Utomhus: gräs, väg, kullersten och åkerjord finns redan som prov. Övergångar mellan underlag blandas i koden ur en mask och ritas inte.
 
-Klart när: klient 2.0, avsnitt 11, punkt 1 till 3 är uppfyllda i de fyra första rummen.
+Klart när: klient 2.0, avsnitt 11, punkt 1 till 3 är uppfyllda i stigen, torget, krogen och affären.
 
 ### G8. Samspel, polering och härdning (6 dagar)
 
@@ -157,7 +161,7 @@ G0 ─► G1 ─┬─► G2 ──────┬─► G3 ──────�
 - G4 kräver ingen grafik och är påbörjad.
 - G5 bygger på webbappen från 1.0 som redan finns, och kan göras före scenen. Då visar mitten bara text, och ikonerna kommer när de är ritade.
 - G7 kräver både bilderna (G2) och golvplanerna (G4).
-- Summa ungefär 45 till 60 arbetsdagar för hela planen, främst beroende på G6 och G7.
+- Summa ungefär 50 till 67 arbetsdagar för hela planen, främst beroende på G6 och G7.
 
 ## 7. Grindar (gäller varje fas)
 
@@ -178,6 +182,8 @@ Mockupen är ett mål, inte en pixelkopia. G5 och G8 är klara först när en gr
 6. Samma ljusriktning och samma kameravinkel på allt i scenen.
 7. Temaval fungerar och alla teman uppfyller kontrast (1.0, avsnitt 2.10).
 8. Samma innehåll fungerar på mobil, med hopfällbar scen.
+9. Mörkblått tema förvalt, titelrad och menyrad, gränssnittet på svenska.
+10. Biblioteket går att besöka i spelet och liknar rummet i bilden.
 
 ## 9. Risker
 
@@ -188,7 +194,8 @@ Mockupen är ett mål, inte en pixelkopia. G5 och G8 är klara först när en gr
 | Konstkvaliteten driver över tid | Bilder passar inte ihop | Referensuppsättning, kontrollens band justeras när setet växer, ny granskning vid varje omgång |
 | Scenen är tung på mobil | Hackig, varm telefon | Mät i G3 på riktig enhet, lägre upplösning och färre ljus som reserv |
 | Mockupens innehåll (klass, mana) lovar mer än spelet gör | Förväntan som inte kan infrias | D2 |
-| Postmark-riktningen och mockupen motsäger varandra | Dragkamp om utseendet | D1, innan G5 |
+| Det mörkblå temat går emot reglerna i 1.0, avsnitt 2.12 | Designlint eller granskningen underkänner sidan | Skrivet undantag för spelvyn (G5.19), övriga regler gäller |
+| Svenskt gränssnitt med engelsk speltext | Sidan känns blandspråkig | Valt medvetet (D4). Märk textflödet `lang="en"` så att skärmläsare uttalar rätt |
 | Färdiga väggar och golv upprepas synligt | Tråkigt, "kopierat" golv | Tre varianter per material och mer sammanhängande textur, granskas i G7 |
 | Pixi och CSP | Renderaren startar inte | `unsafe-eval`-importen och test i G3 |
 
@@ -207,12 +214,14 @@ Så här används listan: en punkt bockas av först när dess test går igenom o
 
 - [x] G0.1 [M] Svara på D1 (paneler och färger) och skriv svaret i avsnitt 4.
 - [x] G0.2 [M] Svara på D2 (klass, mana, status). Utan svar byggs inget av dem.
-- [x] G0.3 [M] Svara på D3 (ingen titel- och menyrad) och D4 (gränssnittsspråk).
+- [x] G0.3 [M] Svara på D3 (titel- och menyrad) och D4 (gränssnittsspråk). (Ändrade 2026-12-24.)
 - [x] G0.4 [M] Svara på D5 (rumsordning) och D6 (vem som ritar, och med vilka verktyg).
 - [ ] G0.5 [C] Fråga ritaren vad den kan: skapa bilder, köra Python, läsa filer. Skriv svaret i planen och i avsnitt 9.
 - [x] G0.6 [C] Uppdatera klient 2.0-planen: grafikbeslutet (avsnitt 2) och "ingår inte" (avsnitt 2.1), med hänvisning hit.
 - [x] G0.7 [C] Uppdatera planen med besluten. Klart när avsnitt 4 saknar obesvarade rader. (Gjort 2026-12-23. G0.5 återstår och blockerar G2.)
 - [ ] G0.8 [M] Avgör om förbudet mot AI-genererad konst i 1.0, avsnitt 2.12, gäller spelscenens grafik (avsnitt 3). Skriv svaret i båda planerna. Blockerar G2.
+- [ ] G0.9 [M] Var ska biblioteket ligga i världen (vilket rum leder dit)? Blockerar G7 för biblioteket. Byn har inget slott, så beskrivningen behöver passa platsen.
+- [ ] G0.10 [M] Titelradens namn: "Millbrook" (nuvarande) eller "GothicMUD Client" (bilden)? Tills du säger annat: "Millbrook".
 
 ### G1. Stilguide och kontroll klara
 
@@ -335,17 +344,23 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 - [ ] G5.7 [C] `QuickActions.svelte` (ny): Inventarium (I), Status (S), Hjälp (H), Inställningar. Genvägar gäller bara när kommandofältet inte har fokus.
 - [ ] G5.8 [C] `CharacterPanel.svelte`: staplar för HP och XP med `xpNext`, ikoner i inventariet, utrustade föremål markerade.
 - [ ] G5.9 [C] `StatusPanel.svelte` (ny): enligt D2 (verkliga fakta: oskadad eller skadad, i strid, borta, i grupp, rykte).
-- [ ] G5.10 [C] Texter i `web/src/lib/i18n/en.ts` (språk enligt D4).
+- [ ] G5.10 [C] Svenska texter i `web/src/lib/i18n/sv.ts` (ny), förvalt språk; `en.ts` finns kvar. Sidan märks `lang="sv"` och textflödet `lang="en"`. E2E-testerna anpassas. Kontrollera att designlint klarar svenska (D4).
 - [ ] G5.11 [C] Mobil: scenen högst 45 % av höjden, hopfällbar, fälls ihop när tangentbordet är uppe (via `visualViewport`).
 - [ ] G5.12 [C] Surfplatta (700 till 1099 px): två kolumner med paneler som lådor, som i 1.0.
 - [ ] G5.13 [C] Ingen scen (rum utan golvplan): mitten visar bara text, som 1.0.
+
+**Utseende enligt bilden**
+
+- [ ] G5.18 [C] Mörkblått tema ("Dark Blue") i `web/src/app.css` och `web/src/lib/theme.ts`, förvalt för nya användare; ett redan gjort val behålls. Kontrast enligt 1.0, avsnitt 2.10 (D1).
+- [ ] G5.19 [C] Skriv undantaget för det mörkblå temat i 1.0, avsnitt 2.12, och uppdatera designlint om den fäller det (D1).
+- [ ] G5.20 [C] `TitleBar.svelte` och `MenuBar.svelte` (nya): titel och menyerna Arkiv, Visa, Handlingar, Hjälp. Förslag på innehåll skrivs och godkänns innan de byggs. Fullt tangentbordsstöd; på smal skärm en menyknapp. Inga fönsterknappar (D3).
 
 **Tester**
 
 - [ ] G5.14 [C] Enhetstester för riktningsknapparnas tillstånd och genvägarnas fokusregel.
 - [ ] G5.15 [C] `npm run design:lint`, `npm run check`, `npm test`.
 - [ ] G5.16 [C] E2E för varje kolumn, genvägar och hopfällbar scen. Axe på varje tema.
-- [ ] G5.17 [C] Skärmbild på 1536 × 1024 för jämförelse. Klart när sidan, jämförd med mockupen, visar alla delar i avsnitt 2 som inte stängts av D1 till D3 och alla gamla tester går igenom. [M] Jämför och godkänn.
+- [ ] G5.17 [C] Skärmbild på 1536 × 1024 för jämförelse. Klart när sidan, jämförd med mockupen, visar alla delar i avsnitt 2 utom klass och mana (D2) och alla gamla tester går igenom. [M] Jämför och godkänn.
 
 ### G6. Figurer
 
@@ -360,7 +375,7 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 
 ### G7. Byn: grafik och golvplaner
 
-För varje rum (stigen, torget, krogen, affären, sedan smeden, postkontoret, gården):
+För varje rum (biblioteket, stigen, torget, krogen, affären, sedan smeden, postkontoret, gården):
 
 - [ ] G7.x.1 [C] Skriv en lista över vilka bilder rummet behöver som inte finns än.
 - [ ] G7.x.2 [R] Rita bilderna i en omgång. Utomhus: gräs, väg, kullersten och åkerjord finns som prov (tre varianter vardera, två av kullerstenens tre varianter underkänns av kontrollen och behöver bättre utsnitt).
@@ -372,8 +387,9 @@ För varje rum (stigen, torget, krogen, affären, sedan smeden, postkontoret, g�
 
 Utöver det:
 
+- [ ] G7.0 [C] Biblioteket: nytt rum i `World/Rooms/` med engelsk beskrivning, utgång från den plats som G0.9 anger, möblerna från bilden som detaljer att titta på, och golvplan. Korridoren öster om biblioteket i bilden ingår inte.
 - [ ] G7.1 [C] Bokför vilka rum som är klara i en tabell i planen.
-- [ ] G7.2 [C] Klart när klient 2.0, avsnitt 11, punkt 1 till 3 är uppfyllda i de fyra första rummen.
+- [ ] G7.2 [C] Klart när klient 2.0, avsnitt 11, punkt 1 till 3 är uppfyllda i stigen, torget, krogen och affären.
 
 ### G8. Samspel, polering och härdning
 
