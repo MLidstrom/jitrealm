@@ -1,7 +1,7 @@
 # Plan: grafisk klient enligt mockupen
 
 **Datum:** 2026-12-23
-**Status:** Plan, besluten D1 till D6 tagna 2026-12-23. Ingen kod för scenen är byggd. Det som sägs om nuläget är kontrollerat mot koden samma dag.
+**Status:** Besluten D1 till D6 tagna 2026-12-23. G1 är gjord utom G1.16 och G1.20. G4 är påbörjad (G4.1, G4.2 och G4.5). Ingen scen ritas än. Kontrollerad mot koden 2026-12-23.
 **Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)
 **Mål:** webbklienten ska se ut och fungera som mockupen (bild, 2026-12-23): isometrisk scen med fackelljus, kartor och knappar till vänster, karaktär och föremål till höger, text och kommandorad under scenen.
 **Detaljerad punktlista:** avsnitt 11.
@@ -29,7 +29,7 @@
 | Riktningsknappar, snabbval med tangenter (I, S, H) | Utgångarna är en lista, inga tangentgenvägar. |
 | Titelrad och menyrad (Arkiv, Visa, ...) | Det är fönsterram för ett skrivbordsprogram. Webbappen har det inte. |
 
-**Grafik som finns** (utanför repot, `C:\Users\matsl\sprite-test`): ett prov på golv, vägg och stol i målad stil, utomhusgolv (gräs, väg, kullersten, åkerjord) och en ljusdemo. Inget av det är införlivat i appen.
+**Grafik som finns** (provbilder utanför repot, `C:\Users\matsl\sprite-test`): ett prov på golv, vägg och stol i målad stil, utomhusgolv (gräs, väg, kullersten, åkerjord) och en ljusdemo. Inget av det är införlivat i appen.
 
 ## 2. Mockupen del för del
 
@@ -56,7 +56,9 @@
 | Egen grafik | "Ingår inte i första versionen" (klient 2.0, avsnitt 2.1) | Ingår. Det är hela poängen med mockupen. |
 | Grafikrisk | Figurer är största risken, avgörs i fas 0 | Gäller fortfarande, och är nu tyngre eftersom vi gör figurerna själva (G6). |
 
-Klient 2.0-planen uppdateras med en hänvisning hit när den här planen godkänns.
+| AI-genererad konst | 1.0, avsnitt 2.12, förbjuder "AI-genererad konst" bland dekorativa illustrationer, och även glöd | Provbilderna är AI-genererade och scenen har fackelglöd. **Ej avgjort (G0.8):** förslaget är att förbudet gäller gränssnittets utsmyckning, inte spelscenens grafik. |
+
+Klient 2.0-planen har fått en hänvisning hit (G0.6).
 
 ## 4. Beslut (G0)
 
@@ -66,7 +68,7 @@ Klient 2.0-planen uppdateras med en hänvisning hit när den här planen godkän
 |---|---|---|---|
 | D1 | Paneler och färger: mockupens blåsvarta fönster, eller 1.0:s designriktning Postmark (teman daylight, dusk, contrast och regeln "inga AI-tells", avsnitt 2.12 i 1.0)? | Behåll Postmark. Dusk-temat är det som ligger närmast mockupen. Scenen och ikonerna tar mockupens stil. | 1.0 förbjuder uttryckligen "generisk mörk dashboard". Mockupens paneler är också just en sådan mörk panelyta och skulle falla på punkt 1 och 2 i granskningen (avsnitt 2.12). |
 | D2 | Klass, Mana, Status: bygga i spelet eller utelämna? | Utelämna klass och mana. Visa "Status" som verkliga fakta (oskadad/skadad efter HP, i strid, borta, i grupp, rykte). | Nya spelsystem är en spelförändring, och dem godkänner du separat. Inget i klienten får visa data som saknas. |
-| D3 | Titelrad och menyrad? | Nej. Webbappen har topprad med rumsnamn, tid och väder, och kontomeny. | De är ram för ett skrivbordsfönster. |
+| D3 | Titelrad och menyrad? | Nej. Webbappen har redan en egen topprad. | De är ram för ett skrivbordsfönster. Rumsnamnet står redan i topprad, tid och väder i textflödet och utloggning i Inställningar. |
 | D4 | Språk i gränssnittet: mockupen är på svenska, 1.0 har engelska (`i18n/en.ts`). | Behåll engelska nu, men samla all text i `i18n` så att svenska kan läggas till. | Byte till svenska är en egen uppgift och rör alla tester. |
 | D5 | Vilka rum ska se ut som mockupen först? | De fyra i klient 2.0 (stigen, torget, krogen, affären) och sedan smed, postkontor och gård. Biblioteket i bilden finns inte i världen. | Det är rum som finns och som klient 2.0 redan pekar ut. Biblioteket används bara som provrum för grafiken. |
 | D6 | Vem ritar, och med vilka verktyg? | Den andra LLM:en enligt överlämningen. Jag bygger kontrollerna och koden. | Vad den kan göra (bildverktyg, Python) är fortfarande inte känt (G0.5). |
@@ -90,7 +92,7 @@ Klart när: guiden är version 1 (inte utkast), kontrollen passerar referensupps
 
 ### G2. Provrummet i grafik (3 till 5 dagar, ritaren)
 
-Biblioteket från mockupen som mål: stengolv, tegelväggar (hög och låg), dörr, två fackelsprites, bokhylla, bord med föremål, stol (4 vyer), kista, tunna, kruka, matta. Allt går genom grindarna i stilguiden, avsnitt 8.
+Biblioteket från mockupen som mål: stengolv, tegelväggar (hög och låg), dörr, två fackelsprites, bokhylla, bord med föremål, stol (2 vyer, vänster genom spegling), kista, tunna, kruka, matta. Allt går genom grindarna i stilguiden, avsnitt 8.
 
 Klart när: alla filer passerar kontrollen, en människa har godkänt dem i ljusdemon, och de ligger i `web/static/assets/scene/` med manifest.
 
@@ -111,7 +113,7 @@ Klart när: provrummet ritas som i demon (ljus, flimmer ±5 %), klick ger rätt 
 
 Det här är klient 2.0 fas 1 till 3, utan ändringar i innehållet: `IHasFloorPlan`, `FloorPlanReader`, `PositionService`, `PathFinder`, `WalkService`, protokollet (`scene`, `scene_update`, `walk`, `step`, `bubble`) och testerna i dess avsnitt 10. Tillägg för mockupen:
 
-- `tiles.json` får fälten `kind` (golv, vägg, dörr, föremål, golvdekal), `material`, `sprite` och `light` (`color`, `radius`, `flicker`).
+- `tiles.json` får fälten `kind` (`floor`, `wall`, `object`, `decal`; dörrar anges i planens `Doors`), `material`, `sprite` och `light` (`color`, `radius`, `flicker`).
 - `scene` får `ambient` (0 till 1, mörker från `TIME_D`) och en lista över ljuskällor.
 - Dolda utgångar skickas som vägg (har eget test, klient 2.0 avsnitt 4.4).
 
@@ -146,16 +148,16 @@ Klickmenyer och pratbubblor (klient 2.0 fas 5), dag och natt och väder i ljuset
 ## 6. Beroenden och ordning
 
 ```
-G0 ─► G1 ─► G2 ─┬─► G3 ─► G5 ─┐
-                │             ├─► G8
-        G4 ─────┴─► (G3+G4) ──┤
-                G6, G7 (ritaren, pågår parallellt när G1 är klart) ┘
+G0 ─► G1 ─┬─► G2 ──────┬─► G3 (klart) ─┐
+          └─► G6       └─► G7 ◄─ G4    ├─► G8
+                            G5 ────────┘
 ```
 
-- G3 kräver G2 (något att rita) men kan börja med platshållare.
-- G4 kräver inget av grafiken och kan göras före 1.0 är klar.
-- G5 kräver bara 1.0 och kan göras före scenen finns. Då visar mitten bara text.
-- Summa ungefär 45 till 60 arbetsdagar, främst beroende på G6 och G7.
+- G3 kan börja med platshållare men blir klar först med bilderna från G2.
+- G4 kräver ingen grafik och är påbörjad.
+- G5 bygger på webbappen från 1.0 som redan finns, och kan göras före scenen. Då visar mitten bara text, och ikonerna kommer när de är ritade.
+- G7 kräver både bilderna (G2) och golvplanerna (G4).
+- Summa ungefär 45 till 60 arbetsdagar för hela planen, främst beroende på G6 och G7.
 
 ## 7. Grindar (gäller varje fas)
 
@@ -190,12 +192,12 @@ Mockupen är ett mål, inte en pixelkopia. G5 och G8 är klara först när en gr
 | Färdiga väggar och golv upprepas synligt | Tråkigt, "kopierat" golv | Tre varianter per material och mer sammanhängande textur, granskas i G7 |
 | Pixi och CSP | Renderaren startar inte | `unsafe-eval`-importen och test i G3 |
 
-## 10. Första stegen efter godkännande
+## 10. Nästa steg
 
-1. Du svarar på D1 till D6 (G0).
-2. Jag skriver G1: guiden i version 1 och kontrollen med fler slag.
-3. Överlämningen till ritaren skickas när G1 är klar, så att den får det slutliga regelverket.
-4. Du godkänner installation av `pixi.js`, och G3 startar parallellt med G2.
+1. Du godkänner stilguiden (G1.20) och tar ställning till AI-grafiken (G0.8).
+2. Jag frågar ritaren vad den kan (G0.5) och skickar den uppdaterade överlämningen (G2.1).
+3. Du godkänner installation av `pixi.js` (G3.1), och G3 startar parallellt med G2.
+4. G4 fortsätter oberoende av ovanstående.
 
 ## 11. Detaljerad arbetsplan i punktform
 
@@ -210,6 +212,7 @@ Så här används listan: en punkt bockas av först när dess test går igenom o
 - [ ] G0.5 [C] Fråga ritaren vad den kan: skapa bilder, köra Python, läsa filer. Skriv svaret i planen och i avsnitt 9.
 - [x] G0.6 [C] Uppdatera klient 2.0-planen: grafikbeslutet (avsnitt 2) och "ingår inte" (avsnitt 2.1), med hänvisning hit.
 - [x] G0.7 [C] Uppdatera planen med besluten. Klart när avsnitt 4 saknar obesvarade rader. (Gjort 2026-12-23. G0.5 återstår och blockerar G2.)
+- [ ] G0.8 [M] Avgör om förbudet mot AI-genererad konst i 1.0, avsnitt 2.12, gäller spelscenens grafik (avsnitt 3). Skriv svaret i båda planerna. Blockerar G2.
 
 ### G1. Stilguide och kontroll klara
 
@@ -240,8 +243,8 @@ Så här används listan: en punkt bockas av först när dess test går igenom o
 **Struktur och dokument**
 
 - [x] G1.17 [C] Skapa `web/static/assets/scene/` (ny) med undermapparna `floor/`, `wall/`, `object/`, `char/`, `icon/`, `fx/`.
-- [x] G1.18 [C] Skapa `web/static/assets/LICENSES.md` (ny): källa, verktyg, licens och datum per fil. Manifestet per mapp är sanningskällan och licensfilen byggs ur det.
-- [x] G1.19 [C] Gör stilguiden till version 1 och ta bort "utkast"-märkningen. (Version 1 väntar på G1.20.)
+- [x] G1.18 [C] Skapa `web/static/assets/LICENSES.md` (ny): källa, verktyg, licens och datum per fil. Manifestet per mapp är sanningskällan och licensfilen är en sammanfattning som skrivs när filer läggs in.
+- [x] G1.19 [C] Gör stilguiden till version 1 och ta bort "utkast"-märkningen. (Guiden är märkt version 1 och väntar på godkännandet i G1.20.)
 - [ ] G1.20 [M] Läs och godkänn guiden. Klart när G1.1 till G1.19 är gjorda och kontrollen passerar alla referensfiler och underkänner alla negativa prov.
 
 ### G2. Provrummet i grafik
@@ -290,11 +293,11 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 
 **Golvplan och bildlista**
 
-- [ ] G4.1 [C] `Mud/IHasFloorPlan.cs` (ny): `FloorPlan`, `Legend`, `Doors`, `Spots`. Endast vanliga typer, så sandlådan behöver inga undantag.
-- [ ] G4.2 [C] `Mud/Spatial/FloorPlanReader.cs` (ny): tolkar och kontrollerar (lika långa rader, högst 32 × 32, alla tecken kända, varje utgång har dörr och är nåbar, varje namn i `tiles.json`).
-- [ ] G4.3 [C] `World/data/tiles.json` (ny): `kind`, `material`, `sprite`, `walkable`, `height`, `light` (`color`, `radius`, `flicker`). `WorldWatcher` bevakar filen.
+- [x] G4.1 [C] `Mud/IHasFloorPlan.cs` (ny): `FloorPlan`, `Legend`, `Doors`, `Spots`. Endast vanliga typer, så sandlådan behöver inga undantag.
+- [x] G4.2 [C] `Mud/Spatial/FloorPlanReader.cs` (ny): tolkar och kontrollerar (lika långa rader, högst 32 × 32, alla tecken kända, varje synlig utgång har dörr, dörrar och platser går att nå, varje namn i `tiles.json`).
+- [ ] G4.3 [C] `World/data/tiles.json` (ny): `kind`, `material`, `sprite`, `walkable`, `height`, `light` (`color`, `radius`, `flicker`). `WorldWatcher` bevakar filen. (Filen och läsaren `TileCatalog` är klara och testade 2026-12-23; bevakningen av filen återstår, och tile-namnen är platshållare tills G2 ger riktiga bilder.)
 - [ ] G4.4 [C] Fel i en plan: rummet får ingen scen, wizards får veta varför (som vid kompileringsfel).
-- [ ] G4.5 [C] Tester: ojämna rader, okänt tecken, dörr utan utgång, onåbar dörr, tom plan.
+- [x] G4.5 [C] Tester: ojämna rader, okänt tecken, dörr utan utgång, onåbar dörr, tom plan.
 
 **Position, gång och rörelse**
 
@@ -360,7 +363,7 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 För varje rum (stigen, torget, krogen, affären, sedan smeden, postkontoret, gården):
 
 - [ ] G7.x.1 [C] Skriv en lista över vilka bilder rummet behöver som inte finns än.
-- [ ] G7.x.2 [R] Rita bilderna i en omgång. Utomhus: gräs, väg, kullersten och åkerjord finns som prov (tre varianter vardera, kullerstenen underkändes av kontrollen och behöver bättre utsnitt).
+- [ ] G7.x.2 [R] Rita bilderna i en omgång. Utomhus: gräs, väg, kullersten och åkerjord finns som prov (tre varianter vardera, två av kullerstenens tre varianter underkänns av kontrollen och behöver bättre utsnitt).
 - [ ] G7.x.3 [C] Kontroll och kontaktblad. Underkända filer går tillbaka.
 - [ ] G7.x.4 [C] Golvplan i rummets `.cs` (`World/Rooms/<rum>.cs`), med dörrar efter rummets utgångar och platser efter dess spawn-lista.
 - [ ] G7.x.5 [C] Övergångar mellan underlag blandas i koden ur en mask (gräs mot väg och så vidare). Ritas inte av ritaren.

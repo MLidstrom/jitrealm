@@ -1,0 +1,24 @@
+namespace JitRealm.Mud;
+
+/// <summary>
+/// A room that has a floor plan and so a scene in the graphical client. Only plain types, so the
+/// sandbox needs no exceptions. The plan is read and checked by <see cref="Spatial.FloorPlanReader"/>;
+/// a plan with a fault gives the room no scene (the room works as before) and wizards are told why.
+/// </summary>
+public interface IHasFloorPlan : IRoom
+{
+    /// <summary>One string per row, all of the same length, at most 32 by 32.</summary>
+    IReadOnlyList<string> FloorPlan { get; }
+
+    /// <summary>Character to the name of a tile in <c>World/data/tiles.json</c>.</summary>
+    IReadOnlyDictionary<char, string> Legend { get; }
+
+    /// <summary>Character to the name of an exit: the door that leads there.</summary>
+    IReadOnlyDictionary<char, string> Doors { get; }
+
+    /// <summary>
+    /// Character to the blueprint that stands there (an NPC or an item), or to <c>start</c>, the
+    /// place where someone who arrives without a door is put.
+    /// </summary>
+    IReadOnlyDictionary<char, string> Spots { get; }
+}
