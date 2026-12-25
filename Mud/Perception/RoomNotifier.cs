@@ -58,6 +58,11 @@ public sealed class RoomNotifier(WorldState state)
         // In a waiting room nothing is perceived; players still read what goes on around them
         var quiet = state.Objects.Get<IRoom>(happening.RoomId) is IQuietRoom;
 
+        // Who speaks to, hands to or goes for someone walks up to them. The deed does not wait
+        if (happening.Kind is HappeningKind.Speech or HappeningKind.Item or HappeningKind.Combat
+            && happening is { ActorId: { } actor, TargetId: { } target })
+            state.Walks.Approach(actor, target);
+
         var at = state.Clock.Now;
         var heardByAll = happening.Heard ?? WhatAPlayerDid(happening);
         foreach (var id in state.Containers.GetContents(happening.RoomId).ToList())

@@ -22,7 +22,15 @@ public sealed class WorldState
         CallOuts = new CallOutScheduler(_clock);
         Containers.Left += TakeOff;
         FloorPlans = new Spatial.FloorPlans(() => Objects?.WorldRoot);
+        Positions = new Spatial.PositionService(this);
+        Walks = new Spatial.WalkService(this, _clock);
     }
+
+    /// <summary>Where the things in rooms with a floor plan are.</summary>
+    public Spatial.PositionService Positions { get; }
+
+    /// <summary>Those who are walking across a floor.</summary>
+    public Spatial.WalkService Walks { get; }
 
     /// <summary>The floor plans of the rooms that have one, and the tiles they use.</summary>
     public Spatial.FloorPlans FloorPlans { get; }

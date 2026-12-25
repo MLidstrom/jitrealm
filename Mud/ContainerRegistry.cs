@@ -19,6 +19,12 @@ public sealed class ContainerRegistry
     public event Action<string, string>? Left;
 
     /// <summary>
+    /// Raised with (objectId, from, to) when an object has arrived in a container; from is null when it
+    /// was nowhere before. Comes after <see cref="Left"/>. Loading a saved world does not raise it.
+    /// </summary>
+    public event Action<string, string?, string>? Moved;
+
+    /// <summary>
     /// Add an object to a container. Removes from previous container if any.
     /// </summary>
     public void Add(string containerId, string objectId)
@@ -38,7 +44,7 @@ public sealed class ContainerRegistry
         }
         set.Add(objectId);
         _location[objectId] = containerId;
-        NotifyLeft(objectId, oldContainer, containerId);
+        Notify(objectId, oldContainer, containerId);
     }
 
     /// <summary>
@@ -76,13 +82,17 @@ public sealed class ContainerRegistry
         }
         set.Add(objectId);
         _location[objectId] = newContainerId;
-        NotifyLeft(objectId, oldContainer, newContainerId);
+        Notify(objectId, oldContainer, newContainerId);
     }
 
-    private void NotifyLeft(string objectId, string? from, string to)
+    private void Notify(string objectId, string? from, string to)
     {
-        if (from is not null && !string.Equals(from, to, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(from, to, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        if (from is not null)
             Left?.Invoke(objectId, from);
+        Moved?.Invoke(objectId, from, to);
     }
 
     /// <summary>

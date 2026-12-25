@@ -176,6 +176,8 @@ public sealed class CommandLoop
                 // Process any combat rounds
                 ProcessCombat();
 
+                _state.Walks.Tick();
+
                 // Display any pending messages
                 DisplayMessages();
 

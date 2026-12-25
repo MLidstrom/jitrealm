@@ -19,7 +19,7 @@ internal sealed class TestWorld : IDisposable
     public WorldState State { get; }
     public List<string> Output { get; } = new();
 
-    private TestWorld()
+    private TestWorld(IClock? clock)
     {
         var repoWorld = Path.Combine(Repository.Root, "World");
         var stdFiles = Directory.GetFiles(Path.Combine(repoWorld, "std"), "*.cs")
@@ -78,7 +78,7 @@ internal sealed class TestWorld : IDisposable
             }
             """);
 
-        State = new WorldState();
+        State = new WorldState(clock);
         State.Objects = new ObjectManager(_root, new SystemClock());
     }
 
@@ -87,9 +87,9 @@ internal sealed class TestWorld : IDisposable
     public void CopyFromRepo(string file) =>
         Write(file, File.ReadAllText(Path.Combine(Repository.Root, "World", file)));
 
-    public static async Task<TestWorld> CreateAsync()
+    public static async Task<TestWorld> CreateAsync(IClock? clock = null)
     {
-        var world = new TestWorld();
+        var world = new TestWorld(clock);
         await world.State.Objects!.LoadAsync<IRoom>(Hub, world.State);
         return world;
     }

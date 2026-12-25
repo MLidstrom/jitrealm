@@ -17,8 +17,9 @@ public sealed class ReadPlan
 {
     public ReadPlan(int width, int height, char[][] cells, IReadOnlyList<PlanDoor> doors,
         IReadOnlyList<PlanSpot> spots, (int X, int Y)? start,
-        IReadOnlyList<PlanThing> things, IReadOnlyList<PlanThing> flatThings)
+        IReadOnlyList<PlanThing> things, IReadOnlyList<PlanThing> flatThings, bool[][] walkable)
     {
+        _walkable = walkable;
         Width = width;
         Height = height;
         Cells = cells;
@@ -28,6 +29,11 @@ public sealed class ReadPlan
         Things = things;
         FlatThings = flatThings;
     }
+
+    private readonly bool[][] _walkable;
+
+    /// <summary>Whether a cell is on the plan and can be stood on. A door of a hidden exit counts as wall.</summary>
+    public bool IsWalkable(int x, int y) => x >= 0 && y >= 0 && y < Height && x < Width && _walkable[y][x];
 
     public int Width { get; }
     public int Height { get; }
@@ -160,7 +166,8 @@ public static class FloorPlanReader
 
         return errors.Count > 0
             ? new FloorPlanResult(null, errors)
-            : new FloorPlanResult(new ReadPlan(width, height, cells, doorList, spotList, start, things, flatThings), errors);
+            : new FloorPlanResult(new ReadPlan(width, height, cells, doorList, spotList, start, things, flatThings,
+                Walkable(cells, legend, doors, hiddenExits, tiles)), errors);
 
         FloorPlanResult Fail(string message) => new(null, [message]);
     }
@@ -281,6 +288,15 @@ public static class FloorPlanReader
         }
 
         return things;
+    }
+
+    private static bool[][] Walkable(char[][] cells, IReadOnlyDictionary<char, string> legend,
+        IReadOnlyDictionary<char, string> doors, IReadOnlySet<string> hiddenExits, TileCatalog tiles)
+    {
+        var hidden = new HashSet<string>(hiddenExits, StringComparer.OrdinalIgnoreCase);
+        return cells.Select(row => row.Select(c =>
+            doors.TryGetValue(c, out var exit) ? !hidden.Contains(exit)
+            : !legend.TryGetValue(c, out var name) || tiles.Find(name)?.Walkable == true).ToArray()).ToArray();
     }
 
     /// <summary>Which cells can be walked to from a first cell, in four directions. Doors and spots can be walked on.</summary>

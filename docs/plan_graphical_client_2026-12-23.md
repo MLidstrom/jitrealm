@@ -1,7 +1,7 @@
 # Plan: grafisk klient enligt mockupen
 
 **Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5)
-**Status:** Besluten D1 till D6 tagna 2026-12-23. G1 är gjord utom G1.16 och G1.20. G4 är påbörjad (G4.1 till G4.5). Ingen scen ritas än. Kontrollerad mot koden 2026-12-23. 2026-12-24 ändrades D1, D3, D4 och D5 så att klientens utseende följer mockupen.
+**Status:** Besluten D1 till D6 tagna 2026-12-23. G1 är gjord utom G1.16 och G1.20. G4 är påbörjad (G4.1 till G4.12 och G4.20). Ingen scen ritas än. Kontrollerad mot koden 2026-12-23. 2026-12-24 ändrades D1, D3, D4 och D5 så att klientens utseende följer mockupen.
 **Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)
 **Mål:** webbklienten ska se ut och fungera som mockupen (bild, 2026-12-23): isometrisk scen med fackelljus, kartor och knappar till vänster, karaktär och föremål till höger, text och kommandorad under scenen.
 **Detaljerad punktlista:** avsnitt 11.
@@ -311,13 +311,13 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 
 **Position, gång och rörelse**
 
-- [ ] G4.6 [C] Händelsen `Moved(objectId, från, till)` i `Mud/ContainerRegistry.cs`.
-- [ ] G4.7 [C] `Mud/Spatial/PositionService.cs` (ny): `objectId -> (rum, x, y)`, bara i minnet, räknas om efter omstart.
-- [ ] G4.8 [C] Ingångsdörr, startplats, föremål som släpps och NPC:er med plats i `Spots`, enligt klient 2.0, avsnitt 5.1.
-- [ ] G4.9 [C] `PathFinder.cs` (BFS, fyra riktningar) och `WalkService.cs` (ett steg per 250 ms, nytt mål ersätter gammalt).
-- [ ] G4.10 [C] Automatisk förflyttning när tal, gåva eller anfall riktas mot någon (kroken i `Mud/Perception/RoomNotifier.cs`). `look` flyttar ingen. Handlingen väntar aldrig.
-- [ ] G4.11 [C] Tester: position efter `go`, `goto`, `summon`, `follow`, `flee`, spawn, inloggning och omladdning. Vägsökning med spärrat och upptaget mål. Omladdning där en figurs ruta blir vägg.
-- [ ] G4.12 [C] Kontrollera att `RoomChannelLintTests`, `LanguageLintTests` och hela testsviten går igenom oförändrade.
+- [x] G4.6 [C] Händelsen `Moved(objectId, från, till)` i `Mud/ContainerRegistry.cs`. (Klart 2026-12-24.)
+- [x] G4.7 [C] `Mud/Spatial/PositionService.cs` (ny): `objectId -> (rum, x, y)`, bara i minnet, räknas om efter omstart. (Klart 2026-12-24.)
+- [x] G4.8 [C] Ingångsdörr, startplats, föremål som släpps och NPC:er med plats i `Spots`, enligt klient 2.0, avsnitt 5.1. (Klart 2026-12-24, testat i `PositionTests`. Dolda utgångars dörrar räknas som vägg.)
+- [x] G4.9 [C] `PathFinder.cs` (BFS, fyra riktningar) och `WalkService.cs` (ett steg per 250 ms, nytt mål ersätter gammalt). (Klart 2026-12-24, testat i `PositionTests` med en klocka som testet styr; inte provat i en körande server.)
+- [x] G4.10 [C] Automatisk förflyttning när tal, gåva eller anfall riktas mot någon (kroken i `Mud/Perception/RoomNotifier.cs`). `look` flyttar ingen. Handlingen väntar aldrig. (Klart 2026-12-24: tal, gåva och anfall testade som händelser, `tell` även som kommando.)
+- [x] G4.11 [C] Tester: position efter `go`, `goto`, `summon`, `follow`, `flee`, spawn, inloggning och omladdning. Vägsökning med spärrat och upptaget mål. Omladdning där en figurs ruta blir vägg. (Klart 2026-12-24: `JitRealm.Tests/PositionTests.cs`. Inloggning har inget eget test genom servern; det går samma väg som spawn, `Containers.Add`.)
+- [x] G4.12 [C] Kontrollera att `RoomChannelLintTests`, `LanguageLintTests` och hela testsviten går igenom oförändrade. (Klart 2026-12-24: 1132 gick igenom och 31 hoppades över för att ingen Postgres finns.)
 
 **Protokoll**
 

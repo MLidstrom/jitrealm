@@ -1,0 +1,155 @@
+using JitRealm.Mud.Diagnostics;
+using Microsoft.Extensions.Logging;
+
+namespace JitRealm.Mud.Spatial;
+
+/// <summary>Where on the floor plan of its room something is.</summary>
+public sealed record Position(string RoomId, int X, int Y);
+
+/// <summary>
+/// Where the things in a room with a floor plan are. It follows the containers: whoever arrives is put
+/// at the door they came through, or at their spot, or at the start. Kept in memory only; after a
+/// restart or a reload a position is worked out when it is first asked for. Game loop thread only.
+/// Livings do not share a cell; items block nobody.
+/// </summary>
+public sealed class PositionService
+{
+    private readonly WorldState _state;
+    private readonly Dictionary<string, Position> _positions = new(StringComparer.OrdinalIgnoreCase);
+
+    public PositionService(WorldState state)
+    {
+        _state = state;
+        state.Containers.Left += (objectId, _) => _positions.Remove(objectId);
+        state.Containers.Moved += OnMoved;
+    }
+
+    /// <summary>Where an object is, or null when it is not in a room that has a floor plan.</summary>
+    public Position? Get(string objectId)
+    {
+        if (_state.Containers.GetContainer(objectId) is not { } roomId || PlanOf(roomId) is not { } plan)
+            return null;
+
+        if (_positions.TryGetValue(objectId, out var known) && Same(known.RoomId, roomId))
+        {
+            if (plan.IsWalkable(known.X, known.Y))
+                return known;
+
+            // A changed plan has put a wall or a table where this one stood
+            return Put(objectId, roomId, plan, (Math.Min(known.X, plan.Width - 1), Math.Min(known.Y, plan.Height - 1)));
+        }
+
+        return Place(objectId, null, roomId, plan);
+    }
+
+    /// <summary>Move something within its room. The cell must be walkable.</summary>
+    internal void Set(string objectId, Position position) => _positions[objectId] = position;
+
+    /// <summary>The walkable cell nearest to one where no other living stands.</summary>
+    internal (int X, int Y) NearestFree(string objectId, string roomId, ReadPlan plan, (int X, int Y) from) =>
+        PathFinder.Nearest(plan, from, cell => !IsTaken(roomId, cell, objectId))
+        ?? PathFinder.Nearest(plan, from, _ => true)
+        ?? from;
+
+    /// <summary>Whether a living other than this one stands on a cell.</summary>
+    internal bool IsTaken(string roomId, (int X, int Y) cell, string except)
+    {
+        foreach (var id in _state.Containers.GetContents(roomId))
+        {
+            if (!Same(id, except) && _positions.TryGetValue(id, out var other) && Same(other.RoomId, roomId) &&
+                (other.X, other.Y) == cell && _state.Objects?.Get<IMudObject>(id) is ILiving)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>The checked plan of a room that is loaded, or null.</summary>
+    internal ReadPlan? PlanOf(string roomId) =>
+        _state.Objects?.Get<IRoom>(roomId) is { } room ? _state.FloorPlans.Get(room) : null;
+
+    private void OnMoved(string objectId, string? from, string to)
+    {
+        try
+        {
+            if (PlanOf(to) is { } plan)
+                Place(objectId, from, to, plan);
+        }
+        catch (Exception ex)
+        {
+            // Rooms are world code; a fault there must not stop the move
+            Log.For("World").LogWarning(ex, "Could not place {Object} in {Room}", objectId, to);
+        }
+    }
+
+    private Position Place(string objectId, string? from, string roomId, ReadPlan plan)
+    {
+        var isLiving = _state.Objects?.Get<IMudObject>(objectId) is ILiving;
+
+        // What a living in the room puts down or drops lands where it stands
+        if (!isLiving && from is not null && _positions.TryGetValue(from, out var holder) && Same(holder.RoomId, roomId))
+            return _positions[objectId] = holder;
+
+        var spots = SpotsFor(objectId, plan);
+        if (spots.Count > 0)
+        {
+            var free = spots.Where(s => !IsTaken(roomId, s, objectId)).ToList();
+            return Put(objectId, roomId, plan, free.Count > 0 ? free[0] : spots[0]);
+        }
+
+        return Put(objectId, roomId, plan, Entrance(from, roomId, plan));
+    }
+
+    private Position Put(string objectId, string roomId, ReadPlan plan, (int X, int Y) cell)
+    {
+        var at = _state.Objects?.Get<IMudObject>(objectId) is ILiving
+            ? NearestFree(objectId, roomId, plan, cell)
+            : PathFinder.Nearest(plan, cell, _ => true) ?? cell;
+        return _positions[objectId] = new Position(roomId, at.X, at.Y);
+    }
+
+    private static List<(int X, int Y)> SpotsFor(string objectId, ReadPlan plan)
+    {
+        var blueprint = ObjectId.Parse(objectId).BlueprintPath;
+        return plan.Spots
+            .Where(s => Same(RoomKey(s.Blueprint), RoomKey(blueprint)))
+            .Select(s => (s.X, s.Y))
+            .ToList();
+    }
+
+    // The door that leads back to where one came from, else the start, else the first door
+    private (int X, int Y) Entrance(string? from, string roomId, ReadPlan plan)
+    {
+        var room = _state.Objects!.Get<IRoom>(roomId)!;
+        var doors = plan.Doors.Where(d => !room.HiddenExits.Contains(d.Exit)).ToList();
+
+        if (from is not null)
+        {
+            foreach (var door in doors)
+            {
+                if (room.Exits.TryGetValue(door.Exit, out var target) && Same(RoomKey(target), RoomKey(from)))
+                    return (door.X, door.Y);
+            }
+        }
+
+        if (plan.Start is { } start)
+            return start;
+        if (doors.Count > 0)
+            return (doors[0].X, doors[0].Y);
+
+        for (var y = 0; y < plan.Height; y++)
+            for (var x = 0; x < plan.Width; x++)
+                if (plan.IsWalkable(x, y))
+                    return (x, y);
+        return (0, 0);
+    }
+
+    // "Rooms/start" and "rooms/start.cs" name the same room
+    private static string RoomKey(string id)
+    {
+        var path = ObjectId.Normalize(id);
+        return path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ? path[..^3] : path;
+    }
+
+    private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+}

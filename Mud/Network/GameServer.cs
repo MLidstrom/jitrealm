@@ -190,6 +190,8 @@ public sealed partial class GameServer
                 ProcessCombat();
                 var combatTicks = Stopwatch.GetTimestamp() - combatStart;
 
+                _state.Walks.Tick();
+
                 Stage = "session input";
                 // Process input from all sessions
                 var inputStart = Stopwatch.GetTimestamp();
