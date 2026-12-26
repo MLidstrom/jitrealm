@@ -59,7 +59,7 @@
 | Egen grafik | "Ingår inte i första versionen" (klient 2.0, avsnitt 2.1) | Ingår. Det är hela poängen med mockupen. |
 | Grafikrisk | Figurer är största risken, avgörs i fas 0 | Gäller fortfarande, och är nu tyngre eftersom vi gör figurerna själva (G6). |
 
-| AI-genererad konst | 1.0, avsnitt 2.12, förbjuder "AI-genererad konst" bland dekorativa illustrationer, och även glöd | Provbilderna är AI-genererade och scenen har fackelglöd. **Ej avgjort (G0.8):** förslaget är att förbudet gäller gränssnittets utsmyckning, inte spelscenens grafik. |
+| AI-genererad konst | 1.0, avsnitt 2.12, förbjuder "AI-genererad konst" bland dekorativa illustrationer, och även glöd | Provbilderna är AI-genererade och scenen har fackelglöd. **Avgjort 2026-12-26 (G0.8):** AI-ritad grafik är tillåten. Förbudet mot AI-genererad konst i 1.0 gäller inte spelets grafik. |
 
 Klient 2.0-planen har fått en hänvisning hit (G0.6).
 
@@ -201,9 +201,9 @@ Mockupen är ett mål, inte en pixelkopia. G5 och G8 är klara först när en gr
 
 ## 10. Nästa steg
 
-1. Du godkänner stilguiden (G1.20) och tar ställning till AI-grafiken (G0.8).
+1. Du godkänner stilguiden (G1.20).
 2. Jag frågar ritaren vad den kan (G0.5) och skickar den uppdaterade överlämningen (G2.1).
-3. Du godkänner installation av `pixi.js` (G3.1), och G3 startar parallellt med G2.
+3. Scenmotorn (G3) är byggd med enkla former. Bilderna från G2 ersätter dem (G3.7).
 4. G4 fortsätter oberoende av ovanstående.
 
 ## 11. Detaljerad arbetsplan i punktform
@@ -219,7 +219,7 @@ Så här används listan: en punkt bockas av först när dess test går igenom o
 - [ ] G0.5 [C] Fråga ritaren vad den kan: skapa bilder, köra Python, läsa filer. Skriv svaret i planen och i avsnitt 9.
 - [x] G0.6 [C] Uppdatera klient 2.0-planen: grafikbeslutet (avsnitt 2) och "ingår inte" (avsnitt 2.1), med hänvisning hit.
 - [x] G0.7 [C] Uppdatera planen med besluten. Klart när avsnitt 4 saknar obesvarade rader. (Gjort 2026-12-23. G0.5 återstår och blockerar G2.)
-- [ ] G0.8 [M] Avgör om förbudet mot AI-genererad konst i 1.0, avsnitt 2.12, gäller spelscenens grafik (avsnitt 3). Skriv svaret i båda planerna. Blockerar G2.
+- [x] G0.8 [M] Avgör om förbudet mot AI-genererad konst i 1.0, avsnitt 2.12, gäller spelscenens grafik (avsnitt 3). Skriv svaret i båda planerna. Blockerar G2. (Avgjort 2026-12-26: AI-ritad grafik är tillåten.)
 - [ ] G0.9 [M] Var ska biblioteket ligga i världen (vilket rum leder dit)? Blockerar G7 för biblioteket. Byn har inget slott, så beskrivningen behöver passa platsen.
 - [ ] G0.10 [M] Titelradens namn: "Millbrook" (nuvarande) eller "GothicMUD Client" (bilden)? Tills du säger annat: "Millbrook".
 
@@ -272,29 +272,29 @@ Så här används listan: en punkt bockas av först när dess test går igenom o
 
 **Förberedelse**
 
-- [ ] G3.1 [M] Godkänn installation av `pixi.js` 8.x (nedladdning från npm, cirka 94 MB i `node_modules`).
-- [ ] G3.2 [C] `npm install pixi.js` i `web/` och notera versionen i `package.json`.
-- [ ] G3.3 [C] Läs Pixi-dokumentationen för den installerade versionen innan koden skrivs (rendertexturer, blandningslägen `erase` och `add`, `unsafe-eval`).
+- [x] G3.1 [M] Godkänn installation av `pixi.js` 8.x (nedladdning från npm, cirka 94 MB i `node_modules`). (Godkänt 2026-12-26.)
+- [x] G3.2 [C] `npm install pixi.js` i `web/` och notera versionen i `package.json`. (Klart 2026-12-26: `pixi.js` 8.24.0.)
+- [x] G3.3 [C] Läs Pixi-dokumentationen för den installerade versionen innan koden skrivs (rendertexturer, blandningslägen `erase` och `add`, `unsafe-eval`). (Klart 2026-12-26.)
 
 **Moduler** (alla i `web/src/lib/scene/`, ny mapp)
 
-- [ ] G3.4 [C] `projection.ts`: ruta till skärm `sx = (x − y) · 128`, `sy = (x + y) · 64` (dubbel storlek), och omvänt för klick. Ingen Pixi-beroende, så att den går att testa.
-- [ ] G3.5 [C] `order.ts`: ritordning efter `x + y`, sedan höjd, så att högre föremål ritas rätt mot lägre.
-- [ ] G3.6 [C] `lighting.ts`: mörkt lager i en `RenderTexture`, ljus som utsparade mjuka cirklar (`blendMode = "erase"`), varm additiv glöd, flimmer ±5 % med tre sinusvågor (värden: `0,025·sin(7t) + 0,015·sin(17t) + 0,008·sin(31t)`, olika fas per ljus). Mörkernivån styrs av ett tal.
-- [ ] G3.7 [C] `assets.ts`: laddar bilderna efter manifest, bygger en bildatlas, skalar till skärmens upplösning.
-- [ ] G3.8 [C] `walls.ts`: väljer hög eller låg vägg efter kant (bakre hög, främre låg).
-- [ ] G3.9 [C] `Scene.svelte`: Svelte äger tillståndet, Pixi ritar. Bygg ner och bygg om utan minnesläckor (`destroy`).
-- [ ] G3.10 [C] Lat laddning: Pixi och bilder hämtas först när scenen visas. Kontrollera att första sidladdningens budget är oförändrad.
-- [ ] G3.11 [C] `prefers-reduced-motion`: inget flimmer, ingen glidande rörelse (hopp).
-- [ ] G3.12 [C] `import 'pixi.js/unsafe-eval'` före all annan Pixi-kod, och kontrollera att CSP och dess hashar håller.
+- [x] G3.4 [C] `projection.ts`: ruta till skärm `sx = (x − y) · 128`, `sy = (x + y) · 64` (dubbel storlek), och omvänt för klick. Ingen Pixi-beroende, så att den går att testa. (Klart 2026-12-26.)
+- [x] G3.5 [C] `order.ts`: ritordning efter `x + y`, sedan höjd, så att högre föremål ritas rätt mot lägre. (Klart 2026-12-26: ordningen räknas på varje sakers golvyta, så att även långa föremål hamnar rätt.)
+- [x] G3.6 [C] `lighting.ts`: mörkt lager i en `RenderTexture`, ljus som utsparade mjuka cirklar (`blendMode = "erase"`), varm additiv glöd, flimmer ±5 % med tre sinusvågor (värden: `0,025·sin(7t) + 0,015·sin(17t) + 0,008·sin(31t)`, olika fas per ljus). Mörkernivån styrs av ett tal. (Klart 2026-12-26: beräkningen i `lighting.ts`, ritningen i `renderer.ts`.)
+- [ ] G3.7 [C] `assets.ts`: laddar bilderna efter manifest, bygger en bildatlas, skalar till skärmens upplösning. (Väntar på bilderna. Scenen ritas med enkla former i `renderer.ts`.)
+- [x] G3.8 [C] `walls.ts`: väljer hög eller låg vägg efter kant (bakre hög, främre låg). (Klart 2026-12-26: främre väggar är en halv rutsida höga.)
+- [x] G3.9 [C] `Scene.svelte`: Svelte äger tillståndet, Pixi ritar. Bygg ner och bygg om utan minnesläckor (`destroy`). (Klart 2026-12-26: komponenten heter `SceneView.svelte`. Minnesläckor är inte mätta.)
+- [x] G3.10 [C] Lat laddning: Pixi och bilder hämtas först när scenen visas. Kontrollera att första sidladdningens budget är oförändrad. (Klart 2026-12-26: Pixi ligger i egna filer som inte förladdas. Lighthouse: start 99, spel 94.)
+- [x] G3.11 [C] `prefers-reduced-motion`: inget flimmer, ingen glidande rörelse (hopp). (Byggt 2026-12-26, inte testat i webbläsare med inställningen på.)
+- [x] G3.12 [C] `import 'pixi.js/unsafe-eval'` före all annan Pixi-kod, och kontrollera att CSP och dess hashar håller. (Klart 2026-12-26: e2e ritar scenen under serverns CSP utan konsolfel.)
 
 **Provsida och tester**
 
-- [ ] G3.13 [C] `web/src/routes/design/scene/+page.svelte` (ny): ett inkodat rum utan server, med reglage för mörker, radie och flimmer.
-- [ ] G3.14 [C] Enhetstester i `web/test/` (`node:test`): projektion fram och tillbaka, ritordning, val av vägghöjd, ljusberäkning.
-- [ ] G3.15 [C] E2E i `web/e2e/scene.spec.ts` (ny): sidan laddar utan konsolfel, klick på rutan ger rätt ruta, skärmbild.
+- [x] G3.13 [C] `web/src/routes/design/scene/+page.svelte` (ny): ett inkodat rum utan server, med reglage för mörker, radie och flimmer. (Klart 2026-12-26.)
+- [x] G3.14 [C] Enhetstester i `web/test/` (`node:test`): projektion fram och tillbaka, ritordning, val av vägghöjd, ljusberäkning. (Klart 2026-12-26: `web/test/scene.test.ts`.)
+- [x] G3.15 [C] E2E i `web/e2e/scene.spec.ts` (ny): sidan laddar utan konsolfel, klick på rutan ger rätt ruta, skärmbild. (Klart 2026-12-26.)
 - [ ] G3.16 [M] Prova provsidan på en riktig telefon (bildhastighet, värme, läsbarhet) och beskriv vad du ser.
-- [ ] G3.17 [C] Mät kodstorlek (gzip) och grafikstorlek mot målen i klient 2.0, avsnitt 7. Klart när provrummet ritas som i demon, klick ger rätt ruta, 60 bilder per sekund på dator och minst 30 på telefon, och budgeterna håller. Om inte, skriv in det uppmätta värdet och justera målet med skäl.
+- [ ] G3.17 [C] Mät kodstorlek (gzip) och grafikstorlek mot målen i klient 2.0, avsnitt 7. Klart när provrummet ritas som i demon, klick ger rätt ruta, 60 bilder per sekund på dator och minst 30 på telefon, och budgeterna håller. Om inte, skriv in det uppmätta värdet och justera målet med skäl. (2026-12-26: Pixi är ungefär 131 KB gzip, mot målet 200 KB. Bildhastighet och grafikstorlek är inte mätta.)
 
 ### G4. Server: golvplaner, position och ljus
 
@@ -339,16 +339,16 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 
 **Layout och komponenter**
 
-- [x] G5.4 [C] Bred skärm (≥ 1100 px): tre kolumner i `web/src/routes/play/+page.svelte`. Vänster: platser, riktningar, snabbval, tema. Mitten: scen, textflöde, kommandofält. Höger: karaktär, status, inventarium. (Klart 2026-12-26: tre kolumner. Ingen scen ritas än, så mitten visar text. Höger kolumn har även panelen för rummet (personer och socialt), som mockupen inte visar.)
+- [x] G5.4 [C] Bred skärm (≥ 1100 px): tre kolumner i `web/src/routes/play/+page.svelte`. Vänster: platser, riktningar, snabbval, tema. Mitten: scen, textflöde, kommandofält. Höger: karaktär, status, inventarium. (Klart 2026-12-26: tre kolumner. Panelen för rummet (personer och socialt), som mockupen inte visar, öppnas som låda med knappen Rum.)
 - [x] G5.5 [C] `MiniMap.svelte` (ny): den befintliga kartlogiken (`map.ts`) inbäddad i kolumnen, med markerat rum. `MapSheet` finns kvar för små skärmar. (Klart 2026-12-26.)
 - [x] G5.6 [C] `DirectionPad.svelte` (ny): fyra pilar efter rummets utgångar (avstängd när utgång saknas, med tillgänglig förklaring), mittknapp = `look`, upp och ned när sådana utgångar finns. (Klart 2026-12-26. Andra utgångar, som `southwest`, ligger kvar som knappar under texten.)
 - [x] G5.7 [C] `QuickActions.svelte` (ny): Inventarium (I), Status (S), Hjälp (H), Inställningar. Genvägar gäller bara när kommandofältet inte har fokus. (Klart 2026-12-26.)
 - [ ] G5.8 [C] `CharacterPanel.svelte`: staplar för HP och XP med `xpNext`, ikoner i inventariet, utrustade föremål markerade. (2026-12-26: staplarna, `xpNext` och markeringen av utrustade föremål finns. Ikonerna väntar på bilderna.)
 - [x] G5.9 [C] `StatusPanel.svelte` (ny): enligt D2 (verkliga fakta: oskadad eller skadad, i strid, borta, i grupp, rykte). (Klart 2026-12-26.)
 - [x] G5.10 [C] Svenska texter i `web/src/lib/i18n/sv.ts` (ny), förvalt språk; `en.ts` finns kvar. Sidan märks `lang="sv"` och textflödet `lang="en"`. E2E-testerna anpassas. Kontrollera att designlint klarar svenska (D4). (Klart 2026-12-26. Kommandon, speltext och serverns skäl vid registrering är på engelska.)
-- [ ] G5.11 [C] Mobil: scenen högst 45 % av höjden, hopfällbar, fälls ihop när tangentbordet är uppe (via `visualViewport`). (Väntar på scenen (G3).)
+- [ ] G5.11 [C] Mobil: scenen högst 45 % av höjden, hopfällbar, fälls ihop när tangentbordet är uppe (via `visualViewport`). (2026-12-26: höjden och knappen är testade vid 360 px. Att scenen fälls ihop när tangentbordet är uppe är byggt men inte provat på en telefon.)
 - [x] G5.12 [C] Surfplatta (700 till 1099 px): två kolumner med paneler som lådor, som i 1.0. (Klart 2026-12-26: under 1100 px är panelerna lådor, testat vid 820 px.)
-- [ ] G5.13 [C] Ingen scen (rum utan golvplan): mitten visar bara text, som 1.0. (Ingen scen ritas än, så mitten visar alltid bara text. Prövas när G3 finns.)
+- [x] G5.13 [C] Ingen scen (rum utan golvplan): mitten visar bara text, som 1.0. (2026-12-26: testat i startrummet, som saknar golvplan.)
 
 **Utseende enligt bilden**
 
@@ -360,7 +360,7 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 
 - [x] G5.14 [C] Enhetstester för riktningsknapparnas tillstånd och genvägarnas fokusregel. (Klart 2026-12-26: `web/test/controls.test.ts`.)
 - [x] G5.15 [C] `npm run design:lint`, `npm run check`, `npm test`. (Klart 2026-12-26.)
-- [ ] G5.16 [C] E2E för varje kolumn, genvägar och hopfällbar scen. Axe på varje tema. (2026-12-26: kolumner, genvägar och axe på varje tema är testade. Den hopfällbara scenen väntar på G3.)
+- [x] G5.16 [C] E2E för varje kolumn, genvägar och hopfällbar scen. Axe på varje tema. (2026-12-26: kolumner, genvägar och axe på varje tema är testade.) (2026-12-26: hopfällning av scenen testas nu.)
 - [ ] G5.17 [C] Skärmbild på 1536 × 1024 för jämförelse. Klart när sidan, jämförd med mockupen, visar alla delar i avsnitt 2 utom klass och mana (D2) och alla gamla tester går igenom. [M] Jämför och godkänn. (2026-12-26: skärmbilden tas av e2e-testet (`test-results/screens/play-mockup-size.png`). Väntar på Mats jämförelse.)
 
 ### G6. Figurer

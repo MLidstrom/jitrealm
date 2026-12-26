@@ -21,10 +21,6 @@
 </ul>
 
 <style>
-	h2 {
-		font-size: 1rem;
-		margin-bottom: 0.5rem;
-	}
 	ul {
 		list-style: none;
 		margin: 0;

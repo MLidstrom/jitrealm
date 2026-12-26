@@ -19,6 +19,7 @@
 	import MenuBar from '#lib/components/MenuBar.svelte';
 	import WelcomeCard from '#lib/components/WelcomeCard.svelte';
 	import RoomPanel from '#lib/components/RoomPanel.svelte';
+	import SceneView from '#lib/components/SceneView.svelte';
 	import SettingsSheet from '#lib/components/SettingsSheet.svelte';
 	import Transcript from '#lib/components/Transcript.svelte';
 	import type { Command } from '#lib/completion.ts';
@@ -47,6 +48,15 @@
 	// On a phone there is room for one menu button only
 	const phone = window.matchMedia('(max-width: 699px)');
 	let compact = $state(phone.matches);
+
+	// The scene folds away on request, and on a phone while the keyboard takes its room
+	let sceneHidden = $state(localStorage.getItem('millbrook.scene') === 'hidden');
+	let keyboard = $state(false);
+
+	function toggleScene() {
+		sceneHidden = !sceneHidden;
+		localStorage.setItem('millbrook.scene', sceneHidden ? 'hidden' : 'shown');
+	}
 
 	// Every choice leads to something the client already does
 	const menus = $derived.by((): Menu[] => {
@@ -113,7 +123,11 @@
 
 		// On a phone the keyboard covers part of the window; the visible part is what the page gets
 		const viewport = window.visualViewport;
-		const fit = () => document.documentElement.style.setProperty('--vvh', `${viewport?.height ?? window.innerHeight}px`);
+		const fit = () => {
+			const height = viewport?.height ?? window.innerHeight;
+			keyboard = compact && height < window.screen.height * 0.6;
+			document.documentElement.style.setProperty('--vvh', `${height}px`);
+		};
 		fit();
 		viewport?.addEventListener('resize', fit);
 		viewport?.addEventListener('scroll', fit);
@@ -209,8 +223,8 @@
 		<TitleBar place={game.world.room?.name ?? ''} />
 		<div class="menus">
 			<MenuBar {menus} />
-			<button class="toggle" aria-expanded={drawer === 'character'} onclick={() => (drawer = drawer === 'character' ? null : 'character')}>{t.character}</button>
-			<button class="toggle" aria-expanded={drawer === 'room'} onclick={() => (drawer = drawer === 'room' ? null : 'room')}>{t.room}</button>
+			<button class="toggle character-toggle" aria-expanded={drawer === 'character'} onclick={() => (drawer = drawer === 'character' ? null : 'character')}>{t.character}</button>
+			<button class="toggle room-toggle" aria-expanded={drawer === 'room'} onclick={() => (drawer = drawer === 'room' ? null : 'room')}>{t.room}</button>
 		</div>
 	</header>
 
@@ -224,18 +238,26 @@
 
 	<div class="columns">
 		<aside class="left" aria-label={t.navigation}>
-			<section><MiniMap world={game.world} open={() => mapDialog.showModal()} /></section>
-			<section><DirectionPad exits={game.world.room?.exits ?? []} disabled={!open} {send} /></section>
-			<section><QuickActions disabled={!open} {send} settings={() => settingsSheet.show()} /></section>
-			<section>
+			<section class="panel"><MiniMap world={game.world} open={() => mapDialog.showModal()} /></section>
+			<section class="panel"><DirectionPad exits={game.world.room?.exits ?? []} disabled={!open} {send} /></section>
+			<section class="panel"><QuickActions disabled={!open} {send} settings={() => settingsSheet.show()} /></section>
+			<section class="panel">
 				<h2>{t.theme}</h2>
-				<div class="themes"><ThemeSelect /></div>
+				<div class="themes"><ThemeSelect text={false} /></div>
 			</section>
 		</aside>
 
 		<main bind:this={middle}>
 			{#if welcome}
 				<WelcomeCard look={() => { closeWelcome(); send('look'); }} close={closeWelcome} />
+			{/if}
+			{#if game.scene}
+				<div class={['stage', { folded: sceneHidden || keyboard }]}>
+					{#if !sceneHidden && !keyboard}
+						<SceneView scene={game.scene} bubbles={game.bubbles} click={(at) => game.walk(at.x, at.y, at.exit)} />
+					{/if}
+					<button class="fold" aria-expanded={!sceneHidden && !keyboard} onclick={toggleScene}>{sceneHidden ? t.showScene : t.hideScene}</button>
+				</div>
 			{/if}
 			<Transcript bind:this={transcript} entries={game.entries} pending={game.pending} />
 			<CombatBanner combat={game.world.combat} send={send} disabled={!open} />
@@ -283,11 +305,11 @@
 		gap: 0.5rem;
 		padding: 0.125rem 0.5rem;
 	}
-	.toggle {
+	.room-toggle {
 		margin-left: auto;
 	}
-	.toggle + .toggle {
-		margin-left: 0;
+	.character-toggle {
+		display: none;
 	}
 	.banner {
 		padding: 0.5rem 1rem;
@@ -306,34 +328,66 @@
 		display: flex;
 		flex-direction: column;
 	}
+	.stage {
+		position: relative;
+		flex: 0 0 45%;
+		min-height: 0;
+		border-bottom: 1px solid var(--line-strong);
+	}
+	.stage.folded {
+		flex: none;
+	}
+	.fold {
+		position: absolute;
+		top: 0.25rem;
+		right: 0.25rem;
+	}
+	.folded .fold {
+		position: static;
+		display: block;
+		margin: 0.25rem 0.25rem 0.25rem auto;
+	}
 	aside {
-		padding: 1rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		padding: 0.5rem;
+		overflow-y: auto;
 		background: var(--bg-raised);
+	}
+	/* Boxes keep their height; the column scrolls when they do not fit */
+	aside > :global(*) {
+		flex: none;
 	}
 	.left {
 		width: 15rem;
-		overflow-y: auto;
 		border-right: 1px solid var(--line);
-	}
-	.left section {
-		margin-bottom: 1.5rem;
-	}
-	.left h2 {
-		font-size: 1rem;
 	}
 	.themes {
 		display: grid;
 		gap: 0.25rem;
-		margin-top: 0.5rem;
 	}
 	.right {
+		display: flex;
 		width: 18rem;
-		overflow-y: auto;
-		background: var(--bg-raised);
 		border-left: 1px solid var(--line);
 	}
-	.toggle {
+	.right .character {
+		width: 100%;
+	}
+	/* What is in the room shows in the scene and the text; the lists open over the text */
+	.room {
 		display: none;
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		right: 0;
+		width: min(20rem, 90%);
+		border-left: 1px solid var(--line);
+		z-index: 1;
+	}
+	.room.shown {
+		display: flex;
 	}
 	dialog {
 		width: min(36rem, 92vw);
@@ -344,34 +398,35 @@
 	dialog::backdrop {
 		background: var(--scrim);
 	}
-	/* Below three columns the side panels open over the text */
+	/* Below three columns the other side panels open over the text too */
 	@media (max-width: 1099px) {
-		.toggle {
+		.character-toggle {
 			display: inline-block;
+			margin-left: auto;
 		}
-		/* The two side panels of the right column become drawers of their own */
+		.room-toggle {
+			margin-left: 0;
+		}
 		.right {
 			display: contents;
 		}
-		aside {
+		.left {
+			display: none;
+		}
+		.character {
 			display: none;
 			position: absolute;
 			top: 0;
 			bottom: 0;
-			width: min(20rem, 90%);
-			overflow-y: auto;
-			z-index: 1;
-		}
-		aside.shown {
-			display: block;
-		}
-		.character {
 			left: 0;
 			border-right: 1px solid var(--line);
+			z-index: 1;
 		}
-		.room {
-			right: 0;
-			border-left: 1px solid var(--line);
+		.right .character {
+			width: min(20rem, 90%);
+		}
+		.character.shown {
+			display: flex;
 		}
 	}
 </style>

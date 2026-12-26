@@ -1,0 +1,16 @@
+// How dark a room is and how a flame moves. The drawing is in renderer.ts.
+
+/** The strength of a light at time <code>t</code> in seconds. An amplitude of 0.05 gives about 5 % either way. */
+export function flicker(t: number, phase: number, amplitude: number): number {
+	const wave = 0.025 * Math.sin(7 * t + phase) + 0.015 * Math.sin(17 * t + 2 * phase) + 0.008 * Math.sin(31 * t + 3 * phase);
+	return 1 + wave * (amplitude / 0.05);
+}
+
+/** A phase of its own for each light, so that no two move together. */
+export const phaseOf = (index: number) => index * 2.399;
+
+/** How much of the dark lies over the scene, 0 to 1. Indoors it is dim at any hour; outdoors it follows the sky. */
+export function darkness(outdoors: boolean, ambient: number): number {
+	const night = Math.max(0, Math.min(1, 1 - ambient));
+	return outdoors ? night * 0.85 : 0.55 + night * 0.25;
+}

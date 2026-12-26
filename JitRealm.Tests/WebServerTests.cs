@@ -115,6 +115,8 @@ public sealed class WebServerTests : IAsyncLifetime
         await socket.SendInputAsync("go north");
         var moved = await socket.ExpectAsync("state", m => m.GetRawText().Contains("The Test Hub"));
         Assert.Equal(2, moved.GetProperty("state").GetProperty("map").GetProperty("places").GetArrayLength());
+        // One line between the two visited rooms, however many exits join them
+        Assert.Equal(1, moved.GetProperty("state").GetProperty("map").GetProperty("links").GetArrayLength());
         Assert.Contains("coins", moved.GetProperty("state").GetProperty("player").EnumerateObject().Select(p => p.Name));
     }
 

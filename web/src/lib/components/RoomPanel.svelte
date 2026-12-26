@@ -32,7 +32,7 @@
 	const social = $derived(world.social);
 </script>
 
-<section>
+<section class="panel">
 	<h3>{t.inTheRoom}</h3>
 	<ul>
 		{#each world.room?.present ?? [] as present (present.id)}
@@ -44,7 +44,7 @@
 </section>
 
 {#if social && social.friendsOnline.length > 0}
-	<section>
+	<section class="panel">
 		<h3>{t.friendsOnline}</h3>
 		<ul>
 			{#each social.friendsOnline as friend (friend.name)}
@@ -55,7 +55,7 @@
 {/if}
 
 {#if social?.party}
-	<section>
+	<section class="panel">
 		<h3>{t.groupMembers}</h3>
 		<ul>
 			{#each social.party.members as member (member)}
@@ -65,7 +65,7 @@
 	</section>
 {/if}
 
-<section>
+<section class="panel">
 	<h3>{t.social}</h3>
 	<ul class="social">
 		{#each [['who', 'who'], ['friends', 'friends'], ['group', 'group'], ['reputation', 'reputation']] as [key, line] (key)}
@@ -75,9 +75,6 @@
 </section>
 
 <style>
-	section {
-		margin-bottom: 1.5rem;
-	}
 	.social {
 		display: flex;
 		flex-wrap: wrap;

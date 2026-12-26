@@ -21,7 +21,7 @@
 </script>
 
 {#if player}
-	<section>
+	<section class="panel">
 		<h3>{t.pack}</h3>
 		<ul>
 			{#each player.inventory as item (item.id)}
@@ -35,9 +35,6 @@
 {/if}
 
 <style>
-	section {
-		margin-bottom: 1.5rem;
-	}
 	ul {
 		list-style: none;
 		margin: 0.5rem 0;

@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { darkness, flicker, phaseOf } from '../src/lib/scene/lighting.ts';
+import { drawOrder } from '../src/lib/scene/order.ts';
+import { roomBounds, toCell, toScreen } from '../src/lib/scene/projection.ts';
+import { lowWall, wallHeight } from '../src/lib/scene/walls.ts';
+
+test('a click on the middle of a floor cell gives that cell', () => {
+	for (const [x, y] of [[0, 0], [3, 7], [9, 1]]) {
+		const middle = toScreen(x + 0.5, y + 0.5);
+		assert.deepEqual(toCell(middle.x, middle.y), { x, y });
+	}
+	assert.deepEqual(toScreen(1, 0), { x: 128, y: 64 });
+	assert.equal(toScreen(0, 0, 1).y, -128);
+	assert.equal(roomBounds(10, 10).width, 2560);
+});
+
+test('what stands behind is drawn first, also beside something long', () => {
+	const at = (name: string, x: number, y: number, w = 1, d = 1) => ({ name, x, y, w, d });
+	const names = (items: { name: string }[]) => items.map((i) => i.name);
+	assert.deepEqual(names(drawOrder([at('near', 2, 2), at('far', 1, 1)])), ['far', 'near']);
+	// A long table and someone just south of its west end: the table is behind
+	const order = names(drawOrder([at('guest', 1, 3), at('table', 1, 2, 4, 1)]));
+	assert.deepEqual(order, ['table', 'guest']);
+	// And someone north of its east end is behind the table
+	assert.deepEqual(names(drawOrder([at('table', 1, 2, 4, 1), at('guest', 4, 1)])), ['guest', 'table']);
+});
+
+test('the walls nearest the camera are low', () => {
+	assert.equal(wallHeight(0, 4, 10, 10, 2), 2);
+	assert.equal(wallHeight(4, 0, 10, 10, 2), 2);
+	assert.equal(wallHeight(9, 4, 10, 10, 2), lowWall);
+	assert.equal(wallHeight(4, 9, 10, 10, 2), lowWall);
+});
+
+test('a flame stays within five percent or so, and each has its own beat', () => {
+	for (let t = 0; t < 20; t += 0.05) assert.ok(Math.abs(flicker(t, 0, 0.05) - 1) <= 0.048001);
+	assert.equal(flicker(3, 1, 0), 1);
+	assert.notEqual(flicker(3, phaseOf(1), 0.05), flicker(3, phaseOf(2), 0.05));
+});
+
+test('indoors is dim by day, outdoors only at night', () => {
+	assert.equal(darkness(true, 1), 0);
+	assert.ok(darkness(true, 0.25) > 0.6);
+	assert.equal(darkness(false, 1), 0.55);
+});

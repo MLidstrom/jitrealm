@@ -43,3 +43,13 @@ export function layout(places: Place[], current: string): Layout {
 		height: margin * 2 + (maxY - Math.min(...ys)) * cell
 	};
 }
+
+/** A line for each link that has both ends on the drawn level. */
+export function lines(placed: Laid[], links: [string, string][]): { from: Laid; to: Laid }[] {
+	const at = new Map(placed.map((p) => [p.place.id, p]));
+	return links.flatMap(([a, b]) => {
+		const from = at.get(a);
+		const to = at.get(b);
+		return from && to ? [{ from, to }] : [];
+	});
+}

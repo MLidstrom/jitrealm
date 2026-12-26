@@ -410,6 +410,10 @@ ytor med en guldfärgad accent. Övriga regler i avsnittet gäller även det tem
 ingen glöd eller skugga i gränssnittet, inga pillformer, samma tre typsnitt. Daylight, dusk,
 contrast och valet att följa enheten finns kvar, och ett tema som redan är valt ändras inte.
 
+**Undantag, 2026-12-26 (beslut G0.8 i samma plan):** AI-ritad grafik är tillåten i spelet, det vill säga
+spelscenen och föremålens bilder. Ljus och glöd inne i scenen hör till spelets grafik. Förbuden gäller
+fortfarande gränssnittets utsmyckning.
+
 **Förbjudna typsnitt:** Inter, Space Grotesk, Fraunces, Playfair Display och JetBrains
 Mono får inte användas i klienten. Endast Bricolage Grotesque, Public Sans och
 IBM Plex Mono används (2.3).

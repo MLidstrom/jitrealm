@@ -110,6 +110,7 @@ test('the password command shows each question', async ({ page }) => {
 test('the social shortcuts in the room panel run their commands', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await register(page, playerName());
+	await page.getByRole('button', { name: 'Rum', exact: true }).click();
 	await page.getByRole('button', { name: 'Vilka är inne' }).click();
 	await expect(page.getByRole('log')).toContainText('Online Players');
 });
@@ -121,7 +122,14 @@ test('the columns, the direction buttons and the shortcut keys on a wide screen'
 	const log = page.getByRole('log');
 	const box = page.getByRole('combobox', { name: 'Kommando' });
 
-	for (const name of ['Navigering', 'Karaktär', 'Rum']) await expect(page.getByRole('complementary', { name })).toBeVisible();
+	for (const name of ['Navigering', 'Karaktär']) await expect(page.getByRole('complementary', { name })).toBeVisible();
+	// The room panel is a drawer at this width too
+	const room = page.getByRole('complementary', { name: 'Rum' });
+	await expect(room).toBeHidden();
+	await page.getByRole('button', { name: 'Rum', exact: true }).click();
+	await expect(room).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(room).toBeHidden();
 	const left = page.getByRole('complementary', { name: 'Navigering' });
 	await expect(left.getByRole('button', { name: 'Väster, ingen utgång' })).toBeDisabled();
 	await expect(page.getByRole('complementary', { name: 'Karaktär' })).toContainText(/Oskadad|Skadad/);
@@ -143,7 +151,14 @@ test('the columns, the direction buttons and the shortcut keys on a wide screen'
 
 	await left.getByRole('button', { name: 'Gå söder' }).click();
 	await expect(page).not.toHaveTitle('A Worn Path');
+	// The village square has a floor plan, so the scene is drawn, and it can be folded away
+	const scene = page.getByRole('img', { name: /^Scen: / });
+	await expect(scene).toHaveAttribute('data-ready', 'true');
 	await page.screenshot({ path: 'test-results/screens/play-mockup-size.png' });
+	await page.getByRole('button', { name: 'Dölj scenen' }).click();
+	await expect(scene).toBeHidden();
+	await page.getByRole('button', { name: 'Visa scenen' }).click();
+	await expect(scene).toHaveAttribute('data-ready', 'true');
 });
 
 test('below three columns the panels are drawers and the exits are under the text', async ({ page }) => {

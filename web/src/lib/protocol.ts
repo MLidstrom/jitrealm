@@ -57,7 +57,7 @@ export interface GameState {
 		coins: string;
 	};
 	combat?: { opponent: { name: string; hp: number; maxHp: number } };
-	map?: { current: string; places: Place[] };
+	map?: { current: string; places: Place[]; links?: [string, string][] };
 	social?: Social;
 }
 

@@ -8,14 +8,15 @@
 </script>
 
 {#if player}
-	<section>
-		<h2 lang="en">{player.name}</h2>
+	<section class="panel">
+		<h2>{t.character}</h2>
+		<p class="row"><span>{t.playerName}:</span> <span lang="en">{player.name}</span></p>
 		{#if player.title}<p lang="en">{player.title}</p>{/if}
-		<p>{t.level(player.level)}</p>
-		<p class="row"><span>{t.health}</span> <span>{number.format(player.hp)} / {number.format(player.maxHp)}</span></p>
+		<p class="row"><span>{t.levelLabel}:</span> <span>{player.level}</span></p>
+		<p class="row"><span>{t.hp}:</span> <span>{number.format(player.hp)} / {number.format(player.maxHp)}</span></p>
 		<progress class="health" max={player.maxHp} value={player.hp} aria-label={t.health}></progress>
 		<p class="row">
-			<span>{t.experience}</span>
+			<span>{t.xp}:</span>
 			<span>{player.xpNext ? `${number.format(player.xp)} / ${number.format(player.xpNext)}` : number.format(player.xp)}</span>
 		</p>
 		{#if player.xpNext}
@@ -25,11 +26,8 @@
 {/if}
 
 <style>
-	section {
-		margin-bottom: 1.5rem;
-	}
 	p {
-		margin: 0.25rem 0;
+		margin: 0.125rem 0;
 		font-variant-numeric: tabular-nums;
 	}
 	.row {
@@ -38,12 +36,13 @@
 		gap: 0.5rem;
 	}
 	progress {
+		display: block;
 		width: 100%;
 	}
 	.health {
 		accent-color: var(--danger);
 	}
 	.experience {
-		accent-color: var(--info);
+		accent-color: var(--positive);
 	}
 </style>

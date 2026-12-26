@@ -33,10 +33,6 @@
 </div>
 
 <style>
-	h2 {
-		font-size: 1rem;
-		margin-bottom: 0.5rem;
-	}
 	.pad {
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
@@ -47,10 +43,14 @@
 		gap: 0.25rem;
 	}
 	button {
+		min-height: 3.5rem;
 		padding: 0;
+		font-size: 1.4rem;
+		line-height: 1.1;
 	}
 	small {
 		margin-left: 0.15rem;
+		font-size: 0.875rem;
 	}
 	.north {
 		grid-area: north;

@@ -18,7 +18,8 @@ public sealed record WebCombat(WebOpponent Opponent);
 
 public sealed record WebPlace(string Id, string Name, int? X, int? Y, int? Z);
 
-public sealed record WebMap(string Current, IReadOnlyList<WebPlace> Places);
+/// <summary><see cref="Links"/> holds pairs of place ids that a visible exit joins.</summary>
+public sealed record WebMap(string Current, IReadOnlyList<WebPlace> Places, IReadOnlyList<string[]> Links);
 
 public sealed record WebFriend(string Name, string? Place);
 
@@ -152,6 +153,10 @@ public static class WebStateBuilder
     {
         var current = RoomMap.Blueprint(room.Id);
         session.VisitedRooms[current] = room.Name;
+        session.VisitedExits[current] = room.Exits
+            .Where(e => !room.HiddenExits.Contains(e.Key))
+            .Select(e => RoomMap.Blueprint(e.Value))
+            .ToArray();
 
         var places = state.StartRoomId is { } start ? state.MapFor(start).Places : null;
         return new WebMap(current, session.VisitedRooms
@@ -159,6 +164,20 @@ public static class WebStateBuilder
             .Select(r => places is not null && places.TryGetValue(r.Key, out var at)
                 ? new WebPlace(r.Key, r.Value, at.X, at.Y, at.Z)
                 : new WebPlace(r.Key, r.Value, null, null, null))
-            .ToList());
+            .ToList(),
+            Links(session));
     }
+
+    // Only between rooms that have both been visited, each pair once
+    private static List<string[]> Links(WebSession session) => session.VisitedExits
+        .SelectMany(from => from.Value
+            .Select(to => session.VisitedRooms.Keys.FirstOrDefault(id => id.Equals(to, StringComparison.OrdinalIgnoreCase)))
+            .OfType<string>()
+            .Where(to => to != from.Key)
+            .Select(to => string.CompareOrdinal(from.Key, to) < 0 ? (A: from.Key, B: to) : (A: to, B: from.Key)))
+        .Distinct()
+        .OrderBy(link => link.A, StringComparer.Ordinal)
+        .ThenBy(link => link.B, StringComparer.Ordinal)
+        .Select(link => new[] { link.A, link.B })
+        .ToList();
 }

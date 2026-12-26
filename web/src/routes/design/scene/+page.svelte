@@ -1,0 +1,88 @@
+<script lang="ts">
+	import SceneView from '#lib/components/SceneView.svelte';
+	import type { Scene, SceneTile } from '#lib/protocol.ts';
+
+	// A room written by hand, so that the scene can be tried without a server
+	const tile = (name: string, kind: SceneTile['kind'], height: number): SceneTile => ({ name, kind, sprite: name, height, walkable: height === 0 });
+	const tiles = [
+		tile('floor_wood', 'floor', 0),
+		tile('wall_wood', 'wall', 2),
+		tile('table', 'object', 1),
+		tile('chair', 'object', 1),
+		tile('bar', 'object', 1),
+		tile('fireplace', 'object', 2),
+		tile('torch_wall', 'object', 2),
+		tile('rug', 'object', 0)
+	];
+	const size = 10;
+	const hex = (color: number) => '#' + color.toString(16);
+	const room: Scene = {
+		room: 'Sample room',
+		width: size,
+		height: size,
+		tiles,
+		cells: Array.from({ length: size }, (_, y) => Array.from({ length: size }, (_, x) => (x === 0 || y === 0 || x === size - 1 || y === size - 1 ? 1 : 0))),
+		things: [
+			[2, 3, 2, 2, 1, 0],
+			[3, 4, 3, 1, 1, 0],
+			[4, 5, 7, 4, 1, 0],
+			[5, 1, 4, 1, 1, 0],
+			[6, 1, 1, 1, 1, 0]
+		],
+		flat: [[7, 2, 3, 3, 3, 0]],
+		doors: [{ x: 4, y: 0, exit: 'north' }],
+		lights: [
+			{ x: 1, y: 4, color: hex(0xff9a3c), radius: 5, flicker: 0.05 },
+			{ x: 1, y: 1, color: hex(0xffb060), radius: 4, flicker: 0.05 }
+		],
+		outdoors: false,
+		ambient: 1,
+		you: 'you',
+		entities: [
+			{ id: 'you', kind: 'player', name: 'You', sprite: 'player', x: 5, y: 5 },
+			{ id: 'keeper', kind: 'living', name: 'Innkeeper', sprite: 'living', x: 7, y: 6 },
+			{ id: 'menu', kind: 'thing', name: 'menu', sprite: 'thing', x: 3, y: 8 }
+		]
+	};
+
+	let scene = $state.raw(room);
+	let dark = $state(0.55);
+	let radius = $state(1);
+	let flicker = $state(1);
+	let last = $state('');
+
+	function click({ x, y, exit }: { x: number; y: number; exit?: string }) {
+		last = exit ? `${x}, ${y}, ${exit}` : `${x}, ${y}`;
+		scene = { ...scene, entities: scene.entities.map((e) => (e.id === 'you' ? { ...e, x, y } : e)) };
+	}
+</script>
+
+<svelte:head><title>Scene sample</title></svelte:head>
+
+<main>
+	<h1>Scene sample</h1>
+	<div class="stage">
+		<SceneView {scene} tune={{ dark, radius, flicker }} {click} bubbles={[]} />
+	</div>
+	<label>Darkness <input type="range" min="0" max="0.95" step="0.05" bind:value={dark} /></label>
+	<label>Light radius <input type="range" min="0.5" max="2" step="0.1" bind:value={radius} /></label>
+	<label>Flicker <input type="range" min="0" max="3" step="0.25" bind:value={flicker} /></label>
+	<p>Clicked cell: <output>{last}</output></p>
+</main>
+
+<style>
+	main {
+		padding: 1rem;
+		max-width: 60rem;
+		margin: 0 auto;
+	}
+	.stage {
+		height: 32rem;
+		border: 1px solid var(--line-strong);
+	}
+	label {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+	}
+</style>

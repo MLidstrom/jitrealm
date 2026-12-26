@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/index.ts';
-	import { layout } from '#lib/map.ts';
+	import { layout, lines } from '#lib/map.ts';
 	import type { GameState } from '#lib/protocol.ts';
 
 	let { world, open }: { world: GameState; open: () => void } = $props();
 
 	const laid = $derived(layout(world.map?.places ?? [], world.map?.current ?? ''));
+	const joined = $derived(lines(laid.placed, world.map?.links ?? []));
 	const current = $derived(world.map?.current);
 	const here = $derived(world.map?.places.find((p) => p.id === current));
 </script>
@@ -14,8 +15,11 @@
 <button aria-label={t.openMap} onclick={open}>
 	{#if laid.placed.length > 0}
 		<svg viewBox="0 0 {laid.width} {laid.height}" aria-hidden="true">
+			{#each joined as { from, to } (from.place.id + to.place.id)}
+				<line x1={from.x} y1={from.y} x2={to.x} y2={to.y} class="way" />
+			{/each}
 			{#each laid.placed as { place, x, y } (place.id)}
-				<rect x={x - 28} y={y - 28} width="56" height="56" class={['place', { here: place.id === current }]} />
+				<rect x={x - 22} y={y - 22} width="44" height="44" class={['place', { here: place.id === current }]} />
 			{/each}
 		</svg>
 	{:else}
@@ -25,10 +29,6 @@
 {#if here}<p lang="en">{here.name}</p>{/if}
 
 <style>
-	h2 {
-		font-size: 1rem;
-		margin-bottom: 0.5rem;
-	}
 	button {
 		display: block;
 		width: 100%;
@@ -39,6 +39,10 @@
 		display: block;
 		width: 100%;
 		height: 8rem;
+	}
+	.way {
+		stroke: var(--line-strong);
+		stroke-width: 8;
 	}
 	.place {
 		fill: var(--line);

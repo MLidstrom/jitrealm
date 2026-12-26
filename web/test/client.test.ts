@@ -124,7 +124,7 @@ test('a target is named without its article', () => {
 	assert.equal(target('Tom'), 'Tom');
 });
 
-import { layout } from '../src/lib/map.ts';
+import { layout, lines } from '../src/lib/map.ts';
 
 test('map: draws the current level, north up, and lists rooms without coordinates apart', () => {
 	const result = layout(
@@ -142,6 +142,19 @@ test('map: draws the current level, north up, and lists rooms without coordinate
 	assert.ok(b.y < a.y);
 	assert.deepEqual(result.loose.map((p) => p.id), ['d']);
 	assert.equal(layout([], '').placed.length, 0);
+});
+
+test('map: a line is drawn only when both rooms are on the drawn level', () => {
+	const { placed } = layout(
+		[
+			{ id: 'a', name: 'A', x: 0, y: 0, z: 0 },
+			{ id: 'b', name: 'B', x: 0, y: 1, z: 0 },
+			{ id: 'c', name: 'C', x: 0, y: 0, z: 1 }
+		],
+		'a'
+	);
+	const drawn = lines(placed, [['a', 'b'], ['a', 'c'], ['b', 'unknown']]);
+	assert.deepEqual(drawn.map((l) => [l.from.place.id, l.to.place.id]), [['a', 'b']]);
 });
 
 const figure = (id: string, x: number): SceneEntity => ({ id, kind: 'living', name: id, sprite: 'living', x, y: 0 });

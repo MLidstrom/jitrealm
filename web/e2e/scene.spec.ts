@@ -1,0 +1,39 @@
+import { expect, test } from '@playwright/test';
+import { playerName, register } from './helpers.ts';
+
+test('the sample scene is drawn under the content security policy and a click gives the cell', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('console', (m) => (m.type() === 'error' || m.text().includes('cannot be drawn')) && errors.push(m.text()));
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.setViewportSize({ width: 1200, height: 900 });
+	await page.goto('/design/scene');
+	const scene = page.getByRole('img', { name: 'Scen: Sample room' });
+	await expect(scene).toHaveAttribute('data-ready', 'true');
+	await page.screenshot({ path: 'test-results/screens/scene-sample.png' });
+
+	// The middle of a 10 x 10 room is the middle of the floor diamond, which the walls leave below the middle of the view
+	const box = (await scene.boundingBox())!;
+	const scale = Math.min(box.width / 2560, box.height / 1536);
+	const middle = (x: number, y: number) => ({
+		x: box.width / 2 + (x - y) * 128 * scale,
+		y: (box.height - 1536 * scale) / 2 + (256 + (x + y + 1) * 64) * scale
+	});
+	await scene.click({ position: middle(6, 4) });
+	await expect(page.getByRole('status')).toHaveText('6, 4');
+	await scene.click({ position: middle(4, 0) });
+	await expect(page.getByRole('status')).toHaveText('4, 0, north');
+	expect(errors).toEqual([]);
+});
+
+test('on a phone a room without a floor plan is text only, and a scene takes at most 45 percent', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 800 });
+	await register(page, playerName());
+	await page.getByRole('button', { name: 'Jag förstår' }).click();
+	const scene = page.getByRole('img', { name: /^Scen: / });
+	await expect(scene).toBeHidden();
+
+	await page.getByRole('button', { name: 'south', exact: true }).click();
+	await expect(scene).toHaveAttribute('data-ready', 'true');
+	expect((await scene.boundingBox())!.height).toBeLessThanOrEqual(800 * 0.45);
+	await page.screenshot({ path: 'test-results/screens/scene-phone.png' });
+});

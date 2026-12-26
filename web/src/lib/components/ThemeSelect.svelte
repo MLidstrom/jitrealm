@@ -2,6 +2,8 @@
 	import { t } from '#lib/i18n/index.ts';
 	import { settings } from '#lib/settings.svelte.ts';
 	import { textSizes, themes, type TextSize, type Theme } from '#lib/theme.ts';
+
+	let { text = true }: { text?: boolean } = $props();
 </script>
 
 <label>
@@ -12,6 +14,7 @@
 		{/each}
 	</select>
 </label>
+{#if text}
 <label>
 	<span class="sr-only">{t.textSize}</span>
 	<select value={settings.textSize} onchange={(e) => settings.setTextSize(e.currentTarget.value as TextSize)}>
@@ -20,3 +23,4 @@
 		{/each}
 	</select>
 </label>
+{/if}
