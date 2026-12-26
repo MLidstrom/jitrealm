@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import type { Span } from '#lib/ansi.ts';
-	import { en } from '#lib/i18n/en.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import { settings } from '#lib/settings.svelte.ts';
 	import type { Entry } from '#lib/transcript.ts';
 
@@ -53,7 +53,8 @@
 <div class="wrap">
 	<!-- A scrolling region must be reachable with the keyboard, so that the text can be read without a mouse -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<div class="log" bind:this={box} onscroll={scrolled} role="log" aria-live="polite" aria-relevant="additions" aria-label={en.gameText} tabindex="0">
+	<div class="log" bind:this={box} onscroll={scrolled} role="log" aria-live="polite" aria-relevant="additions" aria-label={t.gameText} tabindex="0">
+		<div lang="en">
 		{#each shown as entry (entry.id)}
 			{#if entry.kind === 'postmark'}
 				<div class="postmark">
@@ -66,14 +67,15 @@
 				<div class="line">{#if settings.timestamps && times.has(entry.id)}<time class="at">{times.get(entry.id)}</time>{/if}{#each entry.spans as span, i (i)}<span class={span.classes}>{span.text}</span>{:else}&nbsp;{/each}</div>
 			{/if}
 		{:else}
-			<p class="empty">{en.emptyTranscript}</p>
+			<p class="empty" lang="sv">{t.emptyTranscript}</p>
 		{/each}
 		{#if pending.length}
 			<div class="line">{#each pending as span, i (i)}<span class={span.classes}>{span.text}</span>{/each}</div>
 		{/if}
+		</div>
 	</div>
 	{#if unread}
-		<button class="unread" onclick={toBottom}>{en.newMessages}</button>
+		<button class="unread" onclick={toBottom}>{t.newMessages}</button>
 	{/if}
 </div>
 

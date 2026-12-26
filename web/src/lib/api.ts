@@ -1,5 +1,5 @@
 import type { Command } from './completion';
-import { en } from './i18n/en';
+import { t } from './i18n/index.ts';
 
 export interface Session {
 	authenticated: boolean;
@@ -33,12 +33,12 @@ export async function authenticate(
 		if (response.ok) return null;
 
 		const problem: { error?: string; reason?: string; retryAfterSeconds?: number } = await response.json().catch(() => ({}));
-		if (problem.retryAfterSeconds) return en.wait(problem.retryAfterSeconds);
+		if (problem.retryAfterSeconds) return t.wait(problem.retryAfterSeconds);
 		// What is wrong with a new name or password, in the server's words
 		if (problem.reason) return problem.reason;
-		return en.errors[problem.error as keyof typeof en.errors] ?? en.errors.other;
+		return t.errors[problem.error as keyof typeof t.errors] ?? t.errors.other;
 	} catch {
-		return en.errors.network;
+		return t.errors.network;
 	}
 }
 

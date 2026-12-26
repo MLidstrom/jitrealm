@@ -56,3 +56,10 @@ public interface IPlayer : ILiving, IHasInventory, IHasEquipment
     /// </summary>
     void AwardExperience(int amount, IMudContext ctx);
 }
+
+/// <summary>A player who can tell how far it is to the next level.</summary>
+public interface IHasLevelGoal : IPlayer
+{
+    /// <summary>The total experience at which the next level is reached.</summary>
+    int NextLevelExperience { get; }
+}

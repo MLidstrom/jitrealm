@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { isOtherExit } from '#lib/controls.ts';
+
 	let { exits, disabled, go }: { exits: { direction: string }[]; disabled: boolean; go: (direction: string) => void } = $props();
 
 	const arrows: Record<string, string> = {
@@ -15,8 +17,8 @@
 
 <ul>
 	{#each exits as exit (exit.direction)}
-		<li>
-			<button {disabled} onclick={() => go(exit.direction)}>
+		<li class={{ compass: !isOtherExit(exit.direction) }}>
+			<button {disabled} lang="en" onclick={() => go(exit.direction)}>
 				{#if arrows[exit.direction]}<span aria-hidden="true">{arrows[exit.direction]}</span>{/if}
 				{exit.direction}
 			</button>
@@ -35,5 +37,11 @@
 	}
 	button {
 		white-space: nowrap;
+	}
+	/* On a wide screen the direction buttons at the side have these */
+	@media (min-width: 1100px) {
+		.compass {
+			display: none;
+		}
 	}
 </style>

@@ -6,11 +6,11 @@ public sealed record WebPresent(string Id, string Kind, string Name, bool Proper
 
 public sealed record WebRoom(string Name, string Description, string? Sky, IReadOnlyList<WebExit> Exits, IReadOnlyList<WebPresent> Present);
 
-public sealed record WebItem(string Id, string Name, int Stack, bool Equipped, string? Slot, bool CanUse, string? Consume);
+public sealed record WebItem(string Id, string Name, int Stack, bool Equipped, string? Slot, bool CanUse, string? Consume, string Icon);
 
 public sealed record WebPlayer(
     string Name, string? Title, int Level, int Xp, int Hp, int MaxHp, bool Away, bool IsWizard,
-    IReadOnlyList<WebItem> Inventory, string Coins);
+    IReadOnlyList<WebItem> Inventory, string Coins, int? XpNext = null);
 
 public sealed record WebOpponent(string Name, int Hp, int MaxHp);
 
@@ -106,7 +106,8 @@ public static class WebStateBuilder
                 slot is not null,
                 slot,
                 item is IUsable and not IConsumable,
-                item is IConsumable consumable ? consumable.ConsumptionType.ToString().ToLowerInvariant() : null));
+                item is IConsumable consumable ? consumable.ConsumptionType.ToString().ToLowerInvariant() : null,
+                Icon(item)));
         }
 
         var own = state.CreateContext(playerId).State;
@@ -121,8 +122,25 @@ public static class WebStateBuilder
             Social.AwayStatus.IsAway(own),
             session.IsWizard,
             items,
-            CoinHelper.FormatWealth(state, playerId));
+            CoinHelper.FormatWealth(state, playerId),
+            (player as IHasLevelGoal)?.NextLevelExperience);
     }
+
+    // The client makes a file name of it, so only a plain name is passed on
+    private static string Icon(IItem item) =>
+        item is IHasIcon { IconKey: { Length: > 0 and <= 40 } key } && key.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '_')
+            ? key
+            : item switch
+            {
+                IWeapon => "weapon",
+                IArmor { Slot: EquipmentSlot.OffHand } => "shield",
+                IEquippable { Slot: EquipmentSlot.Ring1 or EquipmentSlot.Ring2 } => "ring",
+                IArmor => "armor",
+                IConsumable { ConsumptionType: ConsumptionType.Drink } => "drink",
+                IConsumable => "food",
+                IReadable => "book",
+                _ => "item"
+            };
 
     private static WebCombat? Combat(WorldState state, string playerId) =>
         state.Combat.GetCombatTarget(playerId) is { } targetId && state.Objects!.Get<ILiving>(targetId) is { } target

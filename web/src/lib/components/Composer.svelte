@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { complete, type Command } from '#lib/completion.ts';
-	import { en } from '#lib/i18n/en.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import type { GameState } from '#lib/protocol.ts';
 
 	let {
@@ -89,7 +89,7 @@
 
 <form onsubmit={submit}>
 	{#if options.length > 0}
-		<ul id="completions" role="listbox" aria-label={en.completions}>
+		<ul id="completions" lang="en" role="listbox" aria-label={t.completions}>
 			{#each options as option, i (option.line)}
 				<!-- The keys are handled by the field, which keeps the focus -->
 				<!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -100,9 +100,10 @@
 			{/each}
 		</ul>
 	{/if}
-	<label for="command" class="sr-only">{secret ? en.passwordInput : en.command}</label>
+	<label for="command" class="sr-only">{secret ? t.passwordInput : t.command}</label>
 	<input
 		id="command"
+		lang="en"
 		bind:this={input}
 		bind:value={line}
 		oninput={typed}
@@ -120,7 +121,7 @@
 		aria-autocomplete="list"
 		aria-activedescendant={active >= 0 ? `completion-${active}` : undefined}
 	/>
-	<button class="primary" {disabled}>{en.send}</button>
+	<button class="primary" {disabled}>{t.send}</button>
 </form>
 
 <style>

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import type { Command } from '#lib/completion.ts';
-	import { en } from '#lib/i18n/en.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	let { commands, choose }: { commands: Command[]; choose: (text: string) => void } = $props();
 
@@ -42,29 +42,29 @@
 	}
 </script>
 
-<dialog bind:this={dialog} aria-label={en.palette} onclick={(e) => e.target === dialog && dialog.close()}>
+<dialog bind:this={dialog} aria-label={t.palette} onclick={(e) => e.target === dialog && dialog.close()}>
 	<input
 		bind:this={input}
 		bind:value={query}
 		oninput={() => (active = 0)}
 		onkeydown={key}
-		placeholder={en.paletteHint}
-		aria-label={en.paletteHint}
+		placeholder={t.paletteHint}
+		aria-label={t.paletteHint}
 		role="combobox"
 		aria-expanded="true"
 		aria-controls="palette-list"
 		aria-activedescendant={matches[active] ? `palette-${matches[active].name}` : undefined}
 		autocomplete="off"
 	/>
-	<ul id="palette-list" role="listbox" aria-label={en.palette}>
+	<ul id="palette-list" role="listbox" aria-label={t.palette}>
 		{#each matches as command, i (command.name)}
 			<!-- Focus stays in the search field, which handles the keys; the mouse picks with a click -->
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -->
 			<li id={`palette-${command.name}`} role="option" aria-selected={i === active} onclick={() => pick(command)}>
-				<strong>{command.name}</strong> <span>{command.description}</span>
+				<strong lang="en">{command.name}</strong> <span lang="en">{command.description}</span>
 			</li>
 		{:else}
-			<li class="none">{en.paletteNone}</li>
+			<li class="none">{t.paletteNone}</li>
 		{/each}
 	</ul>
 </dialog>

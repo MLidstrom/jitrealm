@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { en } from '#lib/i18n/en.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import { layout } from '#lib/map.ts';
 	import type { GameState } from '#lib/protocol.ts';
 
@@ -9,22 +9,22 @@
 	const current = $derived(world.map?.current);
 </script>
 
-<p class="intro">{en.mapIntro}</p>
+<p class="intro">{t.mapIntro}</p>
 
 {#if !world.map || world.map.places.length === 0}
-	<p>{en.mapNone}</p>
+	<p>{t.mapNone}</p>
 {:else}
 	{#if laid.placed.length > 0}
-		<svg viewBox="0 0 {laid.width} {laid.height}" role="img" aria-label={en.map}>
+		<svg viewBox="0 0 {laid.width} {laid.height}" role="img" aria-label={t.map}>
 			{#each laid.placed as { place, x, y } (place.id)}
 				<circle cx={x} cy={y} r={place.id === current ? 12 : 8} class={['dot', { here: place.id === current }]} />
-				<text {x} y={y + 28} text-anchor="middle">{place.name}</text>
+				<text lang="en" {x} y={y + 28} text-anchor="middle">{place.name}</text>
 			{/each}
 		</svg>
 	{/if}
 	<ul>
 		{#each world.map.places as place (place.id)}
-			<li>{place.name}{#if place.id === current} <em>({en.youAreHere})</em>{/if}</li>
+			<li><span lang="en">{place.name}</span>{#if place.id === current} <em>({t.youAreHere})</em>{/if}</li>
 		{/each}
 	</ul>
 {/if}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { target } from '#lib/completion.ts';
-	import { en } from '#lib/i18n/en.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import type { GameState } from '#lib/protocol.ts';
 
 	let { combat, send, disabled }: { combat: GameState['combat']; send: (line: string) => void; disabled: boolean } = $props();
@@ -9,14 +9,14 @@
 </script>
 
 {#if foe}
-	<section class="banner" aria-label={en.fighting}>
+	<section class="banner" aria-label={t.fighting}>
 		<div class="foe">
-			<strong>{foe.name}</strong>
+			<strong lang="en">{foe.name}</strong>
 			<span>{foe.hp}/{foe.maxHp}</span>
 			<progress max={foe.maxHp} value={foe.hp} aria-label={foe.name}></progress>
 		</div>
-		<button {disabled} onclick={() => send(`consider ${target(foe.name)}`)}>{en.actions.consider}</button>
-		<button {disabled} class="flee" onclick={() => send('flee')}>{en.actions.flee}</button>
+		<button {disabled} onclick={() => send(`consider ${target(foe.name)}`)}>{t.actions.consider}</button>
+		<button {disabled} class="flee" onclick={() => send('flee')}>{t.actions.flee}</button>
 	</section>
 {/if}
 

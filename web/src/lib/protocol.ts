@@ -16,6 +16,8 @@ export interface Item {
 	slot?: string;
 	canUse: boolean;
 	consume?: string;
+	/** Name of the small picture */
+	icon?: string;
 }
 
 export interface Place {
@@ -45,6 +47,8 @@ export interface GameState {
 		title?: string;
 		level: number;
 		xp: number;
+		/** Total experience at which the next level is reached */
+		xpNext?: number;
 		hp: number;
 		maxHp: number;
 		away: boolean;

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import InstallButton from '#lib/components/InstallButton.svelte';
 	import ThemeSelect from '#lib/components/ThemeSelect.svelte';
-	import { en } from '#lib/i18n/en.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import { settings } from '#lib/settings.svelte.ts';
 
 	let { signOut }: { signOut: () => void } = $props();
@@ -14,16 +14,16 @@
 </script>
 
 <dialog bind:this={dialog} aria-labelledby="settings-title" onclick={(e) => e.target === dialog && dialog.close()}>
-	<h2 id="settings-title">{en.settings}</h2>
+	<h2 id="settings-title">{t.settings}</h2>
 	<div class="row"><ThemeSelect /></div>
 	<div class="row"><InstallButton /></div>
 	<label class="row">
 		<input type="checkbox" checked={settings.timestamps} onchange={(e) => settings.setTimestamps(e.currentTarget.checked)} />
-		{en.timestamps}
+		{t.timestamps}
 	</label>
 	<div class="row">
-		<button onclick={signOut}>{en.signOut}</button>
-		<button onclick={() => dialog.close()}>{en.close}</button>
+		<button onclick={signOut}>{t.signOut}</button>
+		<button onclick={() => dialog.close()}>{t.close}</button>
 	</div>
 </dialog>
 

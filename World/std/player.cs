@@ -13,7 +13,7 @@ using JitRealm.Mud;
 /// - experience: Current XP
 /// - level: Current level
 /// </summary>
-public partial class PlayerBase : LivingBase, IAdventurer, IOnLoad, IHasCommands
+public partial class PlayerBase : LivingBase, IAdventurer, IOnLoad, IHasCommands, IHasLevelGoal
 {
     // Constants for leveling
     private const int BaseXpPerLevel = 100;
@@ -346,6 +346,8 @@ public partial class PlayerBase : LivingBase, IAdventurer, IOnLoad, IHasCommands
             return TimeSpan.FromTicks(ticks) + SessionTime;
         }
     }
+
+    public int NextLevelExperience => CalculateXpForLevel((Ctx?.State.Get<int>("level") ?? 1) + 1);
 
     /// <summary>
     /// Calculate XP required for a given level.

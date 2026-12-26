@@ -7,7 +7,7 @@ using JitRealm.Mud;
 /// Extend this class to create items that can be picked up, dropped, and traded.
 /// Items are stackable by default - identical items merge when placed in the same container.
 /// </summary>
-public class ItemBase : MudObjectBase, ICarryable, IStackable, IHasDisplayName, IActionText, IOnLoad
+public class ItemBase : MudObjectBase, ICarryable, IStackable, IHasDisplayName, IActionText, IHasIcon, IOnLoad
 {
     protected IMudContext? Ctx { get; private set; }
 
@@ -50,6 +50,9 @@ public class ItemBase : MudObjectBase, ICarryable, IStackable, IHasDisplayName, 
 
     /// <summary>The kind without an article ("rusty sword", or "3 gold coins" for a stack), for <see cref="Names"/>.</summary>
     public virtual string BareName => Grammar.StripArticle(ShortDescription);
+
+    /// <summary>The icon in the graphical client; empty gives the usual one for its sort.</summary>
+    public virtual string IconKey => "";
 
     /// <summary>Items have no proper name.</summary>
     public virtual string? ProperName => null;

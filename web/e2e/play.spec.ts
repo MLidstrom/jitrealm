@@ -6,49 +6,49 @@ test('a new player registers, plays, walks, signs out and signs in again', async
 	await register(page, name);
 
 	// The first visit shows the welcome card once
-	await expect(page.getByRole('heading', { name: 'Welcome to Millbrook' })).toBeVisible();
-	await page.getByRole('button', { name: 'Got it' }).click();
-	await expect(page.getByRole('heading', { name: 'Welcome to Millbrook' })).toBeHidden();
+	await expect(page.getByRole('heading', { name: 'Välkommen till Millbrook' })).toBeVisible();
+	await page.getByRole('button', { name: 'Jag förstår' }).click();
+	await expect(page.getByRole('heading', { name: 'Välkommen till Millbrook' })).toBeHidden();
 
 	await command(page, 'look');
 	await expect(page.getByRole('log')).toContainText('A Worn Path');
 	await expect(page).toHaveTitle('A Worn Path');
 
 	// An exit button walks
-	await page.getByRole('button', { name: 'south', exact: true }).click();
+	await page.getByRole('button', { name: 'Gå söder' }).click();
 	await expect(page).not.toHaveTitle('A Worn Path');
 
 	// The command palette puts a command on the line
 	await page.keyboard.press('Control+k');
-	await page.getByRole('combobox', { name: 'Search commands' }).fill('inv');
+	await page.getByRole('combobox', { name: 'Sök kommando' }).fill('inv');
 	await page.keyboard.press('Enter');
-	await expect(page.getByRole('combobox', { name: 'Command' })).toHaveValue(/^inventory /);
+	await expect(page.getByRole('combobox', { name: 'Kommando' })).toHaveValue(/^inventory /);
 
 	// A reload keeps the session
 	await page.reload();
 	await expect(page).toHaveURL(/\/play$/);
-	await expect(page.getByRole('combobox', { name: 'Command' })).toBeEnabled();
+	await expect(page.getByRole('combobox', { name: 'Kommando' })).toBeEnabled();
 
 	// Sign out, then in again with the same name
-	await page.getByRole('button', { name: 'Settings' }).click();
-	await page.getByRole('button', { name: 'Sign out' }).click();
+	await page.getByRole('button', { name: 'Inställningar' }).click();
+	await page.getByRole('button', { name: 'Logga ut' }).click();
 	await expect(page).toHaveURL(/\/$/);
-	await page.getByLabel('Name').fill(name);
-	await page.getByLabel('Password', { exact: true }).fill(password);
-	await page.locator('form').getByRole('button', { name: 'Log in' }).click();
+	await page.getByLabel('Namn').fill(name);
+	await page.getByLabel('Lösenord', { exact: true }).fill(password);
+	await page.locator('form').getByRole('button', { name: 'Logga in' }).click();
 	await expect(page).toHaveURL(/\/play$/);
-	await expect(page.getByRole('combobox', { name: 'Command' })).toBeEnabled();
+	await expect(page.getByRole('combobox', { name: 'Kommando' })).toBeEnabled();
 
 	// The welcome card does not come back
-	await expect(page.getByRole('heading', { name: 'Welcome to Millbrook' })).toBeHidden();
+	await expect(page.getByRole('heading', { name: 'Välkommen till Millbrook' })).toBeHidden();
 });
 
 test('a wrong password is refused with a message', async ({ page }) => {
 	await page.goto('/');
-	await page.getByLabel('Name').fill('nobodyhere');
-	await page.getByLabel('Password', { exact: true }).fill('not the password');
-	await page.locator('form').getByRole('button', { name: 'Log in' }).click();
-	await expect(page.getByRole('alert')).toHaveText('Wrong name or password.');
+	await page.getByLabel('Namn').fill('nobodyhere');
+	await page.getByLabel('Lösenord', { exact: true }).fill('not the password');
+	await page.locator('form').getByRole('button', { name: 'Logga in' }).click();
+	await expect(page.getByRole('alert')).toHaveText('Fel namn eller lösenord.');
 	await expect(page).toHaveURL(/\/$/);
 });
 
@@ -65,7 +65,7 @@ test('the connection returns after the socket is lost', async ({ page }) => {
 		};
 	});
 	await register(page, playerName());
-	await page.getByRole('button', { name: 'Got it' }).click();
+	await page.getByRole('button', { name: 'Jag förstår' }).click();
 	expect(await page.evaluate(() => (window as unknown as { sockets: number }).sockets)).toBe(1);
 
 	// The browser reports a dropped network as code 1006, which a page cannot send itself: close the
@@ -82,14 +82,14 @@ test('the connection returns after the socket is lost', async ({ page }) => {
 	});
 	await command(page, 'look');
 	await expect.poll(() => page.evaluate(() => (window as unknown as { sockets: number }).sockets)).toBe(2);
-	await expect(page.getByRole('combobox', { name: 'Command' })).toBeEnabled();
+	await expect(page.getByRole('combobox', { name: 'Kommando' })).toBeEnabled();
 	await command(page, 'look');
 	await expect(page.getByRole('log')).toContainText('A Worn Path');
 });
 
 test('the password command shows each question', async ({ page }) => {
 	await register(page, playerName());
-	await page.getByRole('button', { name: 'Got it' }).click();
+	await page.getByRole('button', { name: 'Jag förstår' }).click();
 	const log = page.getByRole('log');
 
 	await command(page, 'password');
@@ -110,6 +110,62 @@ test('the password command shows each question', async ({ page }) => {
 test('the social shortcuts in the room panel run their commands', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await register(page, playerName());
-	await page.getByRole('button', { name: 'Who is online' }).click();
+	await page.getByRole('button', { name: 'Vilka är inne' }).click();
 	await expect(page.getByRole('log')).toContainText('Online Players');
 });
+
+test('the columns, the direction buttons and the shortcut keys on a wide screen', async ({ page }) => {
+	await page.setViewportSize({ width: 1536, height: 1024 });
+	await register(page, playerName());
+	await page.getByRole('button', { name: 'Jag förstår' }).click();
+	const log = page.getByRole('log');
+	const box = page.getByRole('combobox', { name: 'Kommando' });
+
+	for (const name of ['Navigering', 'Karaktär', 'Rum']) await expect(page.getByRole('complementary', { name })).toBeVisible();
+	const left = page.getByRole('complementary', { name: 'Navigering' });
+	await expect(left.getByRole('button', { name: 'Väster, ingen utgång' })).toBeDisabled();
+	await expect(page.getByRole('complementary', { name: 'Karaktär' })).toContainText(/Oskadad|Skadad/);
+
+	// A letter typed on the command line is only a letter
+	await box.fill('');
+	await box.pressSequentially('h');
+	await expect(box).toHaveValue('h');
+	await box.fill('');
+
+	// Away from it, it is a shortcut
+	await box.blur();
+	await page.keyboard.press('i');
+	await expect(log).toContainText('> inventory');
+
+	await left.getByRole('button', { name: 'Öppna kartan' }).click();
+	await expect(page.getByRole('dialog', { name: 'Karta' })).toBeVisible();
+	await page.keyboard.press('Escape');
+
+	await left.getByRole('button', { name: 'Gå söder' }).click();
+	await expect(page).not.toHaveTitle('A Worn Path');
+	await page.screenshot({ path: 'test-results/screens/play-mockup-size.png' });
+});
+
+test('below three columns the panels are drawers and the exits are under the text', async ({ page }) => {
+	await page.setViewportSize({ width: 820, height: 1180 });
+	await register(page, playerName());
+	await page.getByRole('button', { name: 'Jag förstår' }).click();
+
+	await expect(page.getByRole('complementary', { name: 'Navigering' })).toBeHidden();
+	const character = page.getByRole('complementary', { name: 'Karaktär' });
+	await expect(character).toBeHidden();
+	await page.getByRole('button', { name: 'Karaktär', exact: true }).click();
+	await expect(character).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(character).toBeHidden();
+	await expect(page.getByRole('button', { name: 'south', exact: true })).toBeVisible();
+});
+
+test('a new player gets the dark blue theme, and a choice made earlier stays', async ({ page }) => {
+	await page.goto('/');
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'darkblue');
+	await page.getByRole('combobox', { name: 'Tema' }).selectOption('daylight');
+	await page.reload();
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'daylight');
+});
+

@@ -1,7 +1,7 @@
 # Plan: grafisk klient enligt mockupen
 
 **Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5)
-**Status:** Besluten D1 till D6 tagna 2026-12-23. G1 är gjord utom G1.16 och G1.20. G4 är gjord utom slutkontrollen i G4.19. Ingen scen ritas än. Kontrollerad mot koden 2026-12-23. 2026-12-24 ändrades D1, D3, D4 och D5 så att klientens utseende följer mockupen.
+**Status:** Besluten D1 till D6 tagna 2026-12-23. G1 är gjord utom G1.16 och G1.20. G4 är gjord utom slutkontrollen i G4.19. G5 är gjord i stora delar (ikoner, menyrad och det som kräver scenen återstår). Ingen scen ritas än. Kontrollerad mot koden 2026-12-23. 2026-12-24 ändrades D1, D3, D4 och D5 så att klientens utseende följer mockupen.
 **Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)
 **Mål:** webbklienten ska se ut och fungera som mockupen (bild, 2026-12-23): isometrisk scen med fackelljus, kartor och knappar till vänster, karaktär och föremål till höger, text och kommandorad under scenen.
 **Detaljerad punktlista:** avsnitt 11.
@@ -333,35 +333,35 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 
 **Server- och protokolltillägg**
 
-- [ ] G5.1 [C] `xpNext`: nytt gränssnittsmedlem (drivrutinen får bara använda interface) som ger XP för nästa nivå ur `CalculateXpForLevel`. Skicka i spelartillståndet. Test.
-- [ ] G5.2 [C] Ikonnyckel per föremål: valfritt gränssnitt `IHasIcon.IconKey` (ny, virtuellt på `ItemBase`), annars standard efter sort. Skicka `icon` på `Item`.
-- [ ] G5.3 [C] `web/src/lib/protocol.ts`: `xpNext?` och `icon?` som valfria fält.
+- [x] G5.1 [C] `xpNext`: nytt gränssnittsmedlem (drivrutinen får bara använda interface) som ger XP för nästa nivå ur `CalculateXpForLevel`. Skicka i spelartillståndet. Test. (Klart 2026-12-26: `IHasLevelGoal`, fältet `xpNext`. Testat i `WebServerTests`.)
+- [x] G5.2 [C] Ikonnyckel per föremål: valfritt gränssnitt `IHasIcon.IconKey` (ny, virtuellt på `ItemBase`), annars standard efter sort. Skicka `icon` på `Item`. (Klart 2026-12-26: `IHasIcon`, fältet `icon`. Nyckeln får bara bestå av små bokstäver, siffror och understreck.)
+- [x] G5.3 [C] `web/src/lib/protocol.ts`: `xpNext?` och `icon?` som valfria fält. (Klart 2026-12-26.)
 
 **Layout och komponenter**
 
-- [ ] G5.4 [C] Bred skärm (≥ 1100 px): tre kolumner i `web/src/routes/play/+page.svelte`. Vänster: platser, riktningar, snabbval, tema. Mitten: scen, textflöde, kommandofält. Höger: karaktär, status, inventarium.
-- [ ] G5.5 [C] `MiniMap.svelte` (ny): den befintliga kartlogiken (`map.ts`) inbäddad i kolumnen, med markerat rum. `MapSheet` finns kvar för små skärmar.
-- [ ] G5.6 [C] `DirectionPad.svelte` (ny): fyra pilar efter rummets utgångar (avstängd när utgång saknas, med tillgänglig förklaring), mittknapp = `look`, upp och ned när sådana utgångar finns.
-- [ ] G5.7 [C] `QuickActions.svelte` (ny): Inventarium (I), Status (S), Hjälp (H), Inställningar. Genvägar gäller bara när kommandofältet inte har fokus.
-- [ ] G5.8 [C] `CharacterPanel.svelte`: staplar för HP och XP med `xpNext`, ikoner i inventariet, utrustade föremål markerade.
-- [ ] G5.9 [C] `StatusPanel.svelte` (ny): enligt D2 (verkliga fakta: oskadad eller skadad, i strid, borta, i grupp, rykte).
-- [ ] G5.10 [C] Svenska texter i `web/src/lib/i18n/sv.ts` (ny), förvalt språk; `en.ts` finns kvar. Sidan märks `lang="sv"` och textflödet `lang="en"`. E2E-testerna anpassas. Kontrollera att designlint klarar svenska (D4).
-- [ ] G5.11 [C] Mobil: scenen högst 45 % av höjden, hopfällbar, fälls ihop när tangentbordet är uppe (via `visualViewport`).
-- [ ] G5.12 [C] Surfplatta (700 till 1099 px): två kolumner med paneler som lådor, som i 1.0.
-- [ ] G5.13 [C] Ingen scen (rum utan golvplan): mitten visar bara text, som 1.0.
+- [x] G5.4 [C] Bred skärm (≥ 1100 px): tre kolumner i `web/src/routes/play/+page.svelte`. Vänster: platser, riktningar, snabbval, tema. Mitten: scen, textflöde, kommandofält. Höger: karaktär, status, inventarium. (Klart 2026-12-26: tre kolumner. Ingen scen ritas än, så mitten visar text. Höger kolumn har även panelen för rummet (personer och socialt), som mockupen inte visar.)
+- [x] G5.5 [C] `MiniMap.svelte` (ny): den befintliga kartlogiken (`map.ts`) inbäddad i kolumnen, med markerat rum. `MapSheet` finns kvar för små skärmar. (Klart 2026-12-26.)
+- [x] G5.6 [C] `DirectionPad.svelte` (ny): fyra pilar efter rummets utgångar (avstängd när utgång saknas, med tillgänglig förklaring), mittknapp = `look`, upp och ned när sådana utgångar finns. (Klart 2026-12-26. Andra utgångar, som `southwest`, ligger kvar som knappar under texten.)
+- [x] G5.7 [C] `QuickActions.svelte` (ny): Inventarium (I), Status (S), Hjälp (H), Inställningar. Genvägar gäller bara när kommandofältet inte har fokus. (Klart 2026-12-26.)
+- [ ] G5.8 [C] `CharacterPanel.svelte`: staplar för HP och XP med `xpNext`, ikoner i inventariet, utrustade föremål markerade. (2026-12-26: staplarna, `xpNext` och markeringen av utrustade föremål finns. Ikonerna väntar på bilderna.)
+- [x] G5.9 [C] `StatusPanel.svelte` (ny): enligt D2 (verkliga fakta: oskadad eller skadad, i strid, borta, i grupp, rykte). (Klart 2026-12-26.)
+- [x] G5.10 [C] Svenska texter i `web/src/lib/i18n/sv.ts` (ny), förvalt språk; `en.ts` finns kvar. Sidan märks `lang="sv"` och textflödet `lang="en"`. E2E-testerna anpassas. Kontrollera att designlint klarar svenska (D4). (Klart 2026-12-26. Kommandon, speltext och serverns skäl vid registrering är på engelska.)
+- [ ] G5.11 [C] Mobil: scenen högst 45 % av höjden, hopfällbar, fälls ihop när tangentbordet är uppe (via `visualViewport`). (Väntar på scenen (G3).)
+- [x] G5.12 [C] Surfplatta (700 till 1099 px): två kolumner med paneler som lådor, som i 1.0. (Klart 2026-12-26: under 1100 px är panelerna lådor, testat vid 820 px.)
+- [ ] G5.13 [C] Ingen scen (rum utan golvplan): mitten visar bara text, som 1.0. (Ingen scen ritas än, så mitten visar alltid bara text. Prövas när G3 finns.)
 
 **Utseende enligt bilden**
 
-- [ ] G5.18 [C] Mörkblått tema ("Dark Blue") i `web/src/app.css` och `web/src/lib/theme.ts`, förvalt för nya användare; ett redan gjort val behålls. Kontrast enligt 1.0, avsnitt 2.10 (D1).
-- [ ] G5.19 [C] Skriv undantaget för det mörkblå temat i 1.0, avsnitt 2.12, och uppdatera designlint om den fäller det (D1).
+- [x] G5.18 [C] Mörkblått tema ("Dark Blue") i `web/src/app.css` och `web/src/lib/theme.ts`, förvalt för nya användare; ett redan gjort val behålls. Kontrast enligt 1.0, avsnitt 2.10 (D1). (Klart 2026-12-26: temat heter `darkblue`. Axe går igenom, och kanter har minst 3,4:1 mot ytorna. Den som redan har öppnat klienten har ett sparat val och får välja temat själv.)
+- [x] G5.19 [C] Skriv undantaget för det mörkblå temat i 1.0, avsnitt 2.12, och uppdatera designlint om den fäller det (D1). (Klart 2026-12-26.)
 - [ ] G5.20 [C] `TitleBar.svelte` och `MenuBar.svelte` (nya): titel och menyerna Arkiv, Visa, Handlingar, Hjälp. Förslag på innehåll skrivs och godkänns innan de byggs. Fullt tangentbordsstöd; på smal skärm en menyknapp. Inga fönsterknappar (D3).
 
 **Tester**
 
-- [ ] G5.14 [C] Enhetstester för riktningsknapparnas tillstånd och genvägarnas fokusregel.
-- [ ] G5.15 [C] `npm run design:lint`, `npm run check`, `npm test`.
-- [ ] G5.16 [C] E2E för varje kolumn, genvägar och hopfällbar scen. Axe på varje tema.
-- [ ] G5.17 [C] Skärmbild på 1536 × 1024 för jämförelse. Klart när sidan, jämförd med mockupen, visar alla delar i avsnitt 2 utom klass och mana (D2) och alla gamla tester går igenom. [M] Jämför och godkänn.
+- [x] G5.14 [C] Enhetstester för riktningsknapparnas tillstånd och genvägarnas fokusregel. (Klart 2026-12-26: `web/test/controls.test.ts`.)
+- [x] G5.15 [C] `npm run design:lint`, `npm run check`, `npm test`. (Klart 2026-12-26.)
+- [ ] G5.16 [C] E2E för varje kolumn, genvägar och hopfällbar scen. Axe på varje tema. (2026-12-26: kolumner, genvägar och axe på varje tema är testade. Den hopfällbara scenen väntar på G3.)
+- [ ] G5.17 [C] Skärmbild på 1536 × 1024 för jämförelse. Klart när sidan, jämförd med mockupen, visar alla delar i avsnitt 2 utom klass och mana (D2) och alla gamla tester går igenom. [M] Jämför och godkänn. (2026-12-26: skärmbilden tas av e2e-testet (`test-results/screens/play-mockup-size.png`). Väntar på Mats jämförelse.)
 
 ### G6. Figurer
 

@@ -107,6 +107,10 @@ public sealed class WebServerTests : IAsyncLifetime
             .GetProperty("inventory").EnumerateArray().Any(i => i.GetProperty("name").GetString()!.Contains("bread")));
         Assert.Equal("food", carrying.GetProperty("state").GetProperty("player").GetProperty("inventory")
             .EnumerateArray().Single(i => i.GetProperty("name").GetString()!.Contains("bread")).GetProperty("consume").GetString());
+        Assert.Equal("food", carrying.GetProperty("state").GetProperty("player").GetProperty("inventory")
+            .EnumerateArray().Single(i => i.GetProperty("name").GetString()!.Contains("bread")).GetProperty("icon").GetString());
+        // A new player has no experience and has the first goal ahead
+        Assert.True(carrying.GetProperty("state").GetProperty("player").GetProperty("xpNext").GetInt32() > 0);
 
         await socket.SendInputAsync("go north");
         var moved = await socket.ExpectAsync("state", m => m.GetRawText().Contains("The Test Hub"));

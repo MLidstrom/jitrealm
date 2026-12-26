@@ -5,7 +5,7 @@
 	import { authenticate, getSession, logOut, type Session } from '#lib/api.ts';
 	import InstallButton from '#lib/components/InstallButton.svelte';
 	import ThemeSelect from '#lib/components/ThemeSelect.svelte';
-	import { en } from '#lib/i18n/en.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	let session = $state<Session | null>(null);
 	let mode = $state<'register' | 'login'>('login');
@@ -34,48 +34,48 @@
 	}
 </script>
 
-<svelte:head><title>{en.name}</title></svelte:head>
+<svelte:head><title>{t.name}</title></svelte:head>
 
 <main>
 	<header>
-		<h1>{en.name}</h1>
+		<h1>{t.name}</h1>
 		<span><InstallButton /> <ThemeSelect /></span>
 	</header>
 
-	<h2>{en.headline}</h2>
-	<p>{en.tagline}</p>
+	<h2>{t.headline}</h2>
+	<p>{t.tagline}</p>
 
 	<figure>
-		<figcaption>{en.excerptRoom}</figcaption>
-		<blockquote>{en.excerpt}</blockquote>
+		<figcaption lang="en">{t.excerptRoom}</figcaption>
+		<blockquote lang="en">{t.excerpt}</blockquote>
 	</figure>
 
 	{#if session?.authenticated}
 		<div class="actions">
-			<button class="primary" onclick={() => goto(resolve('/play'))}>{en.playAs(session.name ?? '')}</button>
-			<button onclick={signOut}>{en.signOut}</button>
+			<button class="primary" onclick={() => goto(resolve('/play'))}>{t.playAs(session.name ?? '')}</button>
+			<button onclick={signOut}>{t.signOut}</button>
 		</div>
 	{:else if session}
 		<div class="actions">
-			<button aria-pressed={mode === 'register'} class={{ chosen: mode === 'register' }} onclick={() => ((mode = 'register'), (problem = ''))}>{en.createAccount}</button>
-			<button aria-pressed={mode === 'login'} class={{ chosen: mode === 'login' }} onclick={() => ((mode = 'login'), (problem = ''))}>{en.logIn}</button>
+			<button aria-pressed={mode === 'register'} class={{ chosen: mode === 'register' }} onclick={() => ((mode = 'register'), (problem = ''))}>{t.createAccount}</button>
+			<button aria-pressed={mode === 'login'} class={{ chosen: mode === 'login' }} onclick={() => ((mode = 'login'), (problem = ''))}>{t.logIn}</button>
 		</div>
 
 		<form onsubmit={submit}>
-			<label for="name">{en.playerName}</label>
+			<label for="name">{t.playerName}</label>
 			<input id="name" type="text" bind:value={name} required maxlength="20" autocomplete="username" autocapitalize="off" spellcheck="false" />
-			{#if mode === 'register'}<small>{en.nameHint}</small>{/if}
+			{#if mode === 'register'}<small>{t.nameHint}</small>{/if}
 
-			<label for="password">{en.password}</label>
+			<label for="password">{t.password}</label>
 			<input id="password" type={showPassword ? 'text' : 'password'} bind:value={password} required maxlength="128" autocomplete={mode === 'register' ? 'new-password' : 'current-password'} />
-			{#if mode === 'register'}<small>{en.passwordHint}</small>{/if}
+			{#if mode === 'register'}<small>{t.passwordHint}</small>{/if}
 
-			<label class="remember"><input type="checkbox" bind:checked={showPassword} /> {en.showPassword}</label>
-			<label class="remember"><input type="checkbox" bind:checked={rememberMe} /> {en.rememberMe}</label>
+			<label class="remember"><input type="checkbox" bind:checked={showPassword} /> {t.showPassword}</label>
+			<label class="remember"><input type="checkbox" bind:checked={rememberMe} /> {t.rememberMe}</label>
 
 			{#if problem}<p class="problem" role="alert">{problem}</p>{/if}
 
-			<button class="primary" disabled={busy}>{mode === 'register' ? en.createAccount : en.logIn}</button>
+			<button class="primary" disabled={busy}>{mode === 'register' ? t.createAccount : t.logIn}</button>
 		</form>
 	{/if}
 </main>

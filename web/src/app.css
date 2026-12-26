@@ -124,6 +124,29 @@
 	}
 }
 
+/* The graphical client's own look, after the mockup; the exception to 2.12 is written there */
+:root[data-theme='darkblue'] {
+	color-scheme: dark;
+	--bg: #0b1220;
+	--bg-raised: #131d31;
+	--bg-sunken: #070d18;
+	--ink: #e6ecf7;
+	--ink-muted: #a9b6cf;
+	--ink-faint: #8a99b8;
+	--accent: #d9a441;
+	--accent-soft: #ecc77f;
+	--on-accent: #0b1220;
+	--positive: #7cc08f;
+	--time: #e0b556;
+	--danger: #f0776a;
+	--info: #86b7e8;
+	--line: #26344f;
+	--line-strong: #5a7099;
+	--focus: #e0b556;
+	--ansi-magenta: #d29ad6;
+	--ansi-cyan: #76c4cc;
+}
+
 :root[data-theme='dusk'] {
 	color-scheme: dark;
 	--bg: #0f1a1f;

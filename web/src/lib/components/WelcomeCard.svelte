@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { en } from '#lib/i18n/en.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	let { look, close }: { look: () => void; close: () => void } = $props();
 </script>
 
 <section class="card" aria-labelledby="welcome-title">
-	<h2 id="welcome-title">{en.welcomeTitle}</h2>
-	<p>{en.welcomeBody}</p>
-	<button onclick={look}>{en.welcomeGo}</button>
-	<button onclick={close}>{en.welcomeClose}</button>
+	<h2 id="welcome-title">{t.welcomeTitle}</h2>
+	<p>{t.welcomeBody}</p>
+	<button onclick={look}>{t.welcomeGo}</button>
+	<button onclick={close}>{t.welcomeClose}</button>
 </section>
 
 <style>

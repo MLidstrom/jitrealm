@@ -21,9 +21,9 @@ test('without a connection the offline page is shown, and the game is back when 
 
 	await context.setOffline(true);
 	await page.goto('/');
-	await expect(page.getByText('No connection to the server')).toBeVisible();
+	await expect(page.getByText('Ingen kontakt med servern')).toBeVisible();
 
 	await context.setOffline(false);
-	await page.getByRole('link', { name: 'Try again' }).click();
-	await expect(page.getByRole('heading', { name: 'Millbrook remembers.' })).toBeVisible();
+	await page.getByRole('link', { name: 'Försök igen' }).click();
+	await expect(page.getByRole('heading', { name: 'Millbrook minns.' })).toBeVisible();
 });

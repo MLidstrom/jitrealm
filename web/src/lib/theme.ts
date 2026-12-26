@@ -1,11 +1,11 @@
-export const themes = ['system', 'daylight', 'dusk', 'contrast'] as const;
+export const themes = ['darkblue', 'system', 'daylight', 'dusk', 'contrast'] as const;
 export type Theme = (typeof themes)[number];
 
 const key = 'millbrook.theme';
 
 export function savedTheme(): Theme {
 	const saved = localStorage.getItem(key) as Theme | null;
-	return saved && themes.includes(saved) ? saved : 'system';
+	return saved && themes.includes(saved) ? saved : 'darkblue';
 }
 
 export const textSizes = ['small', 'normal', 'large', 'larger'] as const;
@@ -23,9 +23,14 @@ export function applyTextSize(size: TextSize): void {
 	document.documentElement.dataset.textSize = size;
 }
 
+/** A theme the player picked: remembered, and set on the page. */
+export function chooseTheme(theme: Theme): void {
+	localStorage.setItem(key, theme);
+	applyTheme(theme);
+}
+
 /** Set the theme on the page; "system" leaves it to the device. */
 export function applyTheme(theme: Theme): void {
-	localStorage.setItem(key, theme);
 	if (theme === 'system') delete document.documentElement.dataset.theme;
 	else document.documentElement.dataset.theme = theme;
 }

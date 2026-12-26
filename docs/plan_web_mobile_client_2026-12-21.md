@@ -404,6 +404,12 @@ Varje designbeslut ska kunna svara på frågan "varför just Millbrook och JitRe
   liknande. Använd funktionella namn: `RoomPostmark`, `Transcript`, `ExitList`,
   `--accent`.
 
+**Undantag, 2026-12-26 (beslut D1 i [plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md)):**
+klienten har ett mörkblått tema (`darkblue`) efter mockupen, och det är förvalt. Det får ha mörkblå
+ytor med en guldfärgad accent. Övriga regler i avsnittet gäller även det temat: inga gradienter,
+ingen glöd eller skugga i gränssnittet, inga pillformer, samma tre typsnitt. Daylight, dusk,
+contrast och valet att följa enheten finns kvar, och ett tema som redan är valt ändras inte.
+
 **Förbjudna typsnitt:** Inter, Space Grotesk, Fraunces, Playfair Display och JetBrains
 Mono får inte användas i klienten. Endast Bricolage Grotesque, Public Sans och
 IBM Plex Mono används (2.3).

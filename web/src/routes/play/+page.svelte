@@ -6,6 +6,12 @@
 	import CombatBanner from '#lib/components/CombatBanner.svelte';
 	import CharacterPanel from '#lib/components/CharacterPanel.svelte';
 	import Composer from '#lib/components/Composer.svelte';
+	import DirectionPad from '#lib/components/DirectionPad.svelte';
+	import Inventory from '#lib/components/Inventory.svelte';
+	import MiniMap from '#lib/components/MiniMap.svelte';
+	import QuickActions from '#lib/components/QuickActions.svelte';
+	import StatusPanel from '#lib/components/StatusPanel.svelte';
+	import ThemeSelect from '#lib/components/ThemeSelect.svelte';
 	import CommandPalette from '#lib/components/CommandPalette.svelte';
 	import ExitList from '#lib/components/ExitList.svelte';
 	import MapSheet from '#lib/components/MapSheet.svelte';
@@ -14,8 +20,9 @@
 	import SettingsSheet from '#lib/components/SettingsSheet.svelte';
 	import Transcript from '#lib/components/Transcript.svelte';
 	import type { Command } from '#lib/completion.ts';
+	import { shortcutFor } from '#lib/controls.ts';
 	import { Game } from '#lib/game.svelte.ts';
-	import { en } from '#lib/i18n/en.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import { settings } from '#lib/settings.svelte.ts';
 
 	const game = new Game();
@@ -106,6 +113,14 @@
 		else if (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) {
 			e.preventDefault();
 			void palette.show();
+		} else if (open) {
+			const target = e.target as Element;
+			const typing = !!target.closest('input, textarea, select, [contenteditable]') || !!document.querySelector('dialog[open]');
+			const line = shortcutFor(e, typing);
+			if (line) {
+				e.preventDefault();
+				act(line);
+			}
 		}
 	}
 
@@ -116,31 +131,37 @@
 	}
 </script>
 
-<svelte:head><title>{game.world.room?.name ?? en.name}</title></svelte:head>
+<svelte:head><title>{game.world.room?.name ?? t.name}</title></svelte:head>
 <svelte:window onkeydown={onKey} />
 
 <div class="shell">
 	<header>
-		<strong>{en.name}</strong>
-		<span class="where">{game.world.room?.name ?? ''}</span>
-		<button class="toggle" aria-expanded={drawer === 'character'} onclick={() => (drawer = drawer === 'character' ? null : 'character')}>{en.character}</button>
-		<button class="toggle" aria-expanded={drawer === 'room'} onclick={() => (drawer = drawer === 'room' ? null : 'room')}>{en.room}</button>
-		<button onclick={() => palette.show()}>{en.palette}</button>
-		<button onclick={() => mapDialog.showModal()}>{en.map}</button>
-		<button onclick={() => settingsSheet.show()}>{en.settings}</button>
+		<strong>{t.name}</strong>
+		<span class="where" lang="en">{game.world.room?.name ?? ''}</span>
+		<button class="toggle" aria-expanded={drawer === 'character'} onclick={() => (drawer = drawer === 'character' ? null : 'character')}>{t.character}</button>
+		<button class="toggle" aria-expanded={drawer === 'room'} onclick={() => (drawer = drawer === 'room' ? null : 'room')}>{t.room}</button>
+		<button onclick={() => palette.show()}>{t.palette}</button>
+		<button class="narrow" onclick={() => mapDialog.showModal()}>{t.map}</button>
+		<button class="narrow" onclick={() => settingsSheet.show()}>{t.settings}</button>
 	</header>
 
 	{#if game.status !== 'open'}
 		<div class="banner" role="status">
-			{#if game.status === 'connecting'}{en.connecting}{/if}
-			{#if game.status === 'reconnecting'}{en.reconnecting} <button onclick={() => game.connect()}>{en.retry}</button>{/if}
-			{#if game.status === 'elsewhere'}{en.otherDevice} <button onclick={() => goto(resolve('/'))}>{en.backToStart}</button>{/if}
+			{#if game.status === 'connecting'}{t.connecting}{/if}
+			{#if game.status === 'reconnecting'}{t.reconnecting} <button onclick={() => game.connect()}>{t.retry}</button>{/if}
+			{#if game.status === 'elsewhere'}{t.otherDevice} <button onclick={() => goto(resolve('/'))}>{t.backToStart}</button>{/if}
 		</div>
 	{/if}
 
 	<div class="columns">
-		<aside class={['character', { shown: drawer === 'character' }]} aria-label={en.character}>
-			<CharacterPanel player={game.world.player} send={act} />
+		<aside class="left" aria-label={t.navigation}>
+			<section><MiniMap world={game.world} open={() => mapDialog.showModal()} /></section>
+			<section><DirectionPad exits={game.world.room?.exits ?? []} disabled={!open} {send} /></section>
+			<section><QuickActions disabled={!open} {send} settings={() => settingsSheet.show()} /></section>
+			<section>
+				<h2>{t.theme}</h2>
+				<div class="themes"><ThemeSelect /></div>
+			</section>
 		</aside>
 
 		<main bind:this={middle}>
@@ -153,18 +174,25 @@
 			<Composer bind:this={composer} secret={game.secret} disabled={!open} {commands} world={game.world} {send} />
 		</main>
 
-		<aside class={['room', { shown: drawer === 'room' }]} aria-label={en.room}>
-			<RoomPanel world={game.world} send={act} {fill} />
-		</aside>
+		<div class="right">
+			<aside class={['character', { shown: drawer === 'character' }]} aria-label={t.character}>
+				<CharacterPanel player={game.world.player} />
+				<StatusPanel world={game.world} />
+				<Inventory player={game.world.player} send={act} />
+			</aside>
+			<aside class={['room', { shown: drawer === 'room' }]} aria-label={t.room}>
+				<RoomPanel world={game.world} send={act} {fill} />
+			</aside>
+		</div>
 	</div>
 </div>
 
 <SettingsSheet bind:this={settingsSheet} {signOut} />
 <CommandPalette bind:this={palette} {commands} choose={(text) => fill(text)} />
 
-<dialog bind:this={mapDialog} aria-label={en.map} onclick={(e) => e.target === mapDialog && mapDialog.close()}>
+<dialog bind:this={mapDialog} aria-label={t.map} onclick={(e) => e.target === mapDialog && mapDialog.close()}>
 	<MapSheet world={game.world} />
-	<button onclick={() => mapDialog.close()}>{en.close}</button>
+	<button onclick={() => mapDialog.close()}>{t.close}</button>
 </dialog>
 
 <style>
@@ -214,15 +242,29 @@
 		flex-direction: column;
 	}
 	aside {
-		width: 16rem;
-		overflow-y: auto;
 		padding: 1rem;
 		background: var(--bg-raised);
 	}
-	.character {
+	.left {
+		width: 15rem;
+		overflow-y: auto;
 		border-right: 1px solid var(--line);
 	}
-	.room {
+	.left section {
+		margin-bottom: 1.5rem;
+	}
+	.left h2 {
+		font-size: 1rem;
+	}
+	.themes {
+		display: grid;
+		gap: 0.25rem;
+		margin-top: 0.5rem;
+	}
+	.right {
+		width: 18rem;
+		overflow-y: auto;
+		background: var(--bg-raised);
 		border-left: 1px solid var(--line);
 	}
 	.toggle {
@@ -237,11 +279,20 @@
 	dialog::backdrop {
 		background: var(--scrim);
 	}
+	@media (min-width: 1100px) {
+		.narrow {
+			display: none;
+		}
+	}
 
 	/* Below three columns the side panels open over the text */
 	@media (max-width: 1099px) {
 		.toggle {
 			display: inline-block;
+		}
+		/* The two side panels of the right column become drawers of their own */
+		.right {
+			display: contents;
 		}
 		aside {
 			display: none;
@@ -249,6 +300,7 @@
 			top: 0;
 			bottom: 0;
 			width: min(20rem, 90%);
+			overflow-y: auto;
 			z-index: 1;
 		}
 		aside.shown {
@@ -256,9 +308,11 @@
 		}
 		.character {
 			left: 0;
+			border-right: 1px solid var(--line);
 		}
 		.room {
 			right: 0;
+			border-left: 1px solid var(--line);
 		}
 	}
 
@@ -271,6 +325,8 @@
 		}
 		.where {
 			flex-basis: 100%;
+			/* Keeps its line before the first room is known, so that nothing moves when it arrives */
+			min-height: 1.5em;
 		}
 	}
 </style>

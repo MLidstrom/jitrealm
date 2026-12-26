@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { playerName, register } from './helpers.ts';
 
-const themes = ['daylight', 'dusk', 'contrast'] as const;
+const themes = ['darkblue', 'daylight', 'dusk', 'contrast'] as const;
 const sizes = [
 	{ name: 'desktop', width: 1440, height: 900 },
 	{ name: 'tablet', width: 820, height: 1180 },
@@ -23,9 +23,9 @@ for (const name of themes) {
 	test(`the landing page has no accessibility violations, ${name}`, async ({ page }) => {
 		await theme(page, name);
 		await page.goto('/');
-		await expect(page.getByRole('heading', { name: 'Millbrook remembers.' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Millbrook minns.' })).toBeVisible();
 		expect(await violations(page)).toEqual([]);
-		await page.getByRole('button', { name: 'Create an account' }).first().click();
+		await page.getByRole('button', { name: 'Skapa konto' }).first().click();
 		expect(await violations(page)).toEqual([]);
 	});
 
@@ -33,8 +33,8 @@ for (const name of themes) {
 		await theme(page, name);
 		await register(page, playerName());
 		expect(await violations(page)).toEqual([]);
-		await page.getByRole('button', { name: 'Got it' }).click();
-		for (const button of ['Map', 'Settings', 'Commands']) {
+		await page.getByRole('button', { name: 'Jag förstår' }).click();
+		for (const button of ['Öppna kartan', 'Inställningar', 'Kommandon']) {
 			await page.getByRole('button', { name: button }).click();
 			expect(await violations(page), button).toEqual([]);
 			await page.keyboard.press('Escape');
@@ -44,12 +44,12 @@ for (const name of themes) {
 
 // Pictures for the design review: kept as test output, not compared
 for (const size of sizes)
-	for (const name of ['daylight', 'dusk'] as const)
+	for (const name of ['darkblue', 'daylight', 'dusk'] as const)
 		test(`screens, ${size.name}, ${name}`, async ({ page }) => {
 			await page.setViewportSize(size);
 			await theme(page, name);
 			await page.goto('/');
-			await expect(page.getByRole('heading', { name: 'Millbrook remembers.' })).toBeVisible();
+			await expect(page.getByRole('heading', { name: 'Millbrook minns.' })).toBeVisible();
 			await page.screenshot({ path: `test-results/screens/landing-${size.name}-${name}.png`, fullPage: true });
 			await register(page, playerName());
 			await page.screenshot({ path: `test-results/screens/play-${size.name}-${name}.png` });
@@ -61,6 +61,6 @@ test('the pages write nothing to the console', async ({ page }) => {
 	page.on('pageerror', (e) => problems.push(e.message));
 	await page.goto('/');
 	await register(page, playerName());
-	await page.getByRole('button', { name: 'Got it' }).click();
+	await page.getByRole('button', { name: 'Jag förstår' }).click();
 	expect(problems).toEqual([]);
 });

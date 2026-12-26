@@ -10,7 +10,7 @@
 <!-- A name that opens to what can be done with it -->
 <details>
 	<summary>
-		<span>{name}</span>
+		<span lang="en">{name}</span>
 		{#if detail}<small>{detail}</small>{/if}
 	</summary>
 	<div>

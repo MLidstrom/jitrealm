@@ -2,6 +2,11 @@
 	import CombatBanner from '#lib/components/CombatBanner.svelte';
 	import CharacterPanel from '#lib/components/CharacterPanel.svelte';
 	import ExitList from '#lib/components/ExitList.svelte';
+	import DirectionPad from '#lib/components/DirectionPad.svelte';
+	import Inventory from '#lib/components/Inventory.svelte';
+	import MiniMap from '#lib/components/MiniMap.svelte';
+	import QuickActions from '#lib/components/QuickActions.svelte';
+	import StatusPanel from '#lib/components/StatusPanel.svelte';
 	import MapSheet from '#lib/components/MapSheet.svelte';
 	import RoomPanel from '#lib/components/RoomPanel.svelte';
 	import ThemeSelect from '#lib/components/ThemeSelect.svelte';
@@ -91,7 +96,17 @@
 		<div class="frame"><Transcript {entries} /></div>
 
 		<h2>Character panel</h2>
-		<div class="frame narrow"><CharacterPanel player={world.player} send={nothing} /></div>
+		<div class="frame narrow"><CharacterPanel player={world.player} /></div>
+
+		<h2>Status and pack</h2>
+		<div class="frame narrow"><StatusPanel {world} /><Inventory player={world.player} send={nothing} /></div>
+
+		<h2>Places, directions and shortcuts</h2>
+		<div class="frame narrow">
+			<MiniMap {world} open={nothing} />
+			<DirectionPad exits={world.room?.exits ?? []} disabled={false} send={nothing} />
+			<QuickActions disabled={false} send={nothing} settings={nothing} />
+		</div>
 
 		<h2>Room panel, in a fight</h2>
 		<div class="frame narrow"><RoomPanel {world} send={nothing} fill={nothing} /></div>

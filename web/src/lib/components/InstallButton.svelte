@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { en } from '#lib/i18n/en.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import { install } from '#lib/install.svelte.ts';
 </script>
 
 {#if install.available}
-	<button onclick={() => install.run()}>{en.install}</button>
+	<button onclick={() => install.run()}>{t.install}</button>
 {/if}
