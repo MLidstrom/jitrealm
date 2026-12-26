@@ -34,9 +34,17 @@ for (const name of themes) {
 		await register(page, playerName());
 		expect(await violations(page)).toEqual([]);
 		await page.getByRole('button', { name: 'Jag förstår' }).click();
-		for (const button of ['Öppna kartan', 'Inställningar', 'Kommandon']) {
+		for (const button of ['Öppna kartan', 'Inställningar']) {
 			await page.getByRole('button', { name: button }).click();
 			expect(await violations(page), button).toEqual([]);
+			await page.keyboard.press('Escape');
+		}
+		await page.keyboard.press('Control+k');
+		expect(await violations(page), 'palette').toEqual([]);
+		await page.keyboard.press('Escape');
+		for (const menu of ['Arkiv', 'Visa', 'Handlingar', 'Hjälp']) {
+			await page.getByRole('menuitem', { name: menu, exact: true }).click();
+			expect(await violations(page), menu).toEqual([]);
 			await page.keyboard.press('Escape');
 		}
 	});

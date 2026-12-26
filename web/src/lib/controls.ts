@@ -21,6 +21,19 @@ export function isOtherExit(direction: string): boolean {
 	return !(directions as readonly string[]).includes(direction);
 }
 
+/**
+ * The item a key moves to in a list of so many, or null for a key that does not move. The arrows go
+ * around the ends; which pair of arrows counts depends on whether the list lies flat or stands.
+ */
+export function menuMove(key: string, index: number, count: number, flat: boolean): number | null {
+	if (count === 0) return null;
+	if (key === 'Home') return 0;
+	if (key === 'End') return count - 1;
+	if (key === (flat ? 'ArrowRight' : 'ArrowDown')) return (index + 1) % count;
+	if (key === (flat ? 'ArrowLeft' : 'ArrowUp')) return (index - 1 + count) % count;
+	return null;
+}
+
 export const shortcuts = { i: 'inventory', s: 'score', h: 'help' } as const;
 
 export interface KeyPress {

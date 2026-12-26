@@ -69,6 +69,16 @@ export const sv: typeof en = {
 	inTheRoom: 'I rummet',
 	nobody: 'Ingen annan är här.',
 	exits: 'Utgångar',
+	menu: {
+		bar: 'Huvudmeny',
+		compact: 'Meny',
+		file: 'Arkiv',
+		view: 'Visa',
+		actions: 'Handlingar',
+		help: 'Hjälp',
+		helpCommand: 'Hjälp',
+		guide: 'Välkomstguiden'
+	},
 	navigation: 'Navigering',
 	places: 'Platser',
 	openMap: 'Öppna kartan',

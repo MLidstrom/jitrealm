@@ -12,9 +12,11 @@
 	import QuickActions from '#lib/components/QuickActions.svelte';
 	import StatusPanel from '#lib/components/StatusPanel.svelte';
 	import ThemeSelect from '#lib/components/ThemeSelect.svelte';
+	import TitleBar from '#lib/components/TitleBar.svelte';
 	import CommandPalette from '#lib/components/CommandPalette.svelte';
 	import ExitList from '#lib/components/ExitList.svelte';
 	import MapSheet from '#lib/components/MapSheet.svelte';
+	import MenuBar from '#lib/components/MenuBar.svelte';
 	import WelcomeCard from '#lib/components/WelcomeCard.svelte';
 	import RoomPanel from '#lib/components/RoomPanel.svelte';
 	import SettingsSheet from '#lib/components/SettingsSheet.svelte';
@@ -23,7 +25,10 @@
 	import { shortcutFor } from '#lib/controls.ts';
 	import { Game } from '#lib/game.svelte.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { install } from '#lib/install.svelte.ts';
+	import type { Menu } from '#lib/menu.ts';
 	import { settings } from '#lib/settings.svelte.ts';
+	import { textSizes, themes } from '#lib/theme.ts';
 
 	const game = new Game();
 	const open = $derived(game.status === 'open');
@@ -39,8 +44,72 @@
 	// Known before the first paint, so that the card does not push the text down when it appears
 	let welcome = $state(!localStorage.getItem('millbrook.welcomed'));
 
+	// On a phone there is room for one menu button only
+	const phone = window.matchMedia('(max-width: 699px)');
+	let compact = $state(phone.matches);
+
+	// Every choice leads to something the client already does
+	const menus = $derived.by((): Menu[] => {
+		const command = (label: string, line: string) => ({ label, disabled: !open, run: () => act(line) });
+		const all: Menu[] = [
+			{
+				label: t.menu.file,
+				groups: [
+					{
+						items: [
+							...(install.available ? [{ label: t.install, run: () => void install.run() }] : []),
+							{ label: t.settings, run: () => settingsSheet.show() },
+							{ label: t.signOut, run: () => void signOut() }
+						]
+					}
+				]
+			},
+			{
+				label: t.menu.view,
+				groups: [
+					{ items: [{ label: t.map, run: () => mapDialog.showModal() }] },
+					{
+						label: t.theme,
+						items: themes.map((theme) => ({ label: t.themes[theme], radio: true, checked: settings.theme === theme, run: () => settings.setTheme(theme) }))
+					},
+					{
+						label: t.textSize,
+						items: textSizes.map((size) => ({ label: t.textSizes[size], radio: true, checked: settings.textSize === size, run: () => settings.setTextSize(size) }))
+					},
+					{ items: [{ label: t.timestamps, toggle: true, checked: settings.timestamps, run: () => settings.setTimestamps(!settings.timestamps) }] }
+				]
+			},
+			{
+				label: t.menu.actions,
+				groups: [
+					{ items: [command(t.lookAround, 'look'), command(t.quickActions.inventory, 'inventory'), command(t.quickActions.score, 'score')] },
+					{
+						items: (['who', 'friends', 'group', 'reputation'] as const).map((key) => command(t.socialCommands[key], key))
+					}
+				]
+			},
+			{
+				label: t.menu.help,
+				groups: [
+					{
+						items: [
+							command(t.menu.helpCommand, 'help'),
+							command(t.menu.guide, 'guide'),
+							{ label: t.palette, keys: 'Control+K', run: () => void palette.show() }
+						]
+					}
+				]
+			}
+		];
+		if (!compact) return all;
+		const groups = all.flatMap((menu) => menu.groups.map((group, i) => ({ label: group.label ?? (i === 0 ? menu.label : undefined), items: group.items })));
+		return [{ label: t.menu.compact, groups }];
+	});
+
 	onMount(() => {
 		settings.load();
+		const narrowed = () => (compact = phone.matches);
+		phone.addEventListener('change', narrowed);
 
 		// On a phone the keyboard covers part of the window; the visible part is what the page gets
 		const viewport = window.visualViewport;
@@ -67,6 +136,7 @@
 		observer.observe(middle);
 
 		return () => {
+			phone.removeEventListener('change', narrowed);
 			viewport?.removeEventListener('resize', fit);
 			viewport?.removeEventListener('scroll', fit);
 			document.documentElement.style.removeProperty('--vvh');
@@ -115,7 +185,7 @@
 			void palette.show();
 		} else if (open) {
 			const target = e.target as Element;
-			const typing = !!target.closest('input, textarea, select, [contenteditable]') || !!document.querySelector('dialog[open]');
+			const typing = !!target.closest('input, textarea, select, [contenteditable], [role="menubar"]') || !!document.querySelector('dialog[open]');
 			const line = shortcutFor(e, typing);
 			if (line) {
 				e.preventDefault();
@@ -136,13 +206,12 @@
 
 <div class="shell">
 	<header>
-		<strong>{t.name}</strong>
-		<span class="where" lang="en">{game.world.room?.name ?? ''}</span>
-		<button class="toggle" aria-expanded={drawer === 'character'} onclick={() => (drawer = drawer === 'character' ? null : 'character')}>{t.character}</button>
-		<button class="toggle" aria-expanded={drawer === 'room'} onclick={() => (drawer = drawer === 'room' ? null : 'room')}>{t.room}</button>
-		<button onclick={() => palette.show()}>{t.palette}</button>
-		<button class="narrow" onclick={() => mapDialog.showModal()}>{t.map}</button>
-		<button class="narrow" onclick={() => settingsSheet.show()}>{t.settings}</button>
+		<TitleBar place={game.world.room?.name ?? ''} />
+		<div class="menus">
+			<MenuBar {menus} />
+			<button class="toggle" aria-expanded={drawer === 'character'} onclick={() => (drawer = drawer === 'character' ? null : 'character')}>{t.character}</button>
+			<button class="toggle" aria-expanded={drawer === 'room'} onclick={() => (drawer = drawer === 'room' ? null : 'room')}>{t.room}</button>
+		</div>
 	</header>
 
 	{#if game.status !== 'open'}
@@ -205,24 +274,20 @@
 		padding-right: env(safe-area-inset-right);
 	}
 	header {
+		background: var(--bg-raised);
+		border-bottom: 1px solid var(--line);
+	}
+	.menus {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.25rem 0.5rem;
-		padding-top: max(0.25rem, env(safe-area-inset-top));
-		border-bottom: 1px solid var(--line);
-		background: var(--bg-raised);
+		padding: 0.125rem 0.5rem;
 	}
-	header strong {
-		font-family: var(--font-display);
+	.toggle {
+		margin-left: auto;
 	}
-	.where {
-		flex: 1;
-		min-width: 0;
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
-		color: var(--ink-muted);
+	.toggle + .toggle {
+		margin-left: 0;
 	}
 	.banner {
 		padding: 0.5rem 1rem;
@@ -279,12 +344,6 @@
 	dialog::backdrop {
 		background: var(--scrim);
 	}
-	@media (min-width: 1100px) {
-		.narrow {
-			display: none;
-		}
-	}
-
 	/* Below three columns the side panels open over the text */
 	@media (max-width: 1099px) {
 		.toggle {
@@ -313,20 +372,6 @@
 		.room {
 			right: 0;
 			border-left: 1px solid var(--line);
-		}
-	}
-
-	@media (max-width: 699px) {
-		header {
-			flex-wrap: wrap;
-		}
-		header strong {
-			display: none;
-		}
-		.where {
-			flex-basis: 100%;
-			/* Keeps its line before the first room is known, so that nothing moves when it arrives */
-			min-height: 1.5em;
 		}
 	}
 </style>

@@ -169,3 +169,67 @@ test('a new player gets the dark blue theme, and a choice made earlier stays', a
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'daylight');
 });
 
+
+test('the menus work with the keyboard and each choice does something', async ({ page }) => {
+	await page.setViewportSize({ width: 1536, height: 1024 });
+	await register(page, playerName());
+	await page.getByRole('button', { name: 'Jag förstår' }).click();
+	const log = page.getByRole('log');
+	const item = (name: string) => page.getByRole('menuitem', { name, exact: true });
+
+	// Arrows along the bar and down a menu; Escape gives the focus back to the bar
+	await item('Arkiv').focus();
+	await page.keyboard.press('ArrowRight');
+	await page.keyboard.press('ArrowRight');
+	await expect(item('Handlingar')).toBeFocused();
+	await page.keyboard.press('ArrowDown');
+	await expect(item('Se dig omkring')).toBeFocused();
+	await page.keyboard.press('ArrowDown');
+	// A letter in a menu is no shortcut
+	await page.keyboard.press('h');
+	await expect(log).not.toContainText('> help');
+	await page.keyboard.press('Enter');
+	await expect(log).toContainText('> inventory');
+	await expect(page.getByRole('menu')).toBeHidden();
+	await expect(item('Handlingar')).toBeFocused();
+
+	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('ArrowRight');
+	await expect(item('Välkomstguiden')).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('menu')).toBeHidden();
+	await expect(item('Hjälp')).toBeFocused();
+
+	// The theme chosen in the menu shows in the list at the side as well
+	await item('Visa').click();
+	await page.screenshot({ path: 'test-results/screens/menu-wide.png' });
+	await page.getByRole('menuitemradio', { name: 'Skymning' }).click();
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dusk');
+	await expect(page.getByRole('combobox', { name: 'Tema' })).toHaveValue('dusk');
+
+	await item('Visa').click();
+	await item('Karta').click();
+	await expect(page.getByRole('dialog', { name: 'Karta' })).toBeVisible();
+	await page.keyboard.press('Escape');
+
+	// A click elsewhere closes a menu
+	await item('Arkiv').click();
+	await log.click();
+	await expect(page.getByRole('menu')).toBeHidden();
+
+	await item('Arkiv').click();
+	await item('Logga ut').click();
+	await expect(page).toHaveURL(/\/$/);
+});
+
+test('on a phone the menus are behind one button', async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 800 });
+	await register(page, playerName());
+	await page.getByRole('button', { name: 'Jag förstår' }).click();
+
+	await expect(page.getByRole('menubar').getByRole('menuitem')).toHaveCount(1);
+	await page.getByRole('menuitem', { name: 'Meny' }).click();
+	await page.screenshot({ path: 'test-results/screens/menu-phone.png' });
+	await page.getByRole('menuitem', { name: 'Vilka är inne' }).click();
+	await expect(page.getByRole('log')).toContainText('Online Players');
+});

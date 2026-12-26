@@ -67,6 +67,16 @@ export const en = {
 	inTheRoom: 'In the room',
 	nobody: 'Nobody else is here.',
 	exits: 'Exits',
+	menu: {
+		bar: 'Main menu',
+		compact: 'Menu',
+		file: 'File',
+		view: 'View',
+		actions: 'Actions',
+		help: 'Help',
+		helpCommand: 'Help',
+		guide: 'Welcome guide'
+	},
 	navigation: 'Navigation',
 	places: 'Places',
 	openMap: 'Open the map',

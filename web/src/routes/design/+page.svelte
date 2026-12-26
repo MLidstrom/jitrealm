@@ -8,8 +8,10 @@
 	import QuickActions from '#lib/components/QuickActions.svelte';
 	import StatusPanel from '#lib/components/StatusPanel.svelte';
 	import MapSheet from '#lib/components/MapSheet.svelte';
+	import MenuBar from '#lib/components/MenuBar.svelte';
 	import RoomPanel from '#lib/components/RoomPanel.svelte';
 	import ThemeSelect from '#lib/components/ThemeSelect.svelte';
+	import TitleBar from '#lib/components/TitleBar.svelte';
 	import Transcript from '#lib/components/Transcript.svelte';
 	import WelcomeCard from '#lib/components/WelcomeCard.svelte';
 	import type { GameState } from '#lib/protocol.ts';
@@ -97,6 +99,10 @@
 
 		<h2>Character panel</h2>
 		<div class="frame narrow"><CharacterPanel player={world.player} /></div>
+
+		<h2>Title and menu bar</h2>
+		<TitleBar place={world.room?.name ?? ''} />
+		<MenuBar menus={[{ label: 'Menu', groups: [{ items: [{ label: 'A choice', run: nothing }] }, { label: 'One of', items: [{ label: 'Chosen', radio: true, checked: true, run: nothing }] }] }]} />
 
 		<h2>Status and pack</h2>
 		<div class="frame narrow"><StatusPanel {world} /><Inventory player={world.player} send={nothing} /></div>

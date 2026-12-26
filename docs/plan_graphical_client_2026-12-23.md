@@ -1,7 +1,7 @@
 # Plan: grafisk klient enligt mockupen
 
 **Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5)
-**Status:** Besluten D1 till D6 tagna 2026-12-23. G1 är gjord utom G1.16 och G1.20. G4 är gjord utom slutkontrollen i G4.19. G5 är gjord i stora delar (ikoner, menyrad och det som kräver scenen återstår). Ingen scen ritas än. Kontrollerad mot koden 2026-12-23. 2026-12-24 ändrades D1, D3, D4 och D5 så att klientens utseende följer mockupen.
+**Status:** Besluten D1 till D6 tagna 2026-12-23. G1 är gjord utom G1.16 och G1.20. G4 är gjord utom slutkontrollen i G4.19. G5 är gjord i stora delar (ikoner och det som kräver scenen återstår). Ingen scen ritas än. Kontrollerad mot koden 2026-12-23. 2026-12-24 ändrades D1, D3, D4 och D5 så att klientens utseende följer mockupen.
 **Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)
 **Mål:** webbklienten ska se ut och fungera som mockupen (bild, 2026-12-23): isometrisk scen med fackelljus, kartor och knappar till vänster, karaktär och föremål till höger, text och kommandorad under scenen.
 **Detaljerad punktlista:** avsnitt 11.
@@ -354,7 +354,7 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 
 - [x] G5.18 [C] Mörkblått tema ("Dark Blue") i `web/src/app.css` och `web/src/lib/theme.ts`, förvalt för nya användare; ett redan gjort val behålls. Kontrast enligt 1.0, avsnitt 2.10 (D1). (Klart 2026-12-26: temat heter `darkblue`. Axe går igenom, och kanter har minst 3,4:1 mot ytorna. Den som redan har öppnat klienten har ett sparat val och får välja temat själv.)
 - [x] G5.19 [C] Skriv undantaget för det mörkblå temat i 1.0, avsnitt 2.12, och uppdatera designlint om den fäller det (D1). (Klart 2026-12-26.)
-- [ ] G5.20 [C] `TitleBar.svelte` och `MenuBar.svelte` (nya): titel och menyerna Arkiv, Visa, Handlingar, Hjälp. Förslag på innehåll skrivs och godkänns innan de byggs. Fullt tangentbordsstöd; på smal skärm en menyknapp. Inga fönsterknappar (D3).
+- [x] G5.20 [C] `TitleBar.svelte` och `MenuBar.svelte` (nya): titel och menyerna Arkiv, Visa, Handlingar, Hjälp. Förslag på innehåll skrivs och godkänns innan de byggs. Fullt tangentbordsstöd; på smal skärm en menyknapp. Inga fönsterknappar (D3). (Klart 2026-12-26. Godkänt innehåll: Arkiv: installera appen (när webbläsaren erbjuder det), inställningar, logga ut. Visa: karta, tema, textstorlek, visa klockslag. Handlingar: se dig omkring, inventarium, status, vilka är inne, vänner, grupp, rykte. Hjälp: hjälp, välkomstguiden, kommandon. Under 700 px ligger allt bakom en knapp.)
 
 **Tester**
 
