@@ -58,7 +58,9 @@ public sealed class WebPartsTests : IDisposable
     {
         using var socket = new StuckSocket();
         var connection = new WebConnection(socket);
-        var served = connection.RunAsync();
+        // On the pool, as the web server runs it: on the test's own threads, which are few, what the
+        // connection waits for can be held up by other tests until the wait below gives up
+        var served = Task.Run(connection.RunAsync);
 
         // One message is on its way and never arrives; the rest pile up behind it
         connection.Send(new OutputMessage("first"));
