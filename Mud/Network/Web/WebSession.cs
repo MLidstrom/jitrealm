@@ -6,7 +6,7 @@ namespace JitRealm.Mud.Network.Web;
 /// A player in a browser. Output is queued on the connection; there is no terminal, so no split
 /// screen, no line editing and no full-screen editor.
 /// </summary>
-public sealed class WebSession : ISession
+public sealed class WebSession : ISession, ISceneViewer
 {
     private readonly WebConnection _connection;
     private IMudFormatter? _formatter;
@@ -87,6 +87,14 @@ public sealed class WebSession : ISession
     internal Dictionary<string, string> VisitedRooms { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     public void Send<T>(T message) => _connection.Send(message);
+
+    public void Bubble(string actorId, string text) => Send(new BubbleMessage(actorId, text));
+
+    public bool TryReadWalk(out WalkRequest? walk) => _connection.TryReadWalk(out walk);
+
+    /// <summary>The scene the client has, or null when it has none, and when it may be told again.</summary>
+    internal SceneSnapshot? Scene { get; set; }
+    internal long NextSceneAt { get; set; }
 
     /// <summary>Close, telling the client why.</summary>
     public void Close(int code, string reason)

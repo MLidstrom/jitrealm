@@ -115,6 +115,68 @@ public sealed class WebServerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ABrowserSeesTheSceneWalksStepsAndGoesThroughADoor()
+    {
+        _world.Write("data/tiles.json", File.ReadAllText(Path.Combine(Repository.Root, "World", "data", "tiles.json")));
+        _world.Write("Rooms/loft.cs", """
+            using System.Collections.Generic;
+            using JitRealm.Mud;
+
+            public sealed class Loft : IndoorRoomBase, IHasFloorPlan
+            {
+                protected override string GetDefaultName() => "The Loft";
+                protected override string GetDefaultDescription() => "Dusty.";
+                public override IReadOnlyDictionary<string, string> Exits => new Dictionary<string, string>
+                    { ["north"] = "Rooms/cellar.cs" };
+                public IReadOnlyList<string> FloorPlan => new[] { "##N##", "#...#", "#...#", "#.@.#", "#####" };
+                public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+                    { ['#'] = "wall_wood", ['.'] = "floor_wood" };
+                public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['N'] = "north" };
+                public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string> { ['@'] = "start" };
+            }
+            """);
+        _settings.Paths.StartRoom = "Rooms/loft.cs";
+
+        using var browser = Browser();
+        await browser.PostAsync("/api/auth/register", "Tester");
+        using var socket = await browser.ConnectAsync();
+        var auth = await socket.ExpectAsync("auth");
+        Assert.Contains("scene", auth.GetProperty("features").EnumerateArray().Select(f => f.GetString()));
+
+        var scene = (await socket.ExpectAsync("scene")).GetProperty("scene");
+        var you = scene.GetProperty("you").GetString();
+        var self = scene.GetProperty("entities").EnumerateArray().Single(e => e.GetProperty("id").GetString() == you);
+        Assert.Equal((2, 3), (self.GetProperty("x").GetInt32(), self.GetProperty("y").GetInt32()));
+
+        await socket.SendTextAsync("""{"type":"step","direction":"west"}""");
+        await socket.ExpectAsync("scene_update", m => At(m, 1, 3));
+
+        await socket.SendTextAsync("""{"type":"walk","x":0,"y":0}""");
+        Assert.Equal("walk_invalid", (await socket.ExpectAsync("error")).GetProperty("code").GetString());
+
+        await socket.SendTextAsync("""{"type":"walk","x":2,"y":0,"exit":"south"}""");
+        Assert.Equal("walk_invalid", (await socket.ExpectAsync("error")).GetProperty("code").GetString());
+
+        for (var i = 0; i < 20; i++)
+            await socket.SendTextAsync("""{"type":"step","direction":"west"}""");
+        await socket.ExpectAsync("error", m => m.GetProperty("code").GetString() == "walk_rate_limited");
+        // The limit refills before the next walk
+        await Task.Delay(1500);
+
+        await socket.SendInputAsync("say hello");
+        Assert.Equal("hello", (await socket.ExpectAsync("bubble")).GetProperty("text").GetString());
+
+        // To the door, and out through it: the cellar has no plan
+        await socket.SendTextAsync("""{"type":"walk","x":2,"y":0,"exit":"north"}""");
+        await socket.ExpectOutputAsync("The Cellar");
+        await socket.ExpectAsync("scene", m => m.GetProperty("scene").ValueKind == JsonValueKind.Null);
+
+        static bool At(JsonElement update, int x, int y) =>
+            update.TryGetProperty("moved", out var moved)
+            && moved.EnumerateArray().Any(m => m.GetProperty("x").GetInt32() == x && m.GetProperty("y").GetInt32() == y);
+    }
+
+    [Fact]
     public async Task AFriendWhoComesOnlineShowsInTheStateWithTheirPlace()
     {
         using var first = Browser();

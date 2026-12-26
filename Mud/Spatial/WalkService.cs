@@ -9,11 +9,13 @@ public sealed class WalkService
 {
     public static readonly TimeSpan StepTime = TimeSpan.FromMilliseconds(250);
 
-    private sealed class Walk(string roomId, (int X, int Y) goal, DateTimeOffset next)
+    private sealed class Walk(string roomId, (int X, int Y) goal, DateTimeOffset next, Action? arrived, bool exact)
     {
         public string RoomId { get; } = roomId;
         public (int X, int Y) Goal { get; } = goal;
         public DateTimeOffset Next { get; set; } = next;
+        public Action? Arrived { get; } = arrived;
+        public bool Exact { get; } = exact;
     }
 
     private readonly WorldState _state;
@@ -31,22 +33,31 @@ public sealed class WalkService
 
     /// <summary>
     /// Start walking to a cell; to the nearest free one if somebody stands on it. False when the room
-    /// has no plan or there is no way there.
+    /// has no plan or there is no way there. <paramref name="arrived"/> is called on the game loop when
+    /// the goal is reached, unless another goal or a change of room comes first. An
+    /// <paramref name="exact"/> goal is the cell itself, whoever stands there (a door).
     /// </summary>
-    public bool Start(string objectId, int x, int y)
+    public bool Start(string objectId, int x, int y, Action? arrived = null, bool exact = false)
     {
         if (_state.Positions.Get(objectId) is not { } at || _state.Positions.PlanOf(at.RoomId) is not { } plan ||
             !plan.IsWalkable(x, y))
             return false;
 
-        var goal = _state.Positions.NearestFree(objectId, at.RoomId, plan, (x, y));
+        var goal = exact ? (x, y) : _state.Positions.NearestFree(objectId, at.RoomId, plan, (x, y));
         if (PathFinder.Find(plan, (at.X, at.Y), goal) is not { } path)
             return false;
 
         if (path.Count == 0)
+        {
             _walks.Remove(objectId);
+            arrived?.Invoke();
+        }
         else
-            _walks[objectId] = new Walk(at.RoomId, goal, _clock.Now + StepTime);
+        {
+            // A new goal does not put off the next step, or a held key would keep one standing still
+            var next = _walks.TryGetValue(objectId, out var old) ? old.Next : _clock.Now + StepTime;
+            _walks[objectId] = new Walk(at.RoomId, goal, next, arrived, exact);
+        }
         return true;
     }
 
@@ -109,11 +120,14 @@ public sealed class WalkService
             {
                 // Somebody may have taken the goal on the way
                 _walks.Remove(objectId);
-                next = _state.Positions.NearestFree(objectId, at.RoomId, plan, next);
+                if (!walk.Exact)
+                    next = _state.Positions.NearestFree(objectId, at.RoomId, plan, next);
             }
 
             walk.Next = now + StepTime;
             _state.Positions.Set(objectId, new Position(at.RoomId, next.X, next.Y));
+            if (path.Count == 1)
+                walk.Arrived?.Invoke();
         }
     }
 }

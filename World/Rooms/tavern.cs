@@ -9,8 +9,41 @@ using JitRealm.Mud;
 /// Implements IHasCommands to provide buy/sell commands.
 /// Implements IHasLinkedRooms to load the tavern storage.
 /// </summary>
-public sealed class Tavern : IndoorRoomBase, ISpawner, IHasCommands, IHallOfFame, IHasLinkedRooms
+public sealed class Tavern : IndoorRoomBase, ISpawner, IHasCommands, IHallOfFame, IHasLinkedRooms, IHasFloorPlan
 {
+    // The scene of the graphical client. North is up
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        "####N#####",
+        "#Y......Y#",
+        "#.TTc.TT.#",
+        "#..c...c.#",
+        "#F.......#",
+        "#....@...#",
+        "#.TTc....#",
+        "#....RRRR#",
+        "#..m...i.#",
+        "##########",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        ['#'] = "wall_wood", ['.'] = "floor_wood", ['T'] = "table", ['c'] = "chair",
+        ['R'] = "bar", ['F'] = "fireplace", ['Y'] = "torch_wall",
+    };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['N'] = "north" };
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
+    {
+        ['@'] = "start",
+        ['i'] = "npcs/innkeeper.cs",
+        ['m'] = "Items/tavern_menu.cs",
+    };
+
+    // The hearthrug, under whatever stands on it
+    public IReadOnlyList<(string Tile, int X, int Y, bool Turned)> FlatThings => new[] { ("rug", 2, 3, true) };
+
     protected override string GetDefaultName() => "The Sleepy Dragon Inn";
 
     /// <summary>

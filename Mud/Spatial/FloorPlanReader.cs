@@ -17,9 +17,13 @@ public sealed class ReadPlan
 {
     public ReadPlan(int width, int height, char[][] cells, IReadOnlyList<PlanDoor> doors,
         IReadOnlyList<PlanSpot> spots, (int X, int Y)? start,
-        IReadOnlyList<PlanThing> things, IReadOnlyList<PlanThing> flatThings, bool[][] walkable)
+        IReadOnlyList<PlanThing> things, IReadOnlyList<PlanThing> flatThings, bool[][] walkable,
+        string?[][] ground, string? defaultFloor, string? defaultWall)
     {
         _walkable = walkable;
+        Ground = ground;
+        DefaultFloor = defaultFloor;
+        DefaultWall = defaultWall;
         Width = width;
         Height = height;
         Cells = cells;
@@ -37,6 +41,13 @@ public sealed class ReadPlan
 
     public int Width { get; }
     public int Height { get; }
+
+    /// <summary>The floor or wall tile of each cell, indexed [y][x]; null under doors, spots and furniture.</summary>
+    public string?[][] Ground { get; }
+
+    /// <summary>The floor to draw where the plan names none, and the wall that stands in for a hidden door.</summary>
+    public string? DefaultFloor { get; }
+    public string? DefaultWall { get; }
 
     /// <summary>The characters as written, indexed [y][x].</summary>
     public char[][] Cells { get; }
@@ -164,10 +175,16 @@ public static class FloorPlanReader
                     errors.Add($"{s.Blueprint} at row {s.Y + 1}, column {s.X + 1} cannot be reached from {from}.");
         }
 
-        return errors.Count > 0
-            ? new FloorPlanResult(null, errors)
-            : new FloorPlanResult(new ReadPlan(width, height, cells, doorList, spotList, start, things, flatThings,
-                Walkable(cells, legend, doors, hiddenExits, tiles)), errors);
+        if (errors.Count > 0)
+            return new FloorPlanResult(null, errors);
+
+        var ground = cells.Select(row => row.Select(c =>
+            legend.TryGetValue(c, out var name) && tiles.Find(name) is { Kind: "floor" or "wall" } ? name : null)
+            .ToArray()).ToArray();
+
+        return new FloorPlanResult(new ReadPlan(width, height, cells, doorList, spotList, start, things, flatThings,
+            Walkable(cells, legend, doors, hiddenExits, tiles), ground,
+            MostUsed(ground, "floor", tiles), MostUsed(ground, "wall", tiles)), errors);
 
         FloorPlanResult Fail(string message) => new(null, [message]);
     }
@@ -289,6 +306,16 @@ public static class FloorPlanReader
 
         return things;
     }
+
+    // The most common tile of a kind on the plan, else the first one the catalogue has
+    private static string? MostUsed(string?[][] ground, string kind, TileCatalog tiles) =>
+        ground.SelectMany(row => row)
+            .Where(name => name is not null && tiles.Find(name)!.Kind == kind)
+            .GroupBy(name => name)
+            .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => g.Key)
+            .FirstOrDefault()
+        ?? tiles.All.Where(t => t.Kind == kind).Select(t => t.Name).Order(StringComparer.Ordinal).FirstOrDefault();
 
     private static bool[][] Walkable(char[][] cells, IReadOnlyDictionary<char, string> legend,
         IReadOnlyDictionary<char, string> doors, IReadOnlySet<string> hiddenExits, TileCatalog tiles)

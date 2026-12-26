@@ -1,6 +1,7 @@
 using System.Text.Json;
 using JitRealm.Mud.Diagnostics;
 using JitRealm.Mud.Network.Web;
+using JitRealm.Mud.Social;
 using Microsoft.Extensions.Logging;
 
 namespace JitRealm.Mud.Network;
@@ -86,7 +87,146 @@ public sealed partial class GameServer
         }
     }
 
-    private static readonly string[] WebFeatures = ["state", "map"];
+    private static readonly string[] WebFeatures = ["state", "map", "scene"];
+
+    // Shorter than a step, so that no step of a walk is missed
+    private const int SceneIntervalMs = 100;
+
+    // Walks to a door, whose exit is taken on arrival
+    private readonly List<(WebSession Session, string PlayerId, string RoomId, string Exit)> _atDoor = new();
+
+    /// <summary>Take what browsers have asked about walking, move everyone who walks, and take the doors reached.</summary>
+    private async Task ProcessWalksAsync()
+    {
+        foreach (var session in _state.Sessions.GetAll().ToList())
+        {
+            if (session is not WebSession { IsConnected: true, PlayerId: { } playerId } web)
+                continue;
+
+            while (web.TryReadWalk(out var request))
+            {
+                try
+                {
+                    HandleWalk(web, playerId, request!);
+                }
+                catch (Exception ex)
+                {
+                    Log.For("Web").LogError(ex, "[{SessionId}] Could not walk", web.SessionId);
+                }
+            }
+        }
+
+        _state.Walks.Tick();
+
+        foreach (var (session, playerId, roomId, exit) in _atDoor.ToList())
+        {
+            if (!session.IsConnected || _state.Containers.GetContainer(playerId) != roomId || _passwordChanges.TryGetValue(session, out _))
+                continue;
+
+            try
+            {
+                await ProcessCommandAsync(session, "go " + exit);
+            }
+            catch (Exception ex)
+            {
+                Log.For("Web").LogError(ex, "[{SessionId}] Could not take the exit {Exit}", session.SessionId, exit);
+            }
+        }
+
+        _atDoor.Clear();
+    }
+
+    // Nothing the browser says is trusted: the cell, the door and the exit are checked against the plan
+    private void HandleWalk(WebSession session, string playerId, WalkRequest request)
+    {
+        var at = _state.Positions.Get(playerId);
+        var room = at is null ? null : _state.Objects!.Get<IRoom>(at.RoomId);
+        if (at is null || room is null or IQuietRoom || _state.Positions.PlanOf(at.RoomId) is not { } plan)
+        {
+            session.Send(new ErrorMessage("walk_invalid", "You can't walk there."));
+            return;
+        }
+
+        // Walking in the room asks the same of one's posture as walking out of it
+        if (!session.IsWizard && Posture.Refusal(Posture.PostureOf(_state, playerId), PostureNeeds.Standing) is { } refusal)
+        {
+            session.Send(new ErrorMessage("walk_refused", refusal));
+            return;
+        }
+
+        _state.Activity.Touch(playerId, _clock.Now);
+        if (AwayStatus.Clear(_state.CreateContext(playerId).State))
+            _ = session.WriteLineAsync("You are no longer away.");
+
+        bool started;
+        if (request.Direction is { } direction)
+        {
+            var (x, y) = direction switch
+            {
+                "north" => (at.X, at.Y - 1),
+                "south" => (at.X, at.Y + 1),
+                "east" => (at.X + 1, at.Y),
+                _ => (at.X - 1, at.Y)
+            };
+            started = plan.IsWalkable(x, y) && !_state.Positions.IsTaken(at.RoomId, (x, y), playerId)
+                && _state.Walks.Start(playerId, x, y);
+        }
+        else if (request.Exit is { } exit)
+        {
+            started = room.Exits.ContainsKey(exit) && !room.HiddenExits.Contains(exit)
+                && plan.Doors.Any(d => d.Exit == exit && d.X == request.X && d.Y == request.Y)
+                && _state.Walks.Start(playerId, request.X, request.Y,
+                    () => _atDoor.Add((session, playerId, at.RoomId, exit)), exact: true);
+        }
+        else
+        {
+            started = _state.Walks.Start(playerId, request.X, request.Y);
+        }
+
+        if (!started)
+            session.Send(new ErrorMessage("walk_invalid", "You can't walk there."));
+    }
+
+    /// <summary>Send each browser what has changed in the scene around its player.</summary>
+    private void PublishWebScenes()
+    {
+        if (_web is null)
+            return;
+
+        var now = Environment.TickCount64;
+        foreach (var session in _state.Sessions.GetAll())
+        {
+            if (session is not WebSession { IsConnected: true, PlayerId: { } playerId } web || now < web.NextSceneAt)
+                continue;
+            web.NextSceneAt = now + SceneIntervalMs;
+
+            try
+            {
+                var scene = SceneBuilder.Capture(_state, playerId);
+                if (scene is null)
+                {
+                    if (web.Scene is not null)
+                        web.Send(new SceneMessage(null));
+                }
+                else if (web.Scene is null || !scene.SameRoomAs(web.Scene))
+                {
+                    web.Send(new SceneMessage(SceneBuilder.Build(_state, scene)));
+                }
+                else if (SceneBuilder.Diff(web.Scene, scene) is { } update)
+                {
+                    web.Send(update);
+                }
+
+                web.Scene = scene;
+            }
+            catch (Exception ex)
+            {
+                // World code can fail; the others and the game go on
+                Log.For("Web").LogError(ex, "[{SessionId}] Could not build the scene", web.SessionId);
+                web.NextSceneAt = now + 10_000;
+            }
+        }
+    }
 
     /// <summary>Send each browser its surroundings when they have changed, at most four times a second.</summary>
     private void PublishWebState()

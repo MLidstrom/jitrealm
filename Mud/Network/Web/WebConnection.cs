@@ -21,8 +21,16 @@ public sealed class WebConnection
     private const double CommandBurst = 10;
     private const int MaxFaults = 50;
 
+    // Walking has its own limit, so that it does not use up that for commands
+    private const double WalksPerSecond = 10;
+    private const double WalkBurst = 10;
+    private const int MaxQueuedWalks = 10;
+
     private readonly WebSocket _socket;
     private readonly Channel<string> _input = Channel.CreateBounded<string>(MaxQueuedInput);
+    private readonly Channel<WalkRequest> _walks = Channel.CreateBounded<WalkRequest>(MaxQueuedWalks);
+    private double _walkTokens = WalkBurst;
+    private long _lastWalkRefill = Environment.TickCount64;
     private readonly Channel<byte[]> _output = Channel.CreateBounded<byte[]>(MaxQueuedOutput);
     private readonly CancellationTokenSource _abort = new();
     private readonly object _closeLock = new();
@@ -44,6 +52,8 @@ public sealed class WebConnection
     public bool HasPendingInput => _input.Reader.TryPeek(out _);
 
     public bool TryReadLine(out string? line) => _input.Reader.TryRead(out line);
+
+    public bool TryReadWalk(out WalkRequest? walk) => _walks.Reader.TryRead(out walk);
 
     /// <summary>Queue a message. Returns at once; a client that has fallen too far behind is dropped.</summary>
     public void Send<T>(T message)
@@ -170,6 +180,13 @@ public sealed class WebConnection
                 case "resize" when Number(message, "width") is { } width && Number(message, "height") is { } height:
                     TerminalSize = (Math.Clamp(width, 40, 300), Math.Clamp(height, 10, 120));
                     return;
+                case "walk" when Number(message, "x") is { } x && Number(message, "y") is { } y
+                        && Text(message, "exit") is var exit && exit is not { Length: > 64 }:
+                    Walk(new WalkRequest(x, y, exit, null));
+                    return;
+                case "step" when Text(message, "direction") is "north" or "south" or "east" or "west":
+                    Walk(new WalkRequest(0, 0, null, Text(message, "direction")));
+                    return;
                 case "ping":
                     Send(new PongMessage(message.TryGetProperty("t", out var t) && t.ValueKind == JsonValueKind.Number ? t.Clone() : null));
                     return;
@@ -211,6 +228,22 @@ public sealed class WebConnection
         }
 
         _tokens -= 1;
+        _faults = 0;
+    }
+
+    private void Walk(WalkRequest request)
+    {
+        var now = Environment.TickCount64;
+        _walkTokens = Math.Min(WalkBurst, _walkTokens + (now - _lastWalkRefill) / 1000.0 * WalksPerSecond);
+        _lastWalkRefill = now;
+
+        if (_walkTokens < 1 || !_walks.Writer.TryWrite(request))
+        {
+            Fault("walk_rate_limited", "Too many steps. Slow down.");
+            return;
+        }
+
+        _walkTokens -= 1;
         _faults = 0;
     }
 

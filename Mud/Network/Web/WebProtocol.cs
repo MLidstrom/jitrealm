@@ -52,6 +52,33 @@ public sealed record StateMessage(int Revision, JsonElement State)
     public string Type => "state";
 }
 
+/// <summary>The room as a scene, or null when the room the player is in has none.</summary>
+public sealed record SceneMessage([property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] Scene? Scene)
+{
+    public string Type => "scene";
+}
+
+/// <summary>What has changed in the scene since the last message. Absent lists mean no change.</summary>
+public sealed record SceneUpdateMessage(
+    IReadOnlyList<SceneEntity>? Entered,
+    IReadOnlyList<string>? Left,
+    IReadOnlyList<SceneMove>? Moved,
+    IReadOnlyList<SceneEntity>? Changed,
+    string? Sky,
+    double? Ambient)
+{
+    public string Type => "scene_update";
+}
+
+/// <summary>Something said aloud, to be shown over the one who said it.</summary>
+public sealed record BubbleMessage(string ActorId, string Text)
+{
+    public string Type => "bubble";
+}
+
+// Client to server: walk to a cell (and through the exit of that door), or one step on the grid
+public sealed record WalkRequest(int X, int Y, string? Exit, string? Direction);
+
 /// <summary>The next line typed is a password (or no longer is): the client hides it.</summary>
 public sealed record InputModeMessage(bool Secret)
 {

@@ -1,5 +1,7 @@
 using JitRealm.Mud.AI;
 using JitRealm.Mud.Diagnostics;
+using JitRealm.Mud.Network;
+using JitRealm.Mud.Social;
 using Microsoft.Extensions.Logging;
 
 namespace JitRealm.Mud;
@@ -89,6 +91,9 @@ public sealed class RoomNotifier(WorldState state)
             // the player's ignore list applies
             if (session is not null)
                 state.Messages.Enqueue(new MudMessage(happening.ActorId ?? happening.RoomId, id, MessageType.Notice, line, null));
+
+            if (session is ISceneViewer viewer)
+                Bubble(viewer, id, happening, text, quiet);
 
             if (quiet)
                 continue;
@@ -187,6 +192,20 @@ public sealed class RoomNotifier(WorldState state)
         {
             Log.For("Memory").LogWarning(ex, "Promotion failed");
         }
+    }
+
+    // What is said in a room with a scene is also shown over the head of the one saying it
+    private void Bubble(ISceneViewer viewer, string viewerId, Happening happening, string? text, bool quiet)
+    {
+        if (quiet || happening.Kind != HappeningKind.Speech || string.IsNullOrWhiteSpace(text)
+            || happening.ActorId is not { } actorId
+            || state.Containers.GetContainer(actorId) != happening.RoomId
+            || state.Objects!.Get<IMudObject>(actorId) is not ILiving
+            || state.Positions.PlanOf(happening.RoomId) is null
+            || IgnoreList.Blocks(state, viewerId, actorId))
+            return;
+
+        viewer.Bubble(actorId, MessageText.Clean(text));
     }
 
     private string NameOf(string? id, string viewerId) =>

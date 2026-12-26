@@ -57,10 +57,62 @@ export interface GameState {
 	social?: Social;
 }
 
+export interface SceneTile {
+	name: string;
+	kind: 'floor' | 'wall' | 'object' | 'decal';
+	sprite: string;
+	height: number;
+	walkable: boolean;
+}
+
+export interface SceneEntity {
+	id: string;
+	kind: 'player' | 'living' | 'thing';
+	name: string;
+	sprite: string;
+	x: number;
+	y: number;
+	posture?: string;
+}
+
+/** [tile, x, y, width, depth, turned] */
+export type ScenePlaced = [number, number, number, number, number, number];
+
+export interface Scene {
+	room: string;
+	width: number;
+	height: number;
+	tiles: SceneTile[];
+	/** Indices into tiles by [y][x], -1 for none */
+	cells: number[][];
+	things: ScenePlaced[];
+	flat: ScenePlaced[];
+	doors: { x: number; y: number; exit: string }[];
+	lights: { x: number; y: number; color: string; radius: number; flicker: number }[];
+	outdoors: boolean;
+	sky?: string;
+	ambient: number;
+	/** The player's own figure among the entities */
+	you: string;
+	entities: SceneEntity[];
+}
+
+export interface SceneUpdate {
+	entered?: SceneEntity[];
+	left?: string[];
+	moved?: { id: string; x: number; y: number }[];
+	changed?: SceneEntity[];
+	sky?: string;
+	ambient?: number;
+}
+
 export type ServerMessage =
 	| { type: 'auth'; protocol: number; playerName: string; isWizard: boolean; features: string[] }
 	| { type: 'output'; text: string }
 	| { type: 'state'; revision: number; state: GameState }
+	| { type: 'scene'; scene: Scene | null }
+	| ({ type: 'scene_update' } & SceneUpdate)
+	| { type: 'bubble'; actorId: string; text: string }
 	| { type: 'input_mode'; secret: boolean }
 	| { type: 'error'; code: string; message: string }
 	| { type: 'pong'; t?: number }

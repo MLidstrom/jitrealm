@@ -1,7 +1,7 @@
 # Plan: grafisk klient enligt mockupen
 
 **Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5)
-**Status:** Besluten D1 till D6 tagna 2026-12-23. G1 är gjord utom G1.16 och G1.20. G4 är påbörjad (G4.1 till G4.12 och G4.20). Ingen scen ritas än. Kontrollerad mot koden 2026-12-23. 2026-12-24 ändrades D1, D3, D4 och D5 så att klientens utseende följer mockupen.
+**Status:** Besluten D1 till D6 tagna 2026-12-23. G1 är gjord utom G1.16 och G1.20. G4 är gjord utom slutkontrollen i G4.19. Ingen scen ritas än. Kontrollerad mot koden 2026-12-23. 2026-12-24 ändrades D1, D3, D4 och D5 så att klientens utseende följer mockupen.
 **Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)
 **Mål:** webbklienten ska se ut och fungera som mockupen (bild, 2026-12-23): isometrisk scen med fackelljus, kartor och knappar till vänster, karaktär och föremål till höger, text och kommandorad under scenen.
 **Detaljerad punktlista:** avsnitt 11.
@@ -158,7 +158,7 @@ G0 ─► G1 ─┬─► G2 ──────┬─► G3 ──────�
 ```
 
 - G3 kan börja med platshållare men blir klar först med bilderna från G2.
-- G4 kräver ingen grafik och är påbörjad.
+- G4 kräver ingen grafik; servern och protokollet är byggda.
 - G5 bygger på webbappen från 1.0 som redan finns, och kan göras före scenen. Då visar mitten bara text, och ikonerna kommer när de är ritade.
 - G7 kräver både bilderna (G2) och golvplanerna (G4).
 - Summa ungefär 50 till 67 arbetsdagar för hela planen, främst beroende på G6 och G7.
@@ -321,13 +321,13 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 
 **Protokoll**
 
-- [ ] G4.13 [C] Nya meddelanden i `Mud/Network/Web/WebProtocol.cs`: `scene`, `scene_update`, `bubble` (server) och `walk`, `step` (klient). Ny `features`-nyckel `"scene"`.
-- [ ] G4.14 [C] `scene` bär dessutom `ambient` (0 till 1, från `TIME_D`) och en lista över ljuskällor med färg, radie och flimmer.
-- [ ] G4.15 [C] Dolda utgångar skickas som vägg. Eget test som genomsöker allt som skickas.
-- [ ] G4.16 [C] Gränser: `walk` och `step` får egen gräns (förslag 10 per sekund), mål utanför planen avvisas, `bubble` följer `ignore`, `whisper` och `chat` ger ingen bubbla, tysta rum (`IQuietRoom`) har ingen scen.
-- [ ] G4.17 [C] Hel `scene` ryms inom 64 KB. Test med största tillåtna plan.
-- [ ] G4.18 [C] Spegla typerna i `web/src/lib/protocol.ts` och tillståndet i `web/src/lib/game.svelte.ts`.
-- [ ] G4.19 [C] Ändra två rum som provrum: `World/Rooms/village_square.cs` och `World/Rooms/tavern.cs` får golvplaner. Klart när avsnitt 10 i klient 2.0 är grönt, ingen dold utgång kan läsas ut, och telnet och SSH är oförändrade.
+- [x] G4.13 [C] Nya meddelanden i `Mud/Network/Web/WebProtocol.cs`: `scene`, `scene_update`, `bubble` (server) och `walk`, `step` (klient). Ny `features`-nyckel `"scene"`. (Klart 2026-12-25: `SceneBuilder.cs`, testat i `SceneTests` och `WebServerTests`. `walk` med `exit` går till dörren och kör sedan `go`.)
+- [x] G4.14 [C] `scene` bär dessutom `ambient` (0 till 1, från `TIME_D`) och en lista över ljuskällor med färg, radie och flimmer. (Klart 2026-12-25. `ambient` är 0,25 på natten och 1 på dagen, i steg om 0,05.)
+- [x] G4.15 [C] Dolda utgångar skickas som vägg. Eget test som genomsöker allt som skickas. (Klart 2026-12-25: `SceneTests.NothingSentNamesAHiddenExitAndItsDoorIsWall`.)
+- [x] G4.16 [C] Gränser: `walk` och `step` får egen gräns (förslag 10 per sekund), mål utanför planen avvisas, `bubble` följer `ignore`, `whisper` och `chat` ger ingen bubbla, tysta rum (`IQuietRoom`) har ingen scen. (Klart 2026-12-25: gränsen är 10 per sekund. Att gå kräver samma kroppsställning som `go`.)
+- [x] G4.17 [C] Hel `scene` ryms inom 64 KB. Test med största tillåtna plan. (Klart 2026-12-25: högst 120 figurer, 256 platta saker och 64 ljus skickas; test med full 32 × 32-plan.)
+- [x] G4.18 [C] Spegla typerna i `web/src/lib/protocol.ts` och tillståndet i `web/src/lib/game.svelte.ts`. (Klart 2026-12-25: typer, `scene.ts`, `walk` och `step` i `game.svelte.ts`. Ingenting ritar scenen än.)
+- [ ] G4.19 [C] Ändra två rum som provrum: `World/Rooms/village_square.cs` och `World/Rooms/tavern.cs` får golvplaner. Klart när avsnitt 10 i klient 2.0 är grönt, ingen dold utgång kan läsas ut, och telnet och SSH är oförändrade. (2026-12-25: golvplanerna finns och testas, ingen dold utgång skickas och telnet/SSH är oförändrade. Kvar: frontendtesterna i avsnitt 10 (projektion, ritordning, scen av och på), som kräver att scenen ritas.)
 
 ### G5. Gränssnitt enligt mockupen
 

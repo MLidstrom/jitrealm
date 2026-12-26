@@ -1,6 +1,7 @@
 import { getSession } from './api';
 import type { Span } from './ansi';
-import { closeAction, retryDelay, type GameState, type ServerMessage } from './protocol';
+import { closeAction, retryDelay, type GameState, type Scene, type ServerMessage } from './protocol';
+import { addBubble, applySceneUpdate, type Bubble } from './scene';
 import { Transcript, type Entry } from './transcript';
 
 export type Status = 'connecting' | 'open' | 'reconnecting' | 'signedOut' | 'elsewhere' | 'ended';
@@ -13,6 +14,9 @@ export class Game {
 	status = $state<Status>('connecting');
 	world = $state.raw<GameState>({});
 	entries = $state.raw<Entry[]>([]);
+	/** The room as a scene, or null when it has none. */
+	scene = $state.raw<Scene | null>(null);
+	bubbles = $state.raw<Bubble[]>([]);
 	/** A question from the game that has not ended its line. */
 	pending = $state.raw<Span[]>([]);
 	/** The next line is a password. */
@@ -68,6 +72,15 @@ export class Game {
 		this.sendMessage({ type: 'input', text: line });
 	}
 
+	/** Walk to a cell of the scene; with an exit, go through that door on arrival. */
+	walk(x: number, y: number, exit?: string): void {
+		if (this.status === 'open') this.sendMessage({ type: 'walk', x, y, exit });
+	}
+
+	step(direction: 'north' | 'south' | 'east' | 'west'): void {
+		if (this.status === 'open') this.sendMessage({ type: 'step', direction });
+	}
+
 	resize(width: number, height: number): void {
 		this.size = { width, height };
 		this.sendMessage({ type: 'resize', width, height });
@@ -92,6 +105,17 @@ export class Game {
 				this.status = 'open';
 				this.attempt = 0;
 				this.room = '';
+				this.scene = null;
+				this.bubbles = [];
+				break;
+			case 'scene':
+				this.scene = message.scene;
+				break;
+			case 'scene_update':
+				this.scene = applySceneUpdate(this.scene, message);
+				break;
+			case 'bubble':
+				this.bubbles = addBubble(this.bubbles, { actorId: message.actorId, text: message.text, at: Date.now() });
 				break;
 			case 'output':
 				this.transcript.write(message.text);
@@ -113,6 +137,8 @@ export class Game {
 				this.secret = message.secret;
 				break;
 			case 'error':
+				// A click on a wall or a key held down needs no line in the text
+				if (message.code === 'walk_invalid' || message.code === 'walk_rate_limited') break;
 				this.transcript.write(message.message + '\n');
 				this.publish();
 				break;

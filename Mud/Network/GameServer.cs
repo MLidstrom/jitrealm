@@ -190,7 +190,7 @@ public sealed partial class GameServer
                 ProcessCombat();
                 var combatTicks = Stopwatch.GetTimestamp() - combatStart;
 
-                _state.Walks.Tick();
+                await ProcessWalksAsync();
 
                 Stage = "session input";
                 // Process input from all sessions
@@ -205,6 +205,7 @@ public sealed partial class GameServer
                 var deliverStart = Stopwatch.GetTimestamp();
                 DeliverMessages();
                 PublishWebState();
+                PublishWebScenes();
                 var deliverTicks = Stopwatch.GetTimestamp() - deliverStart;
 
                 Stage = "logging out lost connections";

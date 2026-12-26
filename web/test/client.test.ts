@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseAnsi } from '../src/lib/ansi.ts';
 import { complete, target, type Command } from '../src/lib/completion.ts';
-import { closeAction, retryDelay } from '../src/lib/protocol.ts';
+import { closeAction, retryDelay, type Scene, type SceneEntity } from '../src/lib/protocol.ts';
+import { addBubble, applySceneUpdate } from '../src/lib/scene.ts';
 import { Transcript, maxEntries } from '../src/lib/transcript.ts';
 
 test('colour codes become classes and reset ends them', () => {
@@ -141,4 +142,35 @@ test('map: draws the current level, north up, and lists rooms without coordinate
 	assert.ok(b.y < a.y);
 	assert.deepEqual(result.loose.map((p) => p.id), ['d']);
 	assert.equal(layout([], '').placed.length, 0);
+});
+
+const figure = (id: string, x: number): SceneEntity => ({ id, kind: 'living', name: id, sprite: 'living', x, y: 0 });
+
+test('a scene update moves, changes, adds and removes figures', () => {
+	const scene = { ambient: 1, sky: 'day', entities: [figure('a', 0), figure('b', 1), figure('c', 2)] } as unknown as Scene;
+
+	const next = applySceneUpdate(scene, {
+		left: ['b'],
+		moved: [{ id: 'a', x: 3, y: 4 }],
+		changed: [{ ...figure('c', 2), posture: 'sitting' }],
+		entered: [figure('d', 5)],
+		ambient: 0.25
+	});
+
+	assert.deepEqual(next?.entities.map((e) => [e.id, e.x, e.y, e.posture]), [
+		['a', 3, 4, undefined],
+		['c', 2, 0, 'sitting'],
+		['d', 5, 0, undefined]
+	]);
+	assert.equal(next?.ambient, 0.25);
+	assert.equal(next?.sky, 'day');
+	assert.equal(applySceneUpdate(null, { left: ['a'] }), null);
+});
+
+test('a speaker has one bubble and old ones go', () => {
+	let bubbles = addBubble([], { actorId: 'a', text: 'one', at: 0 });
+	bubbles = addBubble(bubbles, { actorId: 'b', text: 'two', at: 1000 });
+	bubbles = addBubble(bubbles, { actorId: 'a', text: 'three', at: 6500 });
+
+	assert.deepEqual(bubbles.map((b) => b.text), ['two', 'three']);
 });

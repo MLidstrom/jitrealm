@@ -6,8 +6,42 @@ using JitRealm.Mud;
 /// Millbrook Village Square - the central hub connecting all village locations.
 /// Features a well, benches, and a waterwheel by the millstream.
 /// </summary>
-public sealed class VillageSquare : OutdoorRoomBase, ISpawner, IHasCommands
+public sealed class VillageSquare : OutdoorRoomBase, ISpawner, IHasCommands, IHasFloorPlan
 {
+    // The scene of the graphical client. North is up; the walls are the houses round the square
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        "######N#######",
+        "#,,,.....,,,,#",
+        "#,P..L.......#",
+        "#............#",
+        "W.....O...c..E",
+        "#....b.......#",
+        "#...t....@..B#",
+        "#..........BB#",
+        "#,,....L...,,#",
+        "##Q###S#######",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        ['#'] = "wall_stone", ['.'] = "floor_cobble", [','] = "floor_grass",
+        ['O'] = "well", ['L'] = "lantern_post", ['B'] = "barrel", ['P'] = "plant",
+    };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>
+    {
+        ['N'] = "north", ['E'] = "east", ['S'] = "south", ['W'] = "west", ['Q'] = "southwest",
+    };
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
+    {
+        ['@'] = "start",
+        ['c'] = "npcs/cat.cs",
+        ['t'] = "npcs/villager_tom.cs",
+        ['b'] = "Items/bucket.cs",
+    };
+
     protected override string GetDefaultName() => "Millbrook Village Square";
 
     /// <summary>
