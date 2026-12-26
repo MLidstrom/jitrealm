@@ -11,16 +11,21 @@ public sealed class VillageSquare : OutdoorRoomBase, ISpawner, IHasCommands, IHa
     // The scene of the graphical client. North is up; the walls are the houses round the square
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        "######N#######",
-        "#,,,.....,,,,#",
-        "#,P..L.......#",
-        "#............#",
-        "W.....O...c..E",
-        "#....b.......#",
-        "#...t....@..B#",
-        "#..........BB#",
-        "#,,....L...,,#",
-        "##Q###S#######",
+        "#######N#######",
+        "#,,,.......,,,#",
+        "#,P.......,,,,#",
+        "#....L.....P..#",
+        "#.............#",
+        "#.............#",
+        "#.........c...#",
+        "W......O......E",
+        "#.....b.......#",
+        "#.............#",
+        "#....t....@...#",
+        "#...L.....L..B#",
+        "#...........BB#",
+        "#,,,.......,,,#",
+        "###Q###S#######",
     };
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>

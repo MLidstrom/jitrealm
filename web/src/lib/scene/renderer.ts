@@ -151,7 +151,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		const bounds = roomBounds(scene.width, scene.height);
 		const fit = Math.min(app.screen.width / bounds.width, app.screen.height / bounds.height);
 		// A large room is not shrunk past reading; the view then follows the player
-		const scale = Math.min(1, Math.max(fit, 0.22));
+		const scale = Math.min(1, Math.max(fit, 0.18));
 		const me = figuresById.get(scene.you);
 		const place = (start: number, size: number, view: number, mine: number | undefined) => {
 			const room = size * scale;

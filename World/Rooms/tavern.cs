@@ -14,16 +14,21 @@ public sealed class Tavern : IndoorRoomBase, ISpawner, IHasCommands, IHallOfFame
     // The scene of the graphical client. North is up
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        "####N#####",
-        "#Y......Y#",
-        "#.TTc.TT.#",
-        "#..c...c.#",
-        "#F.......#",
-        "#....@...#",
-        "#.TTc....#",
-        "#....RRRR#",
-        "#..m...i.#",
-        "##########",
+        "#######N#######",
+        "#Y...........Y#",
+        "#.............#",
+        "#..TTc...TT...#",
+        "#...c.....c...#",
+        "#.............#",
+        "#F............#",
+        "#......@......#",
+        "#.............#",
+        "#..TTc...TTc..#",
+        "#.............#",
+        "#........RRRR.#",
+        "#....m....i...#",
+        "#.............#",
+        "###############",
     };
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
@@ -42,7 +47,7 @@ public sealed class Tavern : IndoorRoomBase, ISpawner, IHasCommands, IHallOfFame
     };
 
     // The hearthrug, under whatever stands on it
-    public IReadOnlyList<(string Tile, int X, int Y, bool Turned)> FlatThings => new[] { ("rug", 2, 3, true) };
+    public IReadOnlyList<(string Tile, int X, int Y, bool Turned)> FlatThings => new[] { ("rug", 2, 5, true) };
 
     protected override string GetDefaultName() => "The Sleepy Dragon Inn";
 

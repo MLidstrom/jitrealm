@@ -14,7 +14,7 @@
 		tile('torch_wall', 'object', 2),
 		tile('rug', 'object', 0)
 	];
-	const size = 10;
+	const size = 15;
 	const hex = (color: number) => '#' + color.toString(16);
 	const room: Scene = {
 		room: 'Sample room',
@@ -30,7 +30,7 @@
 			[6, 1, 1, 1, 1, 0]
 		],
 		flat: [[7, 2, 3, 3, 3, 0]],
-		doors: [{ x: 4, y: 0, exit: 'north' }],
+		doors: [{ x: 7, y: 0, exit: 'north' }],
 		lights: [
 			{ x: 1, y: 4, color: hex(0xff9a3c), radius: 5, flicker: 0.05 },
 			{ x: 1, y: 1, color: hex(0xffb060), radius: 4, flicker: 0.05 }

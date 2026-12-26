@@ -361,6 +361,25 @@ public sealed class FloorPlanTests
     }
 
     [Fact]
+    public void EveryRoomOfTheWorldIsFifteenByFifteen()
+    {
+        var planned = Directory.EnumerateFiles(Path.Combine(Repository.Root, "World", "Rooms"), "*.cs", SearchOption.AllDirectories)
+            .Select(file => (file, plan: System.Text.RegularExpressions.Regex.Match(File.ReadAllText(file),
+                @"FloorPlan => new\[\]\s*\{(.*?)\};", System.Text.RegularExpressions.RegexOptions.Singleline)))
+            .Where(room => room.plan.Success)
+            .ToList();
+
+        Assert.NotEmpty(planned);
+        Assert.All(planned, room =>
+        {
+            var rows = System.Text.RegularExpressions.Regex.Matches(room.plan.Groups[1].Value, "\"([^\"]*)\"")
+                .Select(row => row.Groups[1].Value)
+                .ToList();
+            Assert.True(rows.Count == 15 && rows.All(r => r.Length == 15), $"{Path.GetFileName(room.file)} is not 15 by 15.");
+        });
+    }
+
+    [Fact]
     public void TheShippedCatalogIsValid()
     {
         var root = typeof(FloorPlanTests).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)

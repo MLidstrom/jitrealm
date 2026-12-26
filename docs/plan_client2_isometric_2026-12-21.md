@@ -107,6 +107,8 @@ höjd (för ritordning). Servern läser den för gångbarhet och klienten för u
 ### 4.3 Kontroller vid laddning
 
 - Alla rader är lika långa, högst 32 × 32.
+- Byns rum är 15 × 15 rutor, väggarna inräknade, alltså 13 × 13 innanför (beslut 2026-12-26).
+  Ett test kontrollerar det; laddningen godtar andra mått.
 - Varje tecken finns i `Legend`, `Doors` eller `Spots`.
 - Varje synlig utgång har en dörr, och varje dörr går att nå från startplatsen.
 - Varje namn i `Legend` finns i `tiles.json`.

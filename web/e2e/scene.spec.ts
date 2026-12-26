@@ -11,17 +11,17 @@ test('the sample scene is drawn under the content security policy and a click gi
 	await expect(scene).toHaveAttribute('data-ready', 'true');
 	await page.screenshot({ path: 'test-results/screens/scene-sample.png' });
 
-	// The middle of a 10 x 10 room is the middle of the floor diamond, which the walls leave below the middle of the view
+	// The middle of a 15 x 15 room is the middle of the floor diamond, which the walls leave below the middle of the view
 	const box = (await scene.boundingBox())!;
-	const scale = Math.min(box.width / 2560, box.height / 1536);
+	const scale = Math.min(box.width / 3840, box.height / 2176);
 	const middle = (x: number, y: number) => ({
 		x: box.width / 2 + (x - y) * 128 * scale,
-		y: (box.height - 1536 * scale) / 2 + (256 + (x + y + 1) * 64) * scale
+		y: (box.height - 2176 * scale) / 2 + (256 + (x + y + 1) * 64) * scale
 	});
 	await scene.click({ position: middle(6, 4) });
 	await expect(page.getByRole('status')).toHaveText('6, 4');
-	await scene.click({ position: middle(4, 0) });
-	await expect(page.getByRole('status')).toHaveText('4, 0, north');
+	await scene.click({ position: middle(7, 0) });
+	await expect(page.getByRole('status')).toHaveText('7, 0, north');
 	expect(errors).toEqual([]);
 });
 

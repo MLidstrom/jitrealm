@@ -31,7 +31,8 @@ web/static/assets/scene/sets/<set>/
 
 ## 2. Geometri (gemensam för allt)
 
-Alla mått är pixlar i filen. Klienten visar dem i halv storlek.
+Alla mått är pixlar i filen. Klienten visar dem i halv storlek. Ett rum är 15 × 15 rutor,
+väggarna inräknade.
 
 | Mått | Värde |
 |---|---|

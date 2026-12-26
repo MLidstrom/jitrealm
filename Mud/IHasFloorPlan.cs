@@ -7,7 +7,10 @@ namespace JitRealm.Mud;
 /// </summary>
 public interface IHasFloorPlan : IRoom
 {
-    /// <summary>One string per row, all of the same length, at most 32 by 32.</summary>
+    /// <summary>
+    /// One string per row, all of the same length. A room of the world is 15 by 15, walls included
+    /// (checked by a test); the reader itself accepts at most 32 by 32.
+    /// </summary>
     IReadOnlyList<string> FloorPlan { get; }
 
     /// <summary>Character to the name of a tile in <c>World/data/tiles.json</c>.</summary>
