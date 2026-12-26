@@ -5,7 +5,10 @@ import { self } from '$app/service-worker';
 
 // Each address once, written the same way: addAll refuses a list in which one appears twice
 const offline = '/offline.html';
-const shell = [...new Set([...immutable, ...assets].map((f) => '/' + f.path.replace(/^\//, '')).concat(offline))];
+// The scene's art (static/assets) is fetched when a scene wants it, not with the app. Its folders also
+// hold dot files, which the server does not serve, and one failed file stops the whole install
+const own = assets.filter((f) => !f.path.replace(/^\//, '').startsWith('assets/'));
+const shell = [...new Set([...immutable, ...own].map((f) => '/' + f.path.replace(/^\//, '')).concat(offline))];
 // A new build has new file names, so a new cache name
 const cache = `millbrook-${shell.join('|').length}-${shell.slice(0, 3).join('|')}`;
 self.addEventListener('install', (event) => {
