@@ -16,6 +16,9 @@ public sealed record SceneEntity(string Id, string Kind, string Name, string Spr
 
 public sealed record SceneMove(string Id, int X, int Y);
 
+/// <summary>The cells, each [x, y], that one who has left walks over to the door.</summary>
+public sealed record SceneLeave(string Id, IReadOnlyList<int[]> Path);
+
 /// <summary>
 /// A room as the client draws it. <see cref="Cells"/> holds an index into <see cref="Tiles"/> for the
 /// floor or wall of each cell, -1 for none. <see cref="Things"/> and <see cref="Flat"/> are
@@ -188,6 +191,32 @@ public static class SceneBuilder
 
         static IReadOnlyList<T>? Any<T>(List<T> list) => list.Count > 0 ? list : null;
         return new SceneUpdateMessage(Any(entered), Any(left), Any(moved), Any(changed), sky, ambient);
+    }
+
+    /// <summary>
+    /// Adds the way to the door for each living that has left by an exit the player sees. Whoever left
+    /// some other way, or by a hidden exit, just vanishes.
+    /// </summary>
+    public static SceneUpdateMessage WithWaysOut(WorldState state, SceneSnapshot before, SceneUpdateMessage update)
+    {
+        if (update.Left is null || state.Objects!.Get<IRoom>(before.RoomId) is not { } room)
+            return update;
+
+        var leaving = new List<SceneLeave>();
+        foreach (var id in update.Left)
+        {
+            if (before.Entities.FirstOrDefault(e => e.Id == id) is not { Kind: not "thing" } entity
+                || state.Containers.GetContainer(id) is not { } destination)
+                continue;
+
+            var to = PositionService.RoomKey(destination);
+            var door = before.Doors.FirstOrDefault(d => room.Exits.TryGetValue(d.Exit, out var target)
+                && string.Equals(PositionService.RoomKey(target), to, StringComparison.OrdinalIgnoreCase));
+            if (door is not null && PathFinder.Find(before.Plan, (entity.X, entity.Y), (door.X, door.Y)) is { Count: > 0 } path)
+                leaving.Add(new SceneLeave(id, path.Select(c => new[] { c.X, c.Y }).ToList()));
+        }
+
+        return leaving.Count > 0 ? update with { Leaving = leaving } : update;
     }
 
     /// <summary>

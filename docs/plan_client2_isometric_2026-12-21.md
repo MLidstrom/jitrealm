@@ -169,7 +169,7 @@ Tillägg till `jitrealm.v1`. Klienten får dem bara om `features` i `auth` inneh
 | `type` | Innehåll |
 |---|---|
 | `scene` | Vid rumsbyte och omladdning: rutor, dörrar, tid, väder och alla entiteter (`id`, `name`, `kind`, `sprite`, `x`, `y`, `posture`). `null` när rummet saknar plan. |
-| `scene_update` | `entered`, `left`, `moved` (en ruta), `changed`. |
+| `scene_update` | `entered`, `left`, `moved` (en ruta), `changed`, `leaving` (vägen till dörren för den som gick ut). |
 | `bubble` | `actorId`, `text`. |
 
 **Klient till server**

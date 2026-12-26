@@ -26,7 +26,8 @@ export function applySceneUpdate(scene: Scene | null, update: SceneUpdate): Scen
 		...scene,
 		sky: update.sky ?? scene.sky,
 		ambient: update.ambient ?? scene.ambient,
-		entities: [...entities, ...(update.entered ?? [])]
+		entities: [...entities, ...(update.entered ?? [])],
+		leaving: update.leaving
 	};
 }
 

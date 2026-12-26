@@ -56,6 +56,8 @@ const paints: Record<string, number> = {
 	torch_wall: 0x4a4e57,
 	lantern_post: 0x4a4e57
 };
+// One cell takes as long as one step on the server (WalkService.StepTime)
+const stepMs = 250;
 const figures = { player: 0xd9a441, living: 0x86b7e8, thing: 0x7cc08f };
 const paint = (tile: SceneTile) => paints[tile.sprite] ?? (tile.kind === 'floor' ? 0x6b6f7a : 0x8a7560);
 
@@ -108,6 +110,8 @@ interface Figure extends Solid {
 	entity: SceneEntity;
 	/** Where it is on its way to */
 	to: { x: number; y: number };
+	/** Set when it has left the room and is walking to the door: the cells still ahead */
+	path?: { x: number; y: number }[];
 }
 
 export async function createScene(host: HTMLElement, click: (at: Click) => void): Promise<SceneRenderer> {
@@ -298,12 +302,27 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		app.renderer.render({ container: darkRoot, target: dark, clear: true });
 	}
 
+	function remove(id: string, f: Figure): void {
+		f.view.destroy({ children: true });
+		figuresById.delete(id);
+		names.get(id)?.destroy({ children: true });
+		names.delete(id);
+	}
+
 	function frame(): void {
 		if (!scene) return;
 		let moved = false;
-		const step = app.ticker.deltaMS / 200;
+		const step = app.ticker.deltaMS / stepMs;
 		let cells = '';
-		for (const f of figuresById.values()) {
+		for (const [id, f] of figuresById) {
+			if (f.path && f.x === f.to.x && f.y === f.to.y) {
+				const ahead = f.path.shift();
+				if (!ahead) {
+					remove(id, f);
+					continue;
+				}
+				f.to = ahead;
+			}
 			const dx = f.to.x - f.x;
 			const dy = f.to.y - f.y;
 			const far = Math.hypot(dx, dy);
@@ -341,6 +360,8 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		for (const solid of nearest) {
 			if ('entity' in solid) {
 				const figure = solid as Figure;
+				// One on the way out is no longer there to be picked
+				if (figure.path) continue;
 				const sign = names.get(figure.entity.id);
 				if (figure.view.getBounds().rectangle.contains(screen.x, screen.y) || sign?.getBounds().rectangle.contains(screen.x, screen.y))
 					return { picked: pickEntity(figure.entity, scene!.you), x: figure.entity.x, y: figure.entity.y };
@@ -386,16 +407,16 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 
 			const present = new Set(next.entities.map((e) => e.id));
 			for (const [id, f] of figuresById)
-				if (!present.has(id)) {
-					f.view.destroy({ children: true });
-					figuresById.delete(id);
-					names.get(id)?.destroy({ children: true });
-					names.delete(id);
+				if (!present.has(id) && !f.path) {
+					const way = still.matches ? undefined : next.leaving?.find((l) => l.id === id);
+					if (way) f.path = way.path.map(([x, y]) => ({ x, y }));
+					else remove(id, f);
 				}
 			for (const entity of next.entities) {
 				let f = figuresById.get(entity.id);
 				if (!f) figuresById.set(entity.id, (f = figure(entity)));
 				f.entity = entity;
+				f.path = undefined;
 				f.to = { x: entity.x, y: entity.y };
 				if (entity.kind !== 'thing' && !names.has(entity.id)) {
 					const sign = label(entity.name, 12);

@@ -140,6 +140,33 @@ public sealed class PositionTests
     }
 
     [Fact]
+    public async Task AnNpcComesInByTheDoorAndWalksToItsSpot()
+    {
+        using var scene = await SceneAsync();
+        var bobby = await scene.World.SpawnAsync("npcs/bobby.cs", Yard);
+
+        scene.State.Containers.Move(bobby, Hall);
+        Assert.Equal((6, 2), scene.At(bobby));
+
+        scene.Walk();
+        Assert.Equal((5, 3), scene.At(bobby));
+    }
+
+    [Fact]
+    public async Task AnNpcWithoutASpotWalksAFewStepsInClearOfTheDoor()
+    {
+        using var scene = await SceneAsync();
+        var id = await scene.World.SpawnLivingAsync(Yard);
+
+        scene.State.Containers.Move(id, Hall);
+        Assert.Equal((6, 2), scene.At(id));
+
+        scene.Walk();
+        var (x, y) = scene.At(id);
+        Assert.True(Math.Abs(x - 6) + Math.Abs(y - 2) >= 2);
+    }
+
+    [Fact]
     public async Task AHiddenDoorIsWallAndNobodyIsPutThere()
     {
         using var scene = await SceneAsync();
@@ -291,10 +318,10 @@ public sealed class PositionTests
         var id = await scene.World.SpawnLivingAsync(Hall);
         scene.State.Walks.Start(id, 5, 1);
 
-        scene.State.Containers.Move(id, Yard);
+        scene.State.Containers.Move(id, TestWorld.Hub);
 
         Assert.False(scene.State.Walks.IsWalking(id));
-        Assert.Equal((0, 2), scene.At(id));
+        Assert.Null(scene.State.Positions.Get(id));
     }
 
     [Theory]

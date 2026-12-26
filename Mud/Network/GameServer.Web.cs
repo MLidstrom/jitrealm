@@ -214,7 +214,7 @@ public sealed partial class GameServer
                 }
                 else if (SceneBuilder.Diff(web.Scene, scene) is { } update)
                 {
-                    web.Send(update);
+                    web.Send(SceneBuilder.WithWaysOut(_state, web.Scene, update));
                 }
 
                 web.Scene = scene;

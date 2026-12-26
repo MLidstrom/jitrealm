@@ -114,6 +114,27 @@ public sealed class SceneTests
     }
 
     [Fact]
+    public async Task WhoLeavesByADoorThePlayerSeesHasAWayToItAndByAHiddenOneNone()
+    {
+        var (world, player) = await VaultAsync();
+        using var _ = world;
+        world.Write("Rooms/other.cs", Source.Replace("class Vault ", "class Other "));
+        await world.State.Objects!.LoadAsync<IRoom>("Rooms/other.cs", world.State);
+        var seen = await world.SpawnLivingAsync(Vault);
+        var sneaks = await world.SpawnLivingAsync(Vault);
+        var before = SceneBuilder.Capture(world.State, player)!;
+
+        world.State.Containers.Move(seen, TestWorld.Hub);
+        world.State.Containers.Move(sneaks, "Rooms/other.cs");
+        var update = SceneBuilder.WithWaysOut(world.State, before,
+            SceneBuilder.Diff(before, SceneBuilder.Capture(world.State, player)!)!);
+
+        var leave = Assert.Single(update.Leaving!);
+        Assert.Equal(seen, leave.Id);
+        Assert.Equal(new[] { 2, 0 }, leave.Path[^1]);
+    }
+
+    [Fact]
     public async Task ARoomWithoutAPlanOrAQuietRoomHasNoScene()
     {
         var (world, player) = await VaultAsync();

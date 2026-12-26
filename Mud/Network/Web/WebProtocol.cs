@@ -65,7 +65,8 @@ public sealed record SceneUpdateMessage(
     IReadOnlyList<SceneMove>? Moved,
     IReadOnlyList<SceneEntity>? Changed,
     string? Sky,
-    double? Ambient)
+    double? Ambient,
+    IReadOnlyList<SceneLeave>? Leaving = null)
 {
     public string Type => "scene_update";
 }

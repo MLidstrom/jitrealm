@@ -8,8 +8,9 @@ public sealed record Position(string RoomId, int X, int Y);
 
 /// <summary>
 /// Where the things in a room with a floor plan are. It follows the containers: whoever arrives is put
-/// at the door they came through, or at their spot, or at the start. Kept in memory only; after a
-/// restart or a reload a position is worked out when it is first asked for. Game loop thread only.
+/// at the door they came through, or at their spot, or at the start. An NPC that comes through a door
+/// then walks in to its spot, or to a place a few steps in. Kept in memory only; after a restart or a
+/// reload a position is worked out when it is first asked for. Game loop thread only.
 /// Livings do not share a cell; items block nobody.
 /// </summary>
 public sealed class PositionService
@@ -72,8 +73,20 @@ public sealed class PositionService
     {
         try
         {
-            if (PlanOf(to) is { } plan)
-                Place(objectId, from, to, plan);
+            if (PlanOf(to) is not { } plan)
+                return;
+
+            // Players walk themselves; an NPC is shown coming in through the door and going on
+            if (from is not null && _state.Objects?.Get<IMudObject>(objectId) is ILiving and not IPlayer
+                && DoorBack(from, to, plan) is { } door)
+            {
+                var at = Put(objectId, to, plan, door);
+                if (PlaceOfItsOwn(objectId, to, plan, (at.X, at.Y)) is { } goal)
+                    _state.Walks.Start(objectId, goal.X, goal.Y);
+                return;
+            }
+
+            Place(objectId, from, to, plan);
         }
         catch (Exception ex)
         {
@@ -117,20 +130,52 @@ public sealed class PositionService
             .ToList();
     }
 
+    // Its spot, or else a cell a few steps in from the door and clear of all doors
+    private (int X, int Y)? PlaceOfItsOwn(string objectId, string roomId, ReadPlan plan, (int X, int Y) door)
+    {
+        var spots = SpotsFor(objectId, plan);
+        if (spots.Count > 0)
+        {
+            var free = spots.Where(s => !IsTaken(roomId, s, objectId)).ToList();
+            return free.Count > 0 ? free[0] : spots[0];
+        }
+
+        var places = new List<(int X, int Y)>();
+        for (var y = 0; y < plan.Height; y++)
+            for (var x = 0; x < plan.Width; x++)
+            {
+                var steps = Math.Abs(x - door.X) + Math.Abs(y - door.Y);
+                if (steps is >= 2 and <= 6 && plan.IsWalkable(x, y) && !IsTaken(roomId, (x, y), objectId)
+                    && plan.Doors.All(d => Math.Abs(x - d.X) + Math.Abs(y - d.Y) > 1)
+                    && PathFinder.Find(plan, door, (x, y)) is { Count: <= 8 })
+                    places.Add((x, y));
+            }
+
+        return places.Count > 0 ? places[Random.Shared.Next(places.Count)] : null;
+    }
+
+    // The door that leads back to a room, or null. A hidden exit has none
+    private (int X, int Y)? DoorBack(string from, string roomId, ReadPlan plan)
+    {
+        var room = _state.Objects!.Get<IRoom>(roomId)!;
+        foreach (var door in plan.Doors)
+        {
+            if (!room.HiddenExits.Contains(door.Exit) && room.Exits.TryGetValue(door.Exit, out var target)
+                && Same(RoomKey(target), RoomKey(from)))
+                return (door.X, door.Y);
+        }
+
+        return null;
+    }
+
     // The door that leads back to where one came from, else the start, else the first door
     private (int X, int Y) Entrance(string? from, string roomId, ReadPlan plan)
     {
         var room = _state.Objects!.Get<IRoom>(roomId)!;
         var doors = plan.Doors.Where(d => !room.HiddenExits.Contains(d.Exit)).ToList();
 
-        if (from is not null)
-        {
-            foreach (var door in doors)
-            {
-                if (room.Exits.TryGetValue(door.Exit, out var target) && Same(RoomKey(target), RoomKey(from)))
-                    return (door.X, door.Y);
-            }
-        }
+        if (from is not null && DoorBack(from, roomId, plan) is { } back)
+            return back;
 
         if (plan.Start is { } start)
             return start;
@@ -145,7 +190,7 @@ public sealed class PositionService
     }
 
     // "Rooms/start" and "rooms/start.cs" name the same room
-    private static string RoomKey(string id)
+    internal static string RoomKey(string id)
     {
         var path = ObjectId.Normalize(id);
         return path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ? path[..^3] : path;

@@ -99,6 +99,14 @@ export interface Scene {
 	/** The player's own figure among the entities */
 	you: string;
 	entities: SceneEntity[];
+	/** Who has just left by a door, from the last update */
+	leaving?: SceneLeave[];
+}
+
+/** The cells, each [x, y], that one who has left walks over to the door. */
+export interface SceneLeave {
+	id: string;
+	path: number[][];
 }
 
 export interface SceneUpdate {
@@ -108,6 +116,7 @@ export interface SceneUpdate {
 	changed?: SceneEntity[];
 	sky?: string;
 	ambient?: number;
+	leaving?: SceneLeave[];
 }
 
 export type ServerMessage =
