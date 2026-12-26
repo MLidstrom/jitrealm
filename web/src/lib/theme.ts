@@ -1,10 +1,14 @@
 export const themes = ['darkblue', 'system', 'daylight', 'dusk', 'contrast'] as const;
 export type Theme = (typeof themes)[number];
 
-const key = 'millbrook.theme';
+// Only a theme the player picked is kept here
+const key = 'millbrook.themeChoice';
+// The first client wrote "system" here on every visit, picked or not, so that value tells nothing
+const earlierKey = 'millbrook.theme';
 
 export function savedTheme(): Theme {
-	const saved = localStorage.getItem(key) as Theme | null;
+	const earlier = localStorage.getItem(earlierKey);
+	const saved = (localStorage.getItem(key) ?? (earlier === 'system' ? null : earlier)) as Theme | null;
 	return saved && themes.includes(saved) ? saved : 'darkblue';
 }
 

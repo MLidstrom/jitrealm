@@ -39,7 +39,7 @@
 <main>
 	<header>
 		<h1>{t.name}</h1>
-		<span><InstallButton /> <ThemeSelect /></span>
+		<div class="tools"><InstallButton /> <ThemeSelect /></div>
 	</header>
 
 	<h2>{t.headline}</h2>
@@ -90,7 +90,14 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.5rem;
 		margin-bottom: 2rem;
+	}
+	.tools {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
 	}
 	figure {
 		margin: 1.5rem 0;

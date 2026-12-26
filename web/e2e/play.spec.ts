@@ -233,3 +233,16 @@ test('on a phone the menus are behind one button', async ({ page }) => {
 	await page.getByRole('menuitem', { name: 'Vilka är inne' }).click();
 	await expect(page.getByRole('log')).toContainText('Online Players');
 });
+
+test('the theme the first client wrote by itself does not count as a choice', async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem('millbrook.theme', 'system'));
+	await page.setViewportSize({ width: 1600, height: 900 });
+	await page.goto('/');
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'darkblue');
+
+	// The two lists lie in one row
+	const theme = await page.getByRole('combobox', { name: 'Tema' }).boundingBox();
+	const size = await page.getByRole('combobox', { name: 'Textstorlek' }).boundingBox();
+	expect(theme?.y).toBe(size?.y);
+	await page.screenshot({ path: 'test-results/screens/landing-wide.png' });
+});
