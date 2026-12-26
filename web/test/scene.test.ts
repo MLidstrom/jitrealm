@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { darkness, flicker, phaseOf } from '../src/lib/scene/lighting.ts';
 import { drawOrder } from '../src/lib/scene/order.ts';
+import { pickEntity, pickTile } from '../src/lib/scene/pick.ts';
 import { roomBounds, toCell, toScreen } from '../src/lib/scene/projection.ts';
 import { lowWall, wallHeight } from '../src/lib/scene/walls.ts';
 
@@ -43,4 +44,13 @@ test('indoors is dim by day, outdoors only at night', () => {
 	assert.equal(darkness(true, 1), 0);
 	assert.ok(darkness(true, 0.25) > 0.6);
 	assert.equal(darkness(false, 1), 0.55);
+});
+
+test('a clicked thing is looked at by the name the command line takes', () => {
+	const cat = { id: 'c', kind: 'living' as const, name: 'a cat', sprite: 'living', x: 1, y: 1 };
+	assert.deepEqual(pickEntity(cat, 'me-id'), { name: 'a cat', target: 'cat', reachable: false });
+	assert.equal(pickEntity({ ...cat, id: 'me-id', kind: 'player' }, 'me-id').target, 'me');
+	const torch = { name: 'torch_wall', kind: 'object' as const, sprite: 'torch_wall', height: 2, walkable: false };
+	assert.equal(pickTile(torch).target, 'torch');
+	assert.equal(pickTile({ ...torch, name: 'lantern_post' }).target, 'lantern post');
 });

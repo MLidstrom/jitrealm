@@ -57,6 +57,8 @@ export const en = {
 	character: 'Character',
 	room: 'Room',
 	close: 'Close',
+	examine: 'Examine',
+	walkHere: 'Walk here',
 	sceneOf: (room: string) => `Scene: ${room}`,
 	showScene: 'Show the scene',
 	hideScene: 'Hide the scene',

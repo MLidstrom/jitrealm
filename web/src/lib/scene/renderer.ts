@@ -7,6 +7,7 @@ import type { Scene, SceneEntity, ScenePlaced, SceneTile } from '../protocol.ts'
 import type { Bubble } from '../scene.ts';
 import { darkness, flicker, phaseOf } from './lighting.ts';
 import { drawOrder, type Footprint } from './order.ts';
+import { pickEntity, pickTile, type Picked } from './pick.ts';
 import { halfWidth, roomBounds, side, toCell, toScreen } from './projection.ts';
 import { wallHeight } from './walls.ts';
 
@@ -21,6 +22,8 @@ export interface Click {
 	x: number;
 	y: number;
 	exit?: string;
+	/** Set when something was hit, with the point of the click in the view */
+	on?: Picked & { left: number; top: number };
 }
 
 export interface SceneRenderer {
@@ -97,6 +100,8 @@ function spot(): Texture {
 
 interface Solid extends Footprint {
 	view: Container;
+	/** The furniture it is, if it is furniture */
+	tile?: SceneTile;
 }
 
 interface Figure extends Solid {
@@ -196,7 +201,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 			const tile = next.tiles[index];
 			const view = new Graphics();
 			box(view, x, y, w, d, tile.height * 0.8, paint(tile), 0.12);
-			built.push({ x, y, w, d, view });
+			built.push({ x, y, w, d, view, tile });
 		}
 		for (const solid of built) solids.addChild(solid.view);
 
@@ -330,9 +335,35 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 	});
 	resize.observe(host);
 
+	// The nearest thing under the pointer. A wall in front hides what is behind it
+	function hit(screen: { x: number; y: number }, at: { x: number; y: number }): { picked: Picked; x: number; y: number } | null {
+		const nearest = [...built, ...figuresById.values()].sort((a, b) => b.view.zIndex - a.view.zIndex);
+		for (const solid of nearest) {
+			if ('entity' in solid) {
+				const figure = solid as Figure;
+				const sign = names.get(figure.entity.id);
+				if (figure.view.getBounds().rectangle.contains(screen.x, screen.y) || sign?.getBounds().rectangle.contains(screen.x, screen.y))
+					return { picked: pickEntity(figure.entity, scene!.you), x: figure.entity.x, y: figure.entity.y };
+			} else if ((solid.view as Graphics).containsPoint(at)) {
+				return solid.tile ? { picked: pickTile(solid.tile), x: solid.x, y: solid.y } : null;
+			}
+		}
+		const cell = toCell(at.x, at.y);
+		for (const [index, x, y, w, d] of [...scene!.flat].reverse())
+			if (cell.x >= x && cell.x < x + w && cell.y >= y && cell.y < y + d)
+				return { picked: pickTile(scene!.tiles[index]), x: cell.x, y: cell.y };
+		return null;
+	}
+
 	app.canvas.addEventListener('click', (e: MouseEvent) => {
 		if (!scene) return;
-		const at = world.toLocal({ x: e.offsetX, y: e.offsetY });
+		const screen = { x: e.offsetX, y: e.offsetY };
+		const at = world.toLocal(screen);
+		const found = hit(screen, at);
+		if (found) {
+			click({ x: found.x, y: found.y, on: { ...found.picked, left: screen.x, top: screen.y } });
+			return;
+		}
 		const cell = toCell(at.x, at.y);
 		if (cell.x < 0 || cell.y < 0 || cell.x >= scene.width || cell.y >= scene.height) return;
 		const door = scene.doors.find((d) => d.x === cell.x && d.y === cell.y);

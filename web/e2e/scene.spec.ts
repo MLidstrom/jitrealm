@@ -18,10 +18,17 @@ test('the sample scene is drawn under the content security policy and a click gi
 		x: box.width / 2 + (x - y) * 128 * scale,
 		y: (box.height - 2176 * scale) / 2 + (256 + (x + y + 1) * 64) * scale
 	});
-	await scene.click({ position: middle(6, 4) });
-	await expect(page.getByRole('status')).toHaveText('6, 4');
+	await scene.click({ position: middle(10, 8) });
+	await expect(page.getByRole('status')).toHaveText('10, 8');
 	await scene.click({ position: middle(7, 0) });
 	await expect(page.getByRole('status')).toHaveText('7, 0, north');
+
+	// A figure opens a menu; its body stands above the middle of its cell
+	const floor = middle(7, 6);
+	await scene.click({ position: { x: floor.x, y: floor.y - 70 * scale } });
+	await page.getByRole('menuitem', { name: 'Undersök' }).click();
+	await expect(page.locator('code')).toHaveText('look at Innkeeper');
+	await expect(page.getByRole('menu')).toBeHidden();
 	expect(errors).toEqual([]);
 });
 

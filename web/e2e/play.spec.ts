@@ -155,6 +155,13 @@ test('the columns, the direction buttons and the shortcut keys on a wide screen'
 	const scene = page.getByRole('img', { name: /^Scen: / });
 	await expect(scene).toHaveAttribute('data-ready', 'true');
 	await page.screenshot({ path: 'test-results/screens/play-mockup-size.png' });
+	// The well stands in the middle of the square: Examine gives what "look at well" gives
+	const view = (await scene.boundingBox())!;
+	const scale = Math.max(0.18, Math.min(view.width / 3840, view.height / 2176));
+	await scene.click({ position: { x: view.width / 2, y: (view.height - 2176 * scale) / 2 + (256 + 15 * 64 - 50) * scale } });
+	await page.getByRole('menuitem', { name: 'Undersök' }).click();
+	await expect(log).toContainText('> look at well');
+	await expect(log).toContainText('An old stone well');
 	await page.getByRole('button', { name: 'Dölj scenen' }).click();
 	await expect(scene).toBeHidden();
 	await page.getByRole('button', { name: 'Visa scenen' }).click();

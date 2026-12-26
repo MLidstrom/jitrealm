@@ -254,7 +254,7 @@
 			{#if game.scene}
 				<div class={['stage', { folded: sceneHidden || keyboard }]}>
 					{#if !sceneHidden && !keyboard}
-						<SceneView scene={game.scene} bubbles={game.bubbles} click={(at) => game.walk(at.x, at.y, at.exit)} />
+						<SceneView scene={game.scene} bubbles={game.bubbles} walk={(at) => game.walk(at.x, at.y, at.exit)} examine={(name) => send(`look at ${name}`)} />
 					{/if}
 					<button class="fold" aria-expanded={!sceneHidden && !keyboard} onclick={toggleScene}>{sceneHidden ? t.showScene : t.hideScene}</button>
 				</div>

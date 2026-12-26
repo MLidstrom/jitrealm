@@ -50,6 +50,7 @@
 	let radius = $state(1);
 	let flicker = $state(1);
 	let last = $state('');
+	let command = $state('');
 
 	function click({ x, y, exit }: { x: number; y: number; exit?: string }) {
 		last = exit ? `${x}, ${y}, ${exit}` : `${x}, ${y}`;
@@ -62,12 +63,13 @@
 <main>
 	<h1>Scene sample</h1>
 	<div class="stage">
-		<SceneView {scene} tune={{ dark, radius, flicker }} {click} bubbles={[]} />
+		<SceneView {scene} tune={{ dark, radius, flicker }} walk={click} examine={(name) => (command = `look at ${name}`)} bubbles={[]} />
 	</div>
 	<label>Darkness <input type="range" min="0" max="0.95" step="0.05" bind:value={dark} /></label>
 	<label>Light radius <input type="range" min="0.5" max="2" step="0.1" bind:value={radius} /></label>
 	<label>Flicker <input type="range" min="0" max="3" step="0.25" bind:value={flicker} /></label>
 	<p>Clicked cell: <output>{last}</output></p>
+	<p>Command: <code>{command}</code></p>
 </main>
 
 <style>
