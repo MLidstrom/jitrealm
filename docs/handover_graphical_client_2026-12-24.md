@@ -31,14 +31,13 @@ Mockupbilden finns inte som fil i repot. Den beskrivs del för del i planen, avs
 - D5 (ändrat 2026-12-24): biblioteket från mockupen blir ett riktigt rum och tas först, sedan stigen, torget, krogen, affären, smed, postkontor, gård.
 - D6: en annan LLM ritar; du bygger kontroller och kod.
 
-## 4. Läget (kontrollerat 2026-12-26 01:30)
+## 4. Läget (kontrollerat 2026-12-26 01:35)
 
-**Git:** grenen `main`, tio lokala commits före `origin/main` (ingen av dem är pushad; `git log --oneline -10` visar dem). Listan nedan nämner de fyra första, därefter kom `372ae3a` (besluten ändrade efter mockupen), `9c79862` (tile-set, flera rutor och platta saker) och `ce11399` (bildkontrollen följer tile-set-specifikationen). Den åttonde är G4.6 till G4.12 (`f93005c`). Därefter kom rättningen av service workern (`8b9cbf3`) och G4.13 till G4.19, som den här versionen av filen ingår i.
-- `7931deb` "Floor plans: IHasFloorPlan, FloorPlanReader, tile catalogue and tests", `4f3f2f2` "Docs: handover of the graphical client plan to another agent; fix G3 label in the plan", `d9a9df0` "Docs: handover reflects the commits that now exist" och den commit för G4.3 och G4.4 som den här versionen av filen ingår i (`git log --oneline -4` visar den).
+**Git:** grenen `main`. De tio commiterna till och med `787510c` (G4 och rättningen av service workern) pushades 2026-12-26. I den körningen gick testerna och webbjobbet igenom, men formatkontrollen föll på ordningen av `using` i `SceneTests.cs`. Rättningen ligger i commiten som den här versionen av filen ingår i; se med `git status -sb` om den är pushad.
 - Arbetskopian är ren utom de två filerna nedan.
 - Ocommittade filer som inte ska committas utan att Mats säger till: `docs/code_review_2026-12-23.md` och `docs/plan_security_fixes_2026-12-23.md` (repot är publikt). Enligt säkerhetsplanen är fixarna sammanslagna och pushade; det som står öppet där är en andra granskningsomgång.
 - Tidigare commits som redan är pushade: `a823e35`, `81ee43f`, `0a306fe`, `d294f74`, `44b04e0`.
-- CI för pushen 2026-12-23 16:49 är **inte kontrollerad**.
+- CI för pushen 2026-12-23 16:49 (`44b04e0`) gick igenom.
 
 **Processer:** inga servrar som jag startat körs. Spelservern (port 4000/8080) var inte igång när jag kollade. Det finns flera `node.exe` och `pythonw.exe` på maskinen som inte är mina; stoppa dem inte.
 
@@ -74,7 +73,7 @@ Mockupbilden finns inte som fil i repot. Den beskrivs del för del i planen, avs
 
 ## 6. Nästa steg (det som går att göra utan Mats)
 
-1. Fråga Mats om de lokala commits ska pushas (en separat fråga, och han kan vilja bunta ihop fler ändringar först för att hålla nere CI-körningarna).
+1. Kontrollera att CI är grön för den senaste pushen (`gh run list`).
 2. Scenens ritning (G3, G6 och G7). G3.1 (installera `pixi.js`) kräver Mats ja.
 3. Kör efter varje steg hela sviten (`dotnet test JitRealm.Tests`) och minst `RoomChannelLintTests` och `LanguageLintTests`.
 4. Bocka av punkter i planen när de är gjorda och verifierade, och skriv hur de kontrollerades.
@@ -128,4 +127,4 @@ dotnet test JitRealm.Tests --filter "FullyQualifiedName~FloorPlan"
 python -I tools/art/test_check_assets.py
 ```
 
-Förväntat: minst tio lokala commits före origin (om inget har pushats), 42 godkända kontrolltester och en grön `dotnet test JitRealm.Tests`.
+Förväntat: 42 godkända kontrolltester och en grön `dotnet test JitRealm.Tests`.

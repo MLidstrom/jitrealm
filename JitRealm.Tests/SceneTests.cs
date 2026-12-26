@@ -2,11 +2,11 @@ using System.Text;
 using System.Text.Json;
 using JitRealm.Mud;
 using JitRealm.Mud.Commands.Social;
+using JitRealm.Mud.Formatting;
 using JitRealm.Mud.Network;
 using JitRealm.Mud.Network.Web;
 using JitRealm.Mud.Social;
 using JitRealm.Mud.Spatial;
-using JitRealm.Mud.Formatting;
 using Xunit;
 
 namespace JitRealm.Tests;
