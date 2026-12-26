@@ -219,6 +219,7 @@ public sealed class SceneTests
     [Theory]
     [InlineData("Rooms/village_square.cs", 5)]
     [InlineData("Rooms/tavern.cs", 1)]
+    [InlineData("Rooms/shop.cs", 1)]
     public async Task TheRoomsOfTheWorldHaveSoundPlans(string path, int doors)
     {
         using var world = await TestWorld.CreateAsync();

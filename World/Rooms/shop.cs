@@ -10,8 +10,46 @@ using JitRealm.Mud;
 /// Implements IHasLinkedRooms to load the storage room.
 /// Stock is stored in the shop_storage room (hidden from players).
 /// </summary>
-public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRooms
+public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRooms, IHasFloorPlan
 {
+    // The scene of the graphical client. North is up; the counter stands between the goods and the keeper
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        "###############",
+        "#Y.BBKK.BBKK.Y#",
+        "#.............#",
+        "#.........R...#",
+        "#.........R...#",
+        "#..o......R...#",
+        "#..o......R.k.#",
+        "W.@.......R...#",
+        "#.........R...#",
+        "#..s......R...#",
+        "#.............#",
+        "#.oo.......CC.#",
+        "#.o...P.......#",
+        "#Y...........Y#",
+        "###############",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        ['#'] = "wall_wood", ['.'] = "floor_wood", ['R'] = "bar", ['B'] = "bookshelf", ['K'] = "bookshelf",
+        ['o'] = "barrel", ['C'] = "chest", ['P'] = "plant", ['Y'] = "torch_wall",
+    };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['W'] = "west" };
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
+    {
+        ['@'] = "start",
+        ['k'] = "npcs/shopkeeper.cs",
+        ['s'] = "Items/shop_sign.cs",
+    };
+
+    // A rug before the counter
+    public IReadOnlyList<(string Tile, int X, int Y, bool Turned)> FlatThings => new[] { ("rug", 4, 6, false) };
+
     protected override string GetDefaultName() => "The General Store";
 
     /// <summary>
