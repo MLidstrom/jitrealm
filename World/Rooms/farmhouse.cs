@@ -5,8 +5,45 @@ using JitRealm.Mud;
 /// Tom's farmhouse - a cozy cottage where Tom lives with his wife Martha and children.
 /// Connected to the meadow where he tends his crops.
 /// </summary>
-public sealed class Farmhouse : IndoorRoomBase, ISpawner
+public sealed class Farmhouse : IndoorRoomBase, ISpawner, IHasFloorPlan
 {
+    // The scene of the graphical client. North is up; the hearth is on the north wall, the table before it
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        "###############",
+        "#Y....F.....A.#",
+        "#oo...........#",
+        "#o............#",
+        "#....h..h.....#",
+        "#.....TT......#",
+        "#....h..h.....#",
+        "#...........@.E",
+        "#.............#",
+        "#..l..........#",
+        "#.............#",
+        "#.............#",
+        "#.P....CC.....#",
+        "#Y...........Y#",
+        "###############",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        ['#'] = "wall_wood", ['.'] = "floor_wood", ['F'] = "fireplace", ['A'] = "wardrobe", ['T'] = "table",
+        ['h'] = "chair", ['o'] = "barrel", ['C'] = "chest", ['P'] = "plant", ['Y'] = "torch_wall",
+    };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['E'] = "east" };
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
+    {
+        ['@'] = "start",
+        ['l'] = "npcs/lily.cs",
+    };
+
+    // A rug before the hearth
+    public IReadOnlyList<(string Tile, int X, int Y, bool Turned)> FlatThings => new[] { ("rug", 5, 2, false) };
+
     protected override string GetDefaultName() => "Tom's Farmhouse";
 
     /// <summary>
@@ -34,6 +71,10 @@ public sealed class Farmhouse : IndoorRoomBase, ISpawner
         ["fire"] = "A modest fire burns in the hearth, casting warm light across the room.",
         ["chairs"] = "A collection of mismatched wooden chairs, each with its own character. " +
                      "One has a cushion, another a carved back - collected over the years.",
+        ["fireplace"] = "The stone hearth is the heart of the home. A small fire crackles, " +
+                        "keeping a pot of stew warm. The mantle holds a few family keepsakes.",
+        ["chair"] = "A collection of mismatched wooden chairs, each with its own character. " +
+                    "One has a cushion, another a carved back - collected over the years.",
         ["pots"] = "Cast iron cooking pots hang from hooks near the hearth, well-seasoned from use.",
         ["roof"] = "The thatched roof is thick and well-maintained, keeping out rain and cold.",
         ["walls"] = "The whitewashed walls are clean but show the wear of a lived-in home. " +
