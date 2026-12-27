@@ -1,4 +1,4 @@
 // The language of the interface. en.ts holds the shape that other languages follow.
-import { sv } from './sv.ts';
+import { en } from './en.ts';
 
-export const t = sv;
+export const t = en;

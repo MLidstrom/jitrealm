@@ -11,16 +11,16 @@ export const password = 'correct horse 42';
 
 export async function register(page: Page, name: string): Promise<void> {
 	await page.goto('/');
-	await page.getByRole('button', { name: 'Skapa konto' }).first().click();
-	await page.getByLabel('Namn').fill(name);
-	await page.getByLabel('Lösenord', { exact: true }).fill(password);
-	await page.locator('form').getByRole('button', { name: 'Skapa konto' }).click();
+	await page.getByRole('button', { name: 'Create an account' }).first().click();
+	await page.getByLabel('Name', { exact: true }).fill(name);
+	await page.getByLabel('Password', { exact: true }).fill(password);
+	await page.locator('form').getByRole('button', { name: 'Create an account' }).click();
 	await expect(page).toHaveURL(/\/play$/);
 	await expect(page.getByRole('log')).toContainText('Welcome to Millbrook');
 }
 
 export async function command(page: Page, line: string): Promise<void> {
-	const box = page.getByRole('combobox', { name: 'Kommando' });
+	const box = page.getByRole('combobox', { name: 'Command' });
 	await box.fill(line);
 	await box.press('Enter');
 }

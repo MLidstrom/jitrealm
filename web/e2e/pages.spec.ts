@@ -23,9 +23,9 @@ for (const name of themes) {
 	test(`the landing page has no accessibility violations, ${name}`, async ({ page }) => {
 		await theme(page, name);
 		await page.goto('/');
-		await expect(page.getByRole('heading', { name: 'Millbrook minns.' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Millbrook remembers.' })).toBeVisible();
 		expect(await violations(page)).toEqual([]);
-		await page.getByRole('button', { name: 'Skapa konto' }).first().click();
+		await page.getByRole('button', { name: 'Create an account' }).first().click();
 		expect(await violations(page)).toEqual([]);
 	});
 
@@ -33,8 +33,8 @@ for (const name of themes) {
 		await theme(page, name);
 		await register(page, playerName());
 		expect(await violations(page)).toEqual([]);
-		await page.getByRole('button', { name: 'Jag förstår' }).click();
-		for (const button of ['Öppna kartan', 'Inställningar']) {
+		await page.getByRole('button', { name: 'Got it' }).click();
+		for (const button of ['Open the map', 'Settings']) {
 			await page.getByRole('button', { name: button }).click();
 			expect(await violations(page), button).toEqual([]);
 			await page.keyboard.press('Escape');
@@ -42,7 +42,7 @@ for (const name of themes) {
 		await page.keyboard.press('Control+k');
 		expect(await violations(page), 'palette').toEqual([]);
 		await page.keyboard.press('Escape');
-		for (const menu of ['Arkiv', 'Visa', 'Handlingar', 'Hjälp']) {
+		for (const menu of ['File', 'View', 'Actions', 'Help']) {
 			await page.getByRole('menuitem', { name: menu, exact: true }).click();
 			expect(await violations(page), menu).toEqual([]);
 			await page.keyboard.press('Escape');
@@ -57,7 +57,7 @@ for (const size of sizes)
 			await page.setViewportSize(size);
 			await theme(page, name);
 			await page.goto('/');
-			await expect(page.getByRole('heading', { name: 'Millbrook minns.' })).toBeVisible();
+			await expect(page.getByRole('heading', { name: 'Millbrook remembers.' })).toBeVisible();
 			await page.screenshot({ path: `test-results/screens/landing-${size.name}-${name}.png`, fullPage: true });
 			await register(page, playerName());
 			await page.screenshot({ path: `test-results/screens/play-${size.name}-${name}.png` });
@@ -69,6 +69,6 @@ test('the pages write nothing to the console', async ({ page }) => {
 	page.on('pageerror', (e) => problems.push(e.message));
 	await page.goto('/');
 	await register(page, playerName());
-	await page.getByRole('button', { name: 'Jag förstår' }).click();
+	await page.getByRole('button', { name: 'Got it' }).click();
 	expect(problems).toEqual([]);
 });

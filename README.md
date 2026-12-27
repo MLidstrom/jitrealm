@@ -119,14 +119,14 @@ dotnet run -- --web               # Server with the web client on http://localho
 
 `"Web": { "Enabled": true }` in `appsettings.json` does the same as `--web`. It listens on `127.0.0.1`; for players on other machines put it behind a reverse proxy with TLS or give it a certificate ([SECURITY.md](SECURITY.md)). A player is in once: the newest browser takes over from an older one.
 
-The interface is in Swedish; the game text is in English. Dark Blue is the default theme, and Daylight, Dusk and High contrast can be chosen.
+The interface and the game text are in English; other interface languages, Swedish among them, are to be added later. Dark Blue is the default theme, and Daylight, Dusk and High contrast can be chosen.
 
 #### The graphical scene
 
 A room with a floor plan is drawn as an isometric scene above the text. The tiles are still simple placeholder shapes; painted art is not in yet.
 
 - Click or tap the floor to walk there. Click a door to walk to it and leave through it.
-- Click a person or a thing for a menu: **Undersök** sends `look at ...`. A thing also has **Gå hit**, which walks there. Someone else has **Prata** and **Ge**, which fill in `tell` and `give` for you to finish, and **Attackera** where the game's rules allow an attack. Furniture without a description in its room answers that you do not see it.
+- Click a person or a thing for a menu: **Examine** sends `look at ...`. A thing also has **Walk here**, which walks there. Someone else has **Talk** and **Give**, which fill in `tell` and `give` for you to finish, and **Attack** where the game's rules allow an attack. Furniture without a description in its room answers that you do not see it.
 - What is said in the room shows as a speech bubble and stays in the text.
 - The server holds every position, so all browsers in a room see the same thing. Telnet and SSH players are placed and moved by what they do and need no new commands. NPCs walk in from the door and out to it at the same pace as players.
 - The scene can be hidden, and everything it does can also be done with text and buttons.

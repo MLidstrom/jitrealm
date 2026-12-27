@@ -67,7 +67,7 @@
 				<div class="line">{#if settings.timestamps && times.has(entry.id)}<time class="at">{times.get(entry.id)}</time>{/if}{#each entry.spans as span, i (i)}<span class={span.classes}>{span.text}</span>{:else}&nbsp;{/each}</div>
 			{/if}
 		{:else}
-			<p class="empty" lang="sv">{t.emptyTranscript}</p>
+			<p class="empty">{t.emptyTranscript}</p>
 		{/each}
 		{#if pending.length}
 			<div class="line">{#each pending as span, i (i)}<span class={span.classes}>{span.text}</span>{/each}</div>

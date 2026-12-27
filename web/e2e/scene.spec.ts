@@ -7,7 +7,7 @@ test('the sample scene is drawn under the content security policy and a click gi
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.setViewportSize({ width: 1200, height: 900 });
 	await page.goto('/design/scene');
-	const scene = page.getByRole('img', { name: 'Scen: Sample room' });
+	const scene = page.getByRole('img', { name: 'Scene: Sample room' });
 	await expect(scene).toHaveAttribute('data-ready', 'true');
 	await page.screenshot({ path: 'test-results/screens/scene-sample.png' });
 
@@ -26,7 +26,7 @@ test('the sample scene is drawn under the content security policy and a click gi
 	// A figure opens a menu; its body stands above the middle of its cell
 	const floor = middle(7, 6);
 	await scene.click({ position: { x: floor.x, y: floor.y - 70 * scale } });
-	await page.getByRole('menuitem', { name: 'Undersök' }).click();
+	await page.getByRole('menuitem', { name: 'Examine' }).click();
 	await expect(page.locator('code')).toHaveText('look at Innkeeper');
 	await expect(page.getByRole('menu')).toBeHidden();
 
@@ -36,12 +36,12 @@ test('the sample scene is drawn under the content security policy and a click gi
 		await scene.click({ position: { x: at.x, y: at.y - 70 * scale } });
 	};
 	await figure(7, 6);
-	await expect(page.getByRole('menuitem')).toHaveText(['Undersök', 'Prata', 'Ge']);
-	await page.getByRole('menuitem', { name: 'Prata' }).click();
+	await expect(page.getByRole('menuitem')).toHaveText(['Examine', 'Talk', 'Give']);
+	await page.getByRole('menuitem', { name: 'Talk' }).click();
 	await expect(page.locator('code')).toHaveText('tell Innkeeper');
 	await figure(10, 10);
-	await expect(page.getByRole('menuitem')).toHaveText(['Undersök', 'Prata', 'Ge', 'Attackera']);
-	await page.getByRole('menuitem', { name: 'Attackera' }).click();
+	await expect(page.getByRole('menuitem')).toHaveText(['Examine', 'Talk', 'Give', 'Attack']);
+	await page.getByRole('menuitem', { name: 'Attack' }).click();
 	await expect(page.locator('code')).toHaveText('kill rat');
 	expect(errors).toEqual([]);
 });
@@ -49,8 +49,12 @@ test('the sample scene is drawn under the content security policy and a click gi
 test('on a phone a room without a floor plan is text only, and a scene takes at most 45 percent', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 800 });
 	await register(page, playerName());
-	await page.getByRole('button', { name: 'Jag förstår' }).click();
-	const scene = page.getByRole('img', { name: /^Scen: / });
+	await page.getByRole('button', { name: 'Got it' }).click();
+	const scene = page.getByRole('img', { name: /^Scene: / });
+	await expect(scene).toHaveAttribute('data-ready', 'true');
+
+	// North of the start room is the meadow, which has no floor plan.
+	await page.getByRole('button', { name: 'north', exact: true }).click();
 	await expect(scene).toBeHidden();
 
 	await page.getByRole('button', { name: 'south', exact: true }).click();

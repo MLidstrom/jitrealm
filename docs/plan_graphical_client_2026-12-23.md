@@ -1,6 +1,6 @@
 # Plan: grafisk klient enligt mockupen
 
-**Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5); status uppdaterad 2026-12-27
+**Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5); status uppdaterad 2026-12-27; D4 ändrad 2026-12-27
 **Status (2026-12-27):** Besluten D1 till D6 är tagna. G1 är gjord utom G1.16 och G1.20. G3 är byggd med enkla former; bilderna (G3.7) och mätningen på telefon återstår. G4 är gjord. G5 är gjord utom ikonerna och din jämförelse med mockupen (G5.17). Golvplaner finns för sju rum (tabellen under G7.1). G2 och G6 (grafiken) är inte påbörjade. Utgångsläget i avsnitt 1 beskriver 2026-12-23.
 **Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)
 **Mål:** webbklienten ska se ut och fungera som mockupen (bild, 2026-12-23): isometrisk scen med fackelljus, kartor och knappar till vänster, karaktär och föremål till höger, text och kommandorad under scenen.
@@ -48,7 +48,7 @@
 | Höger: **Inventarium** med ikoner | Ny ikonnyckel per föremål och ikonbilder. | G5, G7 |
 | Titelrad och menyrad (Arkiv, Visa, Handlingar, Hjälp) | Byggs i sidan på bred skärm (**D3**). Fönsterknapparna (minimera, maximera, stäng) byggs inte: dem äger webbläsaren eller den installerade appen. | G5 |
 | Mörkblå paneler, temaval "Dark Blue" | Nytt tema som är förvalt (**D1**). | G5 |
-| Svenska i menyer, paneler och knappar | Gränssnittet på svenska (**D4**). Speltexten är kvar på engelska. | G5 |
+| Svenska i menyer, paneler och knappar | Följs inte: gränssnittet är på engelska (**D4**, ändrat 2026-12-27). | G5 |
 | Rummet i bilden: biblioteket i slottet | Blir ett riktigt rum i världen (**D5**). | G2, G7 |
 
 ## 3. Ändringar mot tidigare planer
@@ -72,7 +72,7 @@ Klient 2.0-planen har fått en hänvisning hit (G0.6).
 | D1 | Paneler och färger: mockupens blåsvarta fönster, eller 1.0:s designriktning Postmark (teman daylight, dusk, contrast och regeln "inga AI-tells", avsnitt 2.12 i 1.0)? | **Ändrat 2026-12-24:** följ bilden. Ett nytt mörkblått tema ("Dark Blue") blir förvalt; daylight, dusk och contrast finns kvar. | Mockupen är målet. Det går emot förbudet mot "generisk mörk dashboard" i 1.0, avsnitt 2.12, som därför får ett skrivet undantag (G5.19). |
 | D2 | Klass, Mana, Status: bygga i spelet eller utelämna? | Utelämna klass och mana. Visa "Status" som verkliga fakta (oskadad/skadad efter HP, i strid, borta, i grupp, rykte). **2026-12-24:** klass, mana och statuseffekter tas som ett eget spelprojekt senare. | Nya spelsystem är en spelförändring, och dem godkänner du separat. Inget i klienten får visa data som saknas. |
 | D3 | Titelrad och menyrad? | **Ändrat 2026-12-24:** ja, byggs i sidan enligt bilden. | Mockupen är målet. Menyvalen leder till funktioner som redan finns; inga döda val. |
-| D4 | Språk i gränssnittet: mockupen är på svenska, 1.0 har engelska (`i18n/en.ts`). | **Ändrat 2026-12-24:** gränssnittet blir på svenska (`i18n/sv.ts`), `en.ts` finns kvar. **Speltexten** (rum, NPC:er, meddelanden) är kvar på engelska. | Mockupen är målet för gränssnittet. Att översätta världen, NPC:ernas språk och språkreglerna ingår inte. |
+| D4 | Språk i gränssnittet: mockupen är på svenska, 1.0 har engelska (`i18n/en.ts`). | **Ändrat 2026-12-27:** engelska är förvalt språk, i gränssnittet (`i18n/en.ts`) som i speltexten. i18n läggs till senare, med svenska som ett av språken; `i18n/sv.ts` finns kvar till dess. (2026-12-24 till 2026-12-27 var gränssnittet på svenska.) | Mockupen är målet för gränssnittet. Att översätta världen, NPC:ernas språk och språkreglerna ingår inte. |
 | D5 | Vilka rum ska se ut som mockupen först? | **Ändrat 2026-12-24:** biblioteket blir ett riktigt rum och tas först, eftersom dess bilder görs i G2. Sedan de fyra i klient 2.0 (stigen, torget, krogen, affären) och därefter smed, postkontor och gård. | Det är rummet i mockupen. Var det ska ligga i världen är inte avgjort (G0.9). |
 | D6 | Vem ritar, och med vilka verktyg? | Den andra LLM:en enligt överlämningen. Jag bygger kontrollerna och koden. | Vad den kan göra (bildverktyg, Python) är fortfarande inte känt (G0.5). |
 
@@ -128,7 +128,7 @@ Klart när: avsnitt 10 i klient 2.0 är grönt, och en dold utgång inte går at
 2. Protokoll: `xpNext` i spelartillståndet och `icon` per föremål (bakåtkompatibelt, ny `features`-nyckel behövs inte om fälten är valfria).
 3. Riktningsknappar, snabbval med tangenter, kollapsbar scen (mobil: högst 45 % av höjden, hoppar ihop när tangentbordet är uppe).
 4. Status enligt D2.
-5. Mörkblått tema (D1), titelrad och menyrad (D3) och svenskt gränssnitt (D4).
+5. Mörkblått tema (D1), titelrad och menyrad (D3) och engelskt gränssnitt (D4).
 6. Tester: designlint (`npm run design:lint`), axe, e2e för varje kolumn, tangenter, skärmbild på 1536 × 1024.
 
 Klart när: sidan jämförd med mockupen visar alla delar i avsnitt 2 utom klass och mana (D2), och alla befintliga tester går igenom.
@@ -182,7 +182,7 @@ Mockupen är ett mål, inte en pixelkopia. G5 och G8 är klara först när en gr
 6. Samma ljusriktning och samma kameravinkel på allt i scenen.
 7. Temaval fungerar och alla teman uppfyller kontrast (1.0, avsnitt 2.10).
 8. Samma innehåll fungerar på mobil, med hopfällbar scen.
-9. Mörkblått tema förvalt, titelrad och menyrad, gränssnittet på svenska.
+9. Mörkblått tema förvalt, titelrad och menyrad, gränssnittet på engelska.
 10. Biblioteket går att besöka i spelet och liknar rummet i bilden.
 
 ## 9. Risker
@@ -195,7 +195,6 @@ Mockupen är ett mål, inte en pixelkopia. G5 och G8 är klara först när en gr
 | Scenen är tung på mobil | Hackig, varm telefon | Mät i G3 på riktig enhet, lägre upplösning och färre ljus som reserv |
 | Mockupens innehåll (klass, mana) lovar mer än spelet gör | Förväntan som inte kan infrias | D2 |
 | Det mörkblå temat går emot reglerna i 1.0, avsnitt 2.12 | Designlint eller granskningen underkänner sidan | Skrivet undantag för spelvyn (G5.19), övriga regler gäller |
-| Svenskt gränssnitt med engelsk speltext | Sidan känns blandspråkig | Valt medvetet (D4). Märk textflödet `lang="en"` så att skärmläsare uttalar rätt |
 | Färdiga väggar och golv upprepas synligt | Tråkigt, "kopierat" golv | Tre varianter per material och mer sammanhängande textur, granskas i G7 |
 | Pixi och CSP | Renderaren startar inte | `unsafe-eval`-importen och test i G3 |
 
@@ -345,10 +344,10 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 - [x] G5.7 [C] `QuickActions.svelte` (ny): Inventarium (I), Status (S), Hjälp (H), Inställningar. Genvägar gäller bara när kommandofältet inte har fokus. (Klart 2026-12-26.)
 - [ ] G5.8 [C] `CharacterPanel.svelte`: staplar för HP och XP med `xpNext`, ikoner i inventariet, utrustade föremål markerade. (2026-12-26: staplarna, `xpNext` och markeringen av utrustade föremål finns. Ikonerna väntar på bilderna.)
 - [x] G5.9 [C] `StatusPanel.svelte` (ny): enligt D2 (verkliga fakta: oskadad eller skadad, i strid, borta, i grupp, rykte). (Klart 2026-12-26.)
-- [x] G5.10 [C] Svenska texter i `web/src/lib/i18n/sv.ts` (ny), förvalt språk; `en.ts` finns kvar. Sidan märks `lang="sv"` och textflödet `lang="en"`. E2E-testerna anpassas. Kontrollera att designlint klarar svenska (D4). (Klart 2026-12-26. Kommandon, speltext och serverns skäl vid registrering är på engelska.)
+- [x] G5.10 [C] Svenska texter i `web/src/lib/i18n/sv.ts` (ny), förvalt språk; `en.ts` finns kvar. Sidan märks `lang="sv"` och textflödet `lang="en"`. E2E-testerna anpassas. Kontrollera att designlint klarar svenska (D4). (Klart 2026-12-26. Kommandon, speltext och serverns skäl vid registrering är på engelska.) (Ersatt 2026-12-27, D4: engelska är förvalt och visas; `sv.ts` är inte vald någonstans.)
 - [ ] G5.11 [C] Mobil: scenen högst 45 % av höjden, hopfällbar, fälls ihop när tangentbordet är uppe (via `visualViewport`). (2026-12-26: höjden och knappen är testade vid 360 px. Att scenen fälls ihop när tangentbordet är uppe är byggt men inte provat på en telefon.)
 - [x] G5.12 [C] Surfplatta (700 till 1099 px): två kolumner med paneler som lådor, som i 1.0. (Klart 2026-12-26: under 1100 px är panelerna lådor, testat vid 820 px.)
-- [x] G5.13 [C] Ingen scen (rum utan golvplan): mitten visar bara text, som 1.0. (2026-12-26: testat i startrummet, som saknar golvplan.)
+- [x] G5.13 [C] Ingen scen (rum utan golvplan): mitten visar bara text, som 1.0. (2026-12-26: testat i startrummet, som då saknade golvplan. Testet går sedan 2026-12-27 till ängen.)
 
 **Utseende enligt bilden**
 
@@ -408,7 +407,7 @@ Läget 2026-12-27. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget ru
 
 ### G8. Samspel, polering och härdning
 
-- [x] G8.1 [C] Klickmenyer på personer (Look, Talk, Give, Attack efter dagens regler) som skickar ett vanligt textkommando eller fyller kommandofältet. (Klart 2026-12-27: Undersök, Prata, Ge och Attackera. Attackera visas bara när `CombatRules` tillåter det. Testat i `SceneTests`, `web/test/scene.test.ts` och `web/e2e/scene.spec.ts`. Inte provat av en människa.)
+- [x] G8.1 [C] Klickmenyer på personer (Look, Talk, Give, Attack efter dagens regler) som skickar ett vanligt textkommando eller fyller kommandofältet. (Klart 2026-12-27: Examine, Talk, Give och Attack. Attack visas bara när `CombatRules` tillåter det. Testat i `SceneTests`, `web/test/scene.test.ts` och `web/e2e/scene.spec.ts`. Inte provat av en människa.)
 - [ ] G8.2 [C] Klick på en dörr: gå dit och kör sedan `go <riktning>`. Direktkommandot flyttar som förut. (2026-12-27: byggt, klick på en dörr skickar `walk` med utgången. Inte avbockat: inte provat av en människa.)
 - [ ] G8.3 [C] Pratbubblor som följer samma regler som texten (`ignore` gäller). (2026-12-27: byggt, bubblorna visas och servern följer `ignore`. Inte avbockat: inte provat av en människa.)
 - [ ] G8.4 [C] Dag och natt: `ambient` från `TIME_D` styr mörkret, och rum utomhus får dagsljus. (2026-12-27: mörkret följer `ambient` och inne/ute i `lighting.ts`. Inte granskat på natten i spelet.)

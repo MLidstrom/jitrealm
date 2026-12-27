@@ -110,7 +110,7 @@ export const en = {
 	friendsOnline: 'Friends online',
 	groupMembers: 'Group',
 	leader: 'leader',
-	standing: 'In the village you are',
+	standing: 'Village standing:',
 	whisper: 'Whisper',
 	join: 'Join',
 	socialCommands: { who: 'Who is online', friends: 'Friends', group: 'Group', reputation: 'Reputation' },

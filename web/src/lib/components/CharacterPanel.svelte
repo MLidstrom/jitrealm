@@ -4,7 +4,7 @@
 
 	let { player }: { player: GameState['player'] } = $props();
 
-	const number = new Intl.NumberFormat('sv-SE');
+	const number = new Intl.NumberFormat('en-US');
 </script>
 
 {#if player}
