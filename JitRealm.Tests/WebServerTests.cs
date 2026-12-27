@@ -183,6 +183,116 @@ public sealed class WebServerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TwoBrowsersInOneRoomAreToldTheSamePlaces()
+    {
+        _world.Write("data/tiles.json", File.ReadAllText(Path.Combine(Repository.Root, "World", "data", "tiles.json")));
+        _world.Write("Rooms/loft.cs", """
+            using System.Collections.Generic;
+            using JitRealm.Mud;
+
+            public sealed class Loft : IndoorRoomBase, IHasFloorPlan
+            {
+                protected override string GetDefaultName() => "The Loft";
+                protected override string GetDefaultDescription() => "Dusty.";
+                public override IReadOnlyDictionary<string, string> Exits => new Dictionary<string, string>
+                    { ["north"] = "Rooms/cellar.cs" };
+                public IReadOnlyList<string> FloorPlan => new[] { "##N##", "#...#", "#...#", "#.@.#", "#####" };
+                public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+                    { ['#'] = "wall_wood", ['.'] = "floor_wood" };
+                public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['N'] = "north" };
+                public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string> { ['@'] = "start" };
+            }
+            """);
+        _settings.Paths.StartRoom = "Rooms/loft.cs";
+
+        using var first = Browser();
+        await first.PostAsync("/api/auth/register", "Alpha");
+        using var second = Browser();
+        await second.PostAsync("/api/auth/register", "Bravo");
+
+        using var alpha = await first.ConnectAsync();
+        var one = new SceneView(alpha);
+        await one.UntilAsync(() => one.You is not null);
+
+        using var bravo = await second.ConnectAsync();
+        var two = new SceneView(bravo);
+        await two.UntilAsync(() => two.You is not null);
+        var (alphaId, bravoId) = (one.You!, two.You!);
+
+        // Both are told of both, at the same places
+        await one.UntilAsync(() => one.Places.ContainsKey(bravoId));
+        await two.UntilAsync(() => two.Places.ContainsKey(alphaId));
+        Assert.Equal(one.Places[alphaId], two.Places[alphaId]);
+        Assert.Equal(one.Places[bravoId], two.Places[bravoId]);
+        Assert.NotEqual(one.Places[alphaId], one.Places[bravoId]);
+
+        // A step by either one reaches both, cell for cell
+        await StepsWestAsync(alpha, alphaId);
+        await StepsWestAsync(bravo, bravoId);
+
+        // Out through the door: the one who stays sees the other go, the one who left has no scene
+        await bravo.SendTextAsync("""{"type":"walk","x":2,"y":0,"exit":"north"}""");
+        await one.UntilAsync(() => !one.Places.ContainsKey(bravoId));
+        await two.UntilAsync(() => two.You is null);
+
+        async Task StepsWestAsync(TestSocket walker, string id)
+        {
+            var from = one.Places[id];
+            var to = (from.X - 1, from.Y);
+            await walker.SendTextAsync("""{"type":"step","direction":"west"}""");
+            await one.UntilAsync(() => one.Places[id] != from);
+            await two.UntilAsync(() => two.Places[id] != from);
+            Assert.Equal(to, one.Places[id]);
+            Assert.Equal(to, two.Places[id]);
+        }
+    }
+
+    // Keeps what a browser knows of the scene: a whole scene replaces it, an update changes it
+    private sealed class SceneView(TestSocket socket)
+    {
+        public string? You { get; private set; }
+        public Dictionary<string, (int X, int Y)> Places { get; } = new();
+
+        public async Task UntilAsync(Func<bool> done)
+        {
+            while (!done())
+                Apply(await socket.NextAsync());
+        }
+
+        private void Apply(JsonElement message)
+        {
+            switch (message.GetProperty("type").GetString())
+            {
+                case "scene":
+                    var scene = message.GetProperty("scene");
+                    Places.Clear();
+                    You = scene.ValueKind == JsonValueKind.Null ? null : scene.GetProperty("you").GetString();
+                    if (You is not null)
+                        Put(scene, "entities");
+                    break;
+                case "scene_update":
+                    Put(message, "entered");
+                    Put(message, "moved");
+                    Put(message, "changed");
+                    if (message.TryGetProperty("left", out var left))
+                        foreach (var id in left.EnumerateArray())
+                            Places.Remove(id.GetString()!);
+                    break;
+            }
+        }
+
+        private void Put(JsonElement message, string list)
+        {
+            if (!message.TryGetProperty(list, out var items))
+                return;
+
+            foreach (var item in items.EnumerateArray())
+                Places[item.GetProperty("id").GetString()!] =
+                    (item.GetProperty("x").GetInt32(), item.GetProperty("y").GetInt32());
+        }
+    }
+
+    [Fact]
     public async Task AFriendWhoComesOnlineShowsInTheStateWithTheirPlace()
     {
         using var first = Browser();
@@ -506,6 +616,9 @@ public sealed class WebServerTests : IAsyncLifetime
 
             throw new InvalidOperationException($"Closed ({(int?)socket.CloseStatus}) before a {type} message");
         }
+
+        public async Task<JsonElement> NextAsync() =>
+            await ReadAsync() ?? throw new InvalidOperationException($"Closed ({(int?)socket.CloseStatus})");
 
         public async Task ExpectOutputAsync(string text)
         {
