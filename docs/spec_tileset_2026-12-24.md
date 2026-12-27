@@ -134,6 +134,7 @@ Hela möbeln ska ligga inom planen och inte på en vägg. Överlappar två ligge
 | Bokhylla | 1 × 2 | 384 | 2 |
 | Garderob | 1 × 1 | 256 | 2 |
 | Vägvisare (`signpost`, byn) | 1 × 1 | 256 | 2 |
+| Städ (`anvil`, smedjan) | 1 × 1 | 256 | 1 |
 | Matta | 3 × 2 | 640 | 0 |
 
 `height` avser möbelns kropp: 1 är 128 px lodrätt från golvet. Bildens höjd blir större, eftersom fotavtryckets diamant ligger under. En stols ryggstöd får sticka upp över höjden.

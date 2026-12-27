@@ -243,6 +243,7 @@ public sealed class SceneTests
     [InlineData("Rooms/shop.cs", 1)]
     [InlineData("Rooms/farmhouse.cs", 1)]
     [InlineData("Rooms/post_office.cs", 1)]
+    [InlineData("Rooms/blacksmith.cs", 1)]
     [InlineData("Rooms/start.cs", 4)]
     public async Task TheRoomsOfTheWorldHaveSoundPlans(string path, int doors)
     {

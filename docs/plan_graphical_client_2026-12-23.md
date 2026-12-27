@@ -1,7 +1,7 @@
 # Plan: grafisk klient enligt mockupen
 
 **Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5); status uppdaterad 2026-12-27
-**Status (2026-12-27):** Besluten D1 till D6 är tagna. G1 är gjord utom G1.16 och G1.20. G3 är byggd med enkla former; bilderna (G3.7) och mätningen på telefon återstår. G4 är gjord. G5 är gjord utom ikonerna och din jämförelse med mockupen (G5.17). Golvplaner finns för sex rum (tabellen under G7.1). G2 och G6 (grafiken) är inte påbörjade. Utgångsläget i avsnitt 1 beskriver 2026-12-23.
+**Status (2026-12-27):** Besluten D1 till D6 är tagna. G1 är gjord utom G1.16 och G1.20. G3 är byggd med enkla former; bilderna (G3.7) och mätningen på telefon återstår. G4 är gjord. G5 är gjord utom ikonerna och din jämförelse med mockupen (G5.17). Golvplaner finns för sju rum (tabellen under G7.1). G2 och G6 (grafiken) är inte påbörjade. Utgångsläget i avsnitt 1 beskriver 2026-12-23.
 **Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)
 **Mål:** webbklienten ska se ut och fungera som mockupen (bild, 2026-12-23): isometrisk scen med fackelljus, kartor och knappar till vänster, karaktär och föremål till höger, text och kommandorad under scenen.
 **Detaljerad punktlista:** avsnitt 11.
@@ -204,7 +204,7 @@ Mockupen är ett mål, inte en pixelkopia. G5 och G8 är klara först när en gr
 1. Du godkänner stilguiden (G1.20).
 2. Jag frågar ritaren vad den kan (G0.5) och skickar den uppdaterade överlämningen (G2.1).
 3. Scenmotorn (G3) är byggd med enkla former. Bilderna från G2 ersätter dem (G3.7).
-4. G4 är klar (2026-12-27). Golvplan för smeden återstår (G7).
+4. G4 är klar (2026-12-27). Alla byrum i G7 utom biblioteket har golvplan.
 
 ## 11. Detaljerad arbetsplan i punktform
 
@@ -400,7 +400,7 @@ Läget 2026-12-27. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget ru
 | Torget | `village_square.cs` | ja | nej | nej |
 | Krogen | `tavern.cs` | ja | nej | nej |
 | Affären | `shop.cs` | ja | nej | nej |
-| Smeden | `blacksmith.cs` | nej | nej | nej |
+| Smeden | `blacksmith.cs` | ja | nej | nej |
 | Postkontoret | `post_office.cs` | ja | nej | nej |
 | Gården | `farmhouse.cs` | ja | nej | nej |
 

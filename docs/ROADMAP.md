@@ -524,7 +524,7 @@ An isometric scene above the text ([plan_graphical_client_2026-12-23.md](plan_gr
 
 - ✅ Floor plans in the room's source file (`IHasFloorPlan`, `World/data/tiles.json`), server-held positions, path finding and walking, the same scene for everyone in a room
 - ✅ Scene drawn with PixiJS: light and darkness, speech bubbles, a menu on what you click, title bar, menu bar and three columns
-- ✅ Floor plans for six rooms
+- ✅ Floor plans for seven rooms
 - Not yet: painted tiles and figures (placeholder shapes today), icons, a menu of actions on people, the library room from the mockup
 
 ## Not built yet

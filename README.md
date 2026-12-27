@@ -131,7 +131,7 @@ A room with a floor plan is drawn as an isometric scene above the text. The tile
 - The server holds every position, so all browsers in a room see the same thing. Telnet and SSH players are placed and moved by what they do and need no new commands. NPCs walk in from the door and out to it at the same pace as players.
 - The scene can be hidden, and everything it does can also be done with text and buttons.
 
-Six rooms have a floor plan so far: the path where players start, the village square, the tavern, the general store, the farmhouse and the post office.
+Seven rooms have a floor plan so far: the path where players start, the village square, the tavern, the general store, the smithy, the farmhouse and the post office.
 
 #### Giving a room a floor plan
 

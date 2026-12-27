@@ -9,8 +9,42 @@ using JitRealm.Mud;
 /// Implements IHasCommands to provide buy/sell commands.
 /// Implements IHasLinkedRooms to load the blacksmith storage.
 /// </summary>
-public sealed class Blacksmith : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRooms
+public sealed class Blacksmith : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRooms, IHasFloorPlan
 {
+    // The scene of the graphical client. North is up; the hearth is at the back, the door to the right
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        "###############",
+        "#Y............#",
+        "#.....FF......E",
+        "#K............#",
+        "#K.....Ag....Y#",
+        "#..........TT.#",
+        "#.............#",
+        "#B.........@..#",
+        "#B............#",
+        "#.............#",
+        "#C.........TT.#",
+        "#C............#",
+        "#.....B.......#",
+        "#Y...........Y#",
+        "###############",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        ['#'] = "wall_brick", ['.'] = "floor_stone", ['F'] = "fireplace", ['A'] = "anvil", ['T'] = "table",
+        ['K'] = "chest", ['B'] = "barrel", ['C'] = "chest", ['Y'] = "torch_wall",
+    };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['E'] = "northeast" };
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
+    {
+        ['@'] = "start",
+        ['g'] = "npcs/blacksmith.cs",
+    };
+
     protected override string GetDefaultName() => "Millbrook Smithy";
 
     /// <summary>
@@ -52,6 +86,15 @@ public sealed class Blacksmith : IndoorRoomBase, ISpawner, IHasCommands, IHasLin
                     "Each piece is stamped with Greta's maker's mark - crossed hammers.",
         ["bellows"] = "Large leather bellows connected to the forge. When pumped, they make the " +
                       "coals flare to white-hot intensity.",
+        // What the scene calls the hearth and the things on the floor
+        ["fireplace"] = "A massive stone hearth filled with glowing coals. The heat radiating from it " +
+                        "is intense, and the air above it shimmers. Large bellows stand ready to fan " +
+                        "the flames hotter.",
+        ["table"] = "A sturdy workbench, black with soot and scale. Half-finished blades and a few " +
+                    "files lie across it.",
+        ["chest"] = "An iron-bound chest, heavy enough that nobody is likely to walk off with it.",
+        ["barrel"] = "A barrel of dark water for quenching hot iron. A skin of scale floats on it.",
+        ["torch"] = "A torch in an iron bracket, its smoke adding to the soot on the wall.",
     };
 
     /// <summary>

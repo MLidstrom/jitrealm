@@ -53,6 +53,7 @@ const paints: Record<string, number> = {
 	plant: 0x4d8a46,
 	rug: 0x8e2f33,
 	fireplace: 0x777b85,
+	anvil: 0x3f434d,
 	torch_wall: 0x4a4e57,
 	lantern_post: 0x4a4e57
 };

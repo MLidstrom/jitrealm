@@ -15,6 +15,7 @@
     "bookshelf":     { "kind": "object", "material": "wood",    "sprite": "bookshelf",     "size": [1, 2], "walkable": false, "height": 2 },
     "barrel":        { "kind": "object", "material": "wood",    "sprite": "barrel",        "walkable": false, "height": 1 },
     "chest":         { "kind": "object", "material": "wood",    "sprite": "chest",         "walkable": false, "height": 1 },
+    "anvil":         { "kind": "object", "material": "iron",    "sprite": "anvil",         "walkable": false, "height": 1 },
     "well":          { "kind": "object", "material": "stone",   "sprite": "well",          "walkable": false, "height": 1 },
     "chair":         { "kind": "object", "material": "wood",    "sprite": "chair",         "walkable": false, "height": 1 },
     "plant":         { "kind": "object", "material": "clay",    "sprite": "plant",         "walkable": false, "height": 1 },
