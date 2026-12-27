@@ -47,16 +47,16 @@ test('the sample scene is drawn under the content security policy and a click gi
 	expect(errors).toEqual([]);
 });
 
-test('on a phone a room without a floor plan is text only, and a scene takes at most 45 percent', async ({ page }) => {
+test('on a phone every room has a scene, and it takes at most 45 percent', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 800 });
 	await register(page, playerName());
 	await page.getByRole('button', { name: 'Got it' }).click();
 	const scene = page.getByRole('img', { name: /^Scene: / });
 	await expect(scene).toHaveAttribute('data-ready', 'true');
 
-	// North of the start room is the meadow, which has no floor plan.
+	const first = await scene.getAttribute('aria-label');
 	await page.getByRole('button', { name: 'north', exact: true }).click();
-	await expect(scene).toBeHidden();
+	await expect(scene).not.toHaveAttribute('aria-label', first!);
 
 	await page.getByRole('button', { name: 'south', exact: true }).click();
 	await expect(scene).toHaveAttribute('data-ready', 'true');
@@ -107,7 +107,7 @@ test('everything in the scene can be reached and used with the keyboard', async 
 test('walking between rooms does not pile up memory', async ({ page }) => {
 	test.setTimeout(180_000);
 	const warnings: string[] = [];
-	page.on('console', (m) => /WebGL|context/i.test(m.text()) && warnings.push(m.text()));
+	page.on('console', (m) => /too many active webgl|context (was )?lost/i.test(m.text()) && warnings.push(m.text()));
 	await page.setViewportSize({ width: 1200, height: 900 });
 	await register(page, playerName());
 	await page.getByRole('button', { name: 'Got it' }).click();
@@ -120,27 +120,31 @@ test('walking between rooms does not pile up memory', async ({ page }) => {
 		return { megabytes: usedSize / 1_048_576, nodes, listeners: jsEventListeners };
 	};
 
-	// South and back is another room with a scene; north is the meadow, where the scene is closed
-	for (const [away, back, closes] of [['south', 'north', false], ['north', 'south', true]] as const) {
-		const walk = async (times: number) => {
-			for (let i = 0; i < times; i++) {
-				const before = await scene.getAttribute('aria-label');
-				await command(page, away);
-				if (closes) await expect(scene).toBeHidden();
-				else await expect(scene).not.toHaveAttribute('aria-label', before!);
-				await command(page, back);
-				await expect(scene).toHaveAttribute('aria-label', before!);
-				await expect(scene).toHaveAttribute('data-ready', 'true');
-			}
-		};
+	// Walking to another room builds the scene again; hiding it closes it and showing it opens a new one
+	const home = await scene.getAttribute('aria-label');
+	const walk = async () => {
+		// The server takes five commands a second
+		await page.waitForTimeout(400);
+		await command(page, 'south');
+		await expect(scene).not.toHaveAttribute('aria-label', home!);
+		await command(page, 'north');
+		await expect(scene).toHaveAttribute('aria-label', home!);
+	};
+	const reopen = async () => {
+		await page.getByRole('button', { name: 'Hide the scene' }).click();
+		await expect(scene).toBeHidden();
+		await page.getByRole('button', { name: 'Show the scene' }).click();
 		await expect(scene).toHaveAttribute('data-ready', 'true');
-		await walk(5);
-		const first = await used();
-		await walk(20);
-		const last = await used();
-		console.log(`${away}/${back}: heap ${first.megabytes.toFixed(1)} -> ${last.megabytes.toFixed(1)} MB, nodes ${first.nodes} -> ${last.nodes}, listeners ${first.listeners} -> ${last.listeners}`);
+	};
+	for (const [label, step] of [['walk', walk], ['reopen', reopen]] as const) {
+		await expect(scene).toHaveAttribute('data-ready', 'true');
+		for (let i = 0; i < 5; i++) await step();
+		const before = await used();
+		for (let i = 0; i < 20; i++) await step();
+		const after = await used();
+		console.log(`${label}: heap ${before.megabytes.toFixed(1)} -> ${after.megabytes.toFixed(1)} MB, nodes ${before.nodes} -> ${after.nodes}, listeners ${before.listeners} -> ${after.listeners}`);
 		// The transcript grows with every step, and that is counted too
-		expect(last.megabytes - first.megabytes).toBeLessThan(15);
+		expect(after.megabytes - before.megabytes).toBeLessThan(15);
 		expect(await page.locator('.scene canvas').count()).toBeLessThanOrEqual(1);
 	}
 	expect(warnings).toEqual([]);

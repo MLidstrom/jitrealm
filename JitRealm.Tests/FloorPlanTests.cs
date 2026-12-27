@@ -380,6 +380,16 @@ public sealed class FloorPlanTests
     }
 
     [Fact]
+    public void EveryRoomOfTheWorldHasAFloorPlan()
+    {
+        var without = Directory.EnumerateFiles(Path.Combine(Repository.Root, "World", "Rooms"), "*.cs", SearchOption.AllDirectories)
+            .Where(file => !File.ReadAllText(file).Contains("IHasFloorPlan"))
+            .Select(Path.GetFileName);
+
+        Assert.Empty(without);
+    }
+
+    [Fact]
     public void TheShippedCatalogIsValid()
     {
         var root = typeof(FloorPlanTests).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)

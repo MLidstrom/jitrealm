@@ -6,8 +6,40 @@ using JitRealm.Mud;
 /// Copy this file to World/Rooms/Homes/{letter}/{name}/home.cs for new wizards.
 /// Customize the Name and Description for each wizard.
 /// </summary>
-public sealed class Home : IndoorRoomBase
+public sealed class Home : IndoorRoomBase, IHasFloorPlan
 {
+    // The scene of the graphical client. A desk, a chair and shelves waiting to be filled
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        "###############",
+        "#..Y.......Y..#",
+        "#K...........C#",
+        "#K....TT......#",
+        "#.....h.......#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#......@.....P#",
+        "#.............#",
+        "#######O#######",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        ['#'] = "wall_wood", ['.'] = "floor_wood", ['T'] = "table", ['h'] = "chair", ['K'] = "bookshelf", ['C'] = "chest", ['P'] = "plant", ['Y'] = "torch_wall",
+    };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['O'] = "out" };
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
+    {
+        ['@'] = "start",
+    };
+
     protected override string GetDefaultName() => "Wizard's Home";
 
     protected override string GetDefaultDescription() =>

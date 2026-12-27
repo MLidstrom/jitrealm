@@ -1,8 +1,40 @@
 using System.Collections.Generic;
 using JitRealm.Mud;
 
-public sealed class OldBarrow : IndoorRoomBase, ISpawner
+public sealed class OldBarrow : IndoorRoomBase, ISpawner, IHasFloorPlan
 {
+    // The scene of the graphical client. A low stone chamber with the seat at the far end
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        "###############",
+        "#..Y.......Y..#",
+        "#......h......#",
+        "#......w......#",
+        "#C...........C#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#C...........C#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#......@......#",
+        "#.............#",
+        "#######S#######",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        ['#'] = "wall_stone", ['.'] = "floor_stone", ['h'] = "chair", ['C'] = "chest", ['Y'] = "torch_wall",
+    };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['S'] = "south" };
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
+    {
+        ['@'] = "start", ['w'] = "npcs/barrow_wight.cs",
+    };
+
     protected override string GetDefaultName() => "The Old Barrow";
     public override IReadOnlyList<string> Aliases => new[] { "barrow", "old barrow", "tomb" };
 

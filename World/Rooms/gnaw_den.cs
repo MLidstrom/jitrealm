@@ -1,7 +1,39 @@
 using System.Collections.Generic;
 using JitRealm.Mud;
-public sealed class GnawDen : IndoorRoomBase, ISpawner
+public sealed class GnawDen : IndoorRoomBase, ISpawner, IHasFloorPlan
 {
+    // The scene of the graphical client. An earthen den; the way down is hidden and so is not drawn
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        "###############",
+        "#oo..........o#",
+        "#o...........o#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#......g......#",
+        "#Y............#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#o.....@.....o#",
+        "#.............#",
+        "#######S#######",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        ['#'] = "wall_stone", ['.'] = "floor_dirt", ['o'] = "barrel", ['Y'] = "torch_wall",
+    };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['S'] = "south" };
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
+    {
+        ['@'] = "start", ['g'] = "npcs/hollow_gnawer.cs",
+    };
+
 protected override string GetDefaultName() => "The Gnaw Den";
 public override IReadOnlyList<string> Aliases => new[] { "den", "gnaw den" };
 protected override string GetDefaultDescription() =>

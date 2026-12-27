@@ -1,7 +1,7 @@
 # Plan: grafisk klient enligt mockupen
 
 **Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5); status uppdaterad 2026-12-27; D4 ändrad 2026-12-27; detaljerad grafik uppskjuten 2026-12-27
-**Status (2026-12-27):** Besluten D1 till D6 är tagna. G1 är gjord utom G1.16 och G1.20. G3 är byggd med enkla former; bilderna (G3.7) och mätningen på telefon återstår. G4 är gjord. G5 är gjord utom ikonerna och din jämförelse med mockupen (G5.17). Golvplaner finns för sju rum (tabellen under G7.1). G2 och G6 (grafiken) är inte påbörjade. I G8 är G8.1 (klickmenyn) gjord, och G8.2 till G8.4 är byggda men inte provade av en människa. G8.6 (prestanda) är gjord. G8.7 (tillgänglighet) är byggd och testad automatiskt, inte provad med skärmläsare. G8.8 är körd, men spelsidan når inte prestandamålet (76 mot 90). Utgångsläget i avsnitt 1 beskriver 2026-12-23.
+**Status (2026-12-27):** Besluten D1 till D6 är tagna. G1 är gjord utom G1.16 och G1.20. G3 är byggd med enkla former; bilderna (G3.7) och mätningen på telefon återstår. G4 är gjord. G5 är gjord utom ikonerna och din jämförelse med mockupen (G5.17). Alla rum har golvplan (tabellen under G7.1). G2 och G6 (grafiken) är inte påbörjade. I G8 är G8.1 (klickmenyn) gjord, och G8.2 till G8.4 är byggda men inte provade av en människa. G8.6 (prestanda) är gjord. G8.7 (tillgänglighet) är byggd och testad automatiskt, inte provad med skärmläsare. G8.8 är körd, men spelsidan når inte prestandamålet (76 mot 90). Utgångsläget i avsnitt 1 beskriver 2026-12-23.
 
 **Beslut 2026-12-27:** den detaljerade grafiken väntar tills allt annat är klart. Det gäller G2, G6, bilderna i G3.7 och G7, ikonerna i G5.8 och punkterna om ritaren och stilguiden (G0.5, G1.16, G1.20). Scenen ritas med de enkla formerna så länge. Övriga punkter fortsätter.
 **Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)
@@ -404,6 +404,24 @@ Läget 2026-12-27. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget ru
 | Smeden | `blacksmith.cs` | ja | nej | nej |
 | Postkontoret | `post_office.cs` | ja | nej | nej |
 | Gården | `farmhouse.cs` | ja | nej | nej |
+| Ängen | `meadow.cs` | ja | nej | nej |
+| Sandstigen | `sandy_path.cs` | ja | nej | nej |
+| Stranden | `sandy_beach.cs` | ja | nej | nej |
+| Skogsbrynet | `whisperwood_edge.cs` | ja | nej | nej |
+| Djupa skogen | `whisperwood.cs` | ja | nej | nej |
+| Gravkammaren | `old_barrow.cs` | ja | nej | nej |
+| Gnagarlyan | `gnaw_den.cs` | ja | nej | nej |
+| Sänkans port | `hollow_gate.cs` | ja | nej | nej |
+| Helgedomen | `hollow_shrine.cs` | ja | nej | nej |
+| Vaktarens stuga | `keeper_hut.cs` | ja | nej | nej |
+| Relikkammaren | `sunken_reliquary.cs` | ja | nej | nej |
+| Limbo (tyst rum, ingen scen visas) | `limbo.cs` | ja | nej | nej |
+| Affärens lager (tyst rum) | `shop_storage.cs` | ja | nej | nej |
+| Krogens källare (tyst rum) | `tavern_storage.cs` | ja | nej | nej |
+| Smedens lager (tyst rum) | `blacksmith_storage.cs` | ja | nej | nej |
+| Mall för trollkarlshem | `generic/home.cs` | ja | nej | nej |
+
+2026-12-27: alla rum har golvplan, och ett test (`EveryRoomOfTheWorldHasAFloorPlan`) kräver det. Nya rum som skapas med `create` eller `dig` får ingen plan av sig själva.
 
 - [ ] G7.2 [C] Klart när klient 2.0, avsnitt 11, punkt 1 till 3 är uppfyllda i stigen, torget, krogen och affären.
 

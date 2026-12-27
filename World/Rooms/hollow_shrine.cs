@@ -1,7 +1,39 @@
 using System.Collections.Generic;
 using JitRealm.Mud;
-public sealed class HollowShrine : OutdoorRoomBase, ISpawner
+public sealed class HollowShrine : OutdoorRoomBase, ISpawner, IHasFloorPlan
 {
+    // The scene of the graphical client. The ring of pillars round the altar, the cleft to the north
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        ",,,,,,,N,,,,,,,",
+        ",,,,,,,:,,,,,,,",
+        ",,,,,,,:,,,,,,,",
+        ",,,:::::::::,,,",
+        ",,,:L:::::L:,,,",
+        ",,,:::TT::::,,,",
+        ",,,::::f::::,,,",
+        "W:@:::::::::,,,",
+        ",,,:::::::::,,,",
+        ",,,:::::::::,,,",
+        ",,,:L:::::L:,,,",
+        ",,,:::::::::,,,",
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        [','] = "floor_grass", [':'] = "floor_stone", ['T'] = "table", ['L'] = "lantern_post",
+    };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['W'] = "west", ['N'] = "north" };
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
+    {
+        ['@'] = "start", ['f'] = "Items/dawn_dew_flask.cs",
+    };
+
 protected override string GetDefaultName() => "The Hollow Shrine";
 protected override string GetDefaultDescription() => "A ring of broken pillars stands on mossy flagstones in the bottom of the hollow. Most of the stones have fallen, but their carved faces still turn inward toward a low stone altar. A leaning slab beside the altar is covered in faded writing, and at the northern edge of the ring the flagstones break away into a dark cleft that breathes cold air. The shrine is very still, as if it is holding its breath.";
 public override IReadOnlyList<string> Aliases => new[] { "shrine", "hollow shrine" };

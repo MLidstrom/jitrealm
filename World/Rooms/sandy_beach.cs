@@ -1,7 +1,39 @@
 using System.Collections.Generic;
 using JitRealm.Mud;
-public sealed class SandyBeach : OutdoorRoomBase, ISpawner
+public sealed class SandyBeach : OutdoorRoomBase, ISpawner, IHasFloorPlan
 {
+    // The scene of the graphical client. Sand down to the sea; dune grass at the top, where the path comes down
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        ",,,,,,,U,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+        ":P:::::::::::P:",
+        ":::::::@:::::::",
+        ":::::::::::::::",
+        ":::::::::::::::",
+        ":::::::::::::::",
+        ":::::::::::::::",
+        ":::::::::::::::",
+        "::::d::::::::::",
+        ":::::::::::::::",
+        "::::::::::s::::",
+        ":::::::::::::::",
+        ":::::::::::::::",
+        ":::::::::::::::",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        [','] = "floor_grass", [':'] = "floor_dirt", ['P'] = "plant",
+    };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['U'] = "up" };
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
+    {
+        ['@'] = "start", ['d'] = "Items/driftwood_log.cs", ['s'] = "Items/seashell.cs",
+    };
+
 protected override string GetDefaultName() => "A Sandy Beach";
 protected override string GetDefaultDescription() => "A wide sweep of pale sand slopes gently into the sea. Small waves curl and hiss along the shoreline, and the air is thick with salt and the cry of gulls.";
 public override IReadOnlyList<string> Aliases => new[] { "beach", "sandy beach" };

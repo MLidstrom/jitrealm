@@ -1,7 +1,39 @@
 using System.Collections.Generic;
 using JitRealm.Mud;
-public sealed class SunkenReliquary : RoomBase, ISpawner
+public sealed class SunkenReliquary : RoomBase, ISpawner, IHasFloorPlan
 {
+    // The scene of the graphical client. A small vault with the altar at the far end
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        "###############",
+        "#Y...........Y#",
+        "#.....TT......#",
+        "#.............#",
+        "#....s...l....#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#......@......#",
+        "#.............#",
+        "#######U#######",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        ['#'] = "wall_stone", ['.'] = "floor_stone", ['T'] = "table", ['Y'] = "torch_wall",
+    };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['U'] = "up" };
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
+    {
+        ['@'] = "start", ['s'] = "Items/hollow_sickle.cs", ['l'] = "Items/beacon_lantern.cs",
+    };
+
 protected override string GetDefaultName() => "The Sunken Reliquary";
 protected override string GetDefaultDescription() => "A small vaulted chamber that sank with the old shrine, its walls of fitted stone glistening with seepage. A broken stair climbs back up into the den, and the air here is cold and utterly silent, as though the room has waited a long time for someone to find it.";
 public override IReadOnlyList<string> Aliases => new[] { "reliquary", "sunken reliquary", "vault" };

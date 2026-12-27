@@ -267,6 +267,22 @@ public sealed class SceneTests
     [InlineData("Rooms/post_office.cs", 1)]
     [InlineData("Rooms/blacksmith.cs", 1)]
     [InlineData("Rooms/start.cs", 4)]
+    [InlineData("Rooms/meadow.cs", 3)]
+    [InlineData("Rooms/sandy_path.cs", 2)]
+    [InlineData("Rooms/sandy_beach.cs", 1)]
+    [InlineData("Rooms/whisperwood_edge.cs", 2)]
+    [InlineData("Rooms/whisperwood.cs", 2)]
+    [InlineData("Rooms/old_barrow.cs", 1)]
+    [InlineData("Rooms/gnaw_den.cs", 1)]
+    [InlineData("Rooms/hollow_gate.cs", 3)]
+    [InlineData("Rooms/hollow_shrine.cs", 2)]
+    [InlineData("Rooms/keeper_hut.cs", 1)]
+    [InlineData("Rooms/sunken_reliquary.cs", 1)]
+    [InlineData("Rooms/limbo.cs", 0)]
+    [InlineData("Rooms/shop_storage.cs", 0)]
+    [InlineData("Rooms/tavern_storage.cs", 0)]
+    [InlineData("Rooms/blacksmith_storage.cs", 0)]
+    [InlineData("Rooms/generic/home.cs", 1)]
     public async Task TheRoomsOfTheWorldHaveSoundPlans(string path, int doors)
     {
         using var world = await TestWorld.CreateAsync();

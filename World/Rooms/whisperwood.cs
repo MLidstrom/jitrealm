@@ -1,8 +1,40 @@
 using System.Collections.Generic;
 using JitRealm.Mud;
 
-public sealed class Whisperwood : OutdoorRoomBase, ISpawner
+public sealed class Whisperwood : OutdoorRoomBase, ISpawner, IHasFloorPlan
 {
+    // The scene of the graphical client. Black earth under old oaks; the way north leads into the barrow
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        ",,,::::N::::,,,",
+        ",P,:::::::::,P,",
+        ",,,:P:::::::,,,",
+        ",,P:::::::P:,,,",
+        ",,,:::::::::P,,",
+        ",,,:::::::::,,,",
+        "P,,:a:::::::,,,",
+        ",,,:::::::::,,P",
+        ",,,:::::::b:,,,",
+        ",,,P::::::::,,,",
+        ",,,::::::::P,,,",
+        ",,,::::@::::,,,",
+        ",P,:::::::::,P,",
+        ",,,:::::::::,,,",
+        ",,,::::S::::,,,",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        [','] = "floor_grass", [':'] = "floor_dirt", ['P'] = "plant",
+    };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['N'] = "north", ['S'] = "south" };
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
+    {
+        ['@'] = "start", ['a'] = "npcs/wolf.cs", ['b'] = "npcs/wolf.cs",
+    };
+
     protected override string GetDefaultName() => "Deep Whisperwood";
     public override IReadOnlyList<string> Aliases => new[] { "whisperwood", "forest" };
 

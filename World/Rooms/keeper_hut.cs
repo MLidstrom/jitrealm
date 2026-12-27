@@ -1,7 +1,39 @@
 using System.Collections.Generic;
 using JitRealm.Mud;
-public sealed class KeeperHut : RoomBase, ISpawner
+public sealed class KeeperHut : RoomBase, ISpawner, IHasFloorPlan
 {
+    // The scene of the graphical client. One warm room: the peat fire to the north, the writing desk beside it
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        "###############",
+        "#A.....F.....P#",
+        "#.............#",
+        "#..........TT.#",
+        "#........t.h..#",
+        "#.............#",
+        "#......k......#",
+        "#.............#",
+        "#............K#",
+        "#............K#",
+        "#.............#",
+        "#.............#",
+        "#C.....@......#",
+        "#.............#",
+        "#######S#######",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        ['#'] = "wall_stone", ['.'] = "floor_wood", ['F'] = "fireplace", ['A'] = "wardrobe", ['T'] = "table", ['h'] = "chair", ['K'] = "bookshelf", ['C'] = "chest", ['P'] = "plant",
+    };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['S'] = "south" };
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
+    {
+        ['@'] = "start", ['k'] = "npcs/hollow_keeper.cs", ['t'] = "Items/hollow_tablet.cs",
+    };
+
 protected override string GetDefaultName() => "The Keeper's Hut";
 protected override string GetDefaultDescription() => "A low hut of turf and grey stone crouches against the slope, its roof grown over with moss. Inside, a single round room is warm with a peat fire that never quite goes out. Bunches of dried herbs hang from the rafters, a narrow cot stands against one wall, and a battered writing desk is covered in careful notes about the hollow. A tall, stooped figure in a patched grey cloak is always here, keeping watch over what sleeps beneath the hill.";
 public override IReadOnlyList<string> Aliases => new[] { "keeper hut", "hut" };

@@ -1,7 +1,39 @@
 using System.Collections.Generic;
 using JitRealm.Mud;
-public sealed class SandyPath : OutdoorRoomBase
+public sealed class SandyPath : OutdoorRoomBase, IHasFloorPlan
 {
+    // The scene of the graphical client. The path winds down from the north-east to the beach, between tufts of dune grass
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        ",,,,,,,,,U:,,,,",
+        ",,,,,,,,,::,,,,",
+        ",,,P,,,,,::,,,,",
+        ",,,,,,,,::,,,,,",
+        ",,,,,,,,::,,P,,",
+        ",,,,,,,,::,,,,,",
+        ",,,,,,,::,,,,,,",
+        ",,,,,,,@:,,,,,,",
+        ",,P,,,,::,,,,,,",
+        ",,,,,,::,,,P,,,",
+        ",,,,,,::,,,,,,,",
+        ",,,,,,::,,,,,,,",
+        ",P,,,::,,P,,,,,",
+        ",,,,,::,,,,,,,,",
+        ",,,,,D:,,,,,,,,",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        [','] = "floor_grass", [':'] = "floor_dirt", ['P'] = "plant",
+    };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['U'] = "up", ['D'] = "down" };
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
+    {
+        ['@'] = "start",
+    };
+
 protected override string GetDefaultName() => "A Sandy Path";
 protected override string GetDefaultDescription() => "A narrow path of loose sand slopes down between tufts of dune grass. The ground grows softer with every step, and salt air drifts up from below.";
 public override IReadOnlyList<string> Aliases => new[] { "path", "sandy path" };

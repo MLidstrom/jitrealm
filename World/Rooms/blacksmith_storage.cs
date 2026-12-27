@@ -6,8 +6,37 @@ using JitRealm.Mud;
 /// Items are spawned here via ISpawner and are available for purchase.
 /// This room is not accessible to players directly.
 /// </summary>
-public sealed class BlacksmithStorage : IndoorRoomBase, ISpawner, IQuietRoom
+public sealed class BlacksmithStorage : IndoorRoomBase, ISpawner, IQuietRoom, IHasFloorPlan
 {
+    // A room nobody walks into has no scene today; the plan says how it looks. Racks and stands
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        "###############",
+        "#A....C.C....A#",
+        "#A...........A#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#.............#",
+        "#o............#",
+        "#.............#",
+        "###############",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        ['#'] = "wall_wood", ['.'] = "floor_wood", ['A'] = "wardrobe", ['C'] = "chest", ['o'] = "barrel",
+    };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>();
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>();
+
     protected override string GetDefaultName() => "Smithy Stockroom";
 
     protected override string GetDefaultDescription() =>

@@ -2,8 +2,40 @@ using System;
 using System.Collections.Generic;
 using JitRealm.Mud;
 
-public sealed class Meadow : OutdoorRoomBase, ISpawner
+public sealed class Meadow : OutdoorRoomBase, ISpawner, IHasFloorPlan
 {
+    // The scene of the graphical client. North is up; open meadow with the path through it and a track to the farmhouse
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        ",,,,,,,N,,,,,,,",
+        ",,,,,,,:,,,,,,,",
+        ",,,,,,,:,,,P,,,",
+        ",,P,,,,:,,,,,,,",
+        ",,,,,,,:,,,g,,,",
+        ",,,,,,,:,,,,,,,",
+        ",,,,,,,:,,,,,,,",
+        "W:::::::@,,,,,,",
+        ",,,,,,,:,,,,,,,",
+        ",,,,,,,:,,,,,,,",
+        ",,,,,,,:,,,,,,,",
+        ",,,,P,,:,,,,P,,",
+        ",,,,,,,:,,,,,,,",
+        ",,,,,,,:,,,,,,,",
+        ",,,,,,,S,,,,,,,",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        [','] = "floor_grass", [':'] = "floor_dirt", ['P'] = "plant",
+    };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['N'] = "north", ['S'] = "south", ['W'] = "west" };
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
+    {
+        ['@'] = "start", ['g'] = "npcs/goblin.cs",
+    };
+
     protected override string GetDefaultName() => "A Quiet Meadow";
 
     /// <summary>
