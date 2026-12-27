@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { darkness, flicker, phaseOf } from '../src/lib/scene/lighting.ts';
 import { drawOrder } from '../src/lib/scene/order.ts';
-import { pickEntity, pickTile } from '../src/lib/scene/pick.ts';
+import { pickEntity, pickTile, sceneTargets } from '../src/lib/scene/pick.ts';
 import { roomBounds, toCell, toScreen } from '../src/lib/scene/projection.ts';
 import { lowWall, wallHeight } from '../src/lib/scene/walls.ts';
 
@@ -56,4 +56,18 @@ test('a clicked thing is looked at by the name the command line takes', () => {
 	const torch = { name: 'torch_wall', kind: 'object' as const, sprite: 'torch_wall', height: 2, walkable: false };
 	assert.equal(pickTile(torch).target, 'torch');
 	assert.equal(pickTile({ ...torch, name: 'lantern_post' }).target, 'lantern post');
+});
+
+test('the keyboard finds people, things, furniture once, doors and oneself', () => {
+	const tile = (name: string) => ({ name, kind: 'object' as const, sprite: name, height: 1, walkable: false });
+	const entity = (id: string, kind: 'player' | 'living' | 'thing', name: string) => ({ id, kind, name, sprite: name, x: 1, y: 1 });
+	const targets = sceneTargets({
+		room: 'Inn', width: 5, height: 5, tiles: [tile('chair'), tile('torch_wall')], cells: [],
+		things: [[0, 1, 1, 1, 1, 0], [0, 2, 1, 1, 1, 0], [1, 0, 0, 1, 1, 0]], flat: [],
+		doors: [{ x: 2, y: 0, exit: 'north' }], lights: [], outdoors: false, ambient: 1,
+		you: 'me', entities: [entity('me', 'player', 'Ann'), entity('c', 'thing', 'coin'), entity('t', 'living', 'Tom')]
+	});
+	assert.deepEqual(targets.map((t) => t.target), ['Tom', 'coin', 'chair', 'torch', 'north', 'me']);
+	assert.equal(targets[4].exit, 'north');
+	assert.equal(targets[0].person, true);
 });

@@ -1,7 +1,9 @@
 # Plan: grafisk klient enligt mockupen
 
-**Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5); status uppdaterad 2026-12-27; D4 ändrad 2026-12-27
-**Status (2026-12-27):** Besluten D1 till D6 är tagna. G1 är gjord utom G1.16 och G1.20. G3 är byggd med enkla former; bilderna (G3.7) och mätningen på telefon återstår. G4 är gjord. G5 är gjord utom ikonerna och din jämförelse med mockupen (G5.17). Golvplaner finns för sju rum (tabellen under G7.1). G2 och G6 (grafiken) är inte påbörjade. I G8 är G8.1 (klickmenyn) gjord, och G8.2 till G8.4 är byggda men inte provade av en människa. Utgångsläget i avsnitt 1 beskriver 2026-12-23.
+**Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5); status uppdaterad 2026-12-27; D4 ändrad 2026-12-27; detaljerad grafik uppskjuten 2026-12-27
+**Status (2026-12-27):** Besluten D1 till D6 är tagna. G1 är gjord utom G1.16 och G1.20. G3 är byggd med enkla former; bilderna (G3.7) och mätningen på telefon återstår. G4 är gjord. G5 är gjord utom ikonerna och din jämförelse med mockupen (G5.17). Golvplaner finns för sju rum (tabellen under G7.1). G2 och G6 (grafiken) är inte påbörjade. I G8 är G8.1 (klickmenyn) gjord, och G8.2 till G8.4 är byggda men inte provade av en människa. G8.7 (tillgänglighet) är byggd och testad automatiskt, inte provad med skärmläsare. Utgångsläget i avsnitt 1 beskriver 2026-12-23.
+
+**Beslut 2026-12-27:** den detaljerade grafiken väntar tills allt annat är klart. Det gäller G2, G6, bilderna i G3.7 och G7, ikonerna i G5.8 och punkterna om ritaren och stilguiden (G0.5, G1.16, G1.20). Scenen ritas med de enkla formerna så länge. Övriga punkter fortsätter.
 **Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)
 **Mål:** webbklienten ska se ut och fungera som mockupen (bild, 2026-12-23): isometrisk scen med fackelljus, kartor och knappar till vänster, karaktär och föremål till höger, text och kommandorad under scenen.
 **Detaljerad punktlista:** avsnitt 11.
@@ -413,7 +415,7 @@ Läget 2026-12-27. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget ru
 - [ ] G8.4 [C] Dag och natt: `ambient` från `TIME_D` styr mörkret, och rum utomhus får dagsljus. (2026-12-27: mörkret följer `ambient` och inne/ute i `lighting.ts`. Inte granskat på natten i spelet.)
 - [ ] G8.5 [C] Väder som lätt överlägg (regn, dimma) om det syns bra och inte tynger mobil. Annars utelämnas det.
 - [ ] G8.6 [C] Prestanda: begränsa antalet samtida ljus, sänk upplösningen på svaga enheter, mät minne vid byte av rum.
-- [ ] G8.7 [C] Tillgänglighet: canvasen har en textbeskrivning, allt i scenen går också att göra med text och paneler, tangentbordsstyrning av scenen, kontraster.
+- [ ] G8.7 [C] Tillgänglighet: canvasen har en textbeskrivning, allt i scenen går också att göra med text och paneler, tangentbordsstyrning av scenen, kontraster. (2026-12-27: byggt. Scenen har en textbeskrivning; en lista över personer, saker, möbler och dörrar kommer fram vid tangentbordsfokus, med piltangenter, en guldram i scenen och samma meny som vid klick. Ringen ritas svart under guld så att den syns på alla golv. Enhetstest, e2e och axe går igenom. Inte avbockat: inte provat av en människa eller med skärmläsare.)
 - [ ] G8.8 [C] Kör Lighthouse (`npm run lighthouse`), e2e med skärmbilder och axe i alla teman.
 - [ ] G8.9 [C] Visuell regression: sparade skärmbilder av provrummet och ett rum i byn, jämförs med en tolerans. Beslut om körning i CI tas först när du godkänt kostnaden.
 - [ ] G8.10 [C] Uppdatera dokumentationen: `README.md`, `CLAUDE.md` (gitignorerad lokalt), `web/docs/design-review.md` och klient 2.0-planen. (2026-12-27: `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, `ROADMAP.md`, `CLAUDE.md`, `design-review.md` och klient 2.0-planen uppdaterade för det som är byggt. Görs om när G8 är klar.)

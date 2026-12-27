@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { t } from '#lib/i18n/index.ts';
 	import type { Scene } from '#lib/protocol.ts';
+	import { sceneTargets, type Target } from '#lib/scene/pick.ts';
 	import type { Click, SceneRenderer, Tune } from '#lib/scene/renderer.ts';
 	import type { Bubble } from '#lib/scene.ts';
 
@@ -27,7 +28,44 @@
 	let height = $state(0);
 	let menuHeight = $state(0);
 
+	// The keyboard goes through what is in the scene: one tab stop, the arrows move within it
+	const describes = $props.id();
+	const targets = $derived(sceneTargets(scene));
+	let toolbar = $state<HTMLDivElement>();
+	let current = $state('');
+	let focused = $state.raw<Target | null>(null);
+	/** The button a menu was opened with from the keyboard */
+	let opener: HTMLElement | null = null;
+	const stop = $derived(targets.some((target) => target.key === current) ? current : targets[0]?.key);
+	const label = (target: Target) => (target.exit ? t.sceneDoor(target.exit) : target.name);
+
+	function arrows(e: KeyboardEvent, within: HTMLElement) {
+		const buttons = [...within.querySelectorAll('button')];
+		const at = buttons.indexOf(e.target as HTMLButtonElement);
+		const to = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: buttons.length - 1 }[e.key];
+		if (to === undefined) return;
+		e.preventDefault();
+		buttons[(to + buttons.length) % buttons.length]?.focus();
+	}
+
+	function open(target: Target, button: HTMLElement) {
+		if (target.exit) {
+			walk({ x: target.x, y: target.y, exit: target.exit });
+			return;
+		}
+		opener = button;
+		const point = renderer?.mark(target) ?? { left: 0, top: 0 };
+		menu = { x: target.x, y: target.y, on: { ...target, ...point } };
+	}
+
+	function menuKey(e: KeyboardEvent) {
+		if (e.key === 'Escape') opener?.focus();
+		if (e.key === 'Escape' || e.key === 'Tab') menu = null;
+		else arrows(e, list!);
+	}
+
 	function clicked(at: Click) {
+		opener = null;
 		if (at.on) menu = at;
 		else {
 			menu = null;
@@ -38,6 +76,8 @@
 	function choose(run: (at: Click) => void) {
 		const at = menu!;
 		menu = null;
+		// Back to the list; a command that is to be finished takes the focus on from there
+		opener?.focus();
 		run(at);
 	}
 
@@ -82,6 +122,9 @@
 	const speaking = $derived(bubbles.filter((b) => now - b.at < 6000));
 
 	$effect(() => renderer?.show(scene, speaking, tune));
+	$effect(() => {
+		if (!menu) renderer?.mark(focused);
+	});
 </script>
 
 <svelte:window
@@ -95,8 +138,24 @@
 
 <div class="frame" bind:clientWidth={width} bind:clientHeight={height}>
 	<!-- Everything the scene offers can also be done with the text and the buttons -->
-	<div class="scene" bind:this={host} role="img" aria-label={t.sceneOf(scene.room)} data-ready={renderer ? 'true' : undefined}>
+	<div class="scene" bind:this={host} role="img" aria-label={t.sceneOf(scene.room)} aria-describedby={describes} data-ready={renderer ? 'true' : undefined}>
 		{#if failed}<p>{t.sceneFailed}</p>{/if}
+	</div>
+	<p class="description" id={describes}>{t.sceneHolds(targets.map(label).join(', '))}</p>
+
+	<!-- Out of sight until the keyboard comes to it -->
+	<div class="targets" role="toolbar" tabindex="-1" aria-label={t.sceneThings} bind:this={toolbar} onkeydown={(e) => arrows(e, toolbar!)}>
+		{#each targets as target (target.key)}
+			<button
+				tabindex={target.key === stop ? 0 : -1}
+				onfocus={() => {
+					current = target.key;
+					focused = target;
+				}}
+				onblur={() => (focused = null)}
+				onclick={(e) => open(target, e.currentTarget)}>{label(target)}</button
+			>
+		{/each}
 	</div>
 
 	{#if menu?.on}
@@ -104,6 +163,8 @@
 		<div
 			class="menu"
 			role="menu"
+			tabindex="-1"
+			onkeydown={menuKey}
 			aria-label={menu.on.name}
 			bind:this={list}
 			bind:offsetHeight={menuHeight}
@@ -143,6 +204,33 @@
 	p {
 		margin: 0;
 		padding: 0.5rem 1rem;
+	}
+	.description {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.targets {
+		position: absolute;
+		inset: auto 0 0 0;
+		z-index: 1;
+		display: flex;
+		gap: 0.25rem;
+		overflow-x: auto;
+		padding: 0.25rem;
+		background: var(--bg-raised);
+		opacity: 0;
+		pointer-events: none;
+	}
+	.targets:focus-within {
+		opacity: 1;
+		pointer-events: auto;
+	}
+	.targets button {
+		flex: none;
 	}
 	.menu {
 		position: absolute;

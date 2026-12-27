@@ -26,8 +26,15 @@ export interface Click {
 	on?: Picked & { left: number; top: number };
 }
 
+/** The cells of what is ringed in; a figure is followed by its id. */
+export interface Marked extends Footprint {
+	id?: string;
+}
+
 export interface SceneRenderer {
 	show(scene: Scene, bubbles: Bubble[], tune?: Tune): void;
+	/** Rings in what the keyboard is on, brings it into view and says where in the view it is */
+	mark(target: Marked | null): { left: number; top: number } | null;
 	destroy(): void;
 }
 
@@ -144,7 +151,8 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 	const dark = RenderTexture.create({ width: app.screen.width, height: app.screen.height, resolution: window.devicePixelRatio });
 	const overlay = new Sprite(dark);
 	const front = new Container();
-	front.addChild(glows, signs);
+	const ring = new Graphics();
+	front.addChild(glows, ring, signs);
 	app.stage.addChild(world, overlay, front);
 
 	let scene: Scene | null = null;
@@ -155,6 +163,24 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 	const said = new Map<string, Container>();
 	let lights: { cut: Sprite; glow: Sprite; radius: number; amplitude: number }[] = [];
 	let seen = '';
+	let marked: Marked | null = null;
+
+	/** Where the marked thing is now: the middle of its cells, in the world. */
+	function markedAt(): { x: number; y: number; area: Footprint } | null {
+		if (!marked) return null;
+		const area = (marked.id ? figuresById.get(marked.id) : undefined) ?? marked;
+		return { ...toScreen(area.x + area.w / 2, area.y + area.d / 2), area };
+	}
+
+	// Dark under light, so that it shows on any floor
+	function drawRing(): void {
+		ring.clear();
+		const at = markedAt();
+		if (!at) return;
+		const outline = top(at.area.x, at.area.y, at.area.w, at.area.d, 0, 0.02);
+		ring.poly(outline).stroke({ width: 4 / world.scale.x + 4, color: 0x000000 });
+		ring.poly(outline).stroke({ width: 2 / world.scale.x + 2, color: 0xffd76a });
+	}
 
 	function camera(): void {
 		if (!scene) return;
@@ -162,7 +188,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		const fit = Math.min(app.screen.width / bounds.width, app.screen.height / bounds.height);
 		// A large room is not shrunk past reading; the view then follows the player
 		const scale = Math.min(1, Math.max(fit, 0.18));
-		const me = figuresById.get(scene.you);
+		const me = markedAt() ?? figuresById.get(scene.you)?.view.position;
 		const place = (start: number, size: number, view: number, mine: number | undefined) => {
 			const room = size * scale;
 			if (room <= view || mine === undefined) return (view - room) / 2 - start * scale;
@@ -170,8 +196,8 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		};
 		world.scale.set(scale);
 		world.position.set(
-			place(bounds.x, bounds.width, app.screen.width, me?.view.x),
-			place(bounds.y, bounds.height, app.screen.height, me?.view.y)
+			place(bounds.x, bounds.width, app.screen.width, me?.x),
+			place(bounds.y, bounds.height, app.screen.height, me?.y)
 		);
 		front.scale.copyFrom(world.scale);
 		front.position.copyFrom(world.position);
@@ -343,6 +369,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		}
 		if (moved) camera();
 		placeSigns();
+		drawRing();
 		paintDark(performance.now() / 1000);
 	}
 	app.ticker.add(frame);
@@ -436,6 +463,15 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 
 			seen = '';
 			camera();
+		},
+		mark(target) {
+			marked = target;
+			camera();
+			drawRing();
+			const at = markedAt();
+			if (!at) return null;
+			const point = world.toGlobal(at);
+			return { left: point.x, top: point.y };
 		},
 		destroy() {
 			resize.disconnect();

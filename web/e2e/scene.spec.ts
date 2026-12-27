@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { playerName, register } from './helpers.ts';
 
@@ -61,4 +62,44 @@ test('on a phone a room without a floor plan is text only, and a scene takes at 
 	await expect(scene).toHaveAttribute('data-ready', 'true');
 	expect((await scene.boundingBox())!.height).toBeLessThanOrEqual(800 * 0.45);
 	await page.screenshot({ path: 'test-results/screens/scene-phone.png' });
+});
+
+test('everything in the scene can be reached and used with the keyboard', async ({ page }) => {
+	await page.setViewportSize({ width: 1200, height: 900 });
+	await page.goto('/design/scene');
+	const scene = page.getByRole('img', { name: 'Scene: Sample room' });
+	await expect(scene).toHaveAttribute('data-ready', 'true');
+	await expect(scene).toHaveAccessibleDescription(/^In the scene: .*Innkeeper.*Door north/);
+
+	const list = page.getByRole('toolbar', { name: 'Things in the scene' });
+	const stops = list.locator('button[tabindex="0"]');
+	await expect(stops).toHaveCount(1);
+	await stops.focus();
+	await page.screenshot({ path: 'test-results/screens/scene-keyboard.png' });
+
+	// Enter opens the menu, the arrows move in it, and Escape goes back to where one was
+	await list.getByRole('button', { name: 'Innkeeper' }).focus();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('menuitem', { name: 'Examine' })).toBeFocused();
+	await page.keyboard.press('ArrowDown');
+	await expect(page.getByRole('menuitem', { name: 'Talk' })).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('menu')).toBeHidden();
+	await expect(list.getByRole('button', { name: 'Innkeeper' })).toBeFocused();
+	await page.keyboard.press('Enter');
+	await page.keyboard.press('Enter');
+	await expect(page.locator('code')).toHaveText('look at Innkeeper');
+	await expect(list.getByRole('button', { name: 'Innkeeper' })).toBeFocused();
+
+	await page.keyboard.press('End');
+	await page.keyboard.press('Home');
+	await expect(list.getByRole('button').first()).toBeFocused();
+
+	// A door is walked to at once
+	await list.getByRole('button', { name: 'Door north' }).focus();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('status')).toHaveText(/north$/);
+
+	const result = await new AxeBuilder({ page }).include('.frame').analyze();
+	expect(result.violations).toEqual([]);
 });
