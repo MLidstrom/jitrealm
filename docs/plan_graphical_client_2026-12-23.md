@@ -1,7 +1,7 @@
 # Plan: grafisk klient enligt mockupen
 
 **Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5); status uppdaterad 2026-12-27; D4 ändrad 2026-12-27
-**Status (2026-12-27):** Besluten D1 till D6 är tagna. G1 är gjord utom G1.16 och G1.20. G3 är byggd med enkla former; bilderna (G3.7) och mätningen på telefon återstår. G4 är gjord. G5 är gjord utom ikonerna och din jämförelse med mockupen (G5.17). Golvplaner finns för sju rum (tabellen under G7.1). G2 och G6 (grafiken) är inte påbörjade. Utgångsläget i avsnitt 1 beskriver 2026-12-23.
+**Status (2026-12-27):** Besluten D1 till D6 är tagna. G1 är gjord utom G1.16 och G1.20. G3 är byggd med enkla former; bilderna (G3.7) och mätningen på telefon återstår. G4 är gjord. G5 är gjord utom ikonerna och din jämförelse med mockupen (G5.17). Golvplaner finns för sju rum (tabellen under G7.1). G2 och G6 (grafiken) är inte påbörjade. I G8 är G8.1 (klickmenyn) gjord, och G8.2 till G8.4 är byggda men inte provade av en människa. Utgångsläget i avsnitt 1 beskriver 2026-12-23.
 **Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)
 **Mål:** webbklienten ska se ut och fungera som mockupen (bild, 2026-12-23): isometrisk scen med fackelljus, kartor och knappar till vänster, karaktär och föremål till höger, text och kommandorad under scenen.
 **Detaljerad punktlista:** avsnitt 11.

@@ -5,9 +5,10 @@
 **Ägare och beslutsfattare:** Mats (skriver svenska, svara på svenska).
 
 > **Inaktuell (noterat 2026-12-27).** Dokumentet visar läget 2026-12-24. Sedan dess är scenmotorn,
-> protokollet, gången och golvplaner för sex rum byggda och pushade eller committade. Aktuell status
-> står i [plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md). Reglerna för hur
-> man arbetar gäller fortfarande.
+> protokollet, gången, golvplaner för sju rum och klickmenyn i scenen byggda och pushade eller
+> committade, och beslutet D4 är ändrat (se avsnitt 3). Aktuell status står i
+> [plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md). Reglerna för hur man
+> arbetar gäller fortfarande.
 
 Läs det här dokumentet först. Det säger vad som gäller, vad som är gjort, vad som väntar på Mats och vad du inte får göra. Allt under "Verifierat" är kontrollerat, allt under "Antaget" är det inte.
 
@@ -32,7 +33,7 @@ Mockupbilden finns inte som fil i repot. Den beskrivs del för del i planen, avs
 - D1 (ändrat 2026-12-24): följ mockupen. Mörkblått tema förvalt, de gamla temana finns kvar. Målet är att klienten ska se ut som bilden.
 - D2: ingen klass och ingen mana. Panelen "Status" visar verkliga fakta (oskadad/skadad efter HP, i strid, borta, i grupp, rykte). Klass, mana och statuseffekter är **spelförändringar** som tas som ett eget projekt senare.
 - D3 (ändrat 2026-12-24): titelrad och menyrad byggs i sidan, utan fönsterknappar.
-- D4 (ändrat 2026-12-24): gränssnittet blir på svenska (`web/src/lib/i18n/sv.ts`, `en.ts` finns kvar). Speltexten är kvar på engelska.
+- D4 (ändrat 2026-12-27): engelska är förvalt språk, i gränssnittet (`web/src/lib/i18n/en.ts`) som i speltexten. i18n läggs till senare, med svenska som ett av språken; `sv.ts` finns kvar till dess.
 - D5 (ändrat 2026-12-24): biblioteket från mockupen blir ett riktigt rum och tas först, sedan stigen, torget, krogen, affären, smed, postkontor, gård.
 - D6: en annan LLM ritar; du bygger kontroller och kod.
 
