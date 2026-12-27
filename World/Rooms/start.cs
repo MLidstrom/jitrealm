@@ -2,8 +2,45 @@ using System;
 using System.Collections.Generic;
 using JitRealm.Mud;
 
-public sealed class StartRoom : OutdoorRoomBase, ISpawner
+public sealed class StartRoom : OutdoorRoomBase, ISpawner, IHasFloorPlan
 {
+    // The scene of the graphical client. North is up; open country, so no walls. The path runs from the
+    // meadow to the village, with a track off to the east and a way down to the beach in the south-west
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        ",,,,,,,N,,,,,,,",
+        ",,P,,,:::,,,,,,",
+        ",,,,,,:::,,,P,,",
+        ",,,,,,:::,,,,,,",
+        ",P,,,,:::,,,,,,",
+        ",,,,,,:::,I,,P,",
+        ",,,,,,:::,,,,,,",
+        ",,,,,,::::::::E",
+        ",,,,,,:::,,,,,,",
+        ",,,,,,:::@,,,,,",
+        ",,,,,,:::,,,,,,",
+        ",,D,,,:::,,,,P,",
+        ",,,,,,:::,,,,,,",
+        ",,,P,,:::,,s,,,",
+        ",,,,,,,S,,,,,,,",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        [','] = "floor_grass", [':'] = "floor_dirt", ['I'] = "signpost", ['P'] = "plant",
+    };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>
+    {
+        ['N'] = "north", ['S'] = "south", ['E'] = "east", ['D'] = "down",
+    };
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
+    {
+        ['@'] = "start",
+        ['s'] = "Items/rusty_sword.cs",
+    };
+
     protected override string GetDefaultName() => "A Worn Path";
 
     protected override string GetDefaultDescription() =>
@@ -23,6 +60,9 @@ public sealed class StartRoom : OutdoorRoomBase, ISpawner
         ["hills"] = "Gentle rolling hills covered in wild grass and occasional wildflowers. " +
                     "They stretch off toward the horizon in every direction.",
         ["grass"] = "Wild grass waves gently in the breeze. Here and there, small wildflowers " +
+                    "add spots of color - yellow buttercups and white daisies.",
+        // What the scene calls the tufts
+        ["plant"] = "Wild grass waves gently in the breeze. Here and there, small wildflowers " +
                     "add spots of color - yellow buttercups and white daisies."
     };
 
