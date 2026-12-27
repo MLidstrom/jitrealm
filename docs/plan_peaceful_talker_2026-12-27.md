@@ -1,7 +1,7 @@
 # Plan: fredligt spel ("talker"), med äventyrslagret avstängt
 
 **Skapad:** 2026-12-27
-**Status (2026-12-27):** byggd enligt förslagen i B1 till B5. Inte committad och inte provspelad av en människa. Kunskapsbasens rader i databasen (P14) är inte borttagna.
+**Status (2026-12-27):** byggd enligt förslagen i B1 till B5. Committad lokalt, inte provspelad av en människa. Kunskapsbasens rader i databasen (P14) är inte borttagna.
 **Målgrupp:** Mats (beslut) och den som bygger.
 **Bakgrund:** [plan_social_mystery_2026-12-13.md](plan_social_mystery_2026-12-13.md), avsnitt 4 (princip 7: lagren går att slå av och på) och 8 (äventyrslagret). Beslut 2026-12-27: vi börjar med ett fredligt spel och väntar med äventyret.
 
