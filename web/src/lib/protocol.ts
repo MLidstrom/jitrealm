@@ -77,6 +77,8 @@ export interface SceneEntity {
 	x: number;
 	y: number;
 	posture?: string;
+	/** A living the player may attack */
+	attackable?: boolean;
 }
 
 /** [tile, x, y, width, depth, turned] */

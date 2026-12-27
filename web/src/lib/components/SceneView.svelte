@@ -10,19 +10,22 @@
 		bubbles = [],
 		tune,
 		walk,
-		examine
+		send,
+		fill
 	}: {
 		scene: Scene;
 		bubbles?: Bubble[];
 		tune?: Tune;
 		walk: (at: Click) => void;
-		examine: (target: string) => void;
+		send: (line: string) => void;
+		fill: (text: string, cursor?: number) => void;
 	} = $props();
 
 	let menu = $state.raw<Click | null>(null);
 	let list = $state<HTMLDivElement>();
 	let width = $state(0);
 	let height = $state(0);
+	let menuHeight = $state(0);
 
 	function clicked(at: Click) {
 		if (at.on) menu = at;
@@ -103,11 +106,20 @@
 			role="menu"
 			aria-label={menu.on.name}
 			bind:this={list}
+			bind:offsetHeight={menuHeight}
 			style:left="{Math.max(0, Math.min(menu.on.left, width - 160))}px"
-			style:top="{Math.max(0, Math.min(menu.on.top, height - 120))}px"
+			style:top="{Math.max(0, Math.min(menu.on.top, height - menuHeight))}px"
 		>
 			<p lang="en">{menu.on.name}</p>
-			<button role="menuitem" onclick={() => choose((at) => examine(at.on!.target))}>{t.examine}</button>
+			<button role="menuitem" onclick={() => choose((at) => send(`look at ${at.on!.target}`))}>{t.examine}</button>
+			{#if menu.on.person}
+				<button role="menuitem" onclick={() => choose((at) => fill(`tell ${at.on!.target} `))}>{t.actions.talk}</button>
+				<!-- The cursor is left where the item's name goes -->
+				<button role="menuitem" onclick={() => choose((at) => fill(`give  to ${at.on!.target}`, 5))}>{t.actions.give}</button>
+			{/if}
+			{#if menu.on.attackable}
+				<button role="menuitem" onclick={() => choose((at) => send(`kill ${at.on!.target}`))}>{t.actions.attack}</button>
+			{/if}
 			{#if menu.on.reachable}
 				<button role="menuitem" onclick={() => choose((at) => walk({ x: at.x, y: at.y }))}>{t.walkHere}</button>
 			{/if}

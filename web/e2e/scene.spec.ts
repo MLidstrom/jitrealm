@@ -29,6 +29,20 @@ test('the sample scene is drawn under the content security policy and a click gi
 	await page.getByRole('menuitem', { name: 'Undersök' }).click();
 	await expect(page.locator('code')).toHaveText('look at Innkeeper');
 	await expect(page.getByRole('menu')).toBeHidden();
+
+	// A person can be talked to and given things; only one that may be attacked offers that
+	const figure = async (x: number, y: number) => {
+		const at = middle(x, y);
+		await scene.click({ position: { x: at.x, y: at.y - 70 * scale } });
+	};
+	await figure(7, 6);
+	await expect(page.getByRole('menuitem')).toHaveText(['Undersök', 'Prata', 'Ge']);
+	await page.getByRole('menuitem', { name: 'Prata' }).click();
+	await expect(page.locator('code')).toHaveText('tell Innkeeper');
+	await figure(10, 10);
+	await expect(page.getByRole('menuitem')).toHaveText(['Undersök', 'Prata', 'Ge', 'Attackera']);
+	await page.getByRole('menuitem', { name: 'Attackera' }).click();
+	await expect(page.locator('code')).toHaveText('kill rat');
 	expect(errors).toEqual([]);
 });
 

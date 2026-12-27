@@ -35,6 +35,7 @@ export const en = {
 		look: 'Look',
 		talk: 'Talk',
 		give: 'Give',
+		attack: 'Attack',
 		get: 'Take',
 		eat: 'Eat',
 		drink: 'Drink',

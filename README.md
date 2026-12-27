@@ -126,7 +126,7 @@ The interface is in Swedish; the game text is in English. Dark Blue is the defau
 A room with a floor plan is drawn as an isometric scene above the text. The tiles are still simple placeholder shapes; painted art is not in yet.
 
 - Click or tap the floor to walk there. Click a door to walk to it and leave through it.
-- Click a person or a thing for a menu: **Undersök** sends `look at ...`, and for things **Gå hit** walks there. Furniture without a description in its room answers that you do not see it.
+- Click a person or a thing for a menu: **Undersök** sends `look at ...`. A thing also has **Gå hit**, which walks there. Someone else has **Prata** and **Ge**, which fill in `tell` and `give` for you to finish, and **Attackera** where the game's rules allow an attack. Furniture without a description in its room answers that you do not see it.
 - What is said in the room shows as a speech bubble and stays in the text.
 - The server holds every position, so all browsers in a room see the same thing. Telnet and SSH players are placed and moved by what they do and need no new commands. NPCs walk in from the door and out to it at the same pace as players.
 - The scene can be hidden, and everything it does can also be done with text and buttons.

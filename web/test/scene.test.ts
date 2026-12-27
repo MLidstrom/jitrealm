@@ -48,8 +48,11 @@ test('indoors is dim by day, outdoors only at night', () => {
 
 test('a clicked thing is looked at by the name the command line takes', () => {
 	const cat = { id: 'c', kind: 'living' as const, name: 'a cat', sprite: 'living', x: 1, y: 1 };
-	assert.deepEqual(pickEntity(cat, 'me-id'), { name: 'a cat', target: 'cat', reachable: false });
+	assert.deepEqual(pickEntity(cat, 'me-id'), { name: 'a cat', target: 'cat', reachable: false, person: true });
 	assert.equal(pickEntity({ ...cat, id: 'me-id', kind: 'player' }, 'me-id').target, 'me');
+	// One can talk and give to others, not to oneself or a thing; attack only what the server allows
+	assert.deepEqual(pickEntity({ ...cat, kind: 'living', attackable: true }, 'me-id'), { name: 'a cat', target: 'cat', reachable: false, person: true, attackable: true });
+	assert.equal(pickEntity({ ...cat, id: 'me-id', kind: 'player' }, 'me-id').person, undefined);
 	const torch = { name: 'torch_wall', kind: 'object' as const, sprite: 'torch_wall', height: 2, walkable: false };
 	assert.equal(pickTile(torch).target, 'torch');
 	assert.equal(pickTile({ ...torch, name: 'lantern_post' }).target, 'lantern post');

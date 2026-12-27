@@ -11,8 +11,11 @@ public sealed record SceneDoor(int X, int Y, string Exit);
 /// <summary>A light: its place in cells (the middle of what gives it), colour, radius and flicker.</summary>
 public sealed record SceneLight(double X, double Y, string Color, double Radius, double Flicker);
 
-/// <summary>A player, a living or a thing on the floor.</summary>
-public sealed record SceneEntity(string Id, string Kind, string Name, string Sprite, int X, int Y, string? Posture);
+/// <summary>
+/// A player, a living or a thing on the floor. <see cref="Attackable"/> is true for a living the player
+/// may attack (<see cref="CombatRules"/>) and left out otherwise.
+/// </summary>
+public sealed record SceneEntity(string Id, string Kind, string Name, string Sprite, int X, int Y, string? Posture, bool? Attackable = null);
 
 public sealed record SceneMove(string Id, int X, int Y);
 
@@ -107,7 +110,9 @@ public static class SceneBuilder
                 return;
 
             var sprite = state.Objects!.Get<IMudObject>(id) is IHasSprite { SpriteKey: { Length: > 0 } key } ? key : kind;
-            entities.Add(new SceneEntity(id, kind, Short(name), Short(sprite), at.X, at.Y, posture));
+            bool? attackable = kind == "living" && state.Objects!.Get<ILiving>(id) is not null
+                && CombatRules.RefusalReason(state, playerId, id) is null ? true : null;
+            entities.Add(new SceneEntity(id, kind, Short(name), Short(sprite), at.X, at.Y, posture, attackable));
         }
     }
 

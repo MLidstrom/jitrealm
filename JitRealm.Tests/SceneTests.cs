@@ -70,6 +70,28 @@ public sealed class SceneTests
     }
 
     [Fact]
+    public async Task OnlyALivingThatMayBeAttackedIsMarkedSo()
+    {
+        var (world, player) = await VaultAsync();
+        using var _ = world;
+        world.Write("npcs/monk.cs", """
+            using JitRealm.Mud;
+            public sealed class Monk : LivingBase, IPeaceful
+            {
+                public override string Name => "monk";
+            }
+            """);
+        var dummy = await world.SpawnLivingAsync(Vault);
+        var monk = await world.SpawnAsync("npcs/monk.cs", Vault);
+
+        var entities = SceneBuilder.Capture(world.State, player)!.Entities.ToDictionary(e => e.Id);
+
+        Assert.True(entities[dummy].Attackable);
+        Assert.Null(entities[monk].Attackable);
+        Assert.Null(entities[player].Attackable);
+    }
+
+    [Fact]
     public async Task NothingSentNamesAHiddenExitAndItsDoorIsWall()
     {
         var (world, player) = await VaultAsync();

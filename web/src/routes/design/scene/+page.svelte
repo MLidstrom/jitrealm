@@ -41,6 +41,7 @@
 		entities: [
 			{ id: 'you', kind: 'player', name: 'You', sprite: 'player', x: 5, y: 5 },
 			{ id: 'keeper', kind: 'living', name: 'Innkeeper', sprite: 'living', x: 7, y: 6 },
+			{ id: 'rat', kind: 'living', name: 'a rat', sprite: 'living', x: 10, y: 10, attackable: true },
 			{ id: 'menu', kind: 'thing', name: 'menu', sprite: 'thing', x: 3, y: 8 }
 		]
 	};
@@ -63,7 +64,7 @@
 <main>
 	<h1>Scene sample</h1>
 	<div class="stage">
-		<SceneView {scene} tune={{ dark, radius, flicker }} walk={click} examine={(name) => (command = `look at ${name}`)} bubbles={[]} />
+		<SceneView {scene} tune={{ dark, radius, flicker }} walk={click} send={(line) => (command = line)} fill={(text) => (command = text)} bubbles={[]} />
 	</div>
 	<label>Darkness <input type="range" min="0" max="0.95" step="0.05" bind:value={dark} /></label>
 	<label>Light radius <input type="range" min="0.5" max="2" step="0.1" bind:value={radius} /></label>

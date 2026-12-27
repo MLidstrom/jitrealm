@@ -408,7 +408,7 @@ Läget 2026-12-27. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget ru
 
 ### G8. Samspel, polering och härdning
 
-- [ ] G8.1 [C] Klickmenyer på personer (Look, Talk, Give, Attack efter dagens regler) som skickar ett vanligt textkommando eller fyller kommandofältet. (2026-12-27: delvis. Klick på person eller föremål ger "Undersök", för föremål även "Gå hit". Talk, Give och Attack saknas.)
+- [x] G8.1 [C] Klickmenyer på personer (Look, Talk, Give, Attack efter dagens regler) som skickar ett vanligt textkommando eller fyller kommandofältet. (Klart 2026-12-27: Undersök, Prata, Ge och Attackera. Attackera visas bara när `CombatRules` tillåter det. Testat i `SceneTests`, `web/test/scene.test.ts` och `web/e2e/scene.spec.ts`. Inte provat av en människa.)
 - [ ] G8.2 [C] Klick på en dörr: gå dit och kör sedan `go <riktning>`. Direktkommandot flyttar som förut. (2026-12-27: byggt, klick på en dörr skickar `walk` med utgången. Inte avbockat: inte provat av en människa.)
 - [ ] G8.3 [C] Pratbubblor som följer samma regler som texten (`ignore` gäller). (2026-12-27: byggt, bubblorna visas och servern följer `ignore`. Inte avbockat: inte provat av en människa.)
 - [ ] G8.4 [C] Dag och natt: `ambient` från `TIME_D` styr mörkret, och rum utomhus får dagsljus. (2026-12-27: mörkret följer `ambient` och inne/ute i `lighting.ts`. Inte granskat på natten i spelet.)

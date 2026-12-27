@@ -37,6 +37,7 @@ export const sv: typeof en = {
 		look: 'Titta',
 		talk: 'Prata',
 		give: 'Ge',
+		attack: 'Attackera',
 		get: 'Ta',
 		eat: 'Ät',
 		drink: 'Drick',

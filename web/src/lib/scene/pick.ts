@@ -11,10 +11,17 @@ export interface Picked {
 	target: string;
 	/** Whether one can walk to where it is */
 	reachable: boolean;
+	/** Someone else than oneself, to talk and give to */
+	person?: boolean;
+	attackable?: boolean;
 }
 
 export function pickEntity(entity: SceneEntity, you: string): Picked {
-	return { name: entity.name, target: entity.id === you ? 'me' : target(entity.name), reachable: entity.kind === 'thing' };
+	const self = entity.id === you;
+	const picked: Picked = { name: entity.name, target: self ? 'me' : target(entity.name), reachable: entity.kind === 'thing' };
+	if (!self && entity.kind !== 'thing') picked.person = true;
+	if (entity.attackable) picked.attackable = true;
+	return picked;
 }
 
 // A wall torch is a torch to the one who looks at it
