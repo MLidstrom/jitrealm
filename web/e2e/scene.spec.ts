@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { playerName, register } from './helpers.ts';
+import { command, playerName, register } from './helpers.ts';
 
 test('the sample scene is drawn under the content security policy and a click gives the cell', async ({ page }) => {
 	const errors: string[] = [];
@@ -102,4 +102,46 @@ test('everything in the scene can be reached and used with the keyboard', async 
 
 	const result = await new AxeBuilder({ page }).include('.frame').analyze();
 	expect(result.violations).toEqual([]);
+});
+
+test('walking between rooms does not pile up memory', async ({ page }) => {
+	test.setTimeout(180_000);
+	const warnings: string[] = [];
+	page.on('console', (m) => /WebGL|context/i.test(m.text()) && warnings.push(m.text()));
+	await page.setViewportSize({ width: 1200, height: 900 });
+	await register(page, playerName());
+	await page.getByRole('button', { name: 'Got it' }).click();
+	const scene = page.getByRole('img', { name: /^Scene: / });
+	const cdp = await page.context().newCDPSession(page);
+	const used = async () => {
+		await cdp.send('HeapProfiler.collectGarbage');
+		const { usedSize } = await cdp.send('Runtime.getHeapUsage');
+		const { nodes, jsEventListeners } = await cdp.send('Memory.getDOMCounters');
+		return { megabytes: usedSize / 1_048_576, nodes, listeners: jsEventListeners };
+	};
+
+	// South and back is another room with a scene; north is the meadow, where the scene is closed
+	for (const [away, back, closes] of [['south', 'north', false], ['north', 'south', true]] as const) {
+		const walk = async (times: number) => {
+			for (let i = 0; i < times; i++) {
+				const before = await scene.getAttribute('aria-label');
+				await command(page, away);
+				if (closes) await expect(scene).toBeHidden();
+				else await expect(scene).not.toHaveAttribute('aria-label', before!);
+				await command(page, back);
+				await expect(scene).toHaveAttribute('aria-label', before!);
+				await expect(scene).toHaveAttribute('data-ready', 'true');
+			}
+		};
+		await expect(scene).toHaveAttribute('data-ready', 'true');
+		await walk(5);
+		const first = await used();
+		await walk(20);
+		const last = await used();
+		console.log(`${away}/${back}: heap ${first.megabytes.toFixed(1)} -> ${last.megabytes.toFixed(1)} MB, nodes ${first.nodes} -> ${last.nodes}, listeners ${first.listeners} -> ${last.listeners}`);
+		// The transcript grows with every step, and that is counted too
+		expect(last.megabytes - first.megabytes).toBeLessThan(15);
+		expect(await page.locator('.scene canvas').count()).toBeLessThanOrEqual(1);
+	}
+	expect(warnings).toEqual([]);
 });

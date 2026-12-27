@@ -251,9 +251,10 @@
 			{#if welcome}
 				<WelcomeCard look={() => { closeWelcome(); send('look'); }} close={closeWelcome} />
 			{/if}
-			{#if game.scene}
+			<!-- Room is kept for the scene until it is known that there is none, so the text does not jump -->
+			{#if game.scene !== null}
 				<div class={['stage', { folded: sceneHidden || keyboard }]}>
-					{#if !sceneHidden && !keyboard}
+					{#if game.scene && !sceneHidden && !keyboard}
 						<SceneView scene={game.scene} bubbles={game.bubbles} walk={(at) => game.walk(at.x, at.y, at.exit)} send={act} {fill} />
 					{/if}
 					<button class="fold" aria-expanded={!sceneHidden && !keyboard} onclick={toggleScene}>{sceneHidden ? t.showScene : t.hideScene}</button>

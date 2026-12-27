@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { darkness, flicker, phaseOf } from '../src/lib/scene/lighting.ts';
+import { burning, darkness, flicker, phaseOf, sceneResolution } from '../src/lib/scene/lighting.ts';
 import { drawOrder } from '../src/lib/scene/order.ts';
 import { pickEntity, pickTile, sceneTargets } from '../src/lib/scene/pick.ts';
 import { roomBounds, toCell, toScreen } from '../src/lib/scene/projection.ts';
@@ -70,4 +70,14 @@ test('the keyboard finds people, things, furniture once, doors and oneself', () 
 	assert.deepEqual(targets.map((t) => t.target), ['Tom', 'coin', 'chair', 'torch', 'north', 'me']);
 	assert.equal(targets[4].exit, 'north');
 	assert.equal(targets[0].person, true);
+});
+
+test('only the nearest lights burn, and a weak device draws fewer pixels', () => {
+	const lights = Array.from({ length: 12 }, (_, x) => ({ x, y: 0 }));
+	assert.deepEqual([...burning(lights, { x: 11, y: 0 }, 3)].sort((a, b) => a - b), [9, 10, 11]);
+	assert.equal(burning(lights, { x: 0, y: 0 }).size, 8);
+	assert.equal(sceneResolution(3, 8, 8), 2);
+	assert.equal(sceneResolution(1.5), 1.5);
+	assert.equal(sceneResolution(3, 2, 8), 1);
+	assert.equal(sceneResolution(3, 8, 2), 1);
 });

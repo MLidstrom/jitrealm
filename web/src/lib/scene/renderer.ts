@@ -5,7 +5,7 @@ import 'pixi.js/unsafe-eval';
 import { Application, Container, Graphics, RenderTexture, Sprite, Text, Texture } from 'pixi.js';
 import type { Scene, SceneEntity, ScenePlaced, SceneTile } from '../protocol.ts';
 import type { Bubble } from '../scene.ts';
-import { darkness, flicker, phaseOf } from './lighting.ts';
+import { burning, darkness, flicker, phaseOf, sceneResolution } from './lighting.ts';
 import { drawOrder, type Footprint } from './order.ts';
 import { pickEntity, pickTile, type Picked } from './pick.ts';
 import { halfWidth, roomBounds, side, toCell, toScreen } from './projection.ts';
@@ -125,13 +125,14 @@ interface Figure extends Solid {
 export async function createScene(host: HTMLElement, click: (at: Click) => void): Promise<SceneRenderer> {
 	const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 	const app = new Application();
+	const resolution = sceneResolution(window.devicePixelRatio, navigator.hardwareConcurrency, (navigator as { deviceMemory?: number }).deviceMemory);
 	await app.init({
 		width: Math.max(1, host.clientWidth),
 		height: Math.max(1, host.clientHeight),
 		backgroundAlpha: 0,
 		antialias: true,
 		autoDensity: true,
-		resolution: window.devicePixelRatio
+		resolution
 	});
 	host.appendChild(app.canvas);
 
@@ -148,7 +149,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 	const veil = new Graphics();
 	const cuts = new Container();
 	darkRoot.addChild(veil, cuts);
-	const dark = RenderTexture.create({ width: app.screen.width, height: app.screen.height, resolution: window.devicePixelRatio });
+	const dark = RenderTexture.create({ width: app.screen.width, height: app.screen.height, resolution });
 	const overlay = new Sprite(dark);
 	const front = new Container();
 	const ring = new Graphics();
@@ -317,7 +318,11 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 	function paintDark(time: number): void {
 		if (!scene) return;
 		const strength = still.matches ? 0 : (tune.flicker ?? 1);
+		const me = figuresById.get(scene.you) ?? { x: scene.width / 2, y: scene.height / 2 };
+		const lit = burning(scene.lights, me);
 		lights.forEach((light, i) => {
+			light.cut.visible = light.glow.visible = lit.has(i);
+			if (!light.cut.visible) return;
 			const live = flicker(time, phaseOf(i), light.amplitude * strength);
 			const size = (light.radius * (tune.radius ?? 1) * live) / 128;
 			// The cut lives in screen space, the glow in the world
@@ -368,6 +373,9 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 			sort();
 		}
 		if (moved) camera();
+		// Someone walking is drawn as often as the screen can; a flame that only flickers needs far less
+		const walking = moved || [...figuresById.values()].some((f) => f.path);
+		app.ticker.maxFPS = walking ? 0 : 20;
 		placeSigns();
 		drawRing();
 		paintDark(performance.now() / 1000);
@@ -477,7 +485,8 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 			resize.disconnect();
 			dark.destroy(true);
 			soft.destroy(true);
-			app.destroy({ removeView: true }, { children: true });
+			// A room without a floor plan closes the scene and the next one opens a new one: nothing is left behind
+			app.destroy({ removeView: true, releaseGlobalResources: true }, { children: true });
 		}
 	};
 }

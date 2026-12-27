@@ -14,3 +14,18 @@ export function darkness(outdoors: boolean, ambient: number): number {
 	const night = Math.max(0, Math.min(1, 1 - ambient));
 	return outdoors ? night * 0.85 : 0.55 + night * 0.25;
 }
+
+/** How many lights burn at once: each one is drawn again in every frame. */
+export const mostLights = 8;
+
+/** The indices of the lights that burn: those nearest to the one who looks. */
+export function burning(lights: { x: number; y: number }[], from: { x: number; y: number }, most = mostLights): Set<number> {
+	const far = (i: number) => Math.hypot(lights[i].x - from.x, lights[i].y - from.y);
+	return new Set([...lights.keys()].sort((a, b) => far(a) - far(b)).slice(0, most));
+}
+
+/** Pixels per point of the canvas: never more than two, and one on a device with very little to work with. */
+export function sceneResolution(ratio: number, cores?: number, gigabytes?: number): number {
+	const weak = (cores !== undefined && cores <= 2) || (gigabytes !== undefined && gigabytes <= 2);
+	return weak ? 1 : Math.min(ratio, 2);
+}

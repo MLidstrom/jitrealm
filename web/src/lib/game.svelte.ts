@@ -14,9 +14,10 @@ export class Game {
 	status = $state<Status>('connecting');
 	world = $state.raw<GameState>({});
 	entries = $state.raw<Entry[]>([]);
-	/** The room as a scene, or null when it has none. */
-	scene = $state.raw<Scene | null>(null);
+	/** The room as a scene, null when it has none, and undefined until that is known. */
+	scene = $state.raw<Scene | null | undefined>(undefined);
 	bubbles = $state.raw<Bubble[]>([]);
+	private noScene?: ReturnType<typeof setTimeout>;
 	/** A question from the game that has not ended its line. */
 	pending = $state.raw<Span[]>([]);
 	/** The next line is a password. */
@@ -105,14 +106,15 @@ export class Game {
 				this.status = 'open';
 				this.attempt = 0;
 				this.room = '';
-				this.scene = null;
+				this.scene = undefined;
 				this.bubbles = [];
 				break;
 			case 'scene':
+				clearTimeout(this.noScene);
 				this.scene = message.scene;
 				break;
 			case 'scene_update':
-				this.scene = applySceneUpdate(this.scene, message);
+				this.scene = applySceneUpdate(this.scene ?? null, message);
 				break;
 			case 'bubble':
 				this.bubbles = addBubble(this.bubbles, { actorId: message.actorId, text: message.text, at: Date.now() });
@@ -122,6 +124,11 @@ export class Game {
 				this.publish();
 				break;
 			case 'state': {
+				// The server says nothing when the first room has no floor plan
+				if (this.scene === undefined) {
+					clearTimeout(this.noScene);
+					this.noScene = setTimeout(() => (this.scene ??= null), 1000);
+				}
 				if (message.revision <= this.revision) return;
 				this.revision = message.revision;
 				this.world = message.state;
