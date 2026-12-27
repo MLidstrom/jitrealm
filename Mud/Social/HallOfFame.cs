@@ -24,9 +24,12 @@ public sealed class HallOfFame
     private IReadOnlyList<string>? _board;
     private DateTime _builtAt;
 
-    public HallOfFame(PlayerAccountService accounts)
+    private readonly bool _levels;
+
+    public HallOfFame(PlayerAccountService accounts, bool levels = true)
     {
         _accounts = accounts;
+        _levels = levels;
     }
 
     public async Task<IReadOnlyList<string>> BuildAsync()
@@ -54,9 +57,12 @@ public sealed class HallOfFame
         lines.AddRange(entries.Where(e => e.Played > TimeSpan.Zero).OrderByDescending(e => e.Played).ThenBy(e => e.Name)
             .Take(Rows).Select((e, i) => $"  {i + 1}. {e.Name} - {Format(e.Played)}"));
 
-        lines.Add("Farthest come:");
-        lines.AddRange(entries.OrderByDescending(e => e.Level).ThenBy(e => e.Since).ThenBy(e => e.Name)
-            .Take(Rows).Select((e, i) => $"  {i + 1}. {e.Name} - level {e.Level}"));
+        if (_levels)
+        {
+            lines.Add("Farthest come:");
+            lines.AddRange(entries.OrderByDescending(e => e.Level).ThenBy(e => e.Since).ThenBy(e => e.Name)
+                .Take(Rows).Select((e, i) => $"  {i + 1}. {e.Name} - level {e.Level}"));
+        }
 
         lines.Add("Oldest residents:");
         lines.AddRange(entries.OrderBy(e => e.Since).ThenBy(e => e.Name)

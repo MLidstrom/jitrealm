@@ -25,6 +25,8 @@ public sealed class SandboxedWorldAccess : ISandboxedWorldAccess
         return _state.Objects?.ListLoadedIds() ?? Enumerable.Empty<string>();
     }
 
+    public bool AdventureEnabled => _state.AdventureEnabled;
+
     public int GetVillageDiscountPercent(string playerId)
     {
         if (_state.Reputation is not { } reputation) return 0;

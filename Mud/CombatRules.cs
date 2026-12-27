@@ -12,6 +12,9 @@ public static class CombatRules
     /// </summary>
     public static string? RefusalReason(WorldState state, string attackerId, string targetId)
     {
+        if (!state.AdventureEnabled)
+            return "There is no fighting in Millbrook.";
+
         var target = state.Objects?.Get<ILiving>(targetId);
         var name = target is null ? "that" : Names.For(target, NameStyle.Definite);
 

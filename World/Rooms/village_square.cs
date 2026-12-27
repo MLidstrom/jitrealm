@@ -54,12 +54,14 @@ public sealed class VillageSquare : OutdoorRoomBase, ISpawner, IHasCommands, IHa
     /// </summary>
     public override IReadOnlyList<string> Aliases => new[] { "square", "village", "villagers", "plaza", "millbrook", "well", "water" };
 
+    private bool Peaceful => Ctx?.World.AdventureEnabled == false;
+
     protected override string GetDefaultDescription() =>
         "A cobblestone square at the heart of Millbrook village. A weathered stone well " +
         "sits in the center, surrounded by wooden benches where villagers gather to gossip. " +
         "The gentle sound of the nearby millstream mingles with creaking shop signs. An old " +
         "waterwheel turns lazily where the brook passes under a small stone bridge to the east. " +
-        "A notice board by the well is thick with bounties.";
+        (Peaceful ? "A notice board stands by the well." : "A notice board by the well is thick with bounties.");
 
     public override IReadOnlyDictionary<string, string> Exits => new Dictionary<string, string>
     {
@@ -74,7 +76,9 @@ public sealed class VillageSquare : OutdoorRoomBase, ISpawner, IHasCommands, IHa
     {
         ["well"] = "An old stone well with a wooden bucket on a rusty chain. The water looks " +
                    "clear and cold. Generations of villagers have drawn water from this well.",
-        ["notice board"] = "Scraps of parchment offering coin for dangerous work. Type 'quest' to read them.",
+        ["notice board"] = Peaceful
+            ? "Old scraps of parchment, faded by sun and rain. Nothing on them is still wanted."
+            : "Scraps of parchment offering coin for dangerous work. Type 'quest' to read them.",
         ["benches"] = "Worn wooden benches where villagers gather to gossip and rest their feet. " +
                       "The wood is smooth from years of use.",
         ["waterwheel"] = "The old waterwheel creaks rhythmically as the millstream turns it. " +

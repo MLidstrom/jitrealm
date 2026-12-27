@@ -5,7 +5,7 @@ using JitRealm.Mud;
 /// <summary>
 /// The wight of the old barrow. It sleeps by day: it only attacks at night, or once hurt.
 /// </summary>
-public sealed class BarrowWight : MonsterBase
+public sealed class BarrowWight : MonsterBase, IAdventureOnly
 {
     public override string Name => "barrow wight";
     public override IReadOnlyList<string> Aliases => new[] { "barrow wight", "wight", "king" };

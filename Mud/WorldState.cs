@@ -370,6 +370,32 @@ public sealed class WorldState
     }
 
     /// <summary>
+    /// The adventure layer: combat, monsters, weapons, levels, bounties and spells.
+    /// </summary>
+    public bool AdventureEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Take monsters and arms that a saved world still has out of the rooms. What a player or an
+    /// NPC carries stays.
+    /// </summary>
+    public void RemoveAdventureFromRooms()
+    {
+        if (Objects is null)
+            return;
+
+        var found = Objects.ListLoadedIds()
+            .Where(id => Objects.Get<IMudObject>(id) is IAdventureOnly
+                && Containers.GetContainer(id) is { } holder && Objects.Get<IRoom>(holder) is not null)
+            .ToList();
+
+        foreach (var id in found)
+        {
+            Containers.Remove(id);
+            Objects.Destruct(id, this);
+        }
+    }
+
+    /// <summary>
     /// Process spawns for a room that implements ISpawner.
     /// Creates any missing spawns up to the defined limits.
     /// </summary>
@@ -398,6 +424,9 @@ public sealed class WorldState
             {
                 try
                 {
+                    if (!AdventureEnabled && await Objects.IsAdventureOnlyAsync(blueprintId))
+                        break;
+
                     // Clone the NPC
                     var npc = await Objects.CloneAsync<IMudObject>(blueprintId, this);
 

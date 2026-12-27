@@ -27,9 +27,13 @@ public sealed class NoticeBoard : SignBase
             sb.AppendLine("  * The watermill is operating. Grain may be brought for milling.");
             sb.AppendLine();
             sb.AppendLine("LOCAL NEWS:");
-            sb.AppendLine("  * Greta Ironhand has new iron weapons in stock!");
+            var peaceful = Ctx?.World.AdventureEnabled == false;
+            sb.AppendLine(peaceful
+                ? "  * Greta Ironhand's forge is lit again."
+                : "  * Greta Ironhand has new iron weapons in stock!");
             sb.AppendLine("  * The Sleepy Dragon serves the best meat pies in the region.");
-            sb.AppendLine("  * WANTED: Adventurers to clear goblins from the northern meadow.");
+            if (!peaceful)
+                sb.AppendLine("  * WANTED: Adventurers to clear goblins from the northern meadow.");
             sb.AppendLine();
             sb.AppendLine("LOST & FOUND:");
             sb.AppendLine("  * Found: One grey cat. Very friendly. Answers to nothing.");

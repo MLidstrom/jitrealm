@@ -7,7 +7,7 @@ using JitRealm.Mud.AI;
 /// Skrix - a cunning goblin scavenger who lurks in the meadow.
 /// Aggressive and will attack players on sight.
 /// </summary>
-public sealed class Goblin : MonsterBase, IOnDamage, IHasDefaultGoal, IHasDefaultNeeds
+public sealed class Goblin : MonsterBase, IOnDamage, IHasDefaultGoal, IHasDefaultNeeds, IAdventureOnly
 {
     // What drives this character; the driver keeps the database in line with these
     public string? DefaultGoalType => "scavenge";

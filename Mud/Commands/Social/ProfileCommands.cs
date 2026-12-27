@@ -105,7 +105,10 @@ public sealed class ProfileCommand : CommandBase
         var bio = PlayerProfile.Get(state, PlayerProfile.BioKey);
 
         context.Output(title is null ? player.PlayerName : $"{player.PlayerName}, {title}");
-        context.Output($"Level {player.Level}{(session.IsWizard ? ", wizard" : "")}");
+        if (context.State.AdventureEnabled)
+            context.Output($"Level {player.Level}{(session.IsWizard ? ", wizard" : "")}");
+        else if (session.IsWizard)
+            context.Output("Wizard");
         if (desc is not null) context.Output(desc);
         if (bio is not null) context.Output($"\n{bio}");
         return Task.CompletedTask;

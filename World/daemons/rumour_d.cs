@@ -30,10 +30,13 @@ public sealed class RumourD : DaemonBase, IRumourDaemon
         Ctx.State.Set("rumours", others.Prepend($"0|{deed}").Take(Remembered).ToArray());
     }
 
+    // Every story is of a fight or a bounty, so a peaceful game has none to tell
+    private bool Silent => Ctx?.World.AdventureEnabled == false;
+
     public string? Tell()
     {
         var entries = Entries.ToArray();
-        if (entries.Length == 0)
+        if (Silent || entries.Length == 0)
             return null;
 
         // The story told least often, the newest of those
@@ -51,7 +54,8 @@ public sealed class RumourD : DaemonBase, IRumourDaemon
         return story;
     }
 
-    public IReadOnlyList<string> Heard(int max) => Entries.Take(max).Select(Story).ToList();
+    public IReadOnlyList<string> Heard(int max) =>
+        Silent ? Array.Empty<string>() : Entries.Take(max).Select(Story).ToList();
 
     private static int Told(string entry) => int.Parse(entry[..entry.IndexOf('|')]);
 

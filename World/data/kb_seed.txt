@@ -50,11 +50,11 @@ kb set location:shop {"name":"The General Store","type":"indoor","owner":"Barnab
 
 kb set location:tavern {"name":"The Sleepy Dragon Inn","type":"indoor","owner":"Bertram Stoutbarrel","services":["buy food","buy drinks","rest"],"features":["mounted dragon head","fireplace","bar"]} --summary "The Sleepy Dragon Inn is run by Bertram the innkeeper, serves food and drinks" millbrook tavern inn bertram dragon
 
-kb set location:blacksmith {"name":"Millbrook Blacksmith","type":"indoor","owner":"Greta Ironhand","services":["buy weapons","buy armor","sell gear"],"features":["forge","anvil","bellows"]} --summary "The blacksmith forge is run by Greta Ironhand, sells weapons and armor" millbrook blacksmith smithy greta weapons armor
+kb set location:blacksmith {"name":"Millbrook Blacksmith","type":"indoor","owner":"Greta Ironhand","services":["ironwork","sell gear"],"features":["forge","anvil","bellows"]} --summary "The blacksmith forge is run by Greta Ironhand, works iron there" millbrook blacksmith smithy greta
 
 kb set location:postoffice {"name":"Millbrook Post Office","type":"indoor","owner":"Postmaster","services":["mail","notices","gossip"],"features":["notice board","pigeonholes","counter"]} --summary "The post office has a notice board and handles mail, good place for news and gossip" millbrook postoffice mail gossip news
 
-kb set location:meadow {"name":"The Meadow","type":"outdoor","features":["wildflowers","rolling hills","farmland"],"dangers":["goblins"],"nearby":"Tom's farmhouse to the west"} --summary "Open meadow with wildflowers, beware of goblins lurking here" millbrook meadow field outdoor goblin
+kb set location:meadow {"name":"The Meadow","type":"outdoor","features":["wildflowers","rolling hills","farmland"],"nearby":"Tom's farmhouse to the west"} --summary "Open meadow with wildflowers" millbrook meadow field outdoor
 
 kb set location:farmhouse {"name":"Tom's Farmhouse","type":"indoor","owner":"Tom Greenfield","features":["hearth","table","cottage"],"description":"A cozy cottage belonging to farmer Tom"} --summary "Tom Greenfield's cozy farmhouse cottage on the edge of the meadow" millbrook farmhouse farm tom cottage
 
@@ -68,7 +68,7 @@ kb set npc:shopkeeper {"name":"Barnaby Thimblewick","role":"shopkeeper","locatio
 
 kb set npc:innkeeper {"name":"Bertram Stoutbarrel","role":"innkeeper","location":"Sleepy Dragon Inn","personality":"jovial barkeep","sells":"food and drinks","story":"grandson of a dragon slayer"} --summary "Bertram Stoutbarrel runs the Sleepy Dragon Inn, proud of his dragon-slaying grandfather" millbrook npc innkeeper bertram tavern
 
-kb set npc:blacksmith {"name":"Greta Ironhand","role":"blacksmith","location":"Blacksmith","personality":"gruff but fair","sells":"weapons and armor"} --summary "Greta Ironhand is the blacksmith, sells weapons and armor" millbrook npc blacksmith greta weapons
+kb set npc:blacksmith {"name":"Greta Ironhand","role":"blacksmith","location":"Blacksmith","personality":"gruff but fair","works":"iron"} --summary "Greta Ironhand is the blacksmith" millbrook npc blacksmith greta
 
 kb set npc:postmaster {"name":"The Postmaster","role":"postmaster","location":"Post Office","personality":"knows everyone's business","services":"mail, notices, gossip"} --summary "The postmaster knows all the local gossip and handles mail" millbrook npc postmaster gossip mail
 
@@ -76,7 +76,6 @@ kb set npc:tom {"name":"Tom Greenfield","role":"farmer","location":"Village Squa
 
 kb set npc:cat {"name":"Whiskers","role":"stray cat","location":"Village Square","personality":"scruffy but friendly","description":"orange tabby with battle-scarred ears"} --summary "Whiskers is a scruffy orange tabby that roams the village square" millbrook npc cat whiskers stray
 
-kb set npc:goblin {"name":"Skrix","role":"hostile creature","location":"Meadow","personality":"aggressive, greedy","description":"green-skinned goblin with rusty dagger","danger":"will attack on sight"} --summary "Skrix is an aggressive goblin lurking in the meadow, attacks travelers" millbrook npc goblin skrix danger meadow
 
 # ============================================
 # COMMERCE INFORMATION

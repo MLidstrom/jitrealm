@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using JitRealm.Mud;
-public sealed class HollowGnawer : MonsterBase
+public sealed class HollowGnawer : MonsterBase, IAdventureOnly
 {
 public override string Name => "hollow gnawer";
 public override IReadOnlyList<string> Aliases => new[] { "gnawer", "hollow gnawer", "gnaw" };

@@ -6,7 +6,7 @@ using JitRealm.Mud;
 /// Base class for all armor pieces.
 /// Extend this class to create helmets, chestplates, boots, etc.
 /// </summary>
-public class ArmorBase : ItemBase, IArmor
+public class ArmorBase : ItemBase, IArmor, IAdventureOnly
 {
     /// <summary>
     /// Armor doesn't stack - each piece is unique (can have different stats/enchantments).

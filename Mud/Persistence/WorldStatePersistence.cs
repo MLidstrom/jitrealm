@@ -132,6 +132,8 @@ public sealed class WorldStatePersistence
         }
 
         RemoveAbsentPlayers(state);
+        if (!state.AdventureEnabled)
+            state.RemoveAdventureFromRooms();
 
         // The next save would be without them
         if (lost > 0)

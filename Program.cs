@@ -94,7 +94,8 @@ var state = new WorldState
         worldDir,
         new SystemClock(),
         forceGcOnUnload: settings.Performance.ForceGcOnUnload,
-        forceGcEveryNUnloads: settings.Performance.ForceGcEveryNUnloads)
+        forceGcEveryNUnloads: settings.Performance.ForceGcEveryNUnloads),
+    AdventureEnabled = settings.Game.AdventureLayer
 };
 
 // Set up LLM service if enabled

@@ -121,6 +121,22 @@ public sealed class DriverSettings
     /// Persistent NPC memory/goals and shared world knowledge base settings.
     /// </summary>
     public MemorySettings Memory { get; set; } = new();
+
+    /// <summary>
+    /// Which parts of the game are on.
+    /// </summary>
+    public GameSettings Game { get; set; } = new();
+}
+
+/// <summary>
+/// Which parts of the game are on. The social platform always is.
+/// </summary>
+public sealed class GameSettings
+{
+    /// <summary>
+    /// Combat, monsters, weapons, levels, bounties and spells. False gives a peaceful game.
+    /// </summary>
+    public bool AdventureLayer { get; set; } = true;
 }
 
 /// <summary>

@@ -52,13 +52,13 @@ public sealed partial class GameServer
         _autoSave = new AutoSaveSchedule(settings.GameLoop, _clock);
         _accounts = new PlayerAccountService(settings);
         state.Mail = new MailService(_accounts);
-        state.Fame = new HallOfFame(_accounts);
+        state.Fame = new HallOfFame(_accounts, state.AdventureEnabled);
         state.Reputation = new ReputationService(_accounts);
         _authenticator = new PlayerAuthenticator(_accounts, () => state.BanManager, new LoginThrottle(),
             registrationsPerHour: settings.Player.MaxRegistrationsPerHour);
         _registration = new PlayerRegistration(_accounts, _authenticator, settings.Server.ReservedNames, settings.Player.AllowRegistration);
         _localCommands = new LocalCommandDispatcher(state);
-        _commandRegistry = CommandFactory.CreateRegistry();
+        _commandRegistry = CommandFactory.CreateRegistry(state.AdventureEnabled);
         _commandDispatcher = new TelnetCommandDispatcher(state, _commandRegistry, CreateContextFor);
         _telnet = new TelnetServer(settings.Server.Port, TelnetServer.ParseBindAddress(settings.Server.BindAddress, warning => Log.For("Server").LogWarning("{Warning}", warning)));
 

@@ -6,7 +6,7 @@ using JitRealm.Mud;
 /// {{CLASS_NAME}} - a simple aggressive monster without AI.
 /// For LLM-powered monsters, use llm_monster.template instead.
 /// </summary>
-public sealed class {{CLASS_NAME}} : MonsterBase
+public sealed class {{CLASS_NAME}} : MonsterBase, IAdventureOnly
 {
     public override string Name => "{{NAME}}";
     public override IReadOnlyList<string> Aliases => new[] { "{{NAME}}" };

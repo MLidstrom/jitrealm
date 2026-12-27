@@ -49,6 +49,8 @@ export interface GameState {
 		xp: number;
 		/** Total experience at which the next level is reached */
 		xpNext?: number;
+	/** False in a game without combat: level, HP and experience are not shown */
+	adventure?: boolean;
 		hp: number;
 		maxHp: number;
 		away: boolean;

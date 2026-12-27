@@ -11,7 +11,9 @@ public partial class PlayerBase
 
     private static readonly TimeSpan CastTime = TimeSpan.FromSeconds(2);
 
-    public IReadOnlyList<LocalCommandInfo> LocalCommands => new LocalCommandInfo[]
+    public IReadOnlyList<LocalCommandInfo> LocalCommands => Ctx?.World.AdventureEnabled == false
+        ? Array.Empty<LocalCommandInfo>()
+        : new LocalCommandInfo[]
     {
         new("quest", new[] { "quests", "bounties" }, "quest [take <name> | drop <name>]", "Your bounties"),
         new("spells", Array.Empty<string>(), "spells", "What the sky offers right now"),

@@ -34,6 +34,12 @@ public class ScoreCommand : CommandBase
             context.Output("You are a Wizard - master of the realm.");
             context.Output("Mortal concerns like HP and experience do not apply to you.");
         }
+        else if (!context.State.AdventureEnabled)
+        {
+            context.Output($"=== {playerName} ===");
+            context.Output("");
+            context.Output($"Carrying: {player.CarriedWeight}/{player.CarryCapacity} lbs");
+        }
         else
         {
             // Regular player display

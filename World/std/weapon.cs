@@ -6,7 +6,7 @@ using JitRealm.Mud;
 /// Base class for all weapons.
 /// Extend this class to create swords, axes, daggers, etc.
 /// </summary>
-public class WeaponBase : ItemBase, IRemembersKills
+public class WeaponBase : ItemBase, IRemembersKills, IAdventureOnly
 {
     /// <summary>
     /// Weapons don't stack - each is unique (can have different stats/enchantments).

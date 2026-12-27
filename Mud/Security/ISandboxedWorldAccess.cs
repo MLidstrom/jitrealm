@@ -28,6 +28,11 @@ public interface ISandboxedWorldAccess
     int GetVillageDiscountPercent(string playerId);
 
     /// <summary>
+    /// Whether the adventure layer is on. False in a peaceful game: no fighting, bounties or spells.
+    /// </summary>
+    bool AdventureEnabled { get; }
+
+    /// <summary>
     /// Gets the contents of a room (object IDs contained in the room).
     /// </summary>
     /// <param name="roomId">The room ID.</param>

@@ -154,7 +154,7 @@ public abstract partial class LivingBase
         var canEmote = capabilities.HasFlag(NpcCapabilities.CanEmote);
         var canManipulate = capabilities.HasFlag(NpcCapabilities.CanManipulateItems);
         var canWander = capabilities.HasFlag(NpcCapabilities.CanWander);
-        var canAttack = capabilities.HasFlag(NpcCapabilities.CanAttack);
+        var canAttack = capabilities.HasFlag(NpcCapabilities.CanAttack) && Ctx?.World.AdventureEnabled != false;
 
         // Command markup section (if NPC can take actions)
 
@@ -189,8 +189,8 @@ public abstract partial class LivingBase
         var canEmote = capabilities.HasFlag(NpcCapabilities.CanEmote);
         var canManipulate = capabilities.HasFlag(NpcCapabilities.CanManipulateItems);
         var canWander = capabilities.HasFlag(NpcCapabilities.CanWander);
-        var canAttack = capabilities.HasFlag(NpcCapabilities.CanAttack);
-        var canFlee = capabilities.HasFlag(NpcCapabilities.CanFlee);
+        var canAttack = capabilities.HasFlag(NpcCapabilities.CanAttack) && Ctx?.World.AdventureEnabled != false;
+        var canFlee = capabilities.HasFlag(NpcCapabilities.CanFlee) && Ctx?.World.AdventureEnabled != false;
 
         sb.AppendLine("Available commands:");
         if (canSpeak)

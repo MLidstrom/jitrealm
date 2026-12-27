@@ -132,7 +132,10 @@ test('the columns, the direction buttons and the shortcut keys on a wide screen'
 	await expect(room).toBeHidden();
 	const left = page.getByRole('complementary', { name: 'Navigation' });
 	await expect(left.getByRole('button', { name: 'West, no exit' })).toBeDisabled();
-	await expect(page.getByRole('complementary', { name: 'Character' })).toContainText(/Unhurt|Hurt/);
+	// The repository's settings leave the adventure layer off: no level, HP or experience
+	const panel = page.getByRole('complementary', { name: 'Character' });
+	await expect(panel).toContainText('Name:');
+	await expect(panel).not.toContainText(/Level|HP|Experience|XP|Unhurt|Hurt/);
 
 	// A letter typed on the command line is only a letter
 	await box.fill('');

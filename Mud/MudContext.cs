@@ -152,7 +152,7 @@ public sealed class MudContext : IMudContext
 
     public bool DealDamage(string targetId, int amount)
     {
-        if (_internalWorld.Objects is null)
+        if (_internalWorld.Objects is null || !_internalWorld.AdventureEnabled)
             return false;
 
         var target = _internalWorld.Objects.Get<ILiving>(targetId);
@@ -721,6 +721,7 @@ public sealed class MudContext : IMudContext
 
         return new NpcContext
         {
+            Peaceful = !_internalWorld.AdventureEnabled,
             NpcId = npcId,
             NpcName = (npc as IMudObject)?.Name ?? "Unknown",
             CurrentHP = npc.HP,

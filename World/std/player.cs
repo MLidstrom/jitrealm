@@ -27,9 +27,12 @@ public partial class PlayerBase : LivingBase, IAdventurer, IOnLoad, IHasCommands
         var title = Ctx?.State.Get<string>("profile_title");
         var desc = Ctx?.State.Get<string>("profile_desc");
         var who = string.IsNullOrEmpty(title) ? PlayerName : $"{PlayerName}, {title}";
-        return string.IsNullOrEmpty(desc)
-            ? $"{who} the level {Level} adventurer is here."
-            : $"{who}\n{desc}";
+        if (!string.IsNullOrEmpty(desc))
+            return $"{who}\n{desc}";
+
+        return Ctx?.World.AdventureEnabled == false
+            ? $"{who} is here."
+            : $"{who} the level {Level} adventurer is here.";
     }
 
     public override int MaxHP => 100 + (Level * 10);

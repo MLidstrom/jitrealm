@@ -113,6 +113,15 @@ public sealed partial class ObjectManager
     }
 
     /// <summary>
+    /// Whether what a blueprint makes belongs to the adventure layer, without making one.
+    /// </summary>
+    public async Task<bool> IsAdventureOnlyAsync(string blueprintId)
+    {
+        var blueprint = await EnsureBlueprintAsync(ObjectId.Normalize(blueprintId));
+        return typeof(IAdventureOnly).IsAssignableFrom(blueprint.ObjectType);
+    }
+
+    /// <summary>
     /// Clone a blueprint to create a new instance with unique ID.
     /// </summary>
     public async Task<T> CloneAsync<T>(string blueprintId, WorldState state) where T : class, IMudObject

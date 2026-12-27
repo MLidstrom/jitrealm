@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using JitRealm.Mud;
 
 /// <summary>A lean grey wolf of Whisperwood.</summary>
-public sealed class Wolf : MonsterBase
+public sealed class Wolf : MonsterBase, IAdventureOnly
 {
     public override string Name => "wolf";
     public override IReadOnlyList<string> Aliases => new[] { "wolf", "grey wolf" };

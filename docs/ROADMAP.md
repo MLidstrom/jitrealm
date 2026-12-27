@@ -518,6 +518,10 @@ A browser client over WebSocket with the same logins and limits as telnet and SS
 - Server: `--web`, cookie sessions, protocol `jitrealm.v1` (`Mud/Network/Web/`)
 - Client (`web/`, SvelteKit): text with colours, command field, room and character panels, map, Dark Blue and three other themes, English interface (i18n with Swedish among the languages is not built yet)
 
+## Peaceful game
+
+- ✅ `Game.AdventureLayer` switches the adventure layer off; off in the repository's settings ([plan](plan_peaceful_talker_2026-12-27.md))
+
 ## Graphical client (in progress)
 
 An isometric scene above the text ([plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md), which holds the current status).

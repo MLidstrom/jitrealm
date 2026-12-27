@@ -41,7 +41,7 @@ public class WhoCommand : CommandBase
                 ? context.State.Objects?.Get<IPlayer>(playerId)
                 : null;
 
-            var levelStr = player is not null ? $" (Level {player.Level})" : "";
+            var levelStr = player is not null && context.State.AdventureEnabled ? $" (Level {player.Level})" : "";
             var roomId = playerId is not null ? context.State.Containers.GetContainer(playerId) : null;
             var room = roomId is not null ? context.State.Objects?.Get<IRoom>(roomId) : null;
             var where = room is not null ? $" - {room.Name}" : "";

@@ -138,7 +138,11 @@ public sealed class NpcContext
     /// <summary>
     /// Check if this NPC has a specific capability.
     /// </summary>
-    public bool Can(NpcCapabilities capability) => (Capabilities & capability) != 0;
+    public bool Can(NpcCapabilities capability) => (Capabilities & capability) != 0
+        && !(Peaceful && (capability & (NpcCapabilities.CanAttack | NpcCapabilities.CanFlee)) != 0);
+
+    /// <summary>A game without the adventure layer: there is nothing to attack or flee from.</summary>
+    public bool Peaceful { get; init; }
 
     /// <summary>
     /// Build a text description of what the NPC sees, suitable for LLM context.

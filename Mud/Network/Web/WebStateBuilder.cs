@@ -10,7 +10,8 @@ public sealed record WebItem(string Id, string Name, int Stack, bool Equipped, s
 
 public sealed record WebPlayer(
     string Name, string? Title, int Level, int Xp, int Hp, int MaxHp, bool Away, bool IsWizard,
-    IReadOnlyList<WebItem> Inventory, string Coins, int? XpNext = null);
+    IReadOnlyList<WebItem> Inventory, string Coins, int? XpNext = null,
+    bool Adventure = true);
 
 public sealed record WebOpponent(string Name, int Hp, int MaxHp);
 
@@ -124,7 +125,8 @@ public static class WebStateBuilder
             session.IsWizard,
             items,
             CoinHelper.FormatWealth(state, playerId),
-            (player as IHasLevelGoal)?.NextLevelExperience);
+            (player as IHasLevelGoal)?.NextLevelExperience,
+            state.AdventureEnabled);
     }
 
     // The client makes a file name of it, so only a plain name is passed on

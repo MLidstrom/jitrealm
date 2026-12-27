@@ -40,7 +40,7 @@ public sealed class CommandLoop
         _autoSave = new AutoSaveSchedule(settings.GameLoop, _clock);
         _accounts = new PlayerAccountService(settings);
         _session = new ConsoleSession();
-        _commandRegistry = CommandFactory.CreateRegistry();
+        _commandRegistry = CommandFactory.CreateRegistry(state.AdventureEnabled);
         _localCommands = new LocalCommandDispatcher(state);
         _autoPlayer = autoPlayer;
         _autoPassword = autoPassword;

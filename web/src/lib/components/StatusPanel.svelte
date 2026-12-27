@@ -14,7 +14,9 @@
 	<section class="panel">
 		<h3>{t.status}</h3>
 		<ul>
-			<li class={player.hp < player.maxHp ? 'bad' : 'good'}>{player.hp <= 0 ? t.down : player.hp < player.maxHp ? t.hurt : t.unhurt}</li>
+			{#if player.adventure !== false}
+				<li class={player.hp < player.maxHp ? 'bad' : 'good'}>{player.hp <= 0 ? t.down : player.hp < player.maxHp ? t.hurt : t.unhurt}</li>
+			{/if}
 			{#if foe}<li class="bad">{t.inCombat}: <span lang="en">{foe.name}</span></li>{/if}
 			{#if player.away}<li class="quiet">{t.away}</li>{/if}
 			{#if world.social?.party}<li class="good">{t.inGroup}</li>{/if}

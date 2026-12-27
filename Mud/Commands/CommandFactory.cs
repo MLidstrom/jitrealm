@@ -14,9 +14,10 @@ namespace JitRealm.Mud.Commands;
 public static class CommandFactory
 {
     /// <summary>
-    /// Create a command registry with all standard commands registered.
+    /// Create a command registry with all standard commands registered. Without the adventure layer
+    /// (<paramref name="adventure"/>) the combat commands are left out.
     /// </summary>
-    public static CommandRegistry CreateRegistry()
+    public static CommandRegistry CreateRegistry(bool adventure = true)
     {
         var registry = new CommandRegistry();
 
@@ -30,7 +31,8 @@ public static class CommandFactory
         RegisterEquipmentCommands(registry);
 
         // Register combat commands
-        RegisterCombatCommands(registry);
+        if (adventure)
+            RegisterCombatCommands(registry);
 
         // Register social commands
         RegisterSocialCommands(registry);

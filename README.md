@@ -121,6 +121,10 @@ dotnet run -- --web               # Server with the web client on http://localho
 
 The interface and the game text are in English; other interface languages, Swedish among them, are to be added later. Dark Blue is the default theme, and Daylight, Dusk and High contrast can be chosen.
 
+#### A peaceful game
+
+The adventure layer (combat, monsters, weapons and armor, levels, bounties and spells) is switched off in the repository's `appsettings.json` (`Game.AdventureLayer: false`), so the server starts as a social game: nobody can attack, monsters and arms do not appear, and no level or HP is shown. Set it to `true` and restart to play with it; rooms then spawn monsters and arms again. What is said about fighting elsewhere in this file holds with the layer on.
+
 #### The graphical scene
 
 A room with a floor plan is drawn as an isometric scene above the text. The tiles are still simple placeholder shapes; painted art is not in yet.
