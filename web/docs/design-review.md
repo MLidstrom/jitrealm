@@ -17,6 +17,12 @@ sign before phase 2 is called done and before a release.
 | Play, mobile | Daylight | | | |
 | Play, mobile | Dusk | | | |
 | Play, any size | High contrast | | | |
+| Play with scene, desktop | Dark Blue | | | |
+| Play with scene, mobile | Dark Blue | | | |
+
+The play screen was rebuilt after the mockup on 2026-12-26 (three columns, scene, title and menu
+bar, Swedish interface). Dark Blue is the default theme and has a written exception from the rule
+against a dark dashboard (G5.19 in `docs/plan_graphical_client_2026-12-23.md`).
 
 ## Questions for every screen
 

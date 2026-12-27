@@ -5,7 +5,7 @@
 **Målgrupp:** den som ritar eller sätter ihop ett tile-set, och den som bygger scenen i klienten.
 **Bygger på:** [stilguiden](style_guide_graphics_2026-12-23.md) (stil, färg, ljus), `World/data/tiles.json`, `Mud/Spatial/FloorPlanReader.cs` och `tools/art/check_assets.py`.
 
-Stil, färger och ljus står i stilguiden och upprepas inte här. Scenen är inte byggd än, så reglerna för hur klienten lägger ut bilderna (avsnitt 4) är inte prövade.
+Stil, färger och ljus står i stilguiden och upprepas inte här. Scenen ritas sedan 2026-12-26 med enkla former, men klienten läser inga bildfiler än, så reglerna för hur den lägger ut bilderna (avsnitt 4) är inte prövade (noterat 2026-12-27).
 
 ## 1. Vad ett tile-set är
 
@@ -133,6 +133,7 @@ Hela möbeln ska ligga inom planen och inte på en vägg. Överlappar två ligge
 | Kista, tunna, kruka | 1 × 1 | 256 | 1 |
 | Bokhylla | 1 × 2 | 384 | 2 |
 | Garderob | 1 × 1 | 256 | 2 |
+| Vägvisare (`signpost`, byn) | 1 × 1 | 256 | 2 |
 | Matta | 3 × 2 | 640 | 0 |
 
 `height` avser möbelns kropp: 1 är 128 px lodrätt från golvet. Bildens höjd blir större, eftersom fotavtryckets diamant ligger under. En stols ryggstöd får sticka upp över höjden.

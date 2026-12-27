@@ -1,5 +1,10 @@
 # JitRealm Web Frontend Implementation Plan
 
+> **Superseded (noted 2026-12-27).** This is an early sketch and does not describe what was built.
+> The web client follows [plan_web_mobile_client_2026-12-21.md](plan_web_mobile_client_2026-12-21.md)
+> and [plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md). In particular,
+> logging in takes a password and goes through the same checks as telnet and SSH.
+
 This document details the implementation of a modern web frontend for JitRealm, replacing telnet with WebSocket and providing wizard tools for world building.
 
 ## Overview

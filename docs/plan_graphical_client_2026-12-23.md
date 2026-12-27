@@ -1,7 +1,7 @@
 # Plan: grafisk klient enligt mockupen
 
-**Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5)
-**Status:** Besluten D1 till D6 tagna 2026-12-23. G1 är gjord utom G1.16 och G1.20. G4 är gjord utom slutkontrollen i G4.19. G5 är gjord i stora delar (ikoner och det som kräver scenen återstår). Ingen scen ritas än. Kontrollerad mot koden 2026-12-23. 2026-12-24 ändrades D1, D3, D4 och D5 så att klientens utseende följer mockupen.
+**Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5); status uppdaterad 2026-12-27
+**Status (2026-12-27):** Besluten D1 till D6 är tagna. G1 är gjord utom G1.16 och G1.20. G3 är byggd med enkla former; bilderna (G3.7) och mätningen på telefon återstår. G4 är gjord. G5 är gjord utom ikonerna och din jämförelse med mockupen (G5.17). Golvplaner finns för sex rum (tabellen under G7.1). G2 och G6 (grafiken) är inte påbörjade. Utgångsläget i avsnitt 1 beskriver 2026-12-23.
 **Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)
 **Mål:** webbklienten ska se ut och fungera som mockupen (bild, 2026-12-23): isometrisk scen med fackelljus, kartor och knappar till vänster, karaktär och föremål till höger, text och kommandorad under scenen.
 **Detaljerad punktlista:** avsnitt 11.
@@ -204,7 +204,7 @@ Mockupen är ett mål, inte en pixelkopia. G5 och G8 är klara först när en gr
 1. Du godkänner stilguiden (G1.20).
 2. Jag frågar ritaren vad den kan (G0.5) och skickar den uppdaterade överlämningen (G2.1).
 3. Scenmotorn (G3) är byggd med enkla former. Bilderna från G2 ersätter dem (G3.7).
-4. G4 fortsätter oberoende av ovanstående.
+4. G4 är klar (2026-12-27). Golvplan för smeden återstår (G7).
 
 ## 11. Detaljerad arbetsplan i punktform
 
@@ -389,21 +389,35 @@ För varje rum (biblioteket, stigen, torget, krogen, affären, sedan smeden, pos
 Utöver det:
 
 - [ ] G7.0 [C] Biblioteket: nytt rum i `World/Rooms/` med engelsk beskrivning, utgång från den plats som G0.9 anger, möblerna från bilden som detaljer att titta på, och golvplan. Korridoren öster om biblioteket i bilden ingår inte.
-- [ ] G7.1 [C] Bokför vilka rum som är klara i en tabell i planen.
+- [x] G7.1 [C] Bokför vilka rum som är klara i en tabell i planen.
+
+Läget 2026-12-27. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget rum än, eftersom grafiken saknas.
+
+| Rum | Fil i `World/Rooms/` | Golvplan | Grafik | Godkänt av Mats |
+|---|---|---|---|---|
+| Biblioteket | finns inte (väntar på G0.9) | nej | nej | nej |
+| Stigen | `start.cs` | ja | nej | nej |
+| Torget | `village_square.cs` | ja | nej | nej |
+| Krogen | `tavern.cs` | ja | nej | nej |
+| Affären | `shop.cs` | ja | nej | nej |
+| Smeden | `blacksmith.cs` | nej | nej | nej |
+| Postkontoret | `post_office.cs` | ja | nej | nej |
+| Gården | `farmhouse.cs` | ja | nej | nej |
+
 - [ ] G7.2 [C] Klart när klient 2.0, avsnitt 11, punkt 1 till 3 är uppfyllda i stigen, torget, krogen och affären.
 
 ### G8. Samspel, polering och härdning
 
-- [ ] G8.1 [C] Klickmenyer på personer (Look, Talk, Give, Attack efter dagens regler) som skickar ett vanligt textkommando eller fyller kommandofältet.
-- [ ] G8.2 [C] Klick på en dörr: gå dit och kör sedan `go <riktning>`. Direktkommandot flyttar som förut.
-- [ ] G8.3 [C] Pratbubblor som följer samma regler som texten (`ignore` gäller).
-- [ ] G8.4 [C] Dag och natt: `ambient` från `TIME_D` styr mörkret, och rum utomhus får dagsljus.
+- [ ] G8.1 [C] Klickmenyer på personer (Look, Talk, Give, Attack efter dagens regler) som skickar ett vanligt textkommando eller fyller kommandofältet. (2026-12-27: delvis. Klick på person eller föremål ger "Undersök", för föremål även "Gå hit". Talk, Give och Attack saknas.)
+- [ ] G8.2 [C] Klick på en dörr: gå dit och kör sedan `go <riktning>`. Direktkommandot flyttar som förut. (2026-12-27: byggt, klick på en dörr skickar `walk` med utgången. Inte avbockat: inte provat av en människa.)
+- [ ] G8.3 [C] Pratbubblor som följer samma regler som texten (`ignore` gäller). (2026-12-27: byggt, bubblorna visas och servern följer `ignore`. Inte avbockat: inte provat av en människa.)
+- [ ] G8.4 [C] Dag och natt: `ambient` från `TIME_D` styr mörkret, och rum utomhus får dagsljus. (2026-12-27: mörkret följer `ambient` och inne/ute i `lighting.ts`. Inte granskat på natten i spelet.)
 - [ ] G8.5 [C] Väder som lätt överlägg (regn, dimma) om det syns bra och inte tynger mobil. Annars utelämnas det.
 - [ ] G8.6 [C] Prestanda: begränsa antalet samtida ljus, sänk upplösningen på svaga enheter, mät minne vid byte av rum.
 - [ ] G8.7 [C] Tillgänglighet: canvasen har en textbeskrivning, allt i scenen går också att göra med text och paneler, tangentbordsstyrning av scenen, kontraster.
 - [ ] G8.8 [C] Kör Lighthouse (`npm run lighthouse`), e2e med skärmbilder och axe i alla teman.
 - [ ] G8.9 [C] Visuell regression: sparade skärmbilder av provrummet och ett rum i byn, jämförs med en tolerans. Beslut om körning i CI tas först när du godkänt kostnaden.
-- [ ] G8.10 [C] Uppdatera dokumentationen: `README.md`, `CLAUDE.md` (gitignorerad lokalt), `web/docs/design-review.md` och klient 2.0-planen.
+- [ ] G8.10 [C] Uppdatera dokumentationen: `README.md`, `CLAUDE.md` (gitignorerad lokalt), `web/docs/design-review.md` och klient 2.0-planen. (2026-12-27: `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, `ROADMAP.md`, `CLAUDE.md`, `design-review.md` och klient 2.0-planen uppdaterade för det som är byggt. Görs om när G8 är klar.)
 - [ ] G8.11 [M] Signera granskningen i `web/docs/design-review.md` för de skärmar som nu finns.
 - [ ] G8.12 [C] Klart när klient 2.0, avsnitt 11 (alla sex punkter), är uppfyllt och 1.0:s kvalitetsgrindar fortfarande håller.
 

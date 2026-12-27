@@ -72,7 +72,13 @@ does not work there by design.
 - Game text is sent as data, never as HTML. The pages have a Content-Security-Policy that allows only
   files from the server and the client's own start script.
 - At most `Web.MaxConnections` (100) connections; a message is at most 8 KB and a command 1,024
-  characters; 5 commands a second with a burst of 10; a client that stops reading is dropped.
+  characters; 5 commands a second with a burst of 10; a client that stops reading is dropped (at
+  most 512 messages or 1 MB wait for it).
+- The graphical scene: the server holds every position and checks every step. Walking has a limit
+  of its own, 10 a second with at most 10 waiting; a target outside the floor plan or on a blocked
+  cell is refused. A browser is sent only the room its player is in. A hidden exit is not named in
+  the scene (its door is sent as wall), speech bubbles follow `ignore`, `whisper` and `chat` make
+  none, and a quiet room has no scene. Positions have no effect on the game's rules.
 
 ## Limits on connections
 

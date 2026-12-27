@@ -511,13 +511,27 @@ NPCs take no initiative for someone who has shown no interest, know their kin an
 - **Kin** (`IHasRelations`, `Mud/AI/IHasRelations.cs`): a living lists its relatives as (blueprint, role); a relative who says "Father", "Dad", ... is taken to mean the one listed (Lily and Tom)
 - **Shelter** (`World/std/living.wander.cs`): at night or in rain, storms and fog, wandering NPCs walk to the nearest indoor key location (or an indoor neighbour), stay while it lasts and put their chores off (`SeeksShelter`, `ShelterChance`; `MonsterBase` stays out)
 
+## Web client ✅
+
+A browser client over WebSocket with the same logins and limits as telnet and SSH, installable as an app ([plan_web_mobile_client_2026-12-21.md](plan_web_mobile_client_2026-12-21.md)).
+
+- Server: `--web`, cookie sessions, protocol `jitrealm.v1` (`Mud/Network/Web/`)
+- Client (`web/`, SvelteKit): text with colours, command field, room and character panels, map, Dark Blue and three other themes, Swedish interface
+
+## Graphical client (in progress)
+
+An isometric scene above the text ([plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md), which holds the current status).
+
+- ✅ Floor plans in the room's source file (`IHasFloorPlan`, `World/data/tiles.json`), server-held positions, path finding and walking, the same scene for everyone in a room
+- ✅ Scene drawn with PixiJS: light and darkness, speech bubbles, a menu on what you click, title bar, menu bar and three columns
+- ✅ Floor plans for six rooms
+- Not yet: painted tiles and figures (placeholder shapes today), icons, a menu of actions on people, the library room from the mockup
+
 ## Not built yet
 
-### Web frontend
+### Wizard tools in the browser
 
-A browser client over WebSocket, with editing tools for wizards. See [WEB_FRONTEND_PLAN.md](WEB_FRONTEND_PLAN.md).
-
-That plan is older than the current login: its `Auth_Login` takes only a player name. Log in with the password through `PlayerAuthenticator` (bans, throttle), as telnet and SSH do.
+Editing tools for wizards in the web client (phase 4 of the web plan).
 
 ### Ideas
 

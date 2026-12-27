@@ -15,7 +15,7 @@ that are compiled and loaded **at runtime**, and can be **unloaded/reloaded** wi
 - **Callouts** (v0.4): CallOut, Every, CancelCallOut for scheduled method calls
 - **Persistence** (v0.5): Save/load world state to JSON, auto-save on shutdown, auto-load on startup
 - **Multi-user** (v0.6): Telnet server, multiple concurrent players, sessions; built-in SSH server (password, public key, account creation, post-quantum key exchange where the system supports it)
-- **Web client**: play in the browser, on desktop or phone, installable as an app (see below)
+- **Web client**: play in the browser, on desktop or phone, installable as an app; rooms with a floor plan are drawn as an isometric scene that everyone in the room shares (see below)
 - **Security** (v0.7): Sandboxed world code with blocked dangerous APIs, execution timeouts
 - **Living objects** (v0.8): ILiving interface, HP/damage/heal system, World/std/living.cs base class
 - **Player as world object** (v0.9): IPlayer interface, cloneable player blueprints, level/XP system
@@ -118,6 +118,26 @@ dotnet run -- --web               # Server with the web client on http://localho
 ```
 
 `"Web": { "Enabled": true }` in `appsettings.json` does the same as `--web`. It listens on `127.0.0.1`; for players on other machines put it behind a reverse proxy with TLS or give it a certificate ([SECURITY.md](SECURITY.md)). A player is in once: the newest browser takes over from an older one.
+
+The interface is in Swedish; the game text is in English. Dark Blue is the default theme, and Daylight, Dusk and High contrast can be chosen.
+
+#### The graphical scene
+
+A room with a floor plan is drawn as an isometric scene above the text. The tiles are still simple placeholder shapes; painted art is not in yet.
+
+- Click or tap the floor to walk there. Click a door to walk to it and leave through it.
+- Click a person or a thing for a menu: **Undersök** sends `look at ...`, and for things **Gå hit** walks there. Furniture without a description in its room answers that you do not see it.
+- What is said in the room shows as a speech bubble and stays in the text.
+- The server holds every position, so all browsers in a room see the same thing. Telnet and SSH players are placed and moved by what they do and need no new commands. NPCs walk in from the door and out to it at the same pace as players.
+- The scene can be hidden, and everything it does can also be done with text and buttons.
+
+Six rooms have a floor plan so far: the path where players start, the village square, the tavern, the general store, the farmhouse and the post office.
+
+#### Giving a room a floor plan
+
+A room implements `IHasFloorPlan` ([Mud/IHasFloorPlan.cs](Mud/IHasFloorPlan.cs)): rows of characters, what each character means, which character is the door of which exit, and where NPCs, items and arriving players stand. [World/Rooms/tavern.cs](World/Rooms/tavern.cs) is an example. The tile names are listed in `World/data/tiles.json`. Village rooms are 15 by 15 including the walls (at most 32 by 32).
+
+Saving either file takes effect at once. A plan with a fault gives the room no scene, the room otherwise works as before, and wizards are told why. Every visible exit needs a door; a door to a hidden exit is sent as wall.
 
 ### Encrypted access over SSH
 
@@ -492,6 +512,21 @@ dotnet test JitRealm.Tests
 ```
 
 The database tests are skipped unless `JITREALM_TEST_PG` names a PostgreSQL server with pgvector and a user that may create databases, for example `Host=localhost;Port=5432;Username=postgres;Password=...`. They create a database of their own and drop it afterwards.
+
+Run `dotnet test JitRealm.Tests`: `dotnet test` in the repository root runs no tests.
+
+The web client has its own checks:
+
+```bash
+cd web
+npm test              # unit tests
+npm run check         # types
+npm run design:lint   # design rules
+npm run build
+npm run e2e           # Playwright, against a server of its own on port 8180
+```
+
+The end-to-end tests start `bin/Debug/net11.0/JitRealm.dll`, so build the server (`dotnet build`) and the client first. They need Playwright's Chromium (`npx playwright install chromium`).
 
 ## Roadmap
 

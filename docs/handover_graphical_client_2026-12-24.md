@@ -4,6 +4,11 @@
 **Målgrupp:** en annan kodagent (Claude Code eller liknande) som tar över arbetet med planen, i det här repot.
 **Ägare och beslutsfattare:** Mats (skriver svenska, svara på svenska).
 
+> **Inaktuell (noterat 2026-12-27).** Dokumentet visar läget 2026-12-24. Sedan dess är scenmotorn,
+> protokollet, gången och golvplaner för sex rum byggda och pushade eller committade. Aktuell status
+> står i [plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md). Reglerna för hur
+> man arbetar gäller fortfarande.
+
 Läs det här dokumentet först. Det säger vad som gäller, vad som är gjort, vad som väntar på Mats och vad du inte får göra. Allt under "Verifierat" är kontrollerat, allt under "Antaget" är det inte.
 
 ---
