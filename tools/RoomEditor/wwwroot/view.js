@@ -185,7 +185,9 @@ export function createView(canvas, library) {
 			texture(frame, origin, { x: whole[2].x - origin.x, y: whole[2].y - origin.y }, { x: 0, y: height }, 1 - height / TALL);
 		}
 		if (rising) fill(whole, 'rgba(10,8,30,0.28)');
-		stroke(whole, 'rgba(12,8,20,0.55)');
+		// Only along the wall: a line down the ends would show a seam between each pair of cells
+		const longEdges = ([a, b, c, d], style, width) => { stroke([a, b], style, width); stroke([d, c], style, width); };
+		longEdges(whole, 'rgba(12,8,20,0.55)');
 
 		const opening = library.object(wall.opening);
 		if (wall.opening === 'door') {
@@ -202,7 +204,7 @@ export function createView(canvas, library) {
 		if (frame) texture({ ...frame, h: frame.h / 5 }, top[0], { x: top[1].x - top[0].x, y: top[1].y - top[0].y }, { x: top[3].x - top[0].x, y: top[3].y - top[0].y });
 		else fill(top, library.colour(material));
 		fill(top, 'rgba(220,215,255,0.16)');
-		stroke(top, 'rgba(12,8,20,0.8)', 1.2);
+		longEdges(top, 'rgba(12,8,20,0.8)', 1.2);
 		ctx.restore();
 		// A door that stands above a low wall can be clicked too
 		const shapes = [whole, top];

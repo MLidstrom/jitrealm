@@ -29,20 +29,24 @@
       "name": "Plank floor",
       "kind": "floor",
       "tile": "floor_wood",
-      "color": "#6c462f",
+      "color": "#6e472e",
       "atlas": "village",
       "frames": [
         "floor_wood_0",
         "floor_wood_1",
         "floor_wood_2",
-        "floor_wood_3"
+        "floor_wood_3",
+        "floor_wood_4",
+        "floor_wood_5",
+        "floor_wood_6",
+        "floor_wood_7"
       ]
     },
     "floor_grass": {
       "name": "Grass",
       "kind": "floor",
       "tile": "floor_grass",
-      "color": "#556c2f",
+      "color": "#50672d",
       "atlas": "village",
       "frames": [
         "floor_grass_0",
@@ -55,7 +59,7 @@
       "name": "Dirt",
       "kind": "floor",
       "tile": "floor_dirt",
-      "color": "#744e33",
+      "color": "#704b32",
       "atlas": "village",
       "frames": [
         "floor_dirt_0",
@@ -68,7 +72,7 @@
       "name": "Cobblestones",
       "kind": "floor",
       "tile": "floor_cobble",
-      "color": "#695e57",
+      "color": "#665c57",
       "atlas": "village",
       "frames": [
         "floor_cobble_0",
@@ -81,7 +85,7 @@
       "name": "Sand",
       "kind": "floor",
       "tile": "floor_sand",
-      "color": "#cbb184",
+      "color": "#cab083",
       "atlas": "village",
       "frames": [
         "floor_sand_0",
@@ -94,7 +98,7 @@
       "name": "Water",
       "kind": "floor",
       "tile": "floor_water",
-      "color": "#477992",
+      "color": "#467790",
       "atlas": "village",
       "frames": [
         "floor_water_0",
@@ -107,7 +111,7 @@
       "name": "Field",
       "kind": "floor",
       "tile": "floor_field",
-      "color": "#60472d",
+      "color": "#5e452c",
       "atlas": "village",
       "frames": [
         "floor_field_0",
@@ -120,7 +124,7 @@
       "name": "Stone wall",
       "kind": "wall",
       "tile": "wall_stone",
-      "color": "#5f5d74",
+      "color": "#5e5c72",
       "atlas": "village",
       "frames": [
         "wall_stone_0",
@@ -137,33 +141,41 @@
       "name": "Plank wall",
       "kind": "wall",
       "tile": "wall_wood",
-      "color": "#6e472e",
+      "color": "#6e472d",
       "atlas": "village",
       "frames": [
         "wall_wood_0",
         "wall_wood_1",
         "wall_wood_2",
-        "wall_wood_3"
+        "wall_wood_3",
+        "wall_wood_4",
+        "wall_wood_5",
+        "wall_wood_6",
+        "wall_wood_7"
       ]
     },
     "wall_brick": {
       "name": "Brick wall",
       "kind": "wall",
       "tile": "wall_brick",
-      "color": "#8f513d",
+      "color": "#8e4c3a",
       "atlas": "village",
       "frames": [
         "wall_brick_0",
         "wall_brick_1",
         "wall_brick_2",
-        "wall_brick_3"
+        "wall_brick_3",
+        "wall_brick_4",
+        "wall_brick_5",
+        "wall_brick_6",
+        "wall_brick_7"
       ]
     },
     "wall_plaster": {
       "name": "Plaster",
       "kind": "wall",
       "tile": "wall_wood",
-      "color": "#b9a88e",
+      "color": "#b8a78d",
       "atlas": "village",
       "frames": [
         "wall_plaster_0",

@@ -69,6 +69,9 @@ prövat mot en riktig scen)*.
 ## 5. Ljus och skuggor i bilderna
 
 - Fast ljusriktning i bilderna: från övre vänster. Gäller alla objekt.
+- **Ytor som täcker flera rutor (golv och väggar) har ingen inmålad skuggning.** Ingen ljus eller
+  mörk sida på en sten, planka eller ruta, ingen ljusfläck och ingen mörkare kant. Alla varianter
+  av ett material har samma färg och ljusstyrka och möter varandra utan skarv (2026-12-28).
 - **Inga inbakade kastskuggor.** Varje stående sak får en separat mjuk kontaktskugga (en
   ovalt gradientbild) som klienten lägger under den.
 - Ingen inbakad fackelglöd i bilderna.

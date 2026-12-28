@@ -284,6 +284,10 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		floors.addChild(laid(piece(frame), toScreen(x, y), toScreen(1, 0), toScreen(0, 1)));
 	}
 
+	/** The two long edges of a face: a line down its ends would show a seam between each pair of cells. */
+	const longEdges = ([a, b, c, d]: { x: number; y: number }[], width: number, alpha: number) =>
+		new Graphics().moveTo(a.x, a.y).lineTo(b.x, b.y).moveTo(d.x, d.y).lineTo(c.x, c.y).stroke({ width, color: 0x0c0814, alpha });
+
 	/** A front view picture standing in the four corners of a part of a wall. */
 	const onWall = (frame: Frame, [left, right, , corner]: { x: number; y: number }[]) =>
 		laid(piece(frame), corner, { x: right.x - left.x, y: right.y - left.y }, { x: left.x - corner.x, y: left.y - corner.y });
@@ -301,7 +305,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 			if (w.side === 'w') sprite.tint = 0xbab8c8;
 			view.addChild(sprite);
 		} else view.addChild(new Graphics().poly(flat(...shape.face)).fill(shade(color, w.side === 'w' ? 0.75 : 0.95)));
-		view.addChild(new Graphics().poly(flat(...shape.face)).stroke({ width: 2, color: 0x0c0814, alpha: 0.55 }));
+		view.addChild(longEdges(shape.face, 2, 0.55));
 
 		for (const [name, corners, plain] of [['door', shape.door, 0x140c08], ['window', shape.window, 0x78aae6]] as const) {
 			if (!corners) continue;
@@ -313,7 +317,8 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		const [a, b, , d] = shape.top;
 		if (frame) view.addChild(laid(piece(frame, 0, 0.2), a, { x: b.x - a.x, y: b.y - a.y }, { x: d.x - a.x, y: d.y - a.y }));
 		else view.addChild(new Graphics().poly(flat(...shape.top)).fill(color));
-		view.addChild(new Graphics().poly(flat(...shape.top)).fill({ color: 0xdcd7ff, alpha: 0.16 }).stroke({ width: 2.5, color: 0x0c0814, alpha: 0.8 }));
+		view.addChild(new Graphics().poly(flat(...shape.top)).fill({ color: 0xdcd7ff, alpha: 0.16 }));
+		view.addChild(longEdges(shape.top, 2.5, 0.8));
 
 		return { ...footprintOf(w), view, covers: (at) => inside(at, shape.face) || inside(at, shape.top) || (!!shape.door && inside(at, shape.door)) };
 	}
