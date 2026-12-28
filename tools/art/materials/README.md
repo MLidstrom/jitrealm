@@ -1,0 +1,19 @@
+# Floors, walls and furniture
+
+The painted pictures of the game and the room editor, in `web/static/assets/materials/`, are built
+from the pictures in `source/`. Needs Python with Pillow and NumPy.
+
+```
+python tools/art/materials/cut.py     # cuts the furniture out of its sheets, into work/
+python tools/art/materials/pack.py    # writes the sprite maps and their lists
+```
+
+Change `pack.py`, not the files it writes. Then run `npm run build` in `web/` and restart the server.
+Surfaces that cover several cells have no painted shading, see
+`docs/style_guide_graphics_2026-12-23.md`.
+
+`gen_backs.py [name ...]` has the far side of a piece of furniture painted again. It calls an image
+model and costs money.
+
+The pictures in `source/` are generated with Google's Gemini image model through OpenRouter
+(2026-12-28). The terms for using them have not been reviewed.
