@@ -74,6 +74,21 @@ public sealed class FloorPlanEditorTests
     }
 
     [Fact]
+    public void ADoorOpensTheWallOutsideItAndClosesItAgain()
+    {
+        var empty = FromTemplate("room.template");
+
+        var north = FloorPlanEditor.AddDoor(empty, "north");
+        var east = FloorPlanEditor.AddDoor(empty, "east");
+
+        Assert.Contains("(7, 0, \"n\", \"wall_wood\", \"wall_wood\", \"door\")", north);
+        // The far side of the last column is the west edge of the column beyond it
+        Assert.Contains("(15, 7, \"w\", \"wall_wood\", \"wall_wood\", \"door\")", east);
+        Assert.DoesNotContain("\"door\"", FloorPlanEditor.RemoveDoor(north, "north"));
+        Assert.DoesNotContain("\"door\"", FloorPlanEditor.RemoveDoor(east, "east"));
+    }
+
+    [Fact]
     public void ARoomWithoutAPlanIsLeftAlone()
     {
         const string source = "public sealed class Plain : IndoorRoomBase { }";

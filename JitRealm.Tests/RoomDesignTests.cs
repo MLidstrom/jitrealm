@@ -138,13 +138,24 @@ public sealed class RoomDesignTests
     [Fact]
     public void APlanWithoutADesignGetsWallsOnTheEdges()
     {
-        var (room, error) = RoomDesignFile.Read(Template, Tiles, tile => tile);
+        var rows = string.Join(", ", new[] { "#####", "#...#", "#.@.#", "#...#", "#####" }.Select(row => $"\"{row}\""));
+        var source = $$"""
+            public sealed class Old : IndoorRoomBase, IHasFloorPlan
+            {
+                public IReadOnlyList<string> FloorPlan => new[] { {{rows}} };
+                public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string> { ['#'] = "wall_wood", ['.'] = "floor_wood" };
+                public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>();
+                public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string> { ['@'] = "start" };
+            }
+            """;
+
+        var (room, error) = RoomDesignFile.Read(source, Tiles, tile => tile);
 
         Assert.Null(error);
-        // The ring of wall tiles has no floor, and thirteen walls stand on each side within it
+        // The ring of wall tiles has no floor, and three walls stand on each side within it
         Assert.Null(room!.Floor[0][0]);
         Assert.Equal("floor_wood", room.Floor[1][1]);
-        Assert.Equal(4 * 13, room.Walls.Count);
+        Assert.Equal(4 * 3, room.Walls.Count);
         Assert.All(room.Walls, w => Assert.Equal("wall_wood", w.Near));
     }
 

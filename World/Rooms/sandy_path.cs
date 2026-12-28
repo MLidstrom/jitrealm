@@ -1,38 +1,72 @@
 using System.Collections.Generic;
 using JitRealm.Mud;
-public sealed class SandyPath : OutdoorRoomBase, IHasFloorPlan
+public sealed class SandyPath : OutdoorRoomBase, IHasRoomDesign
 {
-    // The scene of the graphical client. The path winds down from the north-east to the beach, between tufts of dune grass
+
+    // The room as drawn in the room editor (tools/RoomEditor). North is up
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        ",,,,,,,,,U:,,,,",
-        ",,,,,,,,,::,,,,",
-        ",,,P,,,,,::,,,,",
-        ",,,,,,,,::,,,,,",
-        ",,,,,,,,::,,P,,",
-        ",,,,,,,,::,,,,,",
-        ",,,,,,,::,,,,,,",
-        ",,,,,,,@:,,,,,,",
-        ",,P,,,,::,,,,,,",
-        ",,,,,,::,,,P,,,",
-        ",,,,,,::,,,,,,,",
-        ",,,,,,::,,,,,,,",
-        ",P,,,::,,P,,,,,",
-        ",,,,,::,,,,,,,,",
-        ",,,,,D:,,,,,,,,",
+        ".........U,....",
+        ".........,,....",
+        "...p.....,,....",
+        "........,,.....",
+        "........,,..p..",
+        "........,,.....",
+        ".......,,......",
+        ".......@,......",
+        "..p....,,......",
+        "......,,...p...",
+        "......,,.......",
+        "......,,.......",
+        ".p...,,..p.....",
+        ".....,,........",
+        ".....D,........",
     };
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        [','] = "floor_grass", [':'] = "floor_sand", ['P'] = "plant",
+        [','] = "floor_sand",
+        ['.'] = "floor_grass",
+        ['p'] = "plant",
     };
 
-    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['U'] = "up", ['D'] = "down" };
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>
+    {
+        ['D'] = "down",
+        ['U'] = "up",
+    };
 
     public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
     {
         ['@'] = "start",
     };
+
+    public IReadOnlyDictionary<char, string> FloorMaterials => new Dictionary<char, string>
+    {
+        ['a'] = "floor_grass",
+        ['b'] = "floor_sand",
+    };
+
+    public IReadOnlyList<string> FloorPaint => new[]
+    {
+        "aaaaaaaaaabaaaa",
+        "aaaaaaaaabbaaaa",
+        "aaaaaaaaabbaaaa",
+        "aaaaaaaabbaaaaa",
+        "aaaaaaaabbaaaaa",
+        "aaaaaaaabbaaaaa",
+        "aaaaaaabbaaaaaa",
+        "aaaaaaaabaaaaaa",
+        "aaaaaaabbaaaaaa",
+        "aaaaaabbaaaaaaa",
+        "aaaaaabbaaaaaaa",
+        "aaaaaabbaaaaaaa",
+        "aaaaabbaaaaaaaa",
+        "aaaaabbaaaaaaaa",
+        "aaaaaabaaaaaaaa",
+    };
+
+    public IReadOnlyList<(int X, int Y, string Side, string Near, string Far, string Opening)> Walls => [];
 
 protected override string GetDefaultName() => "A Sandy Path";
 protected override string GetDefaultDescription() => "A narrow path of loose sand slopes down between tufts of dune grass. The ground grows softer with every step, and salt air drifts up from below.";

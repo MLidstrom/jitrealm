@@ -4,34 +4,66 @@ using JitRealm.Mud;
 /// <summary>
 /// {{CLASS_NAME}} - an outdoor room (shows time and weather).
 /// </summary>
-public sealed class {{CLASS_NAME}} : OutdoorRoomBase, IHasFloorPlan
+public sealed class {{CLASS_NAME}} : OutdoorRoomBase, IHasRoomDesign
 {
-    // The scene of the graphical client, 15 by 15. North is up. dig, link and unlink keep the doors;
-    // paths and things are added here by hand (the tiles: World/data/tiles.json)
+
+    // The room as drawn in the room editor (tools/RoomEditor). North is up
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        ",,,,,,,,,,,,,,,",
-        ",,,,,,,,,,,,,,,",
-        ",,,,,,,,,,,,,,,",
-        ",,,,,,,,,,,,,,,",
-        ",,,,,,,,,,,,,,,",
-        ",,,,,,,,,,,,,,,",
-        ",,,,,,,,,,,,,,,",
-        ",,,,,,,@,,,,,,,",
-        ",,,,,,,,,,,,,,,",
-        ",,,,,,,,,,,,,,,",
-        ",,,,,,,,,,,,,,,",
-        ",,,,,,,,,,,,,,,",
-        ",,,,,,,,,,,,,,,",
-        ",,,,,,,,,,,,,,,",
-        ",,,,,,,,,,,,,,,",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        ".......@.......",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
+        "...............",
     };
 
-    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string> { [','] = "floor_grass" };
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+    {
+        ['.'] = "floor_grass",
+    };
 
     public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>();
 
-    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string> { ['@'] = "start" };
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
+    {
+        ['@'] = "start",
+    };
+
+    public IReadOnlyDictionary<char, string> FloorMaterials => new Dictionary<char, string>
+    {
+        ['a'] = "floor_grass",
+    };
+
+    public IReadOnlyList<string> FloorPaint => new[]
+    {
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+    };
+
+    public IReadOnlyList<(int X, int Y, string Side, string Near, string Far, string Opening)> Walls => [];
 
     protected override string GetDefaultName() => "{{NAME}}";
 

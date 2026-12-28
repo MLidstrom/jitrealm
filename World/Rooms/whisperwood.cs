@@ -1,39 +1,76 @@
 using System.Collections.Generic;
 using JitRealm.Mud;
 
-public sealed class Whisperwood : OutdoorRoomBase, ISpawner, IHasFloorPlan
+public sealed class Whisperwood : OutdoorRoomBase, ISpawner, IHasRoomDesign
 {
-    // The scene of the graphical client. Black earth under old oaks; the way north leads into the barrow
+
+    // The room as drawn in the room editor (tools/RoomEditor). North is up
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        "AAA::::N::::A,A",
-        ",PA:::::::::,P,",
-        "A,,:P:::::::,A,",
-        "A,P:::::::P:,,,",
-        ",A,:::::::::P,,",
-        "A,,:::::::::,A,",
-        "P,,:a:::::::,,,",
-        "A,,:::::::::,,P",
-        ",,A:::::::b:,,,",
-        ",A,P::::::::,,A",
-        ",,,::::::::P,,,",
-        "A,,::::@::::,A,",
-        ",P,:::::::::,P,",
-        ",,A:::::::::,,A",
-        ",,,::::S::::,,,",
+        "ttt....N....t,t",
+        ",pt.........,p,",
+        "t,,.p.......,t,",
+        "t,p.......p.,,,",
+        ",t,.........p,,",
+        "t,,.........,t,",
+        "p,,.w.......,,,",
+        "t,,.........,,p",
+        ",,t.......a.,,,",
+        ",t,p........,,t",
+        ",,,........p,,,",
+        "t,,....@....,t,",
+        ",p,.........,p,",
+        ",,t.........,,t",
+        ",,,....S....,,,",
     };
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        [','] = "floor_grass", [':'] = "floor_dirt", ['P'] = "plant", ['A'] = "tree"
+        [','] = "floor_grass",
+        ['.'] = "floor_dirt",
+        ['p'] = "plant",
+        ['t'] = "tree",
     };
 
-    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['N'] = "north", ['S'] = "south" };
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>
+    {
+        ['N'] = "north",
+        ['S'] = "south",
+    };
 
     public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
     {
-        ['@'] = "start", ['a'] = "npcs/wolf.cs", ['b'] = "npcs/wolf.cs",
+        ['@'] = "start",
+        ['a'] = "npcs/wolf.cs",
+        ['w'] = "npcs/wolf.cs",
     };
+
+    public IReadOnlyDictionary<char, string> FloorMaterials => new Dictionary<char, string>
+    {
+        ['a'] = "floor_dirt",
+        ['b'] = "floor_grass",
+    };
+
+    public IReadOnlyList<string> FloorPaint => new[]
+    {
+        "aaaaaaaaaaaaaba",
+        "baaaaaaaaaaabab",
+        "abbaaaaaaaaabab",
+        "abaaaaaaaaaabbb",
+        "babaaaaaaaaaabb",
+        "abbaaaaaaaaabab",
+        "abbaaaaaaaaabbb",
+        "abbaaaaaaaaabba",
+        "bbaaaaaaaaaabbb",
+        "babaaaaaaaaabba",
+        "bbbaaaaaaaaabbb",
+        "abbaaaaaaaaabab",
+        "babaaaaaaaaabab",
+        "bbaaaaaaaaaabba",
+        "bbbaaaaaaaaabbb",
+    };
+
+    public IReadOnlyList<(int X, int Y, string Side, string Near, string Far, string Opening)> Walls => [];
 
     protected override string GetDefaultName() => "Deep Whisperwood";
     public override IReadOnlyList<string> Aliases => new[] { "whisperwood", "forest" };

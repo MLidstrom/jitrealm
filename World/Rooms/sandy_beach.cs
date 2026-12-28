@@ -1,38 +1,75 @@
 using System.Collections.Generic;
 using JitRealm.Mud;
-public sealed class SandyBeach : OutdoorRoomBase, ISpawner, IHasFloorPlan
+public sealed class SandyBeach : OutdoorRoomBase, ISpawner, IHasRoomDesign
 {
-    // The scene of the graphical client. Sand down to the sea; dune grass at the top, where the path comes down
+
+    // The room as drawn in the room editor (tools/RoomEditor). North is up
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        ",,,,,,,U,,,,,,,",
+        ".......U.......",
+        "...............",
+        ",p,,,,,,,,,,,p,",
+        ",,,,,,,@,,,,,,,",
         ",,,,,,,,,,,,,,,",
-        "-P-----------P-",
-        "-------@-------",
-        "---------------",
-        "---------------",
-        "---------------",
-        "---------------",
-        "---------------",
-        "----d----------",
-        "----------s----",
-        "~~~~----~~~~~~~",
-        "~~~~~~~~~~~~~~~",
-        "~~~~~~~~~~~~~~~",
-        "~~~~~~~~~~~~~~~",
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+        ",,,,d,,,,,,,,,,",
+        ",,,,,,,,,,s,,,,",
+        "````,,,,```````",
+        "```````````````",
+        "```````````````",
+        "```````````````",
     };
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        [','] = "floor_grass", ['-'] = "floor_sand", ['~'] = "floor_water", ['P'] = "plant",
+        [','] = "floor_sand",
+        ['.'] = "floor_grass",
+        ['`'] = "floor_water",
+        ['p'] = "plant",
     };
 
-    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['U'] = "up" };
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>
+    {
+        ['U'] = "up",
+    };
 
     public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
     {
-        ['@'] = "start", ['d'] = "Items/driftwood_log.cs", ['s'] = "Items/seashell.cs",
+        ['@'] = "start",
+        ['d'] = "Items/driftwood_log.cs",
+        ['s'] = "Items/seashell.cs",
     };
+
+    public IReadOnlyDictionary<char, string> FloorMaterials => new Dictionary<char, string>
+    {
+        ['a'] = "floor_grass",
+        ['b'] = "floor_sand",
+        ['c'] = "floor_water",
+    };
+
+    public IReadOnlyList<string> FloorPaint => new[]
+    {
+        "aaaaaaabaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbb",
+        "ccccbbbbccccccc",
+        "ccccccccccccccc",
+        "ccccccccccccccc",
+        "ccccccccccccccc",
+    };
+
+    public IReadOnlyList<(int X, int Y, string Side, string Near, string Far, string Opening)> Walls => [];
 
 protected override string GetDefaultName() => "A Sandy Beach";
 protected override string GetDefaultDescription() => "A wide sweep of pale sand slopes gently into the sea. Small waves curl and hiss along the shoreline, and the air is thick with salt and the cry of gulls.";

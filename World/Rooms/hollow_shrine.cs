@@ -1,37 +1,91 @@
 using System.Collections.Generic;
 using JitRealm.Mud;
-public sealed class HollowShrine : OutdoorRoomBase, ISpawner, IHasFloorPlan
+public sealed class HollowShrine : OutdoorRoomBase, ISpawner, IHasRoomDesign
 {
-    // The scene of the graphical client. The ring of pillars round the altar, the cleft to the north
+
+    // The room as drawn in the room editor (tools/RoomEditor). North is up
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        ",,,,,,,N,,,,,,,",
-        ",,,,,,,:,,,,,,,",
-        ",,,,,,,:,,,,,,,",
-        ",,,:::::::::,,,",
-        ",,,:#:::::#:,,,",
-        ",,,:::TT::::,,,",
-        ",,,::::f::::,,,",
-        "W:@:::::::::,,,",
-        ",,,:::::::::,,,",
-        ",,,:::::::::,,,",
-        ",,,:#:::::#:,,,",
-        ",,,:::::::::,,,",
-        ",,,,,,,,,,,,,,,",
-        ",,,,,,,,,,,,,,,",
-        ",,,,,,,,,,,,,,,",
+        ".......N.......",
+        ".......,.......",
+        ".......,.......",
+        "...,,,,,,,,,...",
+        "...,_,,,,,_,...",
+        "...,,,TT,,,,...",
+        "...,,,,d,,,,...",
+        "W,@,,,,,,,,,...",
+        "...,,,,,,,,,...",
+        "...,,,,,,,,,...",
+        "...,_,,,,,_,...",
+        "...,,,,,,,,,...",
+        "...............",
+        "...............",
+        "...............",
     };
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        [','] = "floor_grass", [':'] = "floor_stone", ['T'] = "table", ['#'] = "wall_stone",
+        [','] = "floor_stone",
+        ['.'] = "floor_grass",
+        ['T'] = "table",
+        ['_'] = "void",
     };
 
-    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['W'] = "west", ['N'] = "north" };
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>
+    {
+        ['N'] = "north",
+        ['W'] = "west",
+    };
 
     public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
     {
-        ['@'] = "start", ['f'] = "Items/dawn_dew_flask.cs",
+        ['@'] = "start",
+        ['d'] = "Items/dawn_dew_flask.cs",
+    };
+
+    public IReadOnlyDictionary<char, string> FloorMaterials => new Dictionary<char, string>
+    {
+        ['a'] = "floor_grass",
+        ['b'] = "floor_stone",
+    };
+
+    public IReadOnlyList<string> FloorPaint => new[]
+    {
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaabaaaaaaa",
+        "aaaaaaabaaaaaaa",
+        "aaabbbbbbbbbaaa",
+        "aaab bbbbb baaa",
+        "aaabbbaabbbbaaa",
+        "aaabbbbabbbbaaa",
+        "ababbbbbbbbbaaa",
+        "aaabbbbbbbbbaaa",
+        "aaabbbbbbbbbaaa",
+        "aaab bbbbb baaa",
+        "aaabbbbbbbbbaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+    };
+
+    public IReadOnlyList<(int X, int Y, string Side, string Near, string Far, string Opening)> Walls => new[]
+    {
+        (4, 4, "n", "wall_stone", "wall_stone", ""),
+        (4, 4, "w", "wall_stone", "wall_stone", ""),
+        (5, 4, "w", "wall_stone", "wall_stone", ""),
+        (10, 4, "n", "wall_stone", "wall_stone", ""),
+        (10, 4, "w", "wall_stone", "wall_stone", ""),
+        (11, 4, "w", "wall_stone", "wall_stone", ""),
+        (4, 5, "n", "wall_stone", "wall_stone", ""),
+        (10, 5, "n", "wall_stone", "wall_stone", ""),
+        (4, 10, "n", "wall_stone", "wall_stone", ""),
+        (4, 10, "w", "wall_stone", "wall_stone", ""),
+        (5, 10, "w", "wall_stone", "wall_stone", ""),
+        (10, 10, "n", "wall_stone", "wall_stone", ""),
+        (10, 10, "w", "wall_stone", "wall_stone", ""),
+        (11, 10, "w", "wall_stone", "wall_stone", ""),
+        (4, 11, "n", "wall_stone", "wall_stone", ""),
+        (10, 11, "n", "wall_stone", "wall_stone", ""),
     };
 
 protected override string GetDefaultName() => "The Hollow Shrine";

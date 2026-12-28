@@ -1,37 +1,83 @@
 using System.Collections.Generic;
 using JitRealm.Mud;
-public sealed class HollowGate : OutdoorRoomBase, IHasFloorPlan
+public sealed class HollowGate : OutdoorRoomBase, IHasRoomDesign
 {
-    // The scene of the graphical client. The two standing stones where the ways meet; the hut to the north, the shrine to the east
+
+    // The room as drawn in the room editor (tools/RoomEditor). North is up
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        ",,,,,,,N,,,,,,,",
-        ",,,,,,,:,,,,,,,",
-        ",,,,,,,:,,,,,,,",
-        ",,P,,,,:,,,,P,,",
-        ",,,,,,,:,,,,,,,",
-        ",,,,,,,:,,,,,,,",
-        ",,,,,,#:#,,,,,,",
-        "W:::::::::::::E",
-        ",,,,,,,,,,,,,,,",
-        ",,,,,@,,,,,,,,,",
-        ",,,,,,,,,,,,,,,",
-        ",,,P,,,,,,,P,,,",
-        ",,,,,,,,,,,,,,,",
-        ",,,,,,,,,,,,,,,",
-        ",,,,,,,,,,,,,,,",
+        ".......N.......",
+        ".......,.......",
+        ".......,.......",
+        "..p....,....p..",
+        ".......,.......",
+        ".......,.......",
+        "......_,_......",
+        "W,,,,,,,,,,,,,E",
+        "...............",
+        ".....@.........",
+        "...............",
+        "...p.......p...",
+        "...............",
+        "...............",
+        "...............",
     };
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        [','] = "floor_grass", [':'] = "floor_dirt", ['#'] = "wall_stone", ['P'] = "plant",
+        [','] = "floor_dirt",
+        ['.'] = "floor_grass",
+        ['_'] = "void",
+        ['p'] = "plant",
     };
 
-    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['W'] = "west", ['N'] = "north", ['E'] = "east" };
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>
+    {
+        ['E'] = "east",
+        ['N'] = "north",
+        ['W'] = "west",
+    };
 
     public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
     {
         ['@'] = "start",
+    };
+
+    public IReadOnlyDictionary<char, string> FloorMaterials => new Dictionary<char, string>
+    {
+        ['a'] = "floor_dirt",
+        ['b'] = "floor_grass",
+    };
+
+    public IReadOnlyList<string> FloorPaint => new[]
+    {
+        "bbbbbbbbbbbbbbb",
+        "bbbbbbbabbbbbbb",
+        "bbbbbbbabbbbbbb",
+        "bbbbbbbabbbbbbb",
+        "bbbbbbbabbbbbbb",
+        "bbbbbbbabbbbbbb",
+        "bbbbbb a bbbbbb",
+        "baaaaaaaaaaaaab",
+        "bbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbb",
+    };
+
+    public IReadOnlyList<(int X, int Y, string Side, string Near, string Far, string Opening)> Walls => new[]
+    {
+        (6, 6, "n", "wall_stone", "wall_stone", ""),
+        (6, 6, "w", "wall_stone", "wall_stone", ""),
+        (7, 6, "w", "wall_stone", "wall_stone", ""),
+        (8, 6, "n", "wall_stone", "wall_stone", ""),
+        (8, 6, "w", "wall_stone", "wall_stone", ""),
+        (9, 6, "w", "wall_stone", "wall_stone", ""),
+        (6, 7, "n", "wall_stone", "wall_stone", ""),
+        (8, 7, "n", "wall_stone", "wall_stone", ""),
     };
 
 protected override string GetDefaultName() => "The Hollow Gate";

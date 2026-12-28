@@ -380,10 +380,11 @@ public sealed class FloorPlanTests
     }
 
     [Fact]
-    public void EveryRoomOfTheWorldHasAFloorPlan()
+    public void EveryRoomOfTheWorldHasADesignedPlan()
     {
         var without = Directory.EnumerateFiles(Path.Combine(Repository.Root, "World", "Rooms"), "*.cs", SearchOption.AllDirectories)
-            .Where(file => !File.ReadAllText(file).Contains("IHasFloorPlan"))
+            // Only a room with a design gets painted floors and walls in the client
+            .Where(file => !File.ReadAllText(file).Contains("IHasRoomDesign"))
             .Select(Path.GetFileName);
 
         Assert.Empty(without);

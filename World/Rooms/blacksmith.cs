@@ -9,40 +9,145 @@ using JitRealm.Mud;
 /// Implements IHasCommands to provide buy/sell commands.
 /// Implements IHasLinkedRooms to load the blacksmith storage.
 /// </summary>
-public sealed class Blacksmith : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRooms, IHasFloorPlan
+public sealed class Blacksmith : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRooms, IHasRoomDesign
 {
-    // The scene of the graphical client. North is up; the hearth is at the back, the door to the right
+
+    // The room as drawn in the room editor (tools/RoomEditor). North is up
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        "###############",
-        "#Y............#",
-        "#.....FF......E",
-        "#K............#",
-        "#K.....Ag....Y#",
-        "#..........TT.#",
-        "#.............#",
-        "#B.........@..#",
-        "#B............#",
-        "#.............#",
-        "#C.........TT.#",
-        "#C............#",
-        "#.....B.......#",
-        "#Y...........Y#",
-        "###############",
+        "t..............",
+        "...............",
+        "......ff......N",
+        "c..............",
+        "c......ae.....t",
+        "...........TT..",
+        "...............",
+        "b..........@...",
+        "b..............",
+        "...............",
+        "c..........dd..",
+        "c..............",
+        "......b........",
+        "...............",
+        "t.............t",
     };
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        ['#'] = "wall_brick", ['.'] = "floor_stone", ['F'] = "fireplace", ['A'] = "anvil", ['T'] = "table",
-        ['K'] = "chest", ['B'] = "barrel", ['C'] = "chest", ['Y'] = "torch_wall",
+        ['.'] = "floor_stone",
+        ['T'] = "table",
+        ['a'] = "anvil",
+        ['b'] = "barrel",
+        ['c'] = "chest",
+        ['d'] = "table",
+        ['f'] = "fireplace",
+        ['t'] = "torch_wall",
     };
 
-    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['E'] = "northeast" };
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>
+    {
+        ['N'] = "northeast",
+    };
 
     public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
     {
         ['@'] = "start",
-        ['g'] = "npcs/blacksmith.cs",
+        ['e'] = "npcs/blacksmith.cs",
+    };
+
+    public IReadOnlyList<(string Tile, int X, int Y, string Facing)> Facings => new[]
+    {
+        ("torch_wall", 14, 4, "w"),
+        ("torch_wall", 0, 14, "e"),
+        ("torch_wall", 14, 14, "w"),
+    };
+
+    public IReadOnlyDictionary<char, string> FloorMaterials => new Dictionary<char, string>
+    {
+        ['a'] = "floor_stone",
+    };
+
+    public IReadOnlyList<string> FloorPaint => new[]
+    {
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+    };
+
+    public IReadOnlyList<(int X, int Y, string Side, string Near, string Far, string Opening)> Walls => new[]
+    {
+        (0, 0, "n", "wall_brick", "wall_brick", ""),
+        (0, 0, "w", "wall_brick", "wall_brick", ""),
+        (1, 0, "n", "wall_brick", "wall_brick", ""),
+        (2, 0, "n", "wall_brick", "wall_brick", ""),
+        (3, 0, "n", "wall_brick", "wall_brick", ""),
+        (4, 0, "n", "wall_brick", "wall_brick", ""),
+        (5, 0, "n", "wall_brick", "wall_brick", ""),
+        (6, 0, "n", "wall_brick", "wall_brick", ""),
+        (7, 0, "n", "wall_brick", "wall_brick", ""),
+        (8, 0, "n", "wall_brick", "wall_brick", ""),
+        (9, 0, "n", "wall_brick", "wall_brick", ""),
+        (10, 0, "n", "wall_brick", "wall_brick", ""),
+        (11, 0, "n", "wall_brick", "wall_brick", ""),
+        (12, 0, "n", "wall_brick", "wall_brick", ""),
+        (13, 0, "n", "wall_brick", "wall_brick", ""),
+        (14, 0, "n", "wall_brick", "wall_brick", ""),
+        (15, 0, "w", "wall_brick", "wall_brick", ""),
+        (0, 1, "w", "wall_brick", "wall_brick", ""),
+        (15, 1, "w", "wall_brick", "wall_brick", ""),
+        (0, 2, "w", "wall_brick", "wall_brick", ""),
+        (15, 2, "w", "wall_brick", "wall_brick", "door"),
+        (0, 3, "w", "wall_brick", "wall_brick", ""),
+        (15, 3, "w", "wall_brick", "wall_brick", ""),
+        (0, 4, "w", "wall_brick", "wall_brick", ""),
+        (15, 4, "w", "wall_brick", "wall_brick", ""),
+        (0, 5, "w", "wall_brick", "wall_brick", ""),
+        (15, 5, "w", "wall_brick", "wall_brick", ""),
+        (0, 6, "w", "wall_brick", "wall_brick", ""),
+        (15, 6, "w", "wall_brick", "wall_brick", ""),
+        (0, 7, "w", "wall_brick", "wall_brick", ""),
+        (15, 7, "w", "wall_brick", "wall_brick", ""),
+        (0, 8, "w", "wall_brick", "wall_brick", ""),
+        (15, 8, "w", "wall_brick", "wall_brick", ""),
+        (0, 9, "w", "wall_brick", "wall_brick", ""),
+        (15, 9, "w", "wall_brick", "wall_brick", ""),
+        (0, 10, "w", "wall_brick", "wall_brick", ""),
+        (15, 10, "w", "wall_brick", "wall_brick", ""),
+        (0, 11, "w", "wall_brick", "wall_brick", ""),
+        (15, 11, "w", "wall_brick", "wall_brick", ""),
+        (0, 12, "w", "wall_brick", "wall_brick", ""),
+        (15, 12, "w", "wall_brick", "wall_brick", ""),
+        (0, 13, "w", "wall_brick", "wall_brick", ""),
+        (15, 13, "w", "wall_brick", "wall_brick", ""),
+        (0, 14, "w", "wall_brick", "wall_brick", ""),
+        (15, 14, "w", "wall_brick", "wall_brick", ""),
+        (0, 15, "n", "wall_brick", "wall_brick", ""),
+        (1, 15, "n", "wall_brick", "wall_brick", ""),
+        (2, 15, "n", "wall_brick", "wall_brick", ""),
+        (3, 15, "n", "wall_brick", "wall_brick", ""),
+        (4, 15, "n", "wall_brick", "wall_brick", ""),
+        (5, 15, "n", "wall_brick", "wall_brick", ""),
+        (6, 15, "n", "wall_brick", "wall_brick", ""),
+        (7, 15, "n", "wall_brick", "wall_brick", ""),
+        (8, 15, "n", "wall_brick", "wall_brick", ""),
+        (9, 15, "n", "wall_brick", "wall_brick", ""),
+        (10, 15, "n", "wall_brick", "wall_brick", ""),
+        (11, 15, "n", "wall_brick", "wall_brick", ""),
+        (12, 15, "n", "wall_brick", "wall_brick", ""),
+        (13, 15, "n", "wall_brick", "wall_brick", ""),
+        (14, 15, "n", "wall_brick", "wall_brick", ""),
     };
 
     protected override string GetDefaultName() => "Millbrook Smithy";

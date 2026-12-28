@@ -10,45 +10,153 @@ using JitRealm.Mud;
 /// Implements IHasLinkedRooms to load the storage room.
 /// Stock is stored in the shop_storage room (hidden from players).
 /// </summary>
-public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRooms, IHasFloorPlan
+public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRooms, IHasRoomDesign
 {
-    // The scene of the graphical client. North is up; the counter stands between the goods and the keeper
+
+    // The room as drawn in the room editor (tools/RoomEditor). North is up
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        "###############",
-        "#Y.BBKK.BBKK.Y#",
-        "#.............#",
-        "#.........R...#",
-        "#.........R...#",
-        "#..o......R...#",
-        "#..o......R.k.#",
-        "W.@.......R...#",
-        "#.........R...#",
-        "#s........R...#",
-        "#.............#",
-        "#.oo.......CC.#",
-        "#.o...P.......#",
-        "#Y...........Y#",
-        "###############",
+        "t..BBaa.bbcc..t",
+        "...............",
+        "...............",
+        "..........d....",
+        "..........d....",
+        "...e......d....",
+        "...e......d.s..",
+        "W.@.......d....",
+        "..........d....",
+        "g.........d....",
+        "...............",
+        "..ee.......ff..",
+        "..e...p........",
+        "...............",
+        "t.............t",
     };
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        ['#'] = "wall_wood", ['.'] = "floor_wood", ['R'] = "bar", ['B'] = "bookshelf", ['K'] = "bookshelf",
-        ['o'] = "barrel", ['C'] = "chest", ['P'] = "plant", ['Y'] = "torch_wall",
+        ['.'] = "floor_wood",
+        ['B'] = "bookshelf",
+        ['a'] = "bookshelf",
+        ['b'] = "bookshelf",
+        ['c'] = "bookshelf",
+        ['d'] = "bar",
+        ['e'] = "barrel",
+        ['f'] = "chest",
+        ['p'] = "plant",
+        ['t'] = "torch_wall",
     };
 
-    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['W'] = "west" };
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>
+    {
+        ['W'] = "west",
+    };
 
     public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
     {
         ['@'] = "start",
-        ['k'] = "npcs/shopkeeper.cs",
-        ['s'] = "Items/shop_sign.cs",
+        ['g'] = "Items/shop_sign.cs",
+        ['s'] = "npcs/shopkeeper.cs",
     };
 
-    // A rug before the counter
-    public IReadOnlyList<(string Tile, int X, int Y, bool Turned)> FlatThings => new[] { ("rug", 4, 6, false) };
+    public IReadOnlyList<(string Tile, int X, int Y, bool Turned)> FlatThings => new[]
+    {
+        ("rug", 4, 6, false),
+    };
+
+    public IReadOnlyList<(string Tile, int X, int Y, string Facing)> Facings => new[]
+    {
+        ("torch_wall", 0, 14, "e"),
+        ("torch_wall", 14, 14, "w"),
+    };
+
+    public IReadOnlyDictionary<char, string> FloorMaterials => new Dictionary<char, string>
+    {
+        ['a'] = "floor_wood",
+    };
+
+    public IReadOnlyList<string> FloorPaint => new[]
+    {
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+    };
+
+    public IReadOnlyList<(int X, int Y, string Side, string Near, string Far, string Opening)> Walls => new[]
+    {
+        (0, 0, "n", "wall_wood", "wall_wood", ""),
+        (0, 0, "w", "wall_wood", "wall_wood", ""),
+        (1, 0, "n", "wall_wood", "wall_wood", ""),
+        (2, 0, "n", "wall_wood", "wall_wood", ""),
+        (3, 0, "n", "wall_wood", "wall_wood", ""),
+        (4, 0, "n", "wall_wood", "wall_wood", ""),
+        (5, 0, "n", "wall_wood", "wall_wood", ""),
+        (6, 0, "n", "wall_wood", "wall_wood", ""),
+        (7, 0, "n", "wall_wood", "wall_wood", ""),
+        (8, 0, "n", "wall_wood", "wall_wood", ""),
+        (9, 0, "n", "wall_wood", "wall_wood", ""),
+        (10, 0, "n", "wall_wood", "wall_wood", ""),
+        (11, 0, "n", "wall_wood", "wall_wood", ""),
+        (12, 0, "n", "wall_wood", "wall_wood", ""),
+        (13, 0, "n", "wall_wood", "wall_wood", ""),
+        (14, 0, "n", "wall_wood", "wall_wood", ""),
+        (15, 0, "w", "wall_wood", "wall_wood", ""),
+        (0, 1, "w", "wall_wood", "wall_wood", ""),
+        (15, 1, "w", "wall_wood", "wall_wood", ""),
+        (0, 2, "w", "wall_wood", "wall_wood", ""),
+        (15, 2, "w", "wall_wood", "wall_wood", ""),
+        (0, 3, "w", "wall_wood", "wall_wood", ""),
+        (15, 3, "w", "wall_wood", "wall_wood", ""),
+        (0, 4, "w", "wall_wood", "wall_wood", ""),
+        (15, 4, "w", "wall_wood", "wall_wood", ""),
+        (0, 5, "w", "wall_wood", "wall_wood", ""),
+        (15, 5, "w", "wall_wood", "wall_wood", ""),
+        (0, 6, "w", "wall_wood", "wall_wood", ""),
+        (15, 6, "w", "wall_wood", "wall_wood", ""),
+        (0, 7, "w", "wall_wood", "wall_wood", "door"),
+        (15, 7, "w", "wall_wood", "wall_wood", ""),
+        (0, 8, "w", "wall_wood", "wall_wood", ""),
+        (15, 8, "w", "wall_wood", "wall_wood", ""),
+        (0, 9, "w", "wall_wood", "wall_wood", ""),
+        (15, 9, "w", "wall_wood", "wall_wood", ""),
+        (0, 10, "w", "wall_wood", "wall_wood", ""),
+        (15, 10, "w", "wall_wood", "wall_wood", ""),
+        (0, 11, "w", "wall_wood", "wall_wood", ""),
+        (15, 11, "w", "wall_wood", "wall_wood", ""),
+        (0, 12, "w", "wall_wood", "wall_wood", ""),
+        (15, 12, "w", "wall_wood", "wall_wood", ""),
+        (0, 13, "w", "wall_wood", "wall_wood", ""),
+        (15, 13, "w", "wall_wood", "wall_wood", ""),
+        (0, 14, "w", "wall_wood", "wall_wood", ""),
+        (15, 14, "w", "wall_wood", "wall_wood", ""),
+        (0, 15, "n", "wall_wood", "wall_wood", ""),
+        (1, 15, "n", "wall_wood", "wall_wood", ""),
+        (2, 15, "n", "wall_wood", "wall_wood", ""),
+        (3, 15, "n", "wall_wood", "wall_wood", ""),
+        (4, 15, "n", "wall_wood", "wall_wood", ""),
+        (5, 15, "n", "wall_wood", "wall_wood", ""),
+        (6, 15, "n", "wall_wood", "wall_wood", ""),
+        (7, 15, "n", "wall_wood", "wall_wood", ""),
+        (8, 15, "n", "wall_wood", "wall_wood", ""),
+        (9, 15, "n", "wall_wood", "wall_wood", ""),
+        (10, 15, "n", "wall_wood", "wall_wood", ""),
+        (11, 15, "n", "wall_wood", "wall_wood", ""),
+        (12, 15, "n", "wall_wood", "wall_wood", ""),
+        (13, 15, "n", "wall_wood", "wall_wood", ""),
+        (14, 15, "n", "wall_wood", "wall_wood", ""),
+    };
 
     protected override string GetDefaultName() => "The General Store";
 

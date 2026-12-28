@@ -2,44 +2,77 @@ using System;
 using System.Collections.Generic;
 using JitRealm.Mud;
 
-public sealed class StartRoom : OutdoorRoomBase, ISpawner, IHasFloorPlan
+public sealed class StartRoom : OutdoorRoomBase, ISpawner, IHasRoomDesign
 {
-    // The scene of the graphical client. North is up; open country, so no walls. The path runs from the
-    // meadow to the village, with a track off to the east and a way down to the beach in the south-west
+
+    // The room as drawn in the room editor (tools/RoomEditor). North is up
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        ",,,,,,,N,,,,,,,",
-        ",,P,,,:::,,,,,,",
-        ",,,,,,:::,,,P,,",
-        ",,,,,,:::,,,,,,",
-        ",P,,,,:::,,,,,,",
-        ",,,,,,:::,I,,P,",
-        ",,,,,,:::,,,,,,",
-        ",,,,,,::::::::E",
-        ",,,,,,:::,,,,,,",
-        ",,,,,,:::@,,,,,",
-        ",,,,,,:::,,,,,,",
-        ",,D,,,:::,,,,P,",
-        ",,,,,,:::,,,,,,",
-        ",,,P,,:::,,s,,,",
-        ",,,,,,,S,,,,,,,",
+        ".......N.......",
+        "..p...,,,......",
+        "......,,,...p..",
+        "......,,,......",
+        ".p....,,,......",
+        "......,,,.s..p.",
+        "......,,,......",
+        "......,,,,,,,,E",
+        "......,,,......",
+        "......,,,@.....",
+        "......,,,......",
+        "..D...,,,....p.",
+        "......,,,......",
+        "...p..,,,..r...",
+        ".......S.......",
     };
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        [','] = "floor_grass", [':'] = "floor_dirt", ['I'] = "signpost", ['P'] = "plant",
+        [','] = "floor_dirt",
+        ['.'] = "floor_grass",
+        ['p'] = "plant",
+        ['s'] = "signpost",
     };
 
     public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>
     {
-        ['N'] = "north", ['S'] = "south", ['E'] = "east", ['D'] = "down",
+        ['D'] = "down",
+        ['E'] = "east",
+        ['N'] = "north",
+        ['S'] = "south",
     };
 
     public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
     {
         ['@'] = "start",
-        ['s'] = "Items/rusty_sword.cs",
+        ['r'] = "Items/rusty_sword.cs",
     };
+
+    public IReadOnlyDictionary<char, string> FloorMaterials => new Dictionary<char, string>
+    {
+        ['a'] = "floor_dirt",
+        ['b'] = "floor_grass",
+    };
+
+    public IReadOnlyList<string> FloorPaint => new[]
+    {
+        "bbbbbbbbbbbbbbb",
+        "bbbbbbaaabbbbbb",
+        "bbbbbbaaabbbbbb",
+        "bbbbbbaaabbbbbb",
+        "bbbbbbaaabbbbbb",
+        "bbbbbbaaabbbbbb",
+        "bbbbbbaaabbbbbb",
+        "bbbbbbaaaaaaaab",
+        "bbbbbbaaabbbbbb",
+        "bbbbbbaaabbbbbb",
+        "bbbbbbaaabbbbbb",
+        "bbbbbbaaabbbbbb",
+        "bbbbbbaaabbbbbb",
+        "bbbbbbaaabbbbbb",
+        "bbbbbbbbbbbbbbb",
+    };
+
+    public IReadOnlyList<(int X, int Y, string Side, string Near, string Far, string Opening)> Walls => [];
 
     protected override string GetDefaultName() => "A Worn Path";
 

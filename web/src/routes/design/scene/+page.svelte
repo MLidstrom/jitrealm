@@ -16,24 +16,33 @@
 	];
 	const size = 15;
 	const hex = (color: number) => '#' + color.toString(16);
+	const span = Array.from({ length: size }, (_, i) => i);
+	// Walls on the four outer edges, [x, y, side 0 north 1 west, near, far, opening], with a door to the north
+	const walls = span.flatMap((i) => [
+		[i, 0, 0, 1, 1, i === 7 ? 1 : 0],
+		[i, size, 0, 1, 1, 0],
+		[0, i, 1, 1, 1, 0],
+		[size, i, 1, 1, 1, 0]
+	]);
 	const room: Scene = {
 		room: 'Sample room',
 		width: size,
 		height: size,
 		tiles,
-		cells: Array.from({ length: size }, (_, y) => Array.from({ length: size }, (_, x) => (x === 0 || y === 0 || x === size - 1 || y === size - 1 ? 1 : 0))),
+		cells: span.map(() => span.map(() => 0)),
+		design: { materials: ['floor_wood', 'wall_wood'], floor: span.map(() => span.map(() => 0)), walls },
 		things: [
 			[2, 3, 2, 2, 1, 0],
 			[3, 4, 3, 1, 1, 0],
 			[4, 5, 7, 4, 1, 0],
-			[5, 1, 4, 1, 1, 3],
-			[6, 1, 1, 1, 1, 0]
+			[5, 0, 4, 1, 1, 3],
+			[6, 0, 0, 1, 1, 0]
 		],
 		flat: [[7, 2, 3, 3, 3, 0]],
 		doors: [{ x: 7, y: 0, exit: 'north' }],
 		lights: [
-			{ x: 1, y: 4, color: hex(0xff9a3c), radius: 5, flicker: 0.05 },
-			{ x: 1, y: 1, color: hex(0xffb060), radius: 4, flicker: 0.05 }
+			{ x: 0, y: 4, color: hex(0xff9a3c), radius: 5, flicker: 0.05 },
+			{ x: 0, y: 0, color: hex(0xffb060), radius: 4, flicker: 0.05 }
 		],
 		outdoors: false,
 		ambient: 1,

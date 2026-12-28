@@ -2,39 +2,76 @@ using System;
 using System.Collections.Generic;
 using JitRealm.Mud;
 
-public sealed class Meadow : OutdoorRoomBase, ISpawner, IHasFloorPlan
+public sealed class Meadow : OutdoorRoomBase, ISpawner, IHasRoomDesign
 {
-    // The scene of the graphical client. North is up; open meadow with the path through it and a track to the farmhouse
+
+    // The room as drawn in the room editor (tools/RoomEditor). North is up
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        "AAAAAA,N,AAAAA,",
-        ",A,,A,,:,,A,,A,",
-        ",,,,,,,:,,,P,,,",
-        ",,P,,,,:,,,,,,,",
-        ",,,,,,,:,,,g,,,",
-        ",,,,,,,:,,,,,,,",
-        ",,,,,,,:,,,,,,,",
-        "W:::::::@,,,,,,",
-        ",,,,,,,:,,,,,,,",
-        ",,,,,,,:,,,,,,,",
-        ",,,,,,,:,,,,,,,",
-        ",,,,P,,:,,,,P,,",
-        ",,,,,,,:,,,,,,,",
-        ",,,,,,,:,,,,,,,",
-        ",,,,,,,S,,,,,,,",
+        "tttttt.N.ttttt.",
+        ".t..t..,..t..t.",
+        ".......,...p...",
+        "..p....,.......",
+        ".......,...g...",
+        ".......,.......",
+        ".......,.......",
+        "W,,,,,,,@......",
+        ".......,.......",
+        ".......,.......",
+        ".......,.......",
+        "....p..,....p..",
+        ".......,.......",
+        ".......,.......",
+        ".......S.......",
     };
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        [','] = "floor_grass", [':'] = "floor_dirt", ['P'] = "plant", ['A'] = "tree"
+        [','] = "floor_dirt",
+        ['.'] = "floor_grass",
+        ['p'] = "plant",
+        ['t'] = "tree",
     };
 
-    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['N'] = "north", ['S'] = "south", ['W'] = "west" };
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>
+    {
+        ['N'] = "north",
+        ['S'] = "south",
+        ['W'] = "west",
+    };
 
     public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
     {
-        ['@'] = "start", ['g'] = "npcs/goblin.cs",
+        ['@'] = "start",
+        ['g'] = "npcs/goblin.cs",
     };
+
+    public IReadOnlyDictionary<char, string> FloorMaterials => new Dictionary<char, string>
+    {
+        ['a'] = "floor_dirt",
+        ['b'] = "floor_grass",
+    };
+
+    public IReadOnlyList<string> FloorPaint => new[]
+    {
+        "bbbbbbbbbbbbbbb",
+        "bbbbbbbabbbbbbb",
+        "bbbbbbbabbbbbbb",
+        "bbbbbbbabbbbbbb",
+        "bbbbbbbabbbbbbb",
+        "bbbbbbbabbbbbbb",
+        "bbbbbbbabbbbbbb",
+        "baaaaaaabbbbbbb",
+        "bbbbbbbabbbbbbb",
+        "bbbbbbbabbbbbbb",
+        "bbbbbbbabbbbbbb",
+        "bbbbbbbabbbbbbb",
+        "bbbbbbbabbbbbbb",
+        "bbbbbbbabbbbbbb",
+        "bbbbbbbbbbbbbbb",
+    };
+
+    public IReadOnlyList<(int X, int Y, string Side, string Near, string Far, string Opening)> Walls => [];
 
     protected override string GetDefaultName() => "A Quiet Meadow";
 

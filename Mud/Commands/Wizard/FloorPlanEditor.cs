@@ -4,6 +4,7 @@ namespace JitRealm.Mud.Commands.Wizard;
 
 /// <summary>
 /// Keeps the doors of a floor plan in step with the exits, as text in the room's source file.
+/// A door in the outer row or column also opens the wall of the design that stands outside it.
 /// A file without a floor plan in the standard form is returned as it is; a plan that ends up
 /// faulty is reported to wizards when the room is loaded, like any other.
 /// </summary>
@@ -32,7 +33,7 @@ public static class FloorPlanEditor
         var changed = content.ToCharArray();
         changed[plan.Offset(cell.Item1, cell.Item2)] = key.Value;
         var doors = plan.Doors.Append(new KeyValuePair<char, string>(key.Value, direction));
-        return WithDoors(new string(changed), doors);
+        return WithOpenings(WithDoors(new string(changed), doors), plan, [cell], "door");
     }
 
     /// <summary>Takes away the door of an exit and closes the gap with what surrounds it.</summary>
@@ -48,12 +49,35 @@ public static class FloorPlanEditor
             return content;
 
         var changed = content.ToCharArray();
+        var closed = new List<(int X, int Y)>();
         for (var y = 0; y < plan.Height; y++)
             for (var x = 0; x < plan.Rows[y].Value.Length; x++)
                 if (gone.Contains(plan.Rows[y].Value[x]) && plan.Filling(x, y) is { } filling)
+                {
                     changed[plan.Offset(x, y)] = filling;
+                    closed.Add((x, y));
+                }
 
-        return WithDoors(new string(changed), plan.Doors.Where(d => !gone.Contains(d.Key)));
+        return WithOpenings(WithDoors(new string(changed), plan.Doors.Where(d => !gone.Contains(d.Key))), plan, closed, "");
+    }
+
+    // The walls of a design stand on the north or west edge of a cell, so the far side of the last
+    // row and column is the edge of the cell beyond it
+    private static string WithOpenings(string content, Plan plan, IEnumerable<(int X, int Y)> cells, string opening)
+    {
+        foreach (var (x, y) in cells)
+        {
+            var edges = new List<(int X, int Y, string Side)>();
+            if (y == 0) edges.Add((x, 0, "n"));
+            if (y == plan.Height - 1) edges.Add((x, plan.Height, "n"));
+            if (x == 0) edges.Add((0, y, "w"));
+            if (x == plan.Width - 1) edges.Add((plan.Width, y, "w"));
+            foreach (var (wx, wy, side) in edges)
+                content = Regex.Replace(content,
+                    $@"(\(\s*{wx}\s*,\s*{wy}\s*,\s*""{side}""\s*,\s*""[^""]*""\s*,\s*""[^""]*""\s*,\s*"")[^""]*(""\s*\))",
+                    m => m.Groups[1].Value + opening + m.Groups[2].Value);
+        }
+        return content;
     }
 
     private static string WithDoors(string content, IEnumerable<KeyValuePair<char, string>> doors)

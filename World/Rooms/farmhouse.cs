@@ -5,35 +5,46 @@ using JitRealm.Mud;
 /// Tom's farmhouse - a cozy cottage where Tom lives with his wife Martha and children.
 /// Connected to the meadow where he tends his crops.
 /// </summary>
-public sealed class Farmhouse : IndoorRoomBase, ISpawner, IHasFloorPlan
+public sealed class Farmhouse : IndoorRoomBase, ISpawner, IHasRoomDesign
 {
-    // The scene of the graphical client. North is up; the hearth is on the north wall, the table before it
+
+    // The room as drawn in the room editor (tools/RoomEditor). North is up
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        "###############",
-        "#Y....F.....A.#",
-        "#oo...........#",
-        "#o............#",
-        "#....h..h.....#",
-        "#.....TT......#",
-        "#....h..h.....#",
-        "#...........@.E",
-        "#.............#",
-        "#..l..........#",
-        "#.............#",
-        "#.............#",
-        "#.P....CC.....#",
-        "#Y...........Y#",
-        "###############",
+        "t.....f.....w..",
+        "...............",
+        "b.b............",
+        "b..............",
+        ".....c..c......",
+        "......TT.......",
+        ".....c..c......",
+        "............@.E",
+        "...............",
+        "...l...........",
+        "...............",
+        "...............",
+        "..p....aa......",
+        "...............",
+        "t.............t",
     };
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        ['#'] = "wall_wood", ['.'] = "floor_wood", ['F'] = "fireplace", ['A'] = "wardrobe", ['T'] = "table",
-        ['h'] = "chair", ['o'] = "barrel", ['C'] = "chest", ['P'] = "plant", ['Y'] = "torch_wall",
+        ['.'] = "floor_wood",
+        ['T'] = "table",
+        ['a'] = "chest",
+        ['b'] = "barrel",
+        ['c'] = "chair",
+        ['f'] = "fireplace",
+        ['p'] = "plant",
+        ['t'] = "torch_wall",
+        ['w'] = "wardrobe",
     };
 
-    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['E'] = "east" };
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>
+    {
+        ['E'] = "east",
+    };
 
     public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
     {
@@ -41,8 +52,104 @@ public sealed class Farmhouse : IndoorRoomBase, ISpawner, IHasFloorPlan
         ['l'] = "npcs/lily.cs",
     };
 
-    // A rug before the hearth
-    public IReadOnlyList<(string Tile, int X, int Y, bool Turned)> FlatThings => new[] { ("rug", 5, 2, false) };
+    public IReadOnlyList<(string Tile, int X, int Y, bool Turned)> FlatThings => new[]
+    {
+        ("rug", 5, 2, false),
+    };
+
+    public IReadOnlyList<(string Tile, int X, int Y, string Facing)> Facings => new[]
+    {
+        ("torch_wall", 0, 14, "e"),
+        ("torch_wall", 14, 14, "w"),
+    };
+
+    public IReadOnlyDictionary<char, string> FloorMaterials => new Dictionary<char, string>
+    {
+        ['a'] = "floor_wood",
+    };
+
+    public IReadOnlyList<string> FloorPaint => new[]
+    {
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaa",
+    };
+
+    public IReadOnlyList<(int X, int Y, string Side, string Near, string Far, string Opening)> Walls => new[]
+    {
+        (0, 0, "n", "wall_wood", "wall_wood", ""),
+        (0, 0, "w", "wall_wood", "wall_wood", ""),
+        (1, 0, "n", "wall_wood", "wall_wood", ""),
+        (2, 0, "n", "wall_wood", "wall_wood", ""),
+        (3, 0, "n", "wall_wood", "wall_wood", ""),
+        (4, 0, "n", "wall_wood", "wall_wood", ""),
+        (5, 0, "n", "wall_wood", "wall_wood", ""),
+        (6, 0, "n", "wall_wood", "wall_wood", ""),
+        (7, 0, "n", "wall_wood", "wall_wood", ""),
+        (8, 0, "n", "wall_wood", "wall_wood", ""),
+        (9, 0, "n", "wall_wood", "wall_wood", ""),
+        (10, 0, "n", "wall_wood", "wall_wood", ""),
+        (11, 0, "n", "wall_wood", "wall_wood", ""),
+        (12, 0, "n", "wall_wood", "wall_wood", ""),
+        (13, 0, "n", "wall_wood", "wall_wood", ""),
+        (14, 0, "n", "wall_wood", "wall_wood", ""),
+        (15, 0, "w", "wall_wood", "wall_wood", ""),
+        (0, 1, "w", "wall_wood", "wall_wood", ""),
+        (15, 1, "w", "wall_wood", "wall_wood", ""),
+        (0, 2, "w", "wall_wood", "wall_wood", ""),
+        (15, 2, "w", "wall_wood", "wall_wood", ""),
+        (0, 3, "w", "wall_wood", "wall_wood", ""),
+        (15, 3, "w", "wall_wood", "wall_wood", ""),
+        (0, 4, "w", "wall_wood", "wall_wood", ""),
+        (15, 4, "w", "wall_wood", "wall_wood", ""),
+        (0, 5, "w", "wall_wood", "wall_wood", ""),
+        (15, 5, "w", "wall_wood", "wall_wood", ""),
+        (0, 6, "w", "wall_wood", "wall_wood", ""),
+        (15, 6, "w", "wall_wood", "wall_wood", ""),
+        (0, 7, "w", "wall_wood", "wall_wood", ""),
+        (15, 7, "w", "wall_wood", "wall_wood", "door"),
+        (0, 8, "w", "wall_wood", "wall_wood", ""),
+        (15, 8, "w", "wall_wood", "wall_wood", ""),
+        (0, 9, "w", "wall_wood", "wall_wood", ""),
+        (15, 9, "w", "wall_wood", "wall_wood", ""),
+        (0, 10, "w", "wall_wood", "wall_wood", ""),
+        (15, 10, "w", "wall_wood", "wall_wood", ""),
+        (0, 11, "w", "wall_wood", "wall_wood", ""),
+        (15, 11, "w", "wall_wood", "wall_wood", ""),
+        (0, 12, "w", "wall_wood", "wall_wood", ""),
+        (15, 12, "w", "wall_wood", "wall_wood", ""),
+        (0, 13, "w", "wall_wood", "wall_wood", ""),
+        (15, 13, "w", "wall_wood", "wall_wood", ""),
+        (0, 14, "w", "wall_wood", "wall_wood", ""),
+        (15, 14, "w", "wall_wood", "wall_wood", ""),
+        (0, 15, "n", "wall_wood", "wall_wood", ""),
+        (1, 15, "n", "wall_wood", "wall_wood", ""),
+        (2, 15, "n", "wall_wood", "wall_wood", ""),
+        (3, 15, "n", "wall_wood", "wall_wood", ""),
+        (4, 15, "n", "wall_wood", "wall_wood", ""),
+        (5, 15, "n", "wall_wood", "wall_wood", ""),
+        (6, 15, "n", "wall_wood", "wall_wood", ""),
+        (7, 15, "n", "wall_wood", "wall_wood", ""),
+        (8, 15, "n", "wall_wood", "wall_wood", ""),
+        (9, 15, "n", "wall_wood", "wall_wood", ""),
+        (10, 15, "n", "wall_wood", "wall_wood", ""),
+        (11, 15, "n", "wall_wood", "wall_wood", ""),
+        (12, 15, "n", "wall_wood", "wall_wood", ""),
+        (13, 15, "n", "wall_wood", "wall_wood", ""),
+        (14, 15, "n", "wall_wood", "wall_wood", ""),
+    };
 
     protected override string GetDefaultName() => "Tom's Farmhouse";
 
