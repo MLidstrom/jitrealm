@@ -1,0 +1,54 @@
+import { expect, test, type Page } from '@playwright/test';
+import { command, register } from './helpers.ts';
+
+// Pictures of the scene compared with saved ones (G8.9). Run on a developer's machine only: the saved
+// pictures differ between systems, and running them in CI has not been decided.
+// After an intended change of the look: npx playwright test visual --update-snapshots
+test.skip(!!process.env.CI, 'the saved pictures are compared locally only');
+test.use({ viewport: { width: 1200, height: 900 }, contextOptions: { reducedMotion: 'reduce' } });
+
+// The rooms are dark, so a pixel counts as changed at a much smaller difference than usual
+const tolerance = { threshold: 0.02, maxDiffPixelRatio: 0.005 };
+
+/** Takes away what differs from run to run: the hour, the weather, who happens to be there and what is said. */
+async function holdStill(page: Page): Promise<void> {
+	await page.routeWebSocket(/.*/, (socket) => {
+		const server = socket.connectToServer();
+		server.onMessage((data) => {
+			const message = JSON.parse(String(data));
+			if (message.type === 'bubble') return;
+			if (message.type === 'scene' && message.scene) {
+				const scene = message.scene;
+				scene.ambient = 1;
+				scene.weather = 'clear';
+				scene.entities = scene.entities.filter((e: { id: string }) => e.id === scene.you);
+			}
+			if (message.type === 'scene_update') {
+				delete message.ambient;
+				delete message.weather;
+				delete message.entered;
+				delete message.changed;
+			}
+			socket.send(JSON.stringify(message));
+		});
+	});
+}
+
+test('the sample room looks as saved', async ({ page }) => {
+	await page.goto('/design/scene');
+	const scene = page.getByRole('img', { name: 'Scene: Sample room' });
+	await expect(scene).toHaveAttribute('data-ready', 'true');
+	await expect(scene).toHaveScreenshot('sample-room.png', tolerance);
+});
+
+test('the tavern looks as saved', async ({ page }) => {
+	await holdStill(page);
+	// The server of the tests starts empty, so the same name can be taken every run
+	await register(page, 'Visual');
+	await page.getByRole('button', { name: 'Got it' }).click();
+	for (const room of ['Millbrook Village Square', 'The Sleepy Dragon Inn']) {
+		await command(page, 'south');
+		await expect(page.getByRole('img', { name: `Scene: ${room}` })).toHaveAttribute('data-ready', 'true');
+	}
+	await expect(page.getByRole('img', { name: 'Scene: The Sleepy Dragon Inn' })).toHaveScreenshot('tavern.png', tolerance);
+});
