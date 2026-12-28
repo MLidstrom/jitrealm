@@ -16,24 +16,19 @@ public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRoo
     // The room as drawn in the room editor (tools/RoomEditor). North is up
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        "tBBaabbcct",
-        "..........",
-        "e.....d...",
-        "e.....d...",
-        "W.@...d.s.",
-        "g.....d...",
-        "e.....d...",
-        "ee....d...",
-        "tp....dfft",
+        "t.aabb.t",
+        "e.......",
+        "e....d..",
+        "W.@..d..",
+        "eg...dsf",
+        "tp.eedft",
     };
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
         ['.'] = "floor_wood",
-        ['B'] = "bookshelf",
         ['a'] = "bookshelf",
         ['b'] = "bookshelf",
-        ['c'] = "bookshelf",
         ['d'] = "bar",
         ['e'] = "barrel",
         ['f'] = "chest",
@@ -55,13 +50,13 @@ public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRoo
 
     public IReadOnlyList<(string Tile, int X, int Y, bool Turned)> FlatThings => new[]
     {
-        ("rug", 2, 3, false),
+        ("rug", 2, 2, false),
     };
 
     public IReadOnlyList<(string Tile, int X, int Y, string Facing)> Facings => new[]
     {
-        ("torch_wall", 0, 8, "e"),
-        ("torch_wall", 9, 8, "w"),
+        ("torch_wall", 0, 5, "e"),
+        ("torch_wall", 7, 5, "w"),
     };
 
     public IReadOnlyDictionary<char, string> FloorMaterials => new Dictionary<char, string>
@@ -71,15 +66,12 @@ public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRoo
 
     public IReadOnlyList<string> FloorPaint => new[]
     {
-        "aaaaaaaaaa",
-        "aaaaaaaaaa",
-        "aaaaaaaaaa",
-        "aaaaaaaaaa",
-        "aaaaaaaaaa",
-        "aaaaaaaaaa",
-        "aaaaaaaaaa",
-        "aaaaaaaaaa",
-        "aaaaaaaaaa",
+        "aaaaaaaa",
+        "aaaaaaaa",
+        "aaaaaaaa",
+        "aaaaaaaa",
+        "aaaaaaaa",
+        "aaaaaaaa",
     };
 
     public IReadOnlyList<(int X, int Y, string Side, string Near, string Far, string Opening)> Walls => new[]
@@ -93,35 +85,25 @@ public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRoo
         (5, 0, "n", "wall_wood", "wall_wood", ""),
         (6, 0, "n", "wall_wood", "wall_wood", ""),
         (7, 0, "n", "wall_wood", "wall_wood", ""),
-        (8, 0, "n", "wall_wood", "wall_wood", ""),
-        (9, 0, "n", "wall_wood", "wall_wood", ""),
-        (10, 0, "w", "wall_wood", "wall_wood", ""),
+        (8, 0, "w", "wall_wood", "wall_wood", ""),
         (0, 1, "w", "wall_wood", "wall_wood", ""),
-        (10, 1, "w", "wall_wood", "wall_wood", ""),
+        (8, 1, "w", "wall_wood", "wall_wood", ""),
         (0, 2, "w", "wall_wood", "wall_wood", ""),
-        (10, 2, "w", "wall_wood", "wall_wood", ""),
-        (0, 3, "w", "wall_wood", "wall_wood", ""),
-        (10, 3, "w", "wall_wood", "wall_wood", ""),
-        (0, 4, "w", "wall_wood", "wall_wood", "door"),
-        (10, 4, "w", "wall_wood", "wall_wood", ""),
+        (8, 2, "w", "wall_wood", "wall_wood", ""),
+        (0, 3, "w", "wall_wood", "wall_wood", "door"),
+        (8, 3, "w", "wall_wood", "wall_wood", ""),
+        (0, 4, "w", "wall_wood", "wall_wood", ""),
+        (8, 4, "w", "wall_wood", "wall_wood", ""),
         (0, 5, "w", "wall_wood", "wall_wood", ""),
-        (10, 5, "w", "wall_wood", "wall_wood", ""),
-        (0, 6, "w", "wall_wood", "wall_wood", ""),
-        (10, 6, "w", "wall_wood", "wall_wood", ""),
-        (0, 7, "w", "wall_wood", "wall_wood", ""),
-        (10, 7, "w", "wall_wood", "wall_wood", ""),
-        (0, 8, "w", "wall_wood", "wall_wood", ""),
-        (10, 8, "w", "wall_wood", "wall_wood", ""),
-        (0, 9, "n", "wall_wood", "wall_wood", ""),
-        (1, 9, "n", "wall_wood", "wall_wood", ""),
-        (2, 9, "n", "wall_wood", "wall_wood", ""),
-        (3, 9, "n", "wall_wood", "wall_wood", ""),
-        (4, 9, "n", "wall_wood", "wall_wood", ""),
-        (5, 9, "n", "wall_wood", "wall_wood", ""),
-        (6, 9, "n", "wall_wood", "wall_wood", ""),
-        (7, 9, "n", "wall_wood", "wall_wood", ""),
-        (8, 9, "n", "wall_wood", "wall_wood", ""),
-        (9, 9, "n", "wall_wood", "wall_wood", ""),
+        (8, 5, "w", "wall_wood", "wall_wood", ""),
+        (0, 6, "n", "wall_wood", "wall_wood", ""),
+        (1, 6, "n", "wall_wood", "wall_wood", ""),
+        (2, 6, "n", "wall_wood", "wall_wood", ""),
+        (3, 6, "n", "wall_wood", "wall_wood", ""),
+        (4, 6, "n", "wall_wood", "wall_wood", ""),
+        (5, 6, "n", "wall_wood", "wall_wood", ""),
+        (6, 6, "n", "wall_wood", "wall_wood", ""),
+        (7, 6, "n", "wall_wood", "wall_wood", ""),
     };
 
     protected override string GetDefaultName() => "The General Store";
