@@ -6,18 +6,18 @@ public sealed class WhisperwoodEdge : OutdoorRoomBase, IHasFloorPlan
     // The scene of the graphical client. Meadow grass gives way to trees, thicker towards the north
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        ",,,,,,,N,,,,,,,",
-        ",P,,,,,:,,,,P,,",
-        ",,,P,,,:,,,,,,,",
-        ",,,,,,,:,,P,,,,",
+        "AA,AAA,N,A,A,A,",
+        ",PA,,,,:,,A,P,,",
+        "A,,PA,,:,,,,A,,",
+        ",A,,,,,:,,PA,,,",
+        ",,,A,,,:,,,,,,,",
+        "A,P,,,,:,,,,,P,",
+        ",,,,,,,:,,,,,A,",
+        ",,A,P,,:,,,,,,,",
+        "A,,,,,,:,,,P,,,",
         ",,,,,,,:,,,,,,,",
-        ",,P,,,,:,,,,,P,",
-        ",,,,,,,:,,,,,,,",
-        ",,,,P,,:,,,,,,,",
-        ",,,,,,,:,,,P,,,",
-        ",,,,,,,:,,,,,,,",
-        ",P,,,,,@,,,,,,,",
-        ",,,,,,,:,,,,,P,",
+        ",P,,,,,@,,,,A,,",
+        "A,,,,,,:,,,,,P,",
         ",,,,,,,:,,,,,,,",
         ",,,,,,,:,,,,,,,",
         ",,,,,,,S,,,,,,,",
@@ -25,7 +25,7 @@ public sealed class WhisperwoodEdge : OutdoorRoomBase, IHasFloorPlan
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        [','] = "floor_grass", [':'] = "floor_dirt", ['P'] = "plant",
+        [','] = "floor_grass", [':'] = "floor_dirt", ['P'] = "plant", ['A'] = "tree"
     };
 
     public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['N'] = "north", ['S'] = "south" };
@@ -45,6 +45,7 @@ public sealed class WhisperwoodEdge : OutdoorRoomBase, IHasFloorPlan
 
     public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
     {
+        ["tree"] = "Pale birches in front, and behind them darker trunks that let no light through.",
         // What the scene calls the things in the room
         ["plant"] = "Grass and bracken, thickening towards the trees.",
         ["cloak"] = "Brown wool, torn by teeth. Something north of here is hungry.",

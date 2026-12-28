@@ -24,7 +24,7 @@ public sealed class SandyPath : OutdoorRoomBase, IHasFloorPlan
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        [','] = "floor_grass", [':'] = "floor_dirt", ['P'] = "plant",
+        [','] = "floor_grass", [':'] = "floor_sand", ['P'] = "plant",
     };
 
     public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['U'] = "up", ['D'] = "down" };

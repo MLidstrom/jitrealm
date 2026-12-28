@@ -11,8 +11,8 @@ public sealed class KeeperHut : RoomBase, ISpawner, IHasFloorPlan
         "#..........TT.#",
         "#..........h..#",
         "#.............#",
-        "#......k......#",
-        "#.............#",
+        "#B.....k......#",
+        "#B............#",
         "#............K#",
         "#............K#",
         "#.............#",
@@ -24,7 +24,7 @@ public sealed class KeeperHut : RoomBase, ISpawner, IHasFloorPlan
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        ['#'] = "wall_stone", ['.'] = "floor_wood", ['F'] = "fireplace", ['A'] = "wardrobe", ['T'] = "table", ['h'] = "chair", ['K'] = "bookshelf", ['C'] = "chest", ['P'] = "plant",
+        ['#'] = "wall_stone", ['.'] = "floor_wood", ['F'] = "fireplace", ['A'] = "wardrobe", ['T'] = "table", ['h'] = "chair", ['K'] = "bookshelf", ['C'] = "chest", ['P'] = "plant", ['B'] = "bed"
     };
 
     public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['S'] = "south" };
@@ -39,6 +39,7 @@ protected override string GetDefaultDescription() => "A low hut of turf and grey
 public override IReadOnlyList<string> Aliases => new[] { "keeper hut", "hut" };
 public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
 {
+        ["bed"] = "A narrow cot with a folded woollen blanket, used rarely.",
         // What the scene calls the things in the room
         ["bookshelf"] = "Shelves of turf-stained books and rolled parchments, many of them about the hollow.",
         ["chair"] = "A plain chair drawn up to the writing desk, its seat worn pale.",

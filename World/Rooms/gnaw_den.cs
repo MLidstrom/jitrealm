@@ -6,8 +6,8 @@ public sealed class GnawDen : IndoorRoomBase, ISpawner, IHasFloorPlan
     public IReadOnlyList<string> FloorPlan => new[]
     {
         "###############",
-        "#.............#",
-        "#.............#",
+        "#XX..........X#",
+        "#X...........X#",
         "#.............#",
         "#.............#",
         "#.............#",
@@ -17,14 +17,14 @@ public sealed class GnawDen : IndoorRoomBase, ISpawner, IHasFloorPlan
         "#.............#",
         "#.............#",
         "#.............#",
-        "#......@......#",
+        "#X.....@.....X#",
         "#.............#",
         "#######S#######",
     };
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        ['#'] = "wall_stone", ['.'] = "floor_dirt",
+        ['#'] = "wall_stone", ['.'] = "floor_dirt", ['X'] = "bones"
     };
 
     public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['S'] = "south" };

@@ -423,7 +423,7 @@ Läget 2026-12-27. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget ru
 
 2026-12-27: alla rum har golvplan, och ett test (`EveryRoomOfTheWorldHasAFloorPlan`) kräver det. Sedan 2026-12-28 får nya rum från `create` och `dig` en tom plan, och `dig`, `link` och `unlink` håller planens dörrar i takt med utgångarna (`FloorPlanEditor`, test `RoomBuildingPlanTests`). Möbler läggs in för hand.
 
-2026-12-28: beskrivningar och planer jämförda för alla rum med scen (G7.x.6). Rättat med de rutor som finns, och alla möbler har nu en text för Undersök (test `EveryPieceOfFurnitureInAShownRoomHasSomethingToSayWhenExamined`). Kvar tills rutorna finns: vatten och sand (stranden, torgets bäck, bro och vattenhjul), träd (Whisperwood, ängen), säng (stugan), bänk (torget), benhög (lyan) och ängens bondgård.
+2026-12-28: beskrivningar och planer jämförda för alla rum med scen (G7.x.6). Rättat med de rutor som finns, och alla möbler har nu en text för Undersök (test `EveryPieceOfFurnitureInAShownRoomHasSomethingToSayWhenExamined`). Samma natt lades platshållarrutor till för vatten (går inte att gå på), sand, träd, säng, bänk och benhög, och de används på stranden, sandstigen, torget (bäcken med en övergång, bänkar), ängen, i skogen, stugan och lyan. Kvar utan ruta: vattenhjulet och ängens bondgård.
 
 - [ ] G7.2 [C] Klart när klient 2.0, avsnitt 11, punkt 1 till 3 är uppfyllda i stigen, torget, krogen och affären.
 

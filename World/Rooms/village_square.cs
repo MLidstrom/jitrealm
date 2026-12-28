@@ -12,26 +12,26 @@ public sealed class VillageSquare : OutdoorRoomBase, ISpawner, IHasCommands, IHa
     public IReadOnlyList<string> FloorPlan => new[]
     {
         "#######N#######",
-        "#,,,.......,,,#",
-        "#,P.......,,,,#",
-        "#....L.....P..#",
-        "#.............#",
-        "#.............#",
-        "#.......n.c...#",
+        "#,,,.......,~,#",
+        "#,P.......,,~,#",
+        "#....L.....P~.#",
+        "#...........~.#",
+        "#.....HH....~.#",
+        "#.......n.c.~.#",
         "W......O......E",
-        "#.....b.......#",
-        "#.............#",
-        "#....t....@...#",
-        "#...L.....L..B#",
-        "#...........BB#",
-        "#,,,.......,,,#",
+        "#.....b.....~.#",
+        "#.....HH....~.#",
+        "#....t....@.~.#",
+        "#...L.....L.~B#",
+        "#...........~B#",
+        "#,,,.......,~,#",
         "###Q###S#######",
     };
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
         ['#'] = "wall_stone", ['.'] = "floor_cobble", [','] = "floor_grass",
-        ['O'] = "well", ['L'] = "lantern_post", ['B'] = "barrel", ['P'] = "plant", ['n'] = "signpost",
+        ['O'] = "well", ['L'] = "lantern_post", ['B'] = "barrel", ['P'] = "plant", ['n'] = "signpost", ['~'] = "floor_water", ['H'] = "bench"
     };
 
     public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>
@@ -74,6 +74,7 @@ public sealed class VillageSquare : OutdoorRoomBase, ISpawner, IHasCommands, IHa
 
     public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
     {
+        ["bench"] = "A wooden bench by the well, its seat smooth from years of gossip.",
         // What the scene calls the things in the room
         ["barrel"] = "A rain barrel by the corner of the square, its hoops brown with rust. A leaf turns slowly on the water.",
         ["lantern post"] = "An iron post with a glass lantern on top. Someone trims the wick with care.",

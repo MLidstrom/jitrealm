@@ -7,8 +7,8 @@ public sealed class Meadow : OutdoorRoomBase, ISpawner, IHasFloorPlan
     // The scene of the graphical client. North is up; open meadow with the path through it and a track to the farmhouse
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        ",,,,,,,N,,,,,,,",
-        ",,,,,,,:,,,,,,,",
+        "AAAAAA,N,AAAAA,",
+        ",A,,A,,:,,A,,A,",
         ",,,,,,,:,,,P,,,",
         ",,P,,,,:,,,,,,,",
         ",,,,,,,:,,,g,,,",
@@ -26,7 +26,7 @@ public sealed class Meadow : OutdoorRoomBase, ISpawner, IHasFloorPlan
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        [','] = "floor_grass", [':'] = "floor_dirt", ['P'] = "plant",
+        [','] = "floor_grass", [':'] = "floor_dirt", ['P'] = "plant", ['A'] = "tree"
     };
 
     public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['N'] = "north", ['S'] = "south", ['W'] = "west" };
@@ -49,6 +49,7 @@ public sealed class Meadow : OutdoorRoomBase, ISpawner, IHasFloorPlan
 
     public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
     {
+        ["tree"] = "The first trees of Whisperwood, standing close and dark along the northern edge of the meadow.",
         // What the scene calls the things in the room
         ["plant"] = "A tuft of tough grass, taller than what grows around it.",
         ["grass"] = "The soft green grass reaches up to your knees, swaying gently in the breeze. " +

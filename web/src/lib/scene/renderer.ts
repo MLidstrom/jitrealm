@@ -46,6 +46,8 @@ const paints: Record<string, number> = {
 	floor_dirt: 0x7a5c3e,
 	floor_cobble: 0x767069,
 	floor_field: 0x8d8a3c,
+	floor_sand: 0xc2a870,
+	floor_water: 0x2f6690,
 	wall_stone: 0x8b8f99,
 	wall_wood: 0x6e4a2a,
 	wall_brick: 0x93503c,
@@ -62,7 +64,11 @@ const paints: Record<string, number> = {
 	fireplace: 0x777b85,
 	anvil: 0x3f434d,
 	torch_wall: 0x4a4e57,
-	lantern_post: 0x4a4e57
+	lantern_post: 0x4a4e57,
+	tree: 0x2f5d34,
+	bed: 0x8c6f8f,
+	bench: 0x9a7448,
+	bones: 0xcfc7b0
 };
 // One cell takes as long as one step on the server (WalkService.StepTime)
 const stepMs = 250;
@@ -93,6 +99,17 @@ function box(g: Graphics, x: number, y: number, w: number, d: number, z: number,
 	g.poly(flat(toScreen(x0, y1, 0), toScreen(x1, y1, 0), toScreen(x1, y1, z), toScreen(x0, y1, z))).fill(shade(color, 0.75));
 	g.poly(flat(toScreen(x1, y0, 0), toScreen(x1, y1, 0), toScreen(x1, y1, z), toScreen(x1, y0, z))).fill(shade(color, 0.55));
 	g.poly(top(x, y, w, d, z, inset)).fill(color).stroke({ width: 3, color: shade(color, 0.45) });
+}
+
+// A trunk and a round crown, so that a wood does not look like a stack of crates
+function tree(g: Graphics, x: number, y: number, color: number): void {
+	box(g, x, y, 1, 1, 0.9, 0x5a4028, 0.38);
+	const crown = toScreen(x + 0.5, y + 0.5, 1.4);
+	g.circle(crown.x, crown.y, side * 0.5)
+		.fill(color)
+		.stroke({ width: 4, color: shade(color, 0.55) })
+		.circle(crown.x - side * 0.12, crown.y - side * 0.14, side * 0.22)
+		.fill(shade(color, 1.25));
 }
 
 // A soft round spot, white in the middle and clear at the edge
@@ -232,7 +249,8 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		for (const [index, x, y, w, d] of next.things as ScenePlaced[]) {
 			const tile = next.tiles[index];
 			const view = new Graphics();
-			box(view, x, y, w, d, tile.height * 0.8, paint(tile), 0.12);
+			if (tile.sprite === 'tree') tree(view, x, y, paint(tile));
+			else box(view, x, y, w, d, tile.height * 0.8, paint(tile), 0.12);
 			built.push({ x, y, w, d, view, tile });
 		}
 		for (const solid of built) solids.addChild(solid.view);
