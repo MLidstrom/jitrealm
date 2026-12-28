@@ -6,12 +6,10 @@ const $ = (id) => document.getElementById(id);
 
 const TOOLS = [
 	['select', 'Move', 'V', 'Drag furniture, exits and spots. R turns a quarter, Delete removes.'],
-	['wall', 'Wall', 'W', 'Drag from grid corner to grid corner. Shift: four walls of a rectangle. Ctrl: remove.'],
+	['wall', 'Wall', 'W', 'Pick a type and a material, then drag from grid corner to grid corner, or click a wall to change it. Shift: rectangle. Ctrl: remove.'],
 	['room', 'Room', 'M', 'Drag a rectangle to get walls and floor in one go. Ctrl: remove.'],
 	['floor', 'Floor', 'F', 'Click or drag a rectangle. Shift+click: the whole room. Ctrl: remove.'],
-	['paint', 'Wall cover', 'P', 'Click or drag over wall faces. Shift+click: all walls of the room. Ctrl: the default stone.'],
-	['door', 'Door', 'D', 'Click a wall to set a door in it. Ctrl: remove the door.'],
-	['window', 'Window', 'N', 'Click a wall to set a window in it. Ctrl: remove the window.'],
+	['paint', 'Wall cover', 'P', 'Click or drag over wall faces. Shift+click: all walls of the room. Ctrl: bare, as the wall is built.'],
 	['object', 'Furniture', 'O', 'Click to place. R or right click turns a quarter. Ctrl: remove.'],
 	['exit', 'Exit', 'T', 'Click the cell where an exit of the room is.'],
 	['spot', 'Spot', 'S', 'Where players start and where characters and items appear. Ctrl: remove.'],
@@ -27,6 +25,7 @@ const state = {
 	undo: [],
 	redo: [],
 	tool: 'wall',
+	wallType: '',
 	floor: null,
 	wall: null,
 	object: null,
@@ -110,6 +109,7 @@ async function loadCatalog() {
 		catalog.materials[id]?.kind === kind ? id : catalog.materials[preferred] ? preferred : (first(kind) ?? preferred);
 	state.floor = keep(state.floor, 'floor', 'floor_stone');
 	state.wall = keep(state.wall, 'wall', 'wall_stone');
+	state.cover = catalog.materials[state.cover] ? state.cover : state.wall;
 	state.object ??= catalog.tiles.find((t) => t.kind === 'object')?.name;
 }
 
@@ -215,7 +215,14 @@ function setFloor(x, y, material) {
 	state.room.objects = state.room.objects.filter((o) => !covers(o, x, y));
 }
 
-const newWall = (x, y, side) => ({ x, y, side, near: state.wall, far: state.wall, opening: '' });
+const newWall = (x, y, side) => ({ x, y, side, near: state.wall, far: state.wall, opening: state.wallType, material: state.wall });
+
+/** Gives a wall the chosen type and material. A face that is covered keeps its cover. */
+function rebuild(wall) {
+	for (const face of ['near', 'far']) if (wall[face] === wall.material) wall[face] = state.wall;
+	wall.material = state.wall;
+	wall.opening = state.wallType;
+}
 
 /** The walls of a straight drag from corner to corner. */
 function line(from, to) {
@@ -268,12 +275,12 @@ function enclosed(x, y, margin = 0) {
 	return cells;
 }
 
-function paintRoom(wall, near, material) {
+function paintRoom(wall, near, coverOf) {
 	const start = near ? [wall.x, wall.y] : wall.side === 'n' ? [wall.x, wall.y - 1] : [wall.x - 1, wall.y];
 	for (const [x, y] of enclosed(...start, 1)) {
 		for (const [wx, wy, side, face] of [[x, y, 'n', 'near'], [x, y + 1, 'n', 'far'], [x, y, 'w', 'near'], [x + 1, y, 'w', 'far']]) {
 			const found = wallAt(wx, wy, side);
-			if (found) found[face] = material;
+			if (found) found[face] = coverOf(found);
 		}
 	}
 }
@@ -333,16 +340,9 @@ function use(at, event) {
 		case 'paint': {
 			const found = wallUnder(at);
 			if (!found) return;
-			const material = event.ctrlKey ? 'wall_stone' : state.wall;
-			if (event.shiftKey) paintRoom(found.wall, found.near, material);
-			else found.wall[found.near ? 'near' : 'far'] = material;
-			return;
-		}
-		case 'door':
-		case 'window': {
-			const found = wallUnder(at);
-			if (found) found.wall.opening = event.ctrlKey ? '' : state.tool;
-			else say('A door or a window goes into a wall. Build the wall first.', true);
+			const coverOf = (wall) => (event.ctrlKey ? wall.material : state.cover);
+			if (event.shiftKey) paintRoom(found.wall, found.near, coverOf);
+			else found.wall[found.near ? 'near' : 'far'] = coverOf(found.wall);
 			return;
 		}
 		case 'object': {
@@ -382,8 +382,15 @@ function pick(at) {
 		state.quarter = (FACINGS.indexOf(thing.thing.facing) - FACINGS.indexOf(tiles()[thing.thing.tile].facing) + 4) % 4;
 		choose('object');
 	} else if (wall) {
-		state.wall = wall.near ? wall.wall.near : wall.wall.far;
-		choose('paint');
+		const face = wall.near ? wall.wall.near : wall.wall.far;
+		if (face === wall.wall.material) {
+			state.wall = wall.wall.material;
+			state.wallType = wall.wall.opening;
+			choose('wall');
+		} else {
+			state.cover = face;
+			choose('paint');
+		}
 	} else if (inRoom(at.cell.x, at.cell.y) && state.room.floor[at.cell.y][at.cell.x]) {
 		state.floor = state.room.floor[at.cell.y][at.cell.x];
 		choose('floor');
@@ -406,7 +413,7 @@ function down(event) {
 		const hit = view.hit(at.px, at.py, ['thing', 'mark']);
 		const item = hit ? (hit.thing ?? hit.mark) : (markAt(at.cell.x, at.cell.y) ?? thingAt(at.cell.x, at.cell.y));
 		if (item) state.drag.item = { item, dx: item.x - at.cell.x, dy: item.y - at.cell.y };
-	} else if (['paint', 'door', 'window', 'object', 'exit', 'spot', 'hammer'].includes(state.tool)) {
+	} else if (['paint', 'object', 'exit', 'spot', 'hammer'].includes(state.tool)) {
 		use(at, event);
 	} else if (state.tool === 'floor' && event.shiftKey) {
 		if (inRoom(at.cell.x, at.cell.y))
@@ -461,8 +468,15 @@ function up(event) {
 	const removing = event.ctrlKey;
 	if (state.tool === 'wall') {
 		const walls = (event.shiftKey ? rectangle : line)(from.corner, to.corner);
-		if (removing) removeWalls(walls);
-		else walls.forEach(addWall);
+		const clicked = !walls.length && wallUnder(from);
+		if (removing) removeWalls(clicked ? [clicked.wall] : walls);
+		else if (clicked) rebuild(clicked.wall);
+		else
+			for (const wall of walls) {
+				const existing = wallAt(wall.x, wall.y, wall.side);
+				if (existing) rebuild(existing);
+				else addWall(wall);
+			}
 	} else if (state.tool === 'room') {
 		const walls = rectangle(from.corner, to.corner);
 		const [x0, x1] = [from.corner.x, to.corner.x].sort((a, b) => a - b);
@@ -497,18 +511,24 @@ function overlay() {
 		if (drag) {
 			const shape = state.tool === 'room' || state.keys.shift ? rectangle : line;
 			cursor.walls = shape(drag.from.corner, at.corner);
+		} else if (state.tool === 'wall' && !remove) {
+			const found = wallUnder(at);
+			if (found) {
+				const ghost = { ...found.wall };
+				rebuild(ghost);
+				cursor.walls = [ghost];
+			}
 		}
 	} else if (state.tool === 'floor') {
 		cursor.cells = drag && !drag.done ? cellRectangle(drag.from.cell, at.cell) : inRoom(at.cell.x, at.cell.y) ? [[at.cell.x, at.cell.y]] : [];
 	} else if (state.tool === 'object' && !drag && !remove) {
 		cursor.thing = inHand(at.cell.x, at.cell.y);
 		cursor.bad = !fits(cursor.thing);
-	} else if (['door', 'window', 'paint'].includes(state.tool)) {
+	} else if (state.tool === 'paint') {
 		const found = wallUnder(at);
 		if (found) {
 			const ghost = { ...found.wall };
-			if (state.tool === 'paint') ghost[found.near ? 'near' : 'far'] = remove ? 'wall_stone' : state.wall;
-			else ghost.opening = remove ? '' : state.tool;
+			ghost[found.near ? 'near' : 'far'] = remove ? ghost.material : state.cover;
 			cursor.walls = [ghost];
 			cursor.remove = false;
 		}
@@ -603,17 +623,25 @@ function thingPicture(name) {
 function showLibrary() {
 	const box = $('library');
 	box.replaceChildren();
-	const materials = (kind, key) => Object.entries(state.catalog.materials)
-		.filter(([, m]) => m.kind === kind)
+	const materials = (kinds, key) => Object.entries(state.catalog.materials)
+		.filter(([, m]) => kinds.split(' ').includes(m.kind))
 		.forEach(([id, m]) => box.append(entry(m.name ?? id, state[key] === id, materialPicture(id), () => (state[key] = id))));
+	const heading = (text) => box.append(Object.assign(document.createElement('h3'), { textContent: text }));
 	const title = (text) => ($('library-title').textContent = text);
 
 	if (state.tool === 'floor') {
 		title('Floors');
 		materials('floor', 'floor');
-	} else if (state.tool === 'paint' || state.tool === 'wall') {
-		title('Wall coverings');
+	} else if (state.tool === 'wall') {
+		title('Walls');
+		heading('Type');
+		for (const [type, label] of [['', 'Wall'], ['door', 'Door'], ['window', 'Window']])
+			box.append(entry(label, state.wallType === type, type ? thingPicture(type) : materialPicture(state.wall), () => (state.wallType = type)));
+		heading('Material');
 		materials('wall', 'wall');
+	} else if (state.tool === 'paint') {
+		title('Wall coverings');
+		materials('wall cover', 'cover');
 	} else if (state.tool === 'room') {
 		title('Floor and walls');
 		materials('floor', 'floor');

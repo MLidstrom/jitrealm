@@ -88,7 +88,7 @@ export interface SceneDesign {
 	materials: string[];
 	/** Indices into materials by [y][x], -1 for no floor */
 	floor: number[][];
-	/** [x, y, side (0 north, 1 west), near, far, opening (0 none, 1 door, 2 window)] */
+	/** [x, y, side (0 north, 1 west), near cover, far cover, type (0 wall, 1 door, 2 window), material] */
 	walls: number[][];
 }
 

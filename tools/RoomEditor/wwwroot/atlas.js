@@ -1,7 +1,7 @@
 // Sprite maps: many materials in one picture, with a list of where each piece is (the spritesheet
 // format that PixiJS reads).
 
-const SIZES = { floor: [128, 128], wall: [128, 256] };
+const SIZES = { floor: [128, 128], wall: [128, 256], cover: [128, 256] };
 const PADDING = 2; // repeated edge around a piece, so that its neighbour does not show at the seams
 const ACROSS = 8;
 
@@ -54,7 +54,7 @@ export function setupSheets({ $, api, library, catalog, reload }) {
 		const materials = {};
 		const placed = [];
 		let y = 0;
-		for (const kind of ['floor', 'wall']) {
+		for (const kind of ['floor', 'wall', 'cover']) {
 			const [w, h] = SIZES[kind];
 			let column = 0;
 			for (const item of items.filter((i) => i.kind === kind)) {
@@ -119,7 +119,7 @@ export function setupSheets({ $, api, library, catalog, reload }) {
 		return wrap;
 	}
 
-	const tilesOf = (kind) => catalog().tiles.filter((t) => t.kind === kind && t.name !== 'void').map((t) => t.name);
+	const tilesOf = (kind) => catalog().tiles.filter((t) => t.kind === (kind === 'cover' ? 'wall' : kind) && t.name !== 'void').map((t) => t.name);
 
 	function list() {
 		$('sheet-items').replaceChildren(...items.map((item) => {
@@ -139,7 +139,7 @@ export function setupSheets({ $, api, library, catalog, reload }) {
 				strip,
 				field('Name', item.name, (v) => update('name', v)),
 				field('Id', item.id, (v) => update('id', idOf(v) || item.id)),
-				select('Kind', item.kind, ['floor', 'wall'], (v) => {
+				select('Kind', item.kind, ['floor', 'wall', 'cover'], (v) => {
 					item.tile = tilesOf(v)[0];
 					update('kind', v);
 				}),

@@ -146,7 +146,7 @@ Saving either file takes effect at once. A plan with a fault gives the room no s
 
 ### Room editor
 
-A program of its own for building rooms the way The Sims does: walls drawn corner to corner, floors and wall coverings from a material library, doors, windows, furniture, exits and spawn spots. What you build is written into the room's `.cs` file.
+A program of its own for building rooms the way The Sims does: walls drawn corner to corner (as wall, door or window, of stone, wood, brick or plaster), floors and wall coverings from a material library (the four materials and four indoor patterns), furniture, exits and spawn spots. What you build is written into the room's `.cs` file.
 
 ```bash
 dotnet run --project tools/RoomEditor -c Release    # then open http://127.0.0.1:8095
@@ -155,9 +155,8 @@ dotnet run --project tools/RoomEditor -c Release    # then open http://127.0.0.1
 | Key | Tool |
 |-----|------|
 | `V` | Move things (`R` turns a quarter, `Delete` removes) |
-| `W` / `M` | Wall / whole room (`Shift` rectangle, `Ctrl` removes) |
+| `W` / `M` | Wall / whole room (`Shift` rectangle, `Ctrl` removes). With `W`, pick type and material; a click on a wall changes it |
 | `F` / `P` | Floor / wall covering (`Shift`+click does the whole room) |
-| `D` / `N` | Door / window |
 | `O` / `T` / `S` | Furniture / exit / spot |
 | `X` / `I` | Sledgehammer / eyedropper |
 | `Q` `E`, wheel, `Home` | Turn the view, zoom, walls up, cutaway or down |

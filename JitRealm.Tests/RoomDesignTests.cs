@@ -58,6 +58,25 @@ public sealed class RoomDesignTests
     }
 
     [Fact]
+    public async Task WhatAWallIsBuiltOfIsKeptApartFromItsCover()
+    {
+        var room = Divided("door");
+        var walls = room.Walls.Select(w => w.Y == 1 ? w with { Material = "wall_wood" } : w).ToList();
+
+        var source = Written(room with { Walls = walls });
+        var (read, error) = RoomDesignFile.Read(source, Tiles, tile => tile);
+        var (world, _, plan) = await LoadAsync(source);
+        using var _world = world;
+
+        Assert.Null(error);
+        Assert.Equal(walls, read!.Walls);
+        Assert.Equal(["wall_brick", "wall_wood", "wall_brick", "wall_brick"],
+            plan.Design!.Walls.OrderBy(w => w.Y).Select(w => w.Material));
+        // A wall with nothing on it is not listed
+        Assert.DoesNotContain("WallMaterials", Written(room));
+    }
+
+    [Fact]
     public void WhatIsWrittenIsReadBack()
     {
         var room = Divided("door");

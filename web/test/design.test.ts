@@ -24,13 +24,20 @@ test('a wall that would hide floor behind it is cut low', () => {
 	assert.deepEqual([between.side, between.material, between.opening], ['w', 'wall_brick', 'door']);
 });
 
-test('a door stands at full height in a low wall, a window is not shown there', () => {
+test('a wall is built of one material and its face can be covered with another', () => {
+	const [bare] = wallsOf(design);
+	assert.deepEqual([bare.material, bare.cover], ['wall_stone', 'wall_stone']);
+	const [covered] = wallsOf({ ...design, walls: [[0, 0, 0, 2, 1, 0, 1]] });
+	assert.deepEqual([covered.material, covered.cover], ['wall_stone', 'wall_brick']);
+});
+
+test('a door takes the place of a low wall at full height, a window is cut down like a wall', () => {
 	const [, south, between] = wallsOf(design);
-	const shape = shapeOf(between);
-	assert.equal(shape.height, lowWall);
-	assert.ok(shape.door![0].y - shape.door![3].y > lowWall * 128);
-	assert.equal(shape.face[0].y - shape.face[3].y, lowWall * 128);
-	assert.equal(shapeOf(south).window, null);
+	const door = shapeOf(between);
+	assert.equal(door.height, tallWall);
+	assert.equal(door.face[0].y - door.face[3].y, tallWall * 128);
+	const window = shapeOf(south);
+	assert.equal(window.height, lowWall);
 });
 
 test('the face of a wall runs from left to right and can be clicked', () => {

@@ -13,7 +13,7 @@ public sealed record PlanSpot(int X, int Y, string Blueprint);
 public sealed record PlanThing(string Tile, int X, int Y, int Width, int Depth, bool Turned, string Facing = "s");
 
 /// <summary>A wall on the north ('n') or west ('w') edge of a cell; see <see cref="IHasRoomDesign"/>.</summary>
-public sealed record PlanWall(int X, int Y, char Side, string Near, string Far, string Opening);
+public sealed record PlanWall(int X, int Y, char Side, string Near, string Far, string Opening, string Material);
 
 /// <summary>
 /// The floor materials, indexed [y][x] (null for no floor), and the walls of a room built in the
@@ -31,7 +31,8 @@ public sealed record PlanDesign(
 public sealed record DesignSource(
     IReadOnlyDictionary<char, string> Materials,
     IReadOnlyList<string> Paint,
-    IReadOnlyList<(int X, int Y, string Side, string Near, string Far, string Opening)> Walls);
+    IReadOnlyList<(int X, int Y, string Side, string Near, string Far, string Opening)> Walls,
+    IReadOnlyList<(int X, int Y, string Side, string Material)>? WallMaterials = null);
 
 /// <summary>A floor plan that has been read and checked.</summary>
 public sealed class ReadPlan
@@ -116,7 +117,7 @@ public static class FloorPlanReader
     public static FloorPlanResult Read(IHasFloorPlan room, TileCatalog tiles) =>
         Read(room.FloorPlan, room.Legend, room.Doors, room.Spots, room.Exits.Keys, room.HiddenExits, tiles,
             room.FlatThings, room is IHasRoomDesign design
-                ? new DesignSource(design.FloorMaterials, design.FloorPaint, design.Walls)
+                ? new DesignSource(design.FloorMaterials, design.FloorPaint, design.Walls, design.WallMaterials)
                 : null,
             room.Facings);
 
@@ -264,6 +265,10 @@ public static class FloorPlanReader
             }
         }
 
+        var built = new Dictionary<(int, int, string), string>();
+        foreach (var (x, y, side, material) in source.WallMaterials ?? [])
+            built[(x, y, side)] = material;
+
         var walls = new List<PlanWall>();
         var blocked = new HashSet<(int X, int Y, char Side)>();
         var seen = new HashSet<(int, int, char)>();
@@ -288,7 +293,7 @@ public static class FloorPlanReader
                 continue;
             }
 
-            walls.Add(new PlanWall(x, y, side[0], near, far, opening));
+            walls.Add(new PlanWall(x, y, side[0], near, far, opening, built.GetValueOrDefault((x, y, side), near)));
             if (opening != "door")
                 blocked.Add((x, y, side[0]));
         }

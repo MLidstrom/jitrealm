@@ -16,7 +16,14 @@ public interface IHasRoomDesign : IHasFloorPlan
     /// <summary>
     /// The walls. <c>Side</c> is "n" (the north edge of the cell) or "w" (its west edge); x may equal
     /// the width for "w" and y the height for "n". <c>Near</c> is the material of the face towards the
-    /// cell, <c>Far</c> of the other face. <c>Opening</c> is "" (solid), "door" or "window".
+    /// cell, <c>Far</c> of the other face: what each face is covered with. <c>Opening</c> is the type of
+    /// the wall: "" (a plain wall), "door" or "window".
     /// </summary>
     IReadOnlyList<(int X, int Y, string Side, string Near, string Far, string Opening)> Walls { get; }
+
+    /// <summary>
+    /// What a wall of <see cref="Walls"/> is built of. Only walls with a face that is covered with
+    /// something else are listed; any other wall is built of what its <c>Near</c> face shows.
+    /// </summary>
+    IReadOnlyList<(int X, int Y, string Side, string Material)> WallMaterials => [];
 }

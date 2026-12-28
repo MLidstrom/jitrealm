@@ -183,6 +183,46 @@
         "wall_plaster_2",
         "wall_plaster_3"
       ]
+    },
+    "cover_stripes": {
+      "name": "Striped wallpaper",
+      "kind": "cover",
+      "tile": "wall_wood",
+      "color": "#5f745f",
+      "atlas": "village",
+      "frames": [
+        "cover_stripes_0"
+      ]
+    },
+    "cover_damask": {
+      "name": "Damask wallpaper",
+      "kind": "cover",
+      "tile": "wall_wood",
+      "color": "#733a40",
+      "atlas": "village",
+      "frames": [
+        "cover_damask_0"
+      ]
+    },
+    "cover_flowers": {
+      "name": "Flowered wallpaper",
+      "kind": "cover",
+      "tile": "wall_wood",
+      "color": "#646b82",
+      "atlas": "village",
+      "frames": [
+        "cover_flowers_0"
+      ]
+    },
+    "cover_wainscot": {
+      "name": "Wood panelling",
+      "kind": "cover",
+      "tile": "wall_wood",
+      "color": "#856f57",
+      "atlas": "village",
+      "frames": [
+        "cover_wainscot_0"
+      ]
     }
   }
 }

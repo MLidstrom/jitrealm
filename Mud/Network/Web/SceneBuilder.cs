@@ -208,7 +208,7 @@ public static class SceneBuilder
         var walls = design.Walls.Take(MaxWalls).Select(w => new[]
         {
             w.X, w.Y, w.Side == 'n' ? 0 : 1, Index(w.Near), Index(w.Far),
-            w.Opening switch { "door" => 1, "window" => 2, _ => 0 }
+            w.Opening switch { "door" => 1, "window" => 2, _ => 0 }, Index(w.Material)
         }).ToList();
         return new SceneDesign(materials, floor, walls);
     }

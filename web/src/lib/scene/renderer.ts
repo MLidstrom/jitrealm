@@ -288,39 +288,37 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 	const longEdges = ([a, b, c, d]: { x: number; y: number }[], width: number, alpha: number) =>
 		new Graphics().moveTo(a.x, a.y).lineTo(b.x, b.y).moveTo(d.x, d.y).lineTo(c.x, c.y).stroke({ width, color: 0x0c0814, alpha });
 
-	/** A front view picture standing in the four corners of a part of a wall. */
-	const onWall = (frame: Frame, [left, right, , corner]: { x: number; y: number }[]) =>
-		laid(piece(frame), corner, { x: right.x - left.x, y: right.y - left.y }, { x: left.x - corner.x, y: left.y - corner.y });
-
 	function wall(w: Wall): Solid {
 		const shape = shapeOf(w);
 		const view = new Container();
+		// The face shows what it is covered with; the end and the top show what the wall is built of
 		const color = colourOf(w.material);
+		const at = [w.x * 2 + (w.side === 'n' ? 0 : 1), w.y] as const;
 		view.addChild(new Graphics().poly(flat(...shape.end)).fill(shade(color, 0.6)));
 
-		const frame = frameOf(w.material, w.x * 2 + (w.side === 'n' ? 0 : 1), w.y);
 		const [left, right, , corner] = shape.face;
-		if (frame) {
-			const sprite = laid(piece(frame, 1 - shape.height / 2), corner, { x: right.x - left.x, y: right.y - left.y }, { x: 0, y: shape.height * side });
+		const onFace = (picture: Frame) => {
+			const sprite = laid(piece(picture, 1 - shape.height / 2), corner, { x: right.x - left.x, y: right.y - left.y }, { x: 0, y: shape.height * side });
 			if (w.side === 'w') sprite.tint = 0xbab8c8;
 			view.addChild(sprite);
-		} else view.addChild(new Graphics().poly(flat(...shape.face)).fill(shade(color, w.side === 'w' ? 0.75 : 0.95)));
+		};
+		const frame = frameOf(w.cover, ...at);
+		if (frame) onFace(frame);
+		else view.addChild(new Graphics().poly(flat(...shape.face)).fill(shade(colourOf(w.cover), w.side === 'w' ? 0.75 : 0.95)));
+		// A door and a window are types of wall: their picture lies over the face
+		const opening = w.opening && library?.object(w.opening);
+		if (opening) onFace(opening);
 		view.addChild(longEdges(shape.face, 2, 0.55));
-
-		for (const [name, corners, plain] of [['door', shape.door, 0x140c08], ['window', shape.window, 0x78aae6]] as const) {
-			if (!corners) continue;
-			const painted = library?.object(name);
-			view.addChild(painted ? onWall(painted, corners) : new Graphics().poly(flat(...corners)).fill(plain));
-		}
 
 		// The capstones on top
 		const [a, b, , d] = shape.top;
-		if (frame) view.addChild(laid(piece(frame, 0, 0.2), a, { x: b.x - a.x, y: b.y - a.y }, { x: d.x - a.x, y: d.y - a.y }));
+		const built = frameOf(w.material, ...at);
+		if (built) view.addChild(laid(piece(built, 0, 0.2), a, { x: b.x - a.x, y: b.y - a.y }, { x: d.x - a.x, y: d.y - a.y }));
 		else view.addChild(new Graphics().poly(flat(...shape.top)).fill(color));
 		view.addChild(new Graphics().poly(flat(...shape.top)).fill({ color: 0xdcd7ff, alpha: 0.16 }));
 		view.addChild(longEdges(shape.top, 2.5, 0.8));
 
-		return { ...footprintOf(w), view, covers: (at) => inside(at, shape.face) || inside(at, shape.top) || (!!shape.door && inside(at, shape.door)) };
+		return { ...footprintOf(w), view, covers: (at) => inside(at, shape.face) || inside(at, shape.top) };
 	}
 
 	/** The shadow where a wall meets the floor, in steps that fade out. */

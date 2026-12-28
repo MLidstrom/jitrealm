@@ -6,7 +6,11 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace JitRealm.Mud.Spatial;
 
 /// <summary>A wall as the editor knows it; see <see cref="IHasRoomDesign.Walls"/>.</summary>
-public sealed record WallDoc(int X, int Y, string Side, string Near, string Far, string Opening);
+public sealed record WallDoc(int X, int Y, string Side, string Near, string Far, string Opening, string Material = "")
+{
+    /// <summary>What the wall is built of; a wall that does not say is built of what its near face shows.</summary>
+    public string Material { get; init; } = string.IsNullOrEmpty(Material) ? Near : Material;
+}
 
 /// <summary>A piece of furniture or a flat thing, by its upper left cell and the way it faces.</summary>
 public sealed record ObjectDoc(string Tile, int X, int Y, string Facing);
@@ -47,7 +51,7 @@ public static class RoomDesignFile
     public const int DefaultSize = 15;
 
     private static readonly string[] Owned =
-        ["FloorPlan", "Legend", "Doors", "Spots", "FlatThings", "Facings", "FloorMaterials", "FloorPaint", "Walls"];
+        ["FloorPlan", "Legend", "Doors", "Spots", "FlatThings", "Facings", "FloorMaterials", "FloorPaint", "Walls", "WallMaterials"];
 
     private const string Marker = "// The room as drawn in the room editor (tools/RoomEditor). North is up";
 
@@ -89,8 +93,11 @@ public static class RoomDesignFile
                 for (var y = 0; y < height; y++)
                     floor[y] = Enumerable.Range(0, width).Select(x =>
                         y < paint.Count && x < paint[y].Length && materials.TryGetValue(paint[y][x], out var m) ? m : null).ToArray();
+                var built = Tuples(type, "WallMaterials")
+                    .ToDictionary(t => ((int)t[0], (int)t[1], (string)t[2]), t => (string)t[3]);
                 walls.AddRange(Tuples(type, "Walls").Select(t =>
-                    new WallDoc((int)t[0], (int)t[1], (string)t[2], (string)t[3], (string)t[4], (string)t[5])));
+                    new WallDoc((int)t[0], (int)t[1], (string)t[2], (string)t[3], (string)t[4], (string)t[5],
+                        built.GetValueOrDefault(((int)t[0], (int)t[1], (string)t[2]), ""))));
             }
             else
             {
@@ -320,7 +327,8 @@ public static class RoomDesignFile
         var check = FloorPlanReader.Read(rows, legend, doors, spots, exitNames,
             new HashSet<string>(hidden, StringComparer.OrdinalIgnoreCase), tiles, flat,
             new DesignSource(materialChars.ToDictionary(m => m.Value, m => m.Key), paint,
-                walls.Select(w => (w.X, w.Y, w.Side, w.Near, w.Far, w.Opening)).ToList()), facings);
+                walls.Select(w => (w.X, w.Y, w.Side, w.Near, w.Far, w.Opening)).ToList(),
+                walls.Select(w => (w.X, w.Y, w.Side, w.Material)).ToList()), facings);
         if (!check.Ok)
             return (null, check.Errors);
 
@@ -409,6 +417,17 @@ public static class RoomDesignFile
             Line("    {");
             foreach (var w in walls)
                 Line($"        ({w.X}, {w.Y}, {Q(w.Side)}, {Q(w.Near)}, {Q(w.Far)}, {Q(w.Opening)}),");
+            Line("    };");
+        }
+
+        var covered = walls.Where(w => w.Material != w.Near).ToList();
+        if (covered.Count > 0)
+        {
+            Line();
+            Line("    public IReadOnlyList<(int X, int Y, string Side, string Material)> WallMaterials => new[]");
+            Line("    {");
+            foreach (var w in covered)
+                Line($"        ({w.X}, {w.Y}, {Q(w.Side)}, {Q(w.Material)}),");
             Line("    };");
         }
 

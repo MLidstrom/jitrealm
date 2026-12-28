@@ -1,7 +1,7 @@
 """Packs the painted textures and furniture into the sprite maps of the room editor and the game."""
 import json, os, random
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 here = os.path.dirname(os.path.abspath(__file__))
 source = os.path.join(here, "source")
@@ -266,6 +266,51 @@ def brick_wall(i):
 plaster_source = hued(load("floors_extra")[0:504, 0:504], (172, 156, 132)) * 0.82
 plaster = family(plaster_source, 320, sigma=10, to=(128, 256))
 
+# Indoor wall covers: painted flat, and every pattern comes a whole number of times in the 128 pixels
+# of a panel, so that the panels meet without a seam
+def drawn(paint):
+    big = 4
+    im = Image.new("RGB", (128 * big, 256 * big))
+    paint(ImageDraw.Draw(im), lambda *v: [n * big for n in v])
+    return np.asarray(im.resize((128, 256), Image.LANCZOS)).astype(float)
+
+def striped(d, s):
+    d.rectangle(s(0, 0, 128, 256), fill=(82, 106, 88))
+    for x in range(0, 128, 32):
+        d.rectangle(s(x + 8, 0, x + 23, 256), fill=(99, 124, 102))
+        for line in (x + 4, x + 27):
+            d.rectangle(s(line, 0, line + 1, 256), fill=(150, 136, 92))
+
+def damask(d, s):
+    d.rectangle(s(0, 0, 128, 256), fill=(108, 52, 60))
+    for row in range(9):
+        for column in range(5):
+            x, y = column * 32 - (16 if row % 2 else 0) + 16, row * 32
+            d.polygon(s(x, y - 13, x + 9, y, x, y + 13, x - 9, y), fill=(132, 70, 74))
+            d.ellipse(s(x - 3, y - 3, x + 3, y + 3), fill=(166, 120, 90))
+            for dx, dy in ((-13, 0), (13, 0)):
+                d.ellipse(s(x + dx - 2, y + dy - 2, x + dx + 2, y + dy + 2), fill=(132, 70, 74))
+
+def flowers(d, s):
+    d.rectangle(s(0, 0, 128, 256), fill=(76, 90, 124))
+    for row in range(9):
+        for column in range(5):
+            x, y = column * 32 - (16 if row % 2 else 0) + 8, row * 32 + 12
+            d.line(s(x, y + 4, x + 6, y + 14), fill=(108, 132, 104), width=8)
+            for dx, dy in ((0, -5), (5, -1), (3, 5), (-3, 5), (-5, -1)):
+                d.ellipse(s(x + dx - 3.5, y + dy - 3.5, x + dx + 3.5, y + dy + 3.5), fill=(196, 176, 168))
+            d.ellipse(s(x - 2.5, y - 2.5, x + 2.5, y + 2.5), fill=(190, 140, 70))
+
+def wainscot(d, s):
+    d.rectangle(s(0, 0, 128, 256), fill=(160, 144, 118))
+    d.rectangle(s(0, 160, 128, 256), fill=(92, 62, 42))
+    for x in range(0, 128, 32):
+        d.rectangle(s(x + 5, 176, x + 27, 236), fill=(56, 36, 26))
+        d.rectangle(s(x + 7, 178, x + 27, 236), fill=(108, 74, 50))
+    d.rectangle(s(0, 152, 128, 164), fill=(122, 84, 56))
+    d.rectangle(s(0, 164, 128, 167), fill=(56, 36, 26))
+    d.rectangle(s(0, 244, 128, 256), fill=(66, 44, 30))
+
 library = [
     ("floor_stone", "Stone floor", "floor", "floor_stone", [stone_floor(i) for i in range(16)]),
     ("floor_wood", "Plank floor", "floor", "floor_wood", [plank_floor(i) * 0.92 for i in range(8)]),
@@ -279,11 +324,15 @@ library = [
     ("wall_wood", "Plank wall", "wall", "wall_wood", [plank_wall(i) for i in range(8)]),
     ("wall_brick", "Brick wall", "wall", "wall_brick", [brick_wall(i) for i in range(8)]),
     ("wall_plaster", "Plaster", "wall", "wall_wood", plaster),
+    ("cover_stripes", "Striped wallpaper", "cover", "wall_wood", [drawn(striped)]),
+    ("cover_damask", "Damask wallpaper", "cover", "wall_wood", [drawn(damask)]),
+    ("cover_flowers", "Flowered wallpaper", "cover", "wall_wood", [drawn(flowers)]),
+    ("cover_wainscot", "Wood panelling", "cover", "wall_wood", [drawn(wainscot)]),
 ]
 
 PAD, ACROSS = 2, 8
 placed, frames, materials, y = [], {}, {}, 0
-for kind, h in (("floor", 128), ("wall", 256)):
+for kind, h in (("floor", 128), ("wall", 256), ("cover", 256)):
     column = 0
     for mid, name, k, tile, variants in library:
         if k != kind:
@@ -332,9 +381,20 @@ for name, (width, (cw, cd), base, mirrored) in FURNITURE.items():
     im = Image.open(os.path.join(work, name + ".png")).convert("RGBA")
     size = (width, round(im.height * width / im.width))
     pictures[name] = im.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
-for name, size in (("rug", (384, 256)), ("door", (176, 256)), ("window", (112, 158))):
+for name, size in (("rug", (384, 256)),):
     im = Image.open(os.path.join(work, name + ".png")).convert("RGBA")
     pictures[name] = im.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
+
+# A door and a window are types of wall: nothing but the thing and its frame, so that the material or
+# cover of the wall shows around it
+def panel(name, size, at):
+    out = Image.new("RGBA", (128, 256))
+    im = Image.open(os.path.join(work, name + ".png")).convert("RGBA")
+    out.alpha_composite(im.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA"), at)
+    return out
+
+pictures["door"] = panel("door", (108, 236), (10, 20))
+pictures["window"] = panel("window", (104, 162), (12, 22))
 
 # what the things look like from behind, facing up and to the right
 def cut_back(name):

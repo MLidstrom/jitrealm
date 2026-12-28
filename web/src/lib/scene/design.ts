@@ -8,15 +8,16 @@ import { lowWall } from './walls.ts';
 
 export const tallWall = 2;
 export const thick = 0.26; // of a cell
-const doorHeight = 1.64;
 
 export interface Wall {
 	x: number;
 	y: number;
 	/** The north or the west edge of the cell */
 	side: 'n' | 'w';
-	/** The material of the face the camera sees */
+	/** What it is built of: its end and top */
 	material: string;
+	/** What the face the camera sees is covered with */
+	cover: string;
 	opening: 'door' | 'window' | null;
 	/** Cut low, because it would hide the floor behind it */
 	low: boolean;
@@ -27,13 +28,14 @@ export interface Wall {
 
 export function wallsOf(design: SceneDesign): Wall[] {
 	const at = new Set(design.walls.map(([x, y, side]) => `${x},${y},${side}`));
-	return design.walls.map(([x, y, side, near, , opening]) => {
+	return design.walls.map(([x, y, side, near, , opening, built = near]) => {
 		const [bx, by] = side === 0 ? [x, y - 1] : [x - 1, y];
 		return {
 			x,
 			y,
 			side: side === 0 ? 'n' : 'w',
-			material: design.materials[near],
+			material: design.materials[built],
+			cover: design.materials[near],
 			opening: opening === 1 ? 'door' : opening === 2 ? 'window' : null,
 			low: (design.floor[by]?.[bx] ?? -1) >= 0,
 			from: at.has(side === 0 ? `${x - 1},${y},0` : `${x},${y - 1},1`) ? 0 : -thick / 2,
@@ -49,8 +51,6 @@ export interface WallShape {
 	face: Point[];
 	top: Point[];
 	end: Point[];
-	door: Point[] | null;
-	window: Point[] | null;
 	height: number;
 }
 
@@ -58,7 +58,8 @@ export function shapeOf(wall: Wall): WallShape {
 	const [ax, ay] = wall.side === 'n' ? [1, 0] : [0, 1]; // along the wall
 	const [ox, oy] = wall.side === 'n' ? [0, 1] : [1, 0]; // towards the camera
 	const at = (t: number, o: number, z: number) => toScreen(wall.x + ax * t + ox * o, wall.y + ay * t + oy * o, z);
-	const height = wall.low ? lowWall : tallWall;
+	// A door is a kind of wall and takes its place. It keeps its full height, so that it is seen where walls are cut down
+	const height = wall.low && wall.opening !== 'door' ? lowWall : tallWall;
 	// The west edge runs from right to left on the screen
 	const [start, end] = wall.side === 'n' ? [wall.from, wall.to] : [wall.to, wall.from];
 	const span = (a: number, b: number, z0: number, z1: number) => {
@@ -70,9 +71,6 @@ export function shapeOf(wall: Wall): WallShape {
 		face: span(0, 1, 0, height),
 		top: [at(from, -thick / 2, height), at(to, -thick / 2, height), at(to, thick / 2, height), at(from, thick / 2, height)],
 		end: [at(to, -thick / 2, 0), at(to, thick / 2, 0), at(to, thick / 2, height), at(to, -thick / 2, height)],
-		// A door keeps its full height, so that it is seen in a wall that is cut down
-		door: wall.opening === 'door' ? span(0.08, 0.92, 0, doorHeight) : null,
-		window: wall.opening === 'window' && !wall.low ? span(0.22, 0.78, 0.68, 1.64) : null,
 		height
 	};
 }

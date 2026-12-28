@@ -141,16 +141,10 @@ export function createView(canvas, library) {
 		return { near, low: mode === 'down' || (mode === 'cutaway' && hidesFloor) };
 	}
 
-	/** A front view picture laid on a part of a wall: from a to b along it, from z0 up to z1. */
-	function onWall(picture, at, a, b, z0, z1) {
-		const origin = at(a, z1);
-		const right = at(b, z1);
-		texture({ ...picture, ...picture.frame }, origin, { x: right.x - origin.x, y: right.y - origin.y }, { x: 0, y: z1 - z0 });
-	}
-
 	function drawWall(wall, mode, ghost) {
 		const { near, low } = wallSight(wall, mode);
-		const height = low ? LOW : TALL;
+		// A door is a kind of wall and takes its place. It keeps its full height where walls are cut down
+		const height = low && wall.opening !== 'door' ? LOW : TALL;
 		const along = wall.side === 'n' ? [1, 0] : [0, 1];
 		const across = wall.side === 'n' ? [0, 1] : [1, 0];
 		const out = (near ? 0.5 : -0.5) * THICK;
@@ -168,8 +162,14 @@ export function createView(canvas, library) {
 		const face = (a, b, z0, z1) => [left(a, z0), left(b, z0), left(b, z1), left(a, z1)];
 		const whole = face(0, 1, 0, height);
 		const rising = whole[1].y < whole[0].y;
-		const material = near ? wall.near : wall.far;
-		const frame = frameOf(material, wall.x * 2 + (wall.side === 'n' ? 0 : 1), wall.y);
+		// The face shows what it is covered with; the end and the top show what the wall is built of
+		const at = [wall.x * 2 + (wall.side === 'n' ? 0 : 1), wall.y];
+		const cover = near ? wall.near : wall.far;
+		const frame = frameOf(cover, ...at);
+		const built = frameOf(wall.material, ...at);
+		const colour = library.colour(wall.material);
+		// A door and a window are types of wall: their picture lies over the face
+		const picture = wall.opening ? library.object(wall.opening) : null;
 
 		ctx.save();
 		if (ghost) ctx.globalAlpha = 0.55;
@@ -177,38 +177,26 @@ export function createView(canvas, library) {
 		const [au, av] = turnNormal(along[0], along[1]);
 		const end = au + av > 0 ? to : from;
 		const endFace = [point(end, -0.5 * THICK, 0), point(end, 0.5 * THICK, 0), point(end, 0.5 * THICK, height), point(end, -0.5 * THICK, height)];
-		fill(endFace, shade(library.colour(material), 0.6));
+		fill(endFace, shade(colour, 0.6));
 
-		if (!frame) fill(whole, shade(library.colour(material), rising ? 0.8 : 0.95));
-		else {
-			const origin = whole[3];
-			texture(frame, origin, { x: whole[2].x - origin.x, y: whole[2].y - origin.y }, { x: 0, y: height }, 1 - height / TALL);
-		}
+		const origin = whole[3];
+		const onFace = (picture) => texture(picture, origin, { x: whole[2].x - origin.x, y: whole[2].y - origin.y }, { x: 0, y: height }, 1 - height / TALL);
+		if (frame) onFace(frame);
+		else fill(whole, shade(library.colour(cover), rising ? 0.8 : 0.95));
+		if (picture) onFace({ ...picture, ...picture.frame });
 		if (rising) fill(whole, 'rgba(10,8,30,0.28)');
 		// Only along the wall: a line down the ends would show a seam between each pair of cells
 		const longEdges = ([a, b, c, d], style, width) => { stroke([a, b], style, width); stroke([d, c], style, width); };
 		longEdges(whole, 'rgba(12,8,20,0.55)');
 
-		const opening = library.object(wall.opening);
-		if (wall.opening === 'door') {
-			// A door is as high in a wall that is cut down, so that it is seen
-			if (opening) onWall(opening, (a, z) => left(a, z), 0.08, 0.92, 0, TALL * 0.82);
-			else stroke(face(0.16, 0.84, 0, TALL * 0.78), '#c9964f', 2.5);
-		} else if (wall.opening === 'window' && !low) {
-			if (opening) onWall(opening, (a, z) => left(a, z), 0.22, 0.78, TALL * 0.34, TALL * 0.82);
-			else fill(face(0.22, 0.78, TALL * 0.38, TALL * 0.74), 'rgba(120,170,230,0.55)');
-		}
-
 		// The capstones on top
 		const top = [point(from, -0.5 * THICK, height), point(to, -0.5 * THICK, height), point(to, 0.5 * THICK, height), point(from, 0.5 * THICK, height)];
-		if (frame) texture({ ...frame, h: frame.h / 5 }, top[0], { x: top[1].x - top[0].x, y: top[1].y - top[0].y }, { x: top[3].x - top[0].x, y: top[3].y - top[0].y });
-		else fill(top, library.colour(material));
+		if (built) texture({ ...built, h: built.h / 5 }, top[0], { x: top[1].x - top[0].x, y: top[1].y - top[0].y }, { x: top[3].x - top[0].x, y: top[3].y - top[0].y });
+		else fill(top, colour);
 		fill(top, 'rgba(220,215,255,0.16)');
 		longEdges(top, 'rgba(12,8,20,0.8)', 1.2);
 		ctx.restore();
-		// A door that stands above a low wall can be clicked too
 		const shapes = [whole, top];
-		if (wall.opening === 'door') shapes.push(face(0.08, 0.92, 0, TALL * 0.82));
 		if (!ghost) faces.push({ kind: 'wall', wall, near, shapes });
 	}
 
