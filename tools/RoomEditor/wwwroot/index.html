@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>JitRealm room editor</title>
+	<link rel="stylesheet" href="style.css">
+</head>
+<body>
+	<header>
+		<strong>Room editor</strong>
+		<nav>
+			<button id="tab-build" class="on">Build</button>
+			<button id="tab-sheets">Sprite maps</button>
+		</nav>
+		<span class="build-only">
+			<select id="room" aria-label="Room"></select>
+			<button id="new-room">New…</button>
+			<button id="save">Save <kbd>Ctrl S</kbd></button>
+			<button id="undo" title="Undo (Ctrl Z)">↶</button>
+			<button id="redo" title="Redo (Ctrl Y)">↷</button>
+			<button id="turn-left" title="Turn the view left (Q)">⟲</button>
+			<button id="turn-right" title="Turn the view right (E)">⟳</button>
+			<button id="walls" title="Walls up, cutaway or down (Home)">Walls: cutaway</button>
+			<label>Width <input id="width" type="number" min="3" max="32"></label>
+			<label>Height <input id="height" type="number" min="3" max="32"></label>
+		</span>
+		<span id="status" role="status"></span>
+	</header>
+	<main id="build">
+		<div id="tools" role="toolbar" aria-label="Tools"></div>
+		<div id="stage"><canvas id="view"></canvas><div id="hint"></div></div>
+		<aside>
+			<h2 id="library-title">Library</h2>
+			<div id="library"></div>
+		</aside>
+	</main>
+	<main id="sheets" hidden>
+		<section class="sheet-panel">
+			<p>A sprite map holds many materials in one picture. Add pictures, give each material a name, and save. A picture with several stones or variants can be cut into columns and rows: every piece becomes a variant of the material.</p>
+			<p>
+				<label>Sprite map name <input id="sheet-name" value="village"></label>
+				<label class="file">Add pictures <input id="sheet-files" type="file" accept="image/*" multiple></label>
+				<button id="sheet-save">Save sprite map</button>
+			</p>
+			<div id="sheet-items"></div>
+		</section>
+		<section class="sheet-panel">
+			<h2>Preview</h2>
+			<canvas id="sheet-preview" width="1024" height="128"></canvas>
+		</section>
+	</main>
+	<script type="module" src="editor.js"></script>
+</body>
+</html>

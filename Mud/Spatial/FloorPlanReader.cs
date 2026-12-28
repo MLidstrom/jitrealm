@@ -10,7 +10,28 @@ public sealed record PlanSpot(int X, int Y, string Blueprint);
 /// A piece of furniture or a flat thing: its upper left cell and the cells it covers as placed.
 /// <paramref name="Turned"/> means that its sides are swapped against the catalogue.
 /// </summary>
-public sealed record PlanThing(string Tile, int X, int Y, int Width, int Depth, bool Turned);
+public sealed record PlanThing(string Tile, int X, int Y, int Width, int Depth, bool Turned, string Facing = "s");
+
+/// <summary>A wall on the north ('n') or west ('w') edge of a cell; see <see cref="IHasRoomDesign"/>.</summary>
+public sealed record PlanWall(int X, int Y, char Side, string Near, string Far, string Opening);
+
+/// <summary>
+/// The floor materials, indexed [y][x] (null for no floor), and the walls of a room built in the
+/// editor. <see cref="Blocked"/> holds the edges that cannot be walked through.
+/// </summary>
+public sealed record PlanDesign(
+    string?[][] Floor, IReadOnlyList<PlanWall> Walls, IReadOnlySet<(int X, int Y, char Side)> Blocked)
+{
+    /// <summary>Whether a wall stands between two cells that are next to each other.</summary>
+    public static bool Between(IReadOnlySet<(int X, int Y, char Side)> walls, (int X, int Y) a, (int X, int Y) b) =>
+        walls.Contains(a.X == b.X ? (a.X, Math.Max(a.Y, b.Y), 'n') : (Math.Max(a.X, b.X), a.Y, 'w'));
+}
+
+/// <summary>What a room that is built in the editor says about its floor and walls.</summary>
+public sealed record DesignSource(
+    IReadOnlyDictionary<char, string> Materials,
+    IReadOnlyList<string> Paint,
+    IReadOnlyList<(int X, int Y, string Side, string Near, string Far, string Opening)> Walls);
 
 /// <summary>A floor plan that has been read and checked.</summary>
 public sealed class ReadPlan
@@ -18,8 +39,9 @@ public sealed class ReadPlan
     public ReadPlan(int width, int height, char[][] cells, IReadOnlyList<PlanDoor> doors,
         IReadOnlyList<PlanSpot> spots, (int X, int Y)? start,
         IReadOnlyList<PlanThing> things, IReadOnlyList<PlanThing> flatThings, bool[][] walkable,
-        string?[][] ground, string? defaultFloor, string? defaultWall)
+        string?[][] ground, string? defaultFloor, string? defaultWall, PlanDesign? design = null)
     {
+        Design = design;
         _walkable = walkable;
         Ground = ground;
         DefaultFloor = defaultFloor;
@@ -41,6 +63,16 @@ public sealed class ReadPlan
 
     public int Width { get; }
     public int Height { get; }
+
+    /// <summary>Floor materials and walls, for a room built in the editor.</summary>
+    public PlanDesign? Design { get; }
+
+    /// <summary>Whether one can step from a cell to the one next to it: walkable, with no wall between.</summary>
+    public bool CanStep((int X, int Y) from, (int X, int Y) to) =>
+        IsWalkable(to.X, to.Y) && !HasWallBetween(from, to);
+
+    public bool HasWallBetween((int X, int Y) a, (int X, int Y) b) =>
+        Design is not null && PlanDesign.Between(Design.Blocked, a, b);
 
     /// <summary>The floor or wall tile of each cell, indexed [y][x]; null under doors, spots and furniture.</summary>
     public string?[][] Ground { get; }
@@ -83,7 +115,10 @@ public static class FloorPlanReader
 
     public static FloorPlanResult Read(IHasFloorPlan room, TileCatalog tiles) =>
         Read(room.FloorPlan, room.Legend, room.Doors, room.Spots, room.Exits.Keys, room.HiddenExits, tiles,
-            room.FlatThings);
+            room.FlatThings, room is IHasRoomDesign design
+                ? new DesignSource(design.FloorMaterials, design.FloorPaint, design.Walls)
+                : null,
+            room.Facings);
 
     public static FloorPlanResult Read(
         IReadOnlyList<string> rows,
@@ -93,7 +128,9 @@ public static class FloorPlanReader
         IEnumerable<string> exits,
         IReadOnlySet<string> hiddenExits,
         TileCatalog tiles,
-        IReadOnlyList<(string Tile, int X, int Y, bool Turned)>? flat = null)
+        IReadOnlyList<(string Tile, int X, int Y, bool Turned)>? flat = null,
+        DesignSource? source = null,
+        IReadOnlyList<(string Tile, int X, int Y, string Facing)>? facings = null)
     {
         var errors = new List<string>();
 
@@ -152,6 +189,10 @@ public static class FloorPlanReader
 
         var things = ReadThings(rows, legend, tiles, errors);
         var flatThings = ReadFlat(rows, legend, tiles, flat ?? [], errors);
+        ReadFacings(things, flatThings, tiles, facings ?? [], errors);
+
+        var design = source is null ? null : ReadDesign(source, width, height, things, errors);
+        var walls = design?.Blocked ?? new HashSet<(int X, int Y, char Side)>();
 
         // Every visible exit has a door
         var doorExits = new HashSet<string>(doors.Values, StringComparer.OrdinalIgnoreCase);
@@ -165,7 +206,7 @@ public static class FloorPlanReader
 
         if (errors.Count == 0)
         {
-            var reached = Reach(cells, width, height, legend, tiles, start ?? (doorList.Count > 0 ? (doorList[0].X, doorList[0].Y) : null));
+            var reached = Reach(cells, width, height, legend, tiles, walls, start ?? (doorList.Count > 0 ? (doorList[0].X, doorList[0].Y) : null));
             var from = start is not null ? "the start" : "the first door";
             foreach (var d in doorList)
                 if (!reached.Contains((d.X, d.Y)))
@@ -182,11 +223,86 @@ public static class FloorPlanReader
             legend.TryGetValue(c, out var name) && tiles.Find(name) is { Kind: "floor" or "wall" } ? name : null)
             .ToArray()).ToArray();
 
+        var walkable = Walkable(cells, legend, doors, hiddenExits, tiles);
+        var from0 = start ?? (doorList.Count > 0 ? (doorList[0].X, doorList[0].Y) : null);
+        if (walls.Count > 0 && from0 is not null)
+        {
+            // Nobody is put in a space that is walled in
+            var open = Reach(cells, width, height, legend, tiles, walls, from0);
+            for (var y = 0; y < height; y++)
+                for (var x = 0; x < width; x++)
+                    walkable[y][x] &= open.Contains((x, y));
+        }
+
         return new FloorPlanResult(new ReadPlan(width, height, cells, doorList, spotList, start, things, flatThings,
-            Walkable(cells, legend, doors, hiddenExits, tiles), ground,
-            MostUsed(ground, "floor", tiles), MostUsed(ground, "wall", tiles)), errors);
+            walkable, ground,
+            MostUsed(ground, "floor", tiles), MostUsed(ground, "wall", tiles), design), errors);
 
         FloorPlanResult Fail(string message) => new(null, [message]);
+    }
+
+    /// <summary>The floor materials and the walls, checked against the size of the plan.</summary>
+    private static PlanDesign ReadDesign(DesignSource source, int width, int height,
+        IReadOnlyList<PlanThing> things, List<string> errors)
+    {
+        var floor = new string?[height][];
+        if (source.Paint.Count != height || source.Paint.Any(row => row.Length != width))
+            errors.Add($"FloorPaint must be {width} by {height}, like the plan.");
+
+        for (var y = 0; y < height; y++)
+        {
+            floor[y] = new string?[width];
+            for (var x = 0; x < width && y < source.Paint.Count && x < source.Paint[y].Length; x++)
+            {
+                var c = source.Paint[y][x];
+                if (c == ' ')
+                    continue;
+                if (source.Materials.TryGetValue(c, out var material))
+                    floor[y][x] = material;
+                else
+                    errors.Add($"FloorPaint row {y + 1}, column {x + 1}: '{c}' is not in FloorMaterials.");
+            }
+        }
+
+        var walls = new List<PlanWall>();
+        var blocked = new HashSet<(int X, int Y, char Side)>();
+        var seen = new HashSet<(int, int, char)>();
+        foreach (var (x, y, side, near, far, opening) in source.Walls)
+        {
+            var at = $"Wall {side} of column {x + 1}, row {y + 1}";
+            if (side is not ("n" or "w"))
+            {
+                errors.Add($"{at}: the side must be \"n\" or \"w\".");
+                continue;
+            }
+            if (x < 0 || y < 0 || x > (side == "w" ? width : width - 1) || y > (side == "n" ? height : height - 1))
+            {
+                errors.Add($"{at} is outside the plan.");
+                continue;
+            }
+            if (opening is not ("" or "door" or "window"))
+                errors.Add($"{at}: the opening must be \"\", \"door\" or \"window\".");
+            if (!seen.Add((x, y, side[0])))
+            {
+                errors.Add($"{at} is listed twice.");
+                continue;
+            }
+
+            walls.Add(new PlanWall(x, y, side[0], near, far, opening));
+            if (opening != "door")
+                blocked.Add((x, y, side[0]));
+        }
+
+        foreach (var t in things)
+        {
+            var through =
+                Enumerable.Range(t.X + 1, t.Width - 1).Any(x => Enumerable.Range(t.Y, t.Depth).Any(y => blocked.Contains((x, y, 'w')))) ||
+                Enumerable.Range(t.Y + 1, t.Depth - 1).Any(y => Enumerable.Range(t.X, t.Width).Any(x => blocked.Contains((x, y, 'n'))));
+            if (through)
+                errors.Add($"A wall goes through \"{t.Tile}\" at row {t.Y + 1}, column {t.X + 1}.");
+        }
+
+        return new PlanDesign(floor, walls, blocked);
     }
 
     /// <summary>
@@ -264,6 +380,38 @@ public static class FloorPlanReader
         return area;
     }
 
+    /// <summary>
+    /// Gives every thing the way it faces: what is listed for its tile and upper left cell, else what
+    /// its place on the plan implies. A listed way must agree with the cells the thing takes up.
+    /// </summary>
+    private static void ReadFacings(List<PlanThing> things, List<PlanThing> flatThings, TileCatalog tiles,
+        IReadOnlyList<(string Tile, int X, int Y, string Facing)> facings, List<string> errors)
+    {
+        var listed = new Dictionary<(string, int, int), string>();
+        foreach (var (name, x, y, facing) in facings)
+        {
+            var at = $"\"{name}\" at row {y + 1}, column {x + 1}";
+            if (!Facing.IsValid(facing))
+                errors.Add($"{at} must face \"n\", \"e\", \"s\" or \"w\".");
+            else if (!things.Concat(flatThings).Any(t => (t.Tile, t.X, t.Y) == (name, x, y)))
+                errors.Add($"Facings lists {at}, but no such thing stands there.");
+            else
+                listed[(name, x, y)] = facing;
+        }
+
+        foreach (var list in new[] { things, flatThings })
+            for (var i = 0; i < list.Count; i++)
+            {
+                var thing = list[i];
+                var tile = tiles.Find(thing.Tile)!;
+                if (!listed.TryGetValue((thing.Tile, thing.X, thing.Y), out var facing))
+                    facing = Facing.Default(tile, thing.Turned);
+                else if (tile.Width != tile.Depth && Facing.Turned(tile, facing) != thing.Turned)
+                    errors.Add($"\"{thing.Tile}\" at row {thing.Y + 1}, column {thing.X + 1} cannot face \"{facing}\": the cells it takes up run the other way.");
+                list[i] = thing with { Facing = facing };
+            }
+    }
+
     /// <summary>The flat things: each must be flat, lie wholly on the plan and not on a wall.</summary>
     private static List<PlanThing> ReadFlat(IReadOnlyList<string> rows, IReadOnlyDictionary<char, string> legend,
         TileCatalog tiles, IReadOnlyList<(string Tile, int X, int Y, bool Turned)> flat, List<string> errors)
@@ -328,7 +476,8 @@ public static class FloorPlanReader
 
     /// <summary>Which cells can be walked to from a first cell, in four directions. Doors and spots can be walked on.</summary>
     private static HashSet<(int X, int Y)> Reach(char[][] cells, int width, int height,
-        IReadOnlyDictionary<char, string> legend, TileCatalog tiles, (int X, int Y)? from)
+        IReadOnlyDictionary<char, string> legend, TileCatalog tiles,
+        IReadOnlySet<(int X, int Y, char Side)> walls, (int X, int Y)? from)
     {
         var seen = new HashSet<(int, int)>();
         if (from is not { } first)
@@ -347,7 +496,8 @@ public static class FloorPlanReader
             {
                 var nx = x + dx;
                 var ny = y + dy;
-                if (nx < 0 || ny < 0 || nx >= width || ny >= height || !Walkable(nx, ny) || !seen.Add((nx, ny)))
+                if (nx < 0 || ny < 0 || nx >= width || ny >= height || !Walkable(nx, ny) ||
+                    PlanDesign.Between(walls, (x, y), (nx, ny)) || !seen.Add((nx, ny)))
                     continue;
                 queue.Enqueue((nx, ny));
             }

@@ -31,4 +31,10 @@ public interface IHasFloorPlan : IRoom
     /// Where two overlap, the later one lies on top.
     /// </summary>
     IReadOnlyList<(string Tile, int X, int Y, bool Turned)> FlatThings => [];
+
+    /// <summary>
+    /// The way things face, "n", "e", "s" or "w", by the tile and the upper left cell it covers. A
+    /// thing that is not listed faces the way its place on the plan implies.
+    /// </summary>
+    IReadOnlyList<(string Tile, int X, int Y, string Facing)> Facings => [];
 }

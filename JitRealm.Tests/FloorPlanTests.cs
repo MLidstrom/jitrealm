@@ -266,7 +266,7 @@ public sealed class FloorPlanTests
 
         Assert.True(r.Ok, string.Join("; ", r.Errors));
         Assert.Equal(
-            [new PlanThing("shelf", 0, 0, 1, 2, false), new PlanThing("shelf", 2, 1, 2, 1, true)],
+            [new PlanThing("shelf", 0, 0, 1, 2, false), new PlanThing("shelf", 2, 1, 2, 1, true, "e")],
             r.Plan!.Things);
     }
 
@@ -309,7 +309,7 @@ public sealed class FloorPlanTests
         var r = Furnish(["....", "....", "...."], ("rug", 1, 0, true));
 
         Assert.True(r.Ok, string.Join("; ", r.Errors));
-        Assert.Equal(new PlanThing("rug", 1, 0, 2, 3, true), Assert.Single(r.Plan!.FlatThings));
+        Assert.Equal(new PlanThing("rug", 1, 0, 2, 3, true, "e"), Assert.Single(r.Plan!.FlatThings));
     }
 
     [Theory]

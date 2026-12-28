@@ -1,0 +1,176 @@
+{
+  "materials": {
+    "floor_stone": {
+      "name": "Stone floor",
+      "kind": "floor",
+      "tile": "floor_stone",
+      "color": "#646279",
+      "atlas": "village",
+      "frames": [
+        "floor_stone_0",
+        "floor_stone_1",
+        "floor_stone_2",
+        "floor_stone_3",
+        "floor_stone_4",
+        "floor_stone_5",
+        "floor_stone_6",
+        "floor_stone_7",
+        "floor_stone_8",
+        "floor_stone_9",
+        "floor_stone_10",
+        "floor_stone_11",
+        "floor_stone_12",
+        "floor_stone_13",
+        "floor_stone_14",
+        "floor_stone_15"
+      ]
+    },
+    "floor_wood": {
+      "name": "Plank floor",
+      "kind": "floor",
+      "tile": "floor_wood",
+      "color": "#6c462f",
+      "atlas": "village",
+      "frames": [
+        "floor_wood_0",
+        "floor_wood_1",
+        "floor_wood_2",
+        "floor_wood_3"
+      ]
+    },
+    "floor_grass": {
+      "name": "Grass",
+      "kind": "floor",
+      "tile": "floor_grass",
+      "color": "#556c2f",
+      "atlas": "village",
+      "frames": [
+        "floor_grass_0",
+        "floor_grass_1",
+        "floor_grass_2",
+        "floor_grass_3"
+      ]
+    },
+    "floor_dirt": {
+      "name": "Dirt",
+      "kind": "floor",
+      "tile": "floor_dirt",
+      "color": "#744e33",
+      "atlas": "village",
+      "frames": [
+        "floor_dirt_0",
+        "floor_dirt_1",
+        "floor_dirt_2",
+        "floor_dirt_3"
+      ]
+    },
+    "floor_cobble": {
+      "name": "Cobblestones",
+      "kind": "floor",
+      "tile": "floor_cobble",
+      "color": "#695e57",
+      "atlas": "village",
+      "frames": [
+        "floor_cobble_0",
+        "floor_cobble_1",
+        "floor_cobble_2",
+        "floor_cobble_3"
+      ]
+    },
+    "floor_sand": {
+      "name": "Sand",
+      "kind": "floor",
+      "tile": "floor_sand",
+      "color": "#cbb184",
+      "atlas": "village",
+      "frames": [
+        "floor_sand_0",
+        "floor_sand_1",
+        "floor_sand_2",
+        "floor_sand_3"
+      ]
+    },
+    "floor_water": {
+      "name": "Water",
+      "kind": "floor",
+      "tile": "floor_water",
+      "color": "#477992",
+      "atlas": "village",
+      "frames": [
+        "floor_water_0",
+        "floor_water_1",
+        "floor_water_2",
+        "floor_water_3"
+      ]
+    },
+    "floor_field": {
+      "name": "Field",
+      "kind": "floor",
+      "tile": "floor_field",
+      "color": "#60472d",
+      "atlas": "village",
+      "frames": [
+        "floor_field_0",
+        "floor_field_1",
+        "floor_field_2",
+        "floor_field_3"
+      ]
+    },
+    "wall_stone": {
+      "name": "Stone wall",
+      "kind": "wall",
+      "tile": "wall_stone",
+      "color": "#5f5d74",
+      "atlas": "village",
+      "frames": [
+        "wall_stone_0",
+        "wall_stone_1",
+        "wall_stone_2",
+        "wall_stone_3",
+        "wall_stone_4",
+        "wall_stone_5",
+        "wall_stone_6",
+        "wall_stone_7"
+      ]
+    },
+    "wall_wood": {
+      "name": "Plank wall",
+      "kind": "wall",
+      "tile": "wall_wood",
+      "color": "#6e472e",
+      "atlas": "village",
+      "frames": [
+        "wall_wood_0",
+        "wall_wood_1",
+        "wall_wood_2",
+        "wall_wood_3"
+      ]
+    },
+    "wall_brick": {
+      "name": "Brick wall",
+      "kind": "wall",
+      "tile": "wall_brick",
+      "color": "#8f513d",
+      "atlas": "village",
+      "frames": [
+        "wall_brick_0",
+        "wall_brick_1",
+        "wall_brick_2",
+        "wall_brick_3"
+      ]
+    },
+    "wall_plaster": {
+      "name": "Plaster",
+      "kind": "wall",
+      "tile": "wall_wood",
+      "color": "#b9a88e",
+      "atlas": "village",
+      "frames": [
+        "wall_plaster_0",
+        "wall_plaster_1",
+        "wall_plaster_2",
+        "wall_plaster_3"
+      ]
+    }
+  }
+}

@@ -19,7 +19,9 @@ gäller avgörs separat.
 - Mjuka övergångar och synlig penselkänsla i ytorna. Inga synliga pixlar vid 100 %.
 - Mörk fantasy med varma, dämpade färger. Metall och sten i kalla toner, trä och tyg i
   varma, och i övrigt få mättade färger.
-- Ingen svart kontur. Kanten får en mörkare nyans av objektets egen färg.
+- **Mörk kontur** runt föremål och figurer: en tunn, mycket mörk kant, nästan svart, som i mockupen.
+  Mockupen är förlagan. Golv och väggar får ingen kontur runt rutan, bara mörka fogar i ytan.
+  (Ändrat 2026-12-28; tidigare gällde ingen svart kontur.)
 - Stämningen kommer från ljuset i klienten (PixiJS, se avsnitt 6), inte från bilderna.
 
 ## 2. Kamera och geometri
@@ -55,6 +57,8 @@ prövat mot en riktig scen)*.
 
 ## 4. Färg
 
+- **Samma material har samma nyans.** Väggar och golv av sten utgår från samma stenfärg;
+  bara ljuset skiljer dem åt (2026-12-28).
 - En gemensam palett för hela spelet, med färgramper från mörkt till ljust för sten, trä,
   metall, tyg, grönska och hud.
 - Målade bilder lagras som 24-bitars PNG med alfa, men alla bilder trycks mot paletten
@@ -88,6 +92,13 @@ prövat mot en riktig scen)*.
 
 Skälet till att golv och väggar formas i kod: i prov 2026-12-23 gav modellen golv i bra
 diamantform men väggar med olika höjd och vinklar. Geometrin ska inte komma från modellen.
+
+### Material för rumseditorn (2026-12-28)
+
+Rum byggda i `tools/RoomEditor` använder platta texturer i stället för färdiga diamanter och
+väggstycken: golv 128 × 128 och väggpanel 128 × 256 (två tilesidor hög), flera varianter per
+material. Editorn och klienten snedställer dem. Texturerna ska gå ihop med varandra i sidled
+(golv även i höjdled), och de samlas i sprite maps i `web/static/assets/materials/`.
 
 ## 8. Arbetsgång och kvalitetsgrind
 
@@ -172,7 +183,7 @@ Fungerade inte, eller återstår:
 Gemensam stilmening, lägg till först i varje prompt:
 
 > hand-painted digital illustration, soft brush texture, muted dark-fantasy colours,
-> neutral even lighting from the upper left, no cast shadow, no black outline, no pixel art
+> neutral even lighting from the upper left, no cast shadow, thin dark outline around objects, no pixel art
 
 Därefter motivet, och för föremål: "isometric 2:1 view, plain white background, game asset".
 
@@ -185,7 +196,7 @@ Alla mått är i dubbel storlek (px). Alla bilder är PNG med alfa. Kontrollen i
 
 | Typ | Filnamn | Mått | Anmärkning |
 |---|---|---|---|
-| Golv | `floor_<material>_<n>.png` | 256 × 128 | Diamant, tre varianter per material, sömlös i alla led |
+| Golv | `floor_<material>_<n>.png` | 256 × 128 | Diamant, tre varianter per material, sömlös i alla led. Stengolv: fyra stenar (2 × 2) per ruta, med lika bred fog runt varje sten (2026-12-28) |
 | Golvdekal (matta, fläck) | `decal_<namn>_<n>.png` | 256 × 128 | Diamant, mjuk kant tillåten, ingenting utanför diamanten |
 | Hög vägg | `wall_<material>_left_<n>.png`, `wall_<material>_right_<n>.png` | 129 × 320 | Parallellogram, höjd 256 + lutning 64, 1 px överlapp åt höger |
 | Väggens ovansida | `wallCap_<material>_<n>.png` | 256 × 128 | Diamant, sömlös |

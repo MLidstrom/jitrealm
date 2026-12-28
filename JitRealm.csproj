@@ -35,6 +35,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="JitRealm.Tests" />
+    <InternalsVisibleTo Include="RoomEditor" />
   </ItemGroup>
 
   <!-- All world code, base classes in World/std/ included, is compiled at runtime -->

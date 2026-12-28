@@ -83,7 +83,16 @@ export interface SceneEntity {
 	attackable?: boolean;
 }
 
-/** [tile, x, y, width, depth, turned] */
+/** Floors and walls drawn in the room editor */
+export interface SceneDesign {
+	materials: string[];
+	/** Indices into materials by [y][x], -1 for no floor */
+	floor: number[][];
+	/** [x, y, side (0 north, 1 west), near, far, opening (0 none, 1 door, 2 window)] */
+	walls: number[][];
+}
+
+/** [tile, x, y, width, depth, facing (0 south, 1 west, 2 north, 3 east)] */
 export type ScenePlaced = [number, number, number, number, number, number];
 
 export interface Scene {
@@ -102,6 +111,8 @@ export interface Scene {
 	ambient: number;
 	/** What falls or hangs over a room outdoors; clear when absent */
 	weather?: Weather;
+	/** Set for a room with a design; it then takes the place of the floor and wall tiles */
+	design?: SceneDesign;
 	/** The player's own figure among the entities */
 	you: string;
 	entities: SceneEntity[];

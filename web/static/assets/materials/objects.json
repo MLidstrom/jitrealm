@@ -1,0 +1,292 @@
+{
+  "image": "furniture.png",
+  "objects": {
+    "table": {
+      "frame": {
+        "x": 134,
+        "y": 1008,
+        "w": 356,
+        "h": 281
+      },
+      "base": 89,
+      "mirrored": false,
+      "back": {
+        "x": 494,
+        "y": 1008,
+        "w": 356,
+        "h": 281
+      }
+    },
+    "chair": {
+      "frame": {
+        "x": 854,
+        "y": 1008,
+        "w": 150,
+        "h": 269
+      },
+      "base": 38,
+      "mirrored": false,
+      "back": {
+        "x": 746,
+        "y": 1564,
+        "w": 150,
+        "h": 226
+      }
+    },
+    "bookshelf": {
+      "frame": {
+        "x": 314,
+        "y": 0,
+        "w": 270,
+        "h": 355
+      },
+      "base": 68,
+      "mirrored": false,
+      "back": {
+        "x": 588,
+        "y": 0,
+        "w": 270,
+        "h": 355
+      }
+    },
+    "chest": {
+      "frame": {
+        "x": 480,
+        "y": 1809,
+        "w": 184,
+        "h": 183
+      },
+      "base": 46,
+      "mirrored": false,
+      "back": {
+        "x": 668,
+        "y": 1809,
+        "w": 184,
+        "h": 183
+      }
+    },
+    "barrel": {
+      "frame": {
+        "x": 336,
+        "y": 1809,
+        "w": 140,
+        "h": 197
+      },
+      "base": 35,
+      "mirrored": false
+    },
+    "plant": {
+      "frame": {
+        "x": 468,
+        "y": 1564,
+        "w": 130,
+        "h": 231
+      },
+      "base": 30,
+      "mirrored": false
+    },
+    "torch_wall": {
+      "frame": {
+        "x": 856,
+        "y": 1809,
+        "w": 64,
+        "h": 170
+      },
+      "base": 0,
+      "mirrored": false,
+      "mounted": true
+    },
+    "fireplace": {
+      "frame": {
+        "x": 124,
+        "y": 373,
+        "w": 236,
+        "h": 317
+      },
+      "base": 59,
+      "mirrored": true,
+      "back": {
+        "x": 364,
+        "y": 373,
+        "w": 236,
+        "h": 317
+      }
+    },
+    "wardrobe": {
+      "frame": {
+        "x": 604,
+        "y": 373,
+        "w": 196,
+        "h": 313
+      },
+      "base": 49,
+      "mirrored": false,
+      "back": {
+        "x": 804,
+        "y": 373,
+        "w": 196,
+        "h": 311
+      }
+    },
+    "bar": {
+      "frame": {
+        "x": 0,
+        "y": 1296,
+        "w": 250,
+        "h": 264
+      },
+      "base": 62,
+      "mirrored": false
+    },
+    "bed": {
+      "frame": {
+        "x": 0,
+        "y": 697,
+        "w": 350,
+        "h": 307
+      },
+      "base": 88,
+      "mirrored": false,
+      "back": {
+        "x": 354,
+        "y": 697,
+        "w": 350,
+        "h": 301
+      }
+    },
+    "bench": {
+      "frame": {
+        "x": 0,
+        "y": 1564,
+        "w": 320,
+        "h": 241
+      },
+      "base": 80,
+      "mirrored": false
+    },
+    "anvil": {
+      "frame": {
+        "x": 168,
+        "y": 1809,
+        "w": 164,
+        "h": 205
+      },
+      "base": 41,
+      "mirrored": false,
+      "back": {
+        "x": 0,
+        "y": 1809,
+        "w": 164,
+        "h": 208
+      }
+    },
+    "well": {
+      "frame": {
+        "x": 708,
+        "y": 697,
+        "w": 240,
+        "h": 300
+      },
+      "base": 60,
+      "mirrored": false
+    },
+    "tree": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 310,
+        "h": 369
+      },
+      "base": 40,
+      "mirrored": false
+    },
+    "signpost": {
+      "frame": {
+        "x": 324,
+        "y": 1564,
+        "w": 140,
+        "h": 234
+      },
+      "base": 20,
+      "mirrored": false,
+      "back": {
+        "x": 602,
+        "y": 1564,
+        "w": 140,
+        "h": 231
+      }
+    },
+    "banner": {
+      "frame": {
+        "x": 116,
+        "y": 2021,
+        "w": 104,
+        "h": 154
+      },
+      "base": 0,
+      "mirrored": false,
+      "mounted": true,
+      "hangs": true
+    },
+    "armor": {
+      "frame": {
+        "x": 862,
+        "y": 0,
+        "w": 120,
+        "h": 324
+      },
+      "base": 34,
+      "mirrored": false,
+      "back": {
+        "x": 0,
+        "y": 373,
+        "w": 120,
+        "h": 320
+      }
+    },
+    "lantern_post": {
+      "frame": {
+        "x": 0,
+        "y": 1008,
+        "w": 130,
+        "h": 284
+      },
+      "base": 20,
+      "mirrored": false
+    },
+    "bones": {
+      "frame": {
+        "x": 224,
+        "y": 2021,
+        "w": 180,
+        "h": 127
+      },
+      "base": 44,
+      "mirrored": false
+    },
+    "rug": {
+      "frame": {
+        "x": 254,
+        "y": 1296,
+        "w": 384,
+        "h": 256
+      }
+    },
+    "door": {
+      "frame": {
+        "x": 642,
+        "y": 1296,
+        "w": 176,
+        "h": 256
+      }
+    },
+    "window": {
+      "frame": {
+        "x": 0,
+        "y": 2021,
+        "w": 112,
+        "h": 158
+      }
+    }
+  }
+}

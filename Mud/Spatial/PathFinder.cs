@@ -57,6 +57,7 @@ public static class PathFinder
             {
                 var next = (X: cell.X + dx, Y: cell.Y + dy);
                 if (next.X >= 0 && next.Y >= 0 && next.X < plan.Width && next.Y < plan.Height &&
+                    !plan.HasWallBetween(cell, next) &&
                     (plan.IsWalkable(next.X, next.Y) || !plan.IsWalkable(from.X, from.Y)) && seen.Add(next))
                     queue.Enqueue(next);
             }
@@ -69,7 +70,7 @@ public static class PathFinder
     {
         foreach (var (dx, dy) in Steps)
         {
-            if (plan.IsWalkable(cell.X + dx, cell.Y + dy))
+            if (plan.CanStep(cell, (cell.X + dx, cell.Y + dy)))
                 yield return (cell.X + dx, cell.Y + dy);
         }
     }

@@ -2,9 +2,10 @@
 
 // First: without it Pixi builds code at run time, which the content security policy refuses
 import 'pixi.js/unsafe-eval';
-import { Application, Container, Graphics, RenderTexture, Sprite, Text, Texture } from 'pixi.js';
+import { Application, Container, Graphics, ImageSource, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture } from 'pixi.js';
 import type { Scene, SceneEntity, ScenePlaced, SceneTile } from '../protocol.ts';
 import type { Bubble } from '../scene.ts';
+import { cornersOf, footprintOf, inside, loadLibrary, mountOf, shapeOf, variant, viewOf, wallsOf, type Frame, type Wall } from './design.ts';
 import { burning, darkness, flicker, phaseOf, sceneResolution } from './lighting.ts';
 import { drawOrder, type Footprint } from './order.ts';
 import { pickEntity, pickTile, type Picked } from './pick.ts';
@@ -130,6 +131,8 @@ interface Solid extends Footprint {
 	view: Container;
 	/** The furniture it is, if it is furniture */
 	tile?: SceneTile;
+	/** Set for a wall of a design, which is more than one shape */
+	covers?: (at: { x: number; y: number }) => boolean;
 }
 
 interface Figure extends Solid {
@@ -155,11 +158,12 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 	host.appendChild(app.canvas);
 
 	const world = new Container();
+	const floors = new Container();
 	const ground = new Graphics();
 	const solids = new Container({ sortableChildren: true });
 	const glows = new Container();
 	const signs = new Container();
-	world.addChild(ground, solids);
+	world.addChild(floors, ground, solids);
 	const soft = spot();
 
 	// The dark lies over the room; the lights are cut out of it
@@ -234,8 +238,130 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		front.position.copyFrom(world.position);
 	}
 
+	// Without the sprite maps the room is drawn in plain shapes
+	const library = await loadLibrary().catch((error) => {
+		console.warn('No material library:', error);
+		return null;
+	});
+	const sources = new Map<HTMLImageElement, ImageSource>();
+	const cut = new Map<string, Texture>();
+
+	/** A piece of a sprite map, between two shares of its height. */
+	function piece(frame: Frame, from = 0, to = 1): Texture {
+		let source = sources.get(frame.image);
+		if (!source) sources.set(frame.image, (source = new ImageSource({ resource: frame.image })));
+		const key = `${source.uid}:${frame.x},${frame.y},${from},${to}`;
+		let texture = cut.get(key);
+		if (!texture) {
+			const skip = Math.round(frame.h * from);
+			cut.set(key, (texture = new Texture({ source, frame: new Rectangle(frame.x, frame.y + skip, frame.w, Math.round(frame.h * to) - skip) })));
+		}
+		return texture;
+	}
+
+	/** A picture laid on the parallelogram at origin with the sides ex and ey. */
+	function laid(texture: Texture, origin: { x: number; y: number }, ex: { x: number; y: number }, ey: { x: number; y: number }): Sprite {
+		const sprite = new Sprite(texture);
+		const w = texture.width;
+		const h = texture.height;
+		// A hair larger than the place, so that no gap shows between neighbours
+		sprite.setFromMatrix(new Matrix((ex.x / w) * 1.004, (ex.y / w) * 1.004, (ey.x / h) * 1.004, (ey.y / h) * 1.004, origin.x, origin.y));
+		return sprite;
+	}
+
+	const frameOf = (material: string, x: number, y: number): Frame | null => {
+		const frames = library?.frames(material) ?? [];
+		return frames.length ? frames[variant(x, y, frames.length)] : null;
+	};
+	const colourOf = (material: string) => library?.colour(material) ?? 0x77707a;
+
+	function floorCell(x: number, y: number, material: string): void {
+		const frame = frameOf(material, x, y);
+		if (!frame) {
+			ground.poly(top(x, y, 1, 1, 0)).fill(colourOf(material)).stroke({ width: 2, color: shade(colourOf(material), 0.7) });
+			return;
+		}
+		floors.addChild(laid(piece(frame), toScreen(x, y), toScreen(1, 0), toScreen(0, 1)));
+	}
+
+	/** A front view picture standing in the four corners of a part of a wall. */
+	const onWall = (frame: Frame, [left, right, , corner]: { x: number; y: number }[]) =>
+		laid(piece(frame), corner, { x: right.x - left.x, y: right.y - left.y }, { x: left.x - corner.x, y: left.y - corner.y });
+
+	function wall(w: Wall): Solid {
+		const shape = shapeOf(w);
+		const view = new Container();
+		const color = colourOf(w.material);
+		view.addChild(new Graphics().poly(flat(...shape.end)).fill(shade(color, 0.6)));
+
+		const frame = frameOf(w.material, w.x * 2 + (w.side === 'n' ? 0 : 1), w.y);
+		const [left, right, , corner] = shape.face;
+		if (frame) {
+			const sprite = laid(piece(frame, 1 - shape.height / 2), corner, { x: right.x - left.x, y: right.y - left.y }, { x: 0, y: shape.height * side });
+			if (w.side === 'w') sprite.tint = 0xbab8c8;
+			view.addChild(sprite);
+		} else view.addChild(new Graphics().poly(flat(...shape.face)).fill(shade(color, w.side === 'w' ? 0.75 : 0.95)));
+		view.addChild(new Graphics().poly(flat(...shape.face)).stroke({ width: 2, color: 0x0c0814, alpha: 0.55 }));
+
+		for (const [name, corners, plain] of [['door', shape.door, 0x140c08], ['window', shape.window, 0x78aae6]] as const) {
+			if (!corners) continue;
+			const painted = library?.object(name);
+			view.addChild(painted ? onWall(painted, corners) : new Graphics().poly(flat(...corners)).fill(plain));
+		}
+
+		// The capstones on top
+		const [a, b, , d] = shape.top;
+		if (frame) view.addChild(laid(piece(frame, 0, 0.2), a, { x: b.x - a.x, y: b.y - a.y }, { x: d.x - a.x, y: d.y - a.y }));
+		else view.addChild(new Graphics().poly(flat(...shape.top)).fill(color));
+		view.addChild(new Graphics().poly(flat(...shape.top)).fill({ color: 0xdcd7ff, alpha: 0.16 }).stroke({ width: 2.5, color: 0x0c0814, alpha: 0.8 }));
+
+		return { ...footprintOf(w), view, covers: (at) => inside(at, shape.face) || inside(at, shape.top) || (!!shape.door && inside(at, shape.door)) };
+	}
+
+	/** The shadow where a wall meets the floor, in steps that fade out. */
+	function shadeWall(w: Wall, design: NonNullable<Scene['design']>): void {
+		const [ax, ay] = w.side === 'n' ? [1, 0] : [0, 1];
+		const [ox, oy] = w.side === 'n' ? [0, 1] : [1, 0];
+		for (const way of [1, -1]) {
+			const [cx, cy] = way > 0 ? [w.x, w.y] : [w.x - ox, w.y - oy];
+			if ((design.floor[cy]?.[cx] ?? -1) < 0) continue;
+			const at = (t: number, o: number) => toScreen(w.x + ax * t + ox * o * way, w.y + ay * t + oy * o * way);
+			for (const reach of [0.25, 0.38, 0.52]) ground.poly(flat(at(0, 0), at(1, 0), at(1, reach), at(0, reach))).fill({ color: 0x080514, alpha: 0.13 });
+		}
+	}
+
+	/** A painted piece of furniture, or nothing when there is no picture of it. */
+	function painted(next: Scene, tile: SceneTile, x: number, y: number, w: number, d: number, facing: number): Solid | null {
+		const art = library?.object(tile.sprite);
+		if (!art) return null;
+		const view = new Container();
+		const { frame, flip } = viewOf(art, facing);
+		const sprite = new Sprite(piece(frame));
+		const centre = toScreen(x + w / 2, y + d / 2);
+		let mirror = flip;
+		let at = { x: centre.x - frame.w / 2, y: centre.y + art.base - frame.h };
+		const on = art.mounted && next.design ? mountOf(next.design, x, y, facing) : null;
+		if (on) {
+			mirror = on.x > centre.x;
+			at = { x: on.x - art.w / 2, y: on.y - art.h * 0.65 };
+		} else if (!art.mounted && tile.height > 0)
+			view.addChild(new Graphics().ellipse(centre.x, centre.y + 8, Math.min(art.w * 0.45, (w + d) * halfWidth * 0.4), Math.min(art.w * 0.2, (w + d) * 23)).fill({ color: 0x080514, alpha: 0.3 }));
+
+		if (on && art.hangs) {
+			const slope = mirror ? 0.5 : -0.5;
+			sprite.setFromMatrix(new Matrix(1, slope, 0, 1, at.x, at.y - (slope * art.w) / 2));
+		} else {
+			sprite.scale.x = mirror ? -1 : 1;
+			sprite.position.set(mirror ? at.x + frame.w : at.x, at.y);
+		}
+		view.addChild(sprite);
+		const covers = (p: { x: number; y: number }) => p.x >= at.x && p.x <= at.x + frame.w && p.y >= at.y && p.y <= at.y + frame.h;
+		return { x, y, w, d, view, tile, covers };
+	}
+
 	function buildRoom(next: Scene): void {
 		ground.clear();
+		for (const sprite of floors.removeChildren()) sprite.destroy();
 		for (const solid of built) solid.view.destroy({ children: true });
 		built = [];
 		const doors = new Set(next.doors.map((d) => `${d.x},${d.y}`));
@@ -243,7 +369,11 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		for (let y = 0; y < next.height; y++)
 			for (let x = 0; x < next.width; x++) {
 				const tile = next.tiles[next.cells[y][x]];
-				if (doors.has(`${x},${y}`)) {
+				if (next.design) {
+					const material = next.design.floor[y][x];
+					if (material >= 0) floorCell(x, y, next.design.materials[material]);
+					if (doors.has(`${x},${y}`)) ground.poly(top(x, y, 1, 1, 0, 0.15)).stroke({ width: 8, color: figures.player });
+				} else if (doors.has(`${x},${y}`)) {
 					ground.poly(top(x, y, 1, 1, 0)).fill(0x2a1c10).poly(top(x, y, 1, 1, 0, 0.15)).stroke({ width: 8, color: figures.player });
 				} else if (tile?.kind === 'wall') {
 					const view = new Graphics();
@@ -254,18 +384,32 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 				}
 			}
 
-		for (const [index, x, y, w, d] of next.flat) {
+		if (next.design) for (const w of wallsOf(next.design)) shadeWall(w, next.design);
+
+		for (const [index, x, y, w, d, facing] of next.flat) {
 			const tile = next.tiles[index];
+			const art = library?.object(tile.sprite);
+			if (art) {
+				const [a, b, c] = cornersOf(x, y, w, d, facing);
+				floors.addChild(laid(piece(art), a, { x: b.x - a.x, y: b.y - a.y }, { x: c.x - a.x, y: c.y - a.y }));
+				continue;
+			}
 			ground.poly(top(x, y, w, d, 0, 0.1)).fill(paint(tile)).stroke({ width: 8, color: shade(paint(tile), 1.4) });
 		}
 
-		for (const [index, x, y, w, d] of next.things as ScenePlaced[]) {
+		for (const [index, x, y, w, d, facing] of next.things as ScenePlaced[]) {
 			const tile = next.tiles[index];
+			const art = painted(next, tile, x, y, w, d, facing);
+			if (art) {
+				built.push(art);
+				continue;
+			}
 			const view = new Graphics();
 			if (tile.sprite === 'tree') tree(view, x, y, paint(tile));
 			else box(view, x, y, w, d, tile.height * 0.8, paint(tile), 0.12);
 			built.push({ x, y, w, d, view, tile });
 		}
+		if (next.design) built.push(...wallsOf(next.design).map(wall));
 		for (const solid of built) solids.addChild(solid.view);
 
 		for (const light of lights) {
@@ -451,7 +595,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 				const sign = names.get(figure.entity.id);
 				if (figure.view.getBounds().rectangle.contains(screen.x, screen.y) || sign?.getBounds().rectangle.contains(screen.x, screen.y))
 					return { picked: pickEntity(figure.entity, scene!.you), x: figure.entity.x, y: figure.entity.y };
-			} else if ((solid.view as Graphics).containsPoint(at)) {
+			} else if (solid.covers ? solid.covers(at) : (solid.view as Graphics).containsPoint(at)) {
 				return solid.tile ? { picked: pickTile(solid.tile), x: solid.x, y: solid.y } : null;
 			}
 		}
@@ -480,7 +624,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 	return {
 		show(next, bubbles, options = {}) {
 			tune = options;
-			const key = JSON.stringify([next.room, next.width, next.height, next.cells, next.tiles, next.things, next.flat, next.doors, next.lights]);
+			const key = JSON.stringify([next.room, next.width, next.height, next.cells, next.tiles, next.things, next.flat, next.doors, next.lights, next.design]);
 			if (key !== layout) {
 				layout = key;
 				buildRoom(next);
@@ -532,6 +676,8 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 			return { left: point.x, top: point.y };
 		},
 		destroy() {
+			for (const texture of cut.values()) texture.destroy();
+			for (const source of sources.values()) source.destroy();
 			resize.disconnect();
 			dark.destroy(true);
 			soft.destroy(true);

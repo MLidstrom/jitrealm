@@ -144,6 +144,33 @@ A room implements `IHasFloorPlan` ([Mud/IHasFloorPlan.cs](Mud/IHasFloorPlan.cs))
 
 Saving either file takes effect at once. A plan with a fault gives the room no scene, the room otherwise works as before, and wizards are told why. Every visible exit needs a door; a door to a hidden exit is sent as wall.
 
+### Room editor
+
+A program of its own for building rooms the way The Sims does: walls drawn corner to corner, floors and wall coverings from a material library, doors, windows, furniture, exits and spawn spots. What you build is written into the room's `.cs` file.
+
+```bash
+dotnet run --project tools/RoomEditor -c Release    # then open http://127.0.0.1:8095
+```
+
+| Key | Tool |
+|-----|------|
+| `V` | Move things (`R` turns a quarter, `Delete` removes) |
+| `W` / `M` | Wall / whole room (`Shift` rectangle, `Ctrl` removes) |
+| `F` / `P` | Floor / wall covering (`Shift`+click does the whole room) |
+| `D` / `N` | Door / window |
+| `O` / `T` / `S` | Furniture / exit / spot |
+| `X` / `I` | Sledgehammer / eyedropper |
+| `Q` `E`, wheel, `Home` | Turn the view, zoom, walls up, cutaway or down |
+| `Ctrl S` `Z` `Y` | Save, undo, redo |
+
+Furniture and rugs can face south, west, north or east (`R`, or a right click while placing). The way they face is saved with the room, in `Facings`; a torch or a banner that is turned moves to the next wall of its cell.
+
+The **Sprite maps** tab collects many materials in one picture with a list of where each piece is (the PixiJS spritesheet format), in `web/static/assets/materials/`. Furniture, rugs, doors and windows are painted pictures in `furniture.png` there, listed in `objects.json`; the editor and the game draw the same ones, in rooms built with the editor and in the others. Run `npm run build` in `web/` and restart the server for the game to get new pictures.
+
+- A room saved by the editor implements `IHasRoomDesign`. A room with an older floor plan is converted when it is opened and saved: its wall tiles become walls on the cell edges.
+- Only rooms whose plan is written out in the source can be edited. The previous file is copied to `save/roomeditor/` before each save.
+- The editor writes code that the server compiles, so it listens on this machine only.
+
 ### Encrypted access over SSH
 
 The server can also accept SSH logins (your player name with a password or a key). It is off by default; enable it in `appsettings.json`:

@@ -21,7 +21,8 @@ public sealed record TileInfo(
     int Height,
     TileLight? Light,
     int Width = 1,
-    int Depth = 1)
+    int Depth = 1,
+    string Facing = "s")
 {
     /// <summary>Furniture and the like, as opposed to floor and wall.</summary>
     public bool IsThing => Kind is "object" or "decal";
@@ -134,7 +135,11 @@ public sealed class TileCatalog
                 return (null, $"\"size\" must be two whole numbers from 1 to {MaxThingSize}.");
         }
 
-        var tile = new TileInfo(name, kind, Text(e, "material") ?? "", sprite, walkable.GetBoolean(), height, light, width, depth);
+        var facing = Text(e, "facing") ?? "s";
+        if (!Spatial.Facing.IsValid(facing))
+            return (null, "\"facing\" must be \"n\", \"e\", \"s\" or \"w\".");
+
+        var tile = new TileInfo(name, kind, Text(e, "material") ?? "", sprite, walkable.GetBoolean(), height, light, width, depth, facing);
         if (!tile.IsThing && (width, depth) != (1, 1))
             return (null, "only an object can have a \"size\" larger than one cell.");
         if (tile.IsThing && tile.Walkable != (height == 0))

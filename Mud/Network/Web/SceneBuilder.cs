@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using JitRealm.Mud.Social;
 using JitRealm.Mud.Spatial;
 
@@ -23,9 +24,16 @@ public sealed record SceneMove(string Id, int X, int Y);
 public sealed record SceneLeave(string Id, IReadOnlyList<int[]> Path);
 
 /// <summary>
+/// The floor and walls of a room built in the editor. <see cref="Floor"/> holds an index into
+/// <see cref="Materials"/> for each cell, -1 for none. <see cref="Walls"/> are
+/// [x, y, side (0 north, 1 west), near, far, opening (0 none, 1 door, 2 window)].
+/// </summary>
+public sealed record SceneDesign(IReadOnlyList<string> Materials, IReadOnlyList<int[]> Floor, IReadOnlyList<int[]> Walls);
+
+/// <summary>
 /// A room as the client draws it. <see cref="Cells"/> holds an index into <see cref="Tiles"/> for the
 /// floor or wall of each cell, -1 for none. <see cref="Things"/> and <see cref="Flat"/> are
-/// [tile, x, y, width, depth, turned], short so that a full room fits in one message.
+/// [tile, x, y, width, depth, facing (0 south, 1 west, 2 north, 3 east)], short so that a full room fits in one message.
 /// <see cref="You"/> is the id of the player's own figure.
 /// </summary>
 public sealed record Scene(
@@ -43,7 +51,8 @@ public sealed record Scene(
     double Ambient,
     string You,
     IReadOnlyList<SceneEntity> Entities,
-    string Weather = SceneBuilder.ClearWeather);
+    string Weather = SceneBuilder.ClearWeather,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SceneDesign? Design = null);
 
 /// <summary>What a client has been told, to find out what has changed.</summary>
 public sealed record SceneSnapshot(
@@ -75,6 +84,7 @@ public static class SceneBuilder
     public const int MaxFlat = 256;
     public const int MaxLights = 64;
     public const int MaxNameLength = 60;
+    public const int MaxWalls = 1024;
 
     /// <summary>What the player would see now, or null when the room has no scene.</summary>
     public static SceneSnapshot? Capture(WorldState state, string playerId)
@@ -160,7 +170,7 @@ public static class SceneBuilder
                 var index = Index(t.Tile);
                 if (index < 0)
                     continue;
-                placed.Add([index, t.X, t.Y, t.Width, t.Depth, t.Turned ? 1 : 0]);
+                placed.Add([index, t.X, t.Y, t.Width, t.Depth, Spatial.Facing.Index(t.Facing)]);
                 if (lit[index] is { } light && lights.Count < MaxLights)
                     lights.Add(new SceneLight(t.X + (t.Width - 1) / 2.0, t.Y + (t.Depth - 1) / 2.0, light.Color, light.Radius, light.Flicker));
             }
@@ -172,7 +182,35 @@ public static class SceneBuilder
 
         return new Scene(snapshot.RoomName, plan.Width, plan.Height, tiles, cells, furniture, flat, snapshot.Doors,
             lights, snapshot.Outdoors, snapshot.Sky, snapshot.Ambient, snapshot.You, snapshot.Entities,
-            snapshot.Weather);
+            snapshot.Weather, Design(plan));
+    }
+
+    private static SceneDesign? Design(ReadPlan plan)
+    {
+        if (plan.Design is not { } design)
+            return null;
+
+        var materials = new List<string>();
+        int Index(string? name)
+        {
+            if (string.IsNullOrEmpty(name))
+                return -1;
+            var index = materials.IndexOf(name);
+            if (index < 0)
+            {
+                materials.Add(Short(name));
+                index = materials.Count - 1;
+            }
+            return index;
+        }
+
+        var floor = design.Floor.Select(row => row.Select(Index).ToArray()).ToList();
+        var walls = design.Walls.Take(MaxWalls).Select(w => new[]
+        {
+            w.X, w.Y, w.Side == 'n' ? 0 : 1, Index(w.Near), Index(w.Far),
+            w.Opening switch { "door" => 1, "window" => 2, _ => 0 }
+        }).ToList();
+        return new SceneDesign(materials, floor, walls);
     }
 
     /// <summary>What has changed between two snapshots of the same room, or null when nothing has.</summary>
