@@ -7,14 +7,14 @@ public sealed class OldBarrow : IndoorRoomBase, ISpawner, IHasFloorPlan
     public IReadOnlyList<string> FloorPlan => new[]
     {
         "###############",
-        "#..Y.......Y..#",
+        "#.............#",
         "#......h......#",
         "#......w......#",
-        "#C...........C#",
         "#.............#",
         "#.............#",
         "#.............#",
-        "#C...........C#",
+        "#.............#",
+        "#.............#",
         "#.............#",
         "#.............#",
         "#.............#",
@@ -25,7 +25,7 @@ public sealed class OldBarrow : IndoorRoomBase, ISpawner, IHasFloorPlan
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        ['#'] = "wall_stone", ['.'] = "floor_stone", ['h'] = "chair", ['C'] = "chest", ['Y'] = "torch_wall",
+        ['#'] = "wall_stone", ['.'] = "floor_stone", ['h'] = "chair",
     };
 
     public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['S'] = "south" };
@@ -44,6 +44,8 @@ public sealed class OldBarrow : IndoorRoomBase, ISpawner, IHasFloorPlan
 
     public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
     {
+        // What the scene calls the things in the room
+        ["chair"] = "A stone seat at the far end, cold and worn. A throne, if a barrow can be said to have one.",
         ["shields"] = "Each bears the same crowned stag, nearly eaten away by rust.",
         ["seat"] = "A throne, if a barrow can be said to have one.",
     };

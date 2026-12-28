@@ -39,6 +39,8 @@ protected override string GetDefaultDescription() => "A narrow path of loose san
 public override IReadOnlyList<string> Aliases => new[] { "path", "sandy path" };
 public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
 {
+        // What the scene calls the things in the room
+        ["plant"] = "Stiff green blades hold the shifting sand in place.",
 ["sand"] = "Pale and fine, it trickles away underfoot.",
 ["dune grass"] = "Stiff green blades hold the shifting sand in place.",
 ["salt air"] = "A sharp, clean smell that promises the sea.",

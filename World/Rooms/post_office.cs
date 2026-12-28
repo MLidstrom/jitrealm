@@ -58,6 +58,10 @@ public sealed class PostOffice : IndoorRoomBase, ISpawner, IPostOffice, IHasFloo
 
     public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
     {
+        // What the scene calls the things in the room
+        ["chest"] = "A strongbox for parcels, bound in iron and stamped with the village seal.",
+        ["plant"] = "A tired plant in a clay pot. Somebody has been watering it with cold tea.",
+        ["torch"] = "A torch in an iron bracket, helping the grimy window along.",
         ["counter"] = "A high wooden counter worn smooth by countless elbows. A brass scale for " +
                       "weighing parcels sits at one end, alongside a stamp pad and an inkwell. " +
                       "Various official-looking forms are stacked in neat piles.",

@@ -64,6 +64,12 @@ public sealed class Farmhouse : IndoorRoomBase, ISpawner, IHasFloorPlan
 
     public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
     {
+        // What the scene calls the things in the room
+        ["barrel"] = "A barrel of flour or perhaps salted pork, with a flat stone on the lid to keep mice out.",
+        ["chest"] = "A family chest, its lid polished by years of use as a bench.",
+        ["plant"] = "A pot of herbs, kept within reach of the cook.",
+        ["torch"] = "A torch in an iron bracket, lit when the daylight runs out.",
+        ["wardrobe"] = "A tall wooden cupboard with a door that does not quite close. Folded linen shows inside.",
         ["table"] = "A sturdy oak table, worn smooth by years of family meals. " +
                     "A few breadcrumbs and a wooden bowl of apples sit on its surface.",
         ["hearth"] = "The stone hearth is the heart of the home. A small fire crackles, " +

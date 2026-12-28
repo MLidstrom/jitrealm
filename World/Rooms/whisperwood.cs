@@ -44,6 +44,8 @@ public sealed class Whisperwood : OutdoorRoomBase, ISpawner, IHasFloorPlan
 
     public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
     {
+        // What the scene calls the things in the room
+        ["plant"] = "Pale ferns that make do with what little light comes down.",
         ["prints"] = "Wolf prints. At least two animals, and fresh.",
         ["mound"] = "A barrow, older than the village. The doorway stands open.",
     };

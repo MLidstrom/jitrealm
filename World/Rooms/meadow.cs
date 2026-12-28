@@ -49,6 +49,8 @@ public sealed class Meadow : OutdoorRoomBase, ISpawner, IHasFloorPlan
 
     public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
     {
+        // What the scene calls the things in the room
+        ["plant"] = "A tuft of tough grass, taller than what grows around it.",
         ["grass"] = "The soft green grass reaches up to your knees, swaying gently in the breeze. " +
                     "It feels cool and damp beneath your feet.",
         ["sky"] = "The sky stretches endlessly above you, a perfect shade of ASCII-blue. " +

@@ -390,6 +390,33 @@ public sealed class FloorPlanTests
     }
 
     [Fact]
+    public void EveryPieceOfFurnitureInAShownRoomHasSomethingToSayWhenExamined()
+    {
+        var (catalog, _) = TileCatalog.Load(Path.Combine(Repository.Root, "World", "data", "tiles.json"));
+        var furniture = catalog!.All.Where(t => t.Kind is "object" or "decal").Select(t => t.Name).ToHashSet();
+        var missing = new List<string>();
+
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(Repository.Root, "World", "Rooms"), "*.cs", SearchOption.AllDirectories))
+        {
+            var source = File.ReadAllText(file);
+            if (source.Contains("IQuietRoom")) // no scene, so nothing to click
+                continue;
+
+            var legend = System.Text.RegularExpressions.Regex.Match(source, @"\bLegend\s*=>[^;]*;").Value;
+            var details = System.Text.RegularExpressions.Regex.Match(source, @"\bDetails\b[\s\S]*?\};").Value;
+            foreach (var tile in furniture.Where(t => legend.Contains($"\"{t}\"")))
+            {
+                // As the web client says it (web/src/lib/scene/pick.ts); a plural answers too
+                var name = tile == "torch_wall" ? "torch" : tile.Replace('_', ' ');
+                if (!details.Contains($"[\"{name}\"]") && !details.Contains($"[\"{name}s\"]"))
+                    missing.Add($"{Path.GetRelativePath(Repository.Root, file)}: {name}");
+            }
+        }
+
+        Assert.Empty(missing);
+    }
+
+    [Fact]
     public void TheShippedCatalogIsValid()
     {
         var root = typeof(FloorPlanTests).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)

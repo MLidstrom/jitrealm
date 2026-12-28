@@ -6,7 +6,7 @@ public sealed class SunkenReliquary : RoomBase, ISpawner, IHasFloorPlan
     public IReadOnlyList<string> FloorPlan => new[]
     {
         "###############",
-        "#Y...........Y#",
+        "#.............#",
         "#.....TT......#",
         "#.............#",
         "#....s...l....#",
@@ -24,7 +24,7 @@ public sealed class SunkenReliquary : RoomBase, ISpawner, IHasFloorPlan
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        ['#'] = "wall_stone", ['.'] = "floor_stone", ['T'] = "table", ['Y'] = "torch_wall",
+        ['#'] = "wall_stone", ['.'] = "floor_stone", ['T'] = "table",
     };
 
     public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['U'] = "up" };
@@ -39,6 +39,8 @@ protected override string GetDefaultDescription() => "A small vaulted chamber th
 public override IReadOnlyList<string> Aliases => new[] { "reliquary", "sunken reliquary", "vault" };
 public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
 {
+        // What the scene calls the things in the room
+        ["table"] = "A low slab of dark stone, its top hollowed as if something precious once rested there.",
 ["walls"] = "Close-fitted blocks carved with spirals worn almost smooth by centuries of damp.",
 ["stair"] = "Cracked steps of wet stone, leading back up toward the den.",
 ["seepage"] = "Beads of water run down the stone and gather in a shallow channel cut around the floor.",

@@ -11,7 +11,7 @@ public sealed class HollowGate : OutdoorRoomBase, IHasFloorPlan
         ",,P,,,,:,,,,P,,",
         ",,,,,,,:,,,,,,,",
         ",,,,,,,:,,,,,,,",
-        ",,,,,,L:L,,,,,,",
+        ",,,,,,#:#,,,,,,",
         "W:::::::::::::E",
         ",,,,,,,,,,,,,,,",
         ",,,,,@,,,,,,,,,",
@@ -24,7 +24,7 @@ public sealed class HollowGate : OutdoorRoomBase, IHasFloorPlan
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        [','] = "floor_grass", [':'] = "floor_dirt", ['L'] = "lantern_post", ['P'] = "plant",
+        [','] = "floor_grass", [':'] = "floor_dirt", ['#'] = "wall_stone", ['P'] = "plant",
     };
 
     public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['W'] = "west", ['N'] = "north", ['E'] = "east" };
@@ -39,6 +39,8 @@ protected override string GetDefaultDescription() => "Two moss-grown standing st
 public override IReadOnlyList<string> Aliases => new[] { "gate", "hollow gate", "arch" };
 public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
 {
+        // What the scene calls the things in the room
+        ["plant"] = "Grass of an unnaturally dark green. It does not stir with the wind.",
 ["standing stones"] = "Grey rock carved with spirals worn almost smooth, tilted together like old friends.",
 ["arch"] = "Cold to the touch even in the sun, and humming faintly when you listen.",
 ["flowers"] = "Pale hollow-bells that shut tight at the sound of footsteps.",

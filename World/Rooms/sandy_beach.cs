@@ -39,6 +39,8 @@ protected override string GetDefaultDescription() => "A wide sweep of pale sand 
 public override IReadOnlyList<string> Aliases => new[] { "beach", "sandy beach" };
 public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
 {
+        // What the scene calls the things in the room
+        ["plant"] = "Stiff dune grass, bent inland by the wind from the sea.",
 ["sand"] = "Fine and golden, dotted with tiny shells and the marks of footsteps.",
 ["waves"] = "Gentle white-crested waves roll in and slide back over the wet sand.",
 ["sea"] = "An endless grey-blue expanse stretching to the horizon.",

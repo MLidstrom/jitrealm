@@ -9,13 +9,13 @@ public sealed class HollowShrine : OutdoorRoomBase, ISpawner, IHasFloorPlan
         ",,,,,,,:,,,,,,,",
         ",,,,,,,:,,,,,,,",
         ",,,:::::::::,,,",
-        ",,,:L:::::L:,,,",
+        ",,,:#:::::#:,,,",
         ",,,:::TT::::,,,",
         ",,,::::f::::,,,",
         "W:@:::::::::,,,",
         ",,,:::::::::,,,",
         ",,,:::::::::,,,",
-        ",,,:L:::::L:,,,",
+        ",,,:#:::::#:,,,",
         ",,,:::::::::,,,",
         ",,,,,,,,,,,,,,,",
         ",,,,,,,,,,,,,,,",
@@ -24,7 +24,7 @@ public sealed class HollowShrine : OutdoorRoomBase, ISpawner, IHasFloorPlan
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
-        [','] = "floor_grass", [':'] = "floor_stone", ['T'] = "table", ['L'] = "lantern_post",
+        [','] = "floor_grass", [':'] = "floor_stone", ['T'] = "table", ['#'] = "wall_stone",
     };
 
     public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['W'] = "west", ['N'] = "north" };
@@ -39,6 +39,8 @@ protected override string GetDefaultDescription() => "A ring of broken pillars s
 public override IReadOnlyList<string> Aliases => new[] { "shrine", "hollow shrine" };
 public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
 {
+        // What the scene calls the things in the room
+        ["table"] = "A block of dark stone, hollowed on top as if something once rested there.",
 ["pillars"] = "Grey stone pillars, snapped off at different heights. Their carvings show knotwork and watchful eyes.",
 ["flagstones"] = "Moss fills the cracks between the flags, and tiny pale flowers grow where no one walks.",
 ["altar"] = "A block of dark stone, hollowed on top as if something once rested there. A small flask sits in the hollow now, beaded with dew.",

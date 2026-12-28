@@ -6,10 +6,10 @@ public sealed class KeeperHut : RoomBase, ISpawner, IHasFloorPlan
     public IReadOnlyList<string> FloorPlan => new[]
     {
         "###############",
-        "#A.....F.....P#",
+        "#A.....Ft....P#",
         "#.............#",
         "#..........TT.#",
-        "#........t.h..#",
+        "#..........h..#",
         "#.............#",
         "#......k......#",
         "#.............#",
@@ -39,6 +39,14 @@ protected override string GetDefaultDescription() => "A low hut of turf and grey
 public override IReadOnlyList<string> Aliases => new[] { "keeper hut", "hut" };
 public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
 {
+        // What the scene calls the things in the room
+        ["bookshelf"] = "Shelves of turf-stained books and rolled parchments, many of them about the hollow.",
+        ["chair"] = "A plain chair drawn up to the writing desk, its seat worn pale.",
+        ["chest"] = "A battered travelling chest, unopened for a long while.",
+        ["fireplace"] = "A peat fire that burns low and steady, sweet-smelling and stubborn.",
+        ["plant"] = "A pot of yarrow, grown indoors where the frost cannot reach it.",
+        ["table"] = "A battered writing desk, covered in careful notes about the hollow.",
+        ["wardrobe"] = "A narrow cupboard holding a spare grey cloak and little else.",
 ["peat fire"] = "It burns low and steady in a ring of stones, sweet-smelling and stubborn.",
 ["herbs"] = "Bundles of rosemary, yarrow and something darker, gathered from the meadow and hung to dry.",
 ["cot"] = "A narrow cot with a folded woollen blanket, used rarely.",

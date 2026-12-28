@@ -17,7 +17,7 @@ public sealed class VillageSquare : OutdoorRoomBase, ISpawner, IHasCommands, IHa
         "#....L.....P..#",
         "#.............#",
         "#.............#",
-        "#.........c...#",
+        "#.......n.c...#",
         "W......O......E",
         "#.....b.......#",
         "#.............#",
@@ -31,7 +31,7 @@ public sealed class VillageSquare : OutdoorRoomBase, ISpawner, IHasCommands, IHa
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
         ['#'] = "wall_stone", ['.'] = "floor_cobble", [','] = "floor_grass",
-        ['O'] = "well", ['L'] = "lantern_post", ['B'] = "barrel", ['P'] = "plant",
+        ['O'] = "well", ['L'] = "lantern_post", ['B'] = "barrel", ['P'] = "plant", ['n'] = "signpost",
     };
 
     public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>
@@ -74,8 +74,16 @@ public sealed class VillageSquare : OutdoorRoomBase, ISpawner, IHasCommands, IHa
 
     public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
     {
+        // What the scene calls the things in the room
+        ["barrel"] = "A rain barrel by the corner of the square, its hoops brown with rust. A leaf turns slowly on the water.",
+        ["lantern post"] = "An iron post with a glass lantern on top. Someone trims the wick with care.",
+        ["plant"] = "A clump of green that has found room between the stones and the wall.",
         ["well"] = "An old stone well with a wooden bucket on a rusty chain. The water looks " +
                    "clear and cold. Generations of villagers have drawn water from this well.",
+        // What the scene calls the board
+        ["signpost"] = Peaceful
+            ? "Old scraps of parchment, faded by sun and rain. Nothing on them is still wanted."
+            : "Scraps of parchment offering coin for dangerous work. Type 'quest' to read them.",
         ["notice board"] = Peaceful
             ? "Old scraps of parchment, faded by sun and rain. Nothing on them is still wanted."
             : "Scraps of parchment offering coin for dangerous work. Type 'quest' to read them.",

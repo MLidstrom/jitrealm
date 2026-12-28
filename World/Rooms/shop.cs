@@ -24,7 +24,7 @@ public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRoo
         "#..o......R.k.#",
         "W.@.......R...#",
         "#.........R...#",
-        "#..s......R...#",
+        "#s........R...#",
         "#.............#",
         "#.oo.......CC.#",
         "#.o...P.......#",
@@ -62,6 +62,16 @@ public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRoo
         "Dusty shelves line the walls, stacked with potions, weapons, and curious trinkets. " +
         "A worn wooden counter separates the merchandise from a small backroom. " +
         "A wooden sign on the wall lists items for sale.";
+
+    public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
+    {
+        ["bar"] = "The shop counter, its top scratched by countless coins. A ledger and a small brass scale rest on it.",
+        ["barrel"] = "A barrel of dry goods with a loose lid. It smells faintly of apples and salt.",
+        ["bookshelf"] = "Deep shelves crowded with jars, bundles and curious trinkets, all under a fine coat of dust.",
+        ["chest"] = "A wooden chest with iron corners, firmly locked. The key is surely behind the counter.",
+        ["plant"] = "A leafy plant in a clay pot, doing its best with the little light it gets.",
+        ["torch"] = "A torch in an iron bracket, set well away from the shelves.",
+    };
 
     public override IReadOnlyDictionary<string, string> Exits => new Dictionary<string, string>
     {

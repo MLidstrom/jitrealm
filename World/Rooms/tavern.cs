@@ -20,14 +20,14 @@ public sealed class Tavern : IndoorRoomBase, ISpawner, IHasCommands, IHallOfFame
         "#..TTc...TT...#",
         "#...c.....c...#",
         "#.............#",
-        "#F............#",
+        "#.............#",
         "#......@......#",
         "#.............#",
         "#..TTc...TTc..#",
         "#.............#",
         "#........RRRR.#",
         "#....m....i...#",
-        "#.............#",
+        "#......F......#",
         "###############",
     };
 
@@ -70,6 +70,9 @@ public sealed class Tavern : IndoorRoomBase, ISpawner, IHasCommands, IHallOfFame
 
     public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
     {
+        // What the scene calls the things in the room
+        ["chair"] = "A sturdy chair that has been mended more than once. No two in the room are alike.",
+        ["torch"] = "A torch in an iron bracket. The beam above it is black with years of smoke.",
         ["fireplace"] = "A stone fireplace with dancing flames and a well-worn hearthrug before it. " +
                         "The warmth is welcoming after a cold day outside. A brass poker and shovel " +
                         "lean against the stone surround.",

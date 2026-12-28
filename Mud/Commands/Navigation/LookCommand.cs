@@ -95,8 +95,10 @@ public class LookCommand : CommandBase
             return Task.CompletedTask;
         }
 
-        // Check room details
-        foreach (var (keyword, description) in room.Details)
+        // Check room details. A detail of that very name goes first: "barrel" contains "bar",
+        // and "tablet" contains "table"
+        foreach (var (keyword, description) in room.Details
+                     .OrderByDescending(d => d.Key.Equals(normalizedTarget, StringComparison.OrdinalIgnoreCase)))
         {
             if (keyword.ToLowerInvariant().Contains(normalizedTarget) ||
                 normalizedTarget.Contains(keyword.ToLowerInvariant()))
