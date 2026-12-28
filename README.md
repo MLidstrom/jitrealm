@@ -135,7 +135,7 @@ A room with a floor plan is drawn as an isometric scene above the text. The tile
 - The server holds every position, so all browsers in a room see the same thing. Telnet and SSH players are placed and moved by what they do and need no new commands. NPCs walk in from the door and out to it at the same pace as players.
 - The scene can be hidden, and everything it does can also be done with text and buttons.
 
-Seven rooms have a floor plan so far: the path where players start, the village square, the tavern, the general store, the smithy, the farmhouse and the post office.
+Every room of the world has a floor plan (a test requires it). New rooms made with `create` or `dig` get an empty one, and `dig`, `link` and `unlink` add and remove its doors.
 
 #### Giving a room a floor plan
 
@@ -354,6 +354,8 @@ These commands manage room connections by editing source files:
 - `unlink north --both` — remove both this exit and the reverse exit
 
 All commands edit room source files directly and trigger hot-reload.
+
+**Floor plans:** `create room` and `dig` give a new room a plan (15 by 15, walls or grass and a start place). `dig`, `link` and `unlink` put a door in the plan for each exit they add and take it away with the exit. Furniture is added by hand, and so are doors for exits written by hand (see "Giving a room a floor plan" above).
 
 ### Wizard Homes
 Wizards can have personal home rooms at `World/Rooms/Homes/{letter}/{name}/home.cs`:

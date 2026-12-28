@@ -42,7 +42,7 @@ public static class RoomFileEditor
             return new EditResult(false, "Could not find Exits property in room file. Is it using the standard pattern?");
         }
 
-        await File.WriteAllTextAsync(roomFilePath, modifiedContent);
+        await File.WriteAllTextAsync(roomFilePath, FloorPlanEditor.AddDoor(modifiedContent, normalizedDir));
         return new EditResult(true);
     }
 
@@ -76,6 +76,7 @@ public static class RoomFileEditor
         }
 
         modifiedContent = RemoveHiddenExit(modifiedContent, normalizedDir);
+        modifiedContent = FloorPlanEditor.RemoveDoor(modifiedContent, normalizedDir);
 
         await File.WriteAllTextAsync(roomFilePath, modifiedContent);
         return new EditResult(true);
@@ -193,7 +194,8 @@ public static class RoomFileEditor
 
         if (match.Success)
         {
-            var dictContent = match.Groups[1].Value;
+            // An exit that is commented out, as in the templates, is not one
+            var dictContent = Regex.Replace(match.Groups[1].Value, @"//[^\n]*", "");
 
             // Match individual entries: ["key"] = "value"
             var entryPattern = @"\[\s*""([^""]+)""\s*\]\s*=\s*""([^""]+)""";
@@ -259,9 +261,8 @@ public static class RoomFileEditor
     /// </summary>
     private static string? RemoveExitFromContent(string content, string direction)
     {
-        // Match the specific entry to remove
-        // Handle both with and without trailing comma
-        var entryPattern = $@",?\s*\[""{Regex.Escape(direction)}""\]\s*=\s*""[^""]+""[,\s]*";
+        // The entry and its own comma, but not one that is commented out
+        var entryPattern = $@"(?<!//[^\n]*)\[\s*""{Regex.Escape(direction)}""\s*\]\s*=\s*""[^""]*""[ \t]*,?[ \t]*";
 
         // First try to find the Exits dictionary (parentheses optional)
         var dictPattern = @"(\bExits\s*(?:=>|=)\s*new\s*(?:Dictionary<string,\s*string>)?\s*(?:\(\s*\))?\s*\{)([^}]*)(\})";
@@ -274,13 +275,10 @@ public static class RoomFileEditor
         var dictContent = dictMatch.Groups[2].Value;
         var suffix = dictMatch.Groups[3].Value;
 
-        // Remove the entry from the dictionary content
+        // Remove the entry and the line it leaves empty. Nothing else is moved, so that no line can
+        // end up inside a comment; a comma after the last entry is allowed
         var modifiedDictContent = Regex.Replace(dictContent, entryPattern, "", RegexOptions.IgnoreCase);
-
-        // Clean up any double commas or leading/trailing commas
-        modifiedDictContent = Regex.Replace(modifiedDictContent, @",\s*,", ",");
-        modifiedDictContent = Regex.Replace(modifiedDictContent, @"^\s*,", "");
-        modifiedDictContent = Regex.Replace(modifiedDictContent, @",\s*$", "");
+        modifiedDictContent = Regex.Replace(modifiedDictContent, @"\r?\n[ \t]*(?=\r?\n)", "");
 
         var newContent = prefix + modifiedDictContent + suffix;
         return content.Substring(0, dictMatch.Index) + newContent + content.Substring(dictMatch.Index + dictMatch.Length);

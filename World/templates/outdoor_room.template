@@ -4,8 +4,35 @@ using JitRealm.Mud;
 /// <summary>
 /// {{CLASS_NAME}} - an outdoor room (shows time and weather).
 /// </summary>
-public sealed class {{CLASS_NAME}} : OutdoorRoomBase
+public sealed class {{CLASS_NAME}} : OutdoorRoomBase, IHasFloorPlan
 {
+    // The scene of the graphical client, 15 by 15. North is up. dig, link and unlink keep the doors;
+    // paths and things are added here by hand (the tiles: World/data/tiles.json)
+    public IReadOnlyList<string> FloorPlan => new[]
+    {
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,@,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+        ",,,,,,,,,,,,,,,",
+    };
+
+    public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string> { [','] = "floor_grass" };
+
+    public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>();
+
+    public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string> { ['@'] = "start" };
+
     protected override string GetDefaultName() => "{{NAME}}";
 
     protected override string GetDefaultDescription() =>

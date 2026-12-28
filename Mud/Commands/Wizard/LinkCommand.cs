@@ -46,11 +46,11 @@ public class LinkCommand : WizardCommandBase
         // Get world root and paths
         var worldRoot = WizardFilesystem.GetWorldRoot(context);
 
-        // Normalize target path (strip .cs if present, ensure it doesn't start with /)
+        // A blueprint ID ends in .cs: without it the target is not reloaded, and a room could link to itself
         var targetBlueprintId = targetPath.TrimStart('/');
-        if (targetBlueprintId.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
+        if (!targetBlueprintId.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
         {
-            targetBlueprintId = targetBlueprintId[..^3];
+            targetBlueprintId += ".cs";
         }
 
         var targetFilePath = RoomFileEditor.GetFilePathFromBlueprintId(targetBlueprintId, worldRoot);
@@ -58,12 +58,12 @@ public class LinkCommand : WizardCommandBase
         // Validate target room exists
         if (!File.Exists(targetFilePath))
         {
-            context.Output($"Room not found: {targetBlueprintId}.cs");
+            context.Output($"Room not found: {targetBlueprintId}");
             context.Output($"Use 'dig {direction} {Path.GetFileNameWithoutExtension(targetBlueprintId)}' to create it.");
             return;
         }
 
-        context.Output($"Validating {targetBlueprintId}.cs... OK");
+        context.Output($"Validating {targetBlueprintId}... OK");
 
         // Get current room's blueprint ID and file path
         var currentBlueprintId = GetBlueprintIdFromInstanceId(currentRoomId);

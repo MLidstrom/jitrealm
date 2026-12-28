@@ -136,12 +136,11 @@ public class UnlinkCommand : WizardCommandBase
 
             if (removeBoth && targetFilePath is not null && File.Exists(targetFilePath))
             {
-                var normalizedTarget = targetBlueprintId;
-                if (normalizedTarget.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
-                {
-                    normalizedTarget = normalizedTarget[..^3];
-                }
-                await context.State.Objects!.ReloadBlueprintAsync(normalizedTarget, context.State);
+                // An exit may be written with or without .cs; the blueprint ID always has it
+                var reloadId = targetBlueprintId.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+                    ? targetBlueprintId
+                    : targetBlueprintId + ".cs";
+                await context.State.Objects!.ReloadBlueprintAsync(reloadId, context.State);
             }
         }
         catch (Exception ex)

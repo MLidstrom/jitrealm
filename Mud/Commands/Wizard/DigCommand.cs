@@ -160,6 +160,7 @@ public class DigCommand : WizardCommandBase
             {
                 // Replace the empty Exits dictionary with one containing the reverse exit
                 newRoomContent = AddExitToTemplate(newRoomContent, reverseDir, currentBlueprintId);
+                newRoomContent = FloorPlanEditor.AddDoor(newRoomContent, reverseDir);
             }
         }
 

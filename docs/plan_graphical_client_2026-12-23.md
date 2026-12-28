@@ -421,7 +421,7 @@ Läget 2026-12-27. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget ru
 | Smedens lager (tyst rum) | `blacksmith_storage.cs` | ja | nej | nej |
 | Mall för trollkarlshem | `generic/home.cs` | ja | nej | nej |
 
-2026-12-27: alla rum har golvplan, och ett test (`EveryRoomOfTheWorldHasAFloorPlan`) kräver det. Nya rum som skapas med `create` eller `dig` får ingen plan av sig själva.
+2026-12-27: alla rum har golvplan, och ett test (`EveryRoomOfTheWorldHasAFloorPlan`) kräver det. Sedan 2026-12-28 får nya rum från `create` och `dig` en tom plan, och `dig`, `link` och `unlink` håller planens dörrar i takt med utgångarna (`FloorPlanEditor`, test `RoomBuildingPlanTests`). Möbler läggs in för hand.
 
 - [ ] G7.2 [C] Klart när klient 2.0, avsnitt 11, punkt 1 till 3 är uppfyllda i stigen, torget, krogen och affären.
 
