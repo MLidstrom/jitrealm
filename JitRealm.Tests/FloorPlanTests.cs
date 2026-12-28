@@ -360,8 +360,9 @@ public sealed class FloorPlanTests
         Assert.Contains(mentions, error);
     }
 
+    // A room is as large as it needs to be, but its plan is a rectangle within what the reader takes
     [Fact]
-    public void EveryRoomOfTheWorldIsFifteenByFifteen()
+    public void EveryRoomOfTheWorldHasARectangularPlan()
     {
         var planned = Directory.EnumerateFiles(Path.Combine(Repository.Root, "World", "Rooms"), "*.cs", SearchOption.AllDirectories)
             .Select(file => (file, plan: System.Text.RegularExpressions.Regex.Match(File.ReadAllText(file),
@@ -375,7 +376,8 @@ public sealed class FloorPlanTests
             var rows = System.Text.RegularExpressions.Regex.Matches(room.plan.Groups[1].Value, "\"([^\"]*)\"")
                 .Select(row => row.Groups[1].Value)
                 .ToList();
-            Assert.True(rows.Count == 15 && rows.All(r => r.Length == 15), $"{Path.GetFileName(room.file)} is not 15 by 15.");
+            Assert.True(rows.Count is >= 3 and <= FloorPlanReader.MaxSize && rows[0].Length is >= 3 and <= FloorPlanReader.MaxSize &&
+                rows.All(r => r.Length == rows[0].Length), $"{Path.GetFileName(room.file)} is not a rectangle of 3 to {FloorPlanReader.MaxSize} cells.");
         });
     }
 
