@@ -1,6 +1,6 @@
 <script lang="ts">
 	import SceneView from '#lib/components/SceneView.svelte';
-	import type { Scene, SceneTile } from '#lib/protocol.ts';
+	import type { Scene, SceneTile, Weather } from '#lib/protocol.ts';
 
 	// A room written by hand, so that the scene can be tried without a server
 	const tile = (name: string, kind: SceneTile['kind'], height: number): SceneTile => ({ name, kind, sprite: name, height, walkable: height === 0 });
@@ -69,6 +69,11 @@
 	<label>Darkness <input type="range" min="0" max="0.95" step="0.05" bind:value={dark} /></label>
 	<label>Light radius <input type="range" min="0.5" max="2" step="0.1" bind:value={radius} /></label>
 	<label>Flicker <input type="range" min="0" max="3" step="0.25" bind:value={flicker} /></label>
+	<label>Weather <select value={scene.weather ?? 'clear'} onchange={(e) => (scene = { ...scene, weather: e.currentTarget.value as Weather })}>
+		<option>clear</option>
+		<option>rain</option>
+		<option>fog</option>
+	</select></label>
 	<p>Clicked cell: <output>{last}</output></p>
 	<p>Command: <code>{command}</code></p>
 </main>

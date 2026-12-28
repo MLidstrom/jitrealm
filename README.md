@@ -130,8 +130,9 @@ The adventure layer (combat, monsters, weapons and armor, levels, bounties and s
 A room with a floor plan is drawn as an isometric scene above the text. The tiles are still simple placeholder shapes; painted art is not in yet.
 
 - Click or tap the floor to walk there. Click a door to walk to it and leave through it.
-- Click a person or a thing for a menu: **Examine** sends `look at ...`. A thing also has **Walk here**, which walks there. Someone else has **Talk** and **Give**, which fill in `tell` and `give` for you to finish, and **Attack** where the game's rules allow an attack. Furniture without a description in its room answers that you do not see it.
+- Click a person or a thing for a menu: **Examine** sends `look at ...`. A thing also has **Walk here**, which walks there. Someone else has **Talk** and **Give**, which fill in `tell` and `give` for you to finish, and **Attack** where the game's rules allow an attack. Every piece of furniture in the shipped rooms has a description.
 - What is said in the room shows as a speech bubble and stays in the text.
+- Outdoors the scene follows the sky: it darkens at night, and rain and fog are drawn over it.
 - The server holds every position, so all browsers in a room see the same thing. Telnet and SSH players are placed and moved by what they do and need no new commands. NPCs walk in from the door and out to it at the same pace as players.
 - The scene can be hidden, and everything it does can also be done with text and buttons.
 
@@ -139,7 +140,7 @@ Every room of the world has a floor plan (a test requires it). New rooms made wi
 
 #### Giving a room a floor plan
 
-A room implements `IHasFloorPlan` ([Mud/IHasFloorPlan.cs](Mud/IHasFloorPlan.cs)): rows of characters, what each character means, which character is the door of which exit, and where NPCs, items and arriving players stand. [World/Rooms/tavern.cs](World/Rooms/tavern.cs) is an example. The tile names are listed in `World/data/tiles.json`. Village rooms are 15 by 15 including the walls (at most 32 by 32).
+A room implements `IHasFloorPlan` ([Mud/IHasFloorPlan.cs](Mud/IHasFloorPlan.cs)): rows of characters, what each character means, which character is the door of which exit, and where NPCs, items and arriving players stand. [World/Rooms/tavern.cs](World/Rooms/tavern.cs) is an example. The tile names are listed in `World/data/tiles.json`. Village rooms are 15 by 15 including the walls (at most 32 by 32). Water cannot be walked on. Give each piece of furniture an entry of the same name in the room's `Details` (`torch` for a wall torch), which is what **Examine** shows; a test requires it.
 
 Saving either file takes effect at once. A plan with a fault gives the room no scene, the room otherwise works as before, and wizards are told why. Every visible exit needs a door; a door to a hidden exit is sent as wall.
 

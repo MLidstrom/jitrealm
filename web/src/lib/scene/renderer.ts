@@ -10,6 +10,7 @@ import { drawOrder, type Footprint } from './order.ts';
 import { pickEntity, pickTile, type Picked } from './pick.ts';
 import { halfWidth, roomBounds, side, toCell, toScreen } from './projection.ts';
 import { wallHeight } from './walls.ts';
+import { fogBanks, rainDrops } from './weather.ts';
 
 export interface Tune {
 	/** Replaces the darkness of the scene */
@@ -168,10 +169,22 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 	darkRoot.addChild(veil, cuts);
 	const dark = RenderTexture.create({ width: app.screen.width, height: app.screen.height, resolution });
 	const overlay = new Sprite(dark);
+	// Rain and fog lie over the dark, under the names
+	const weather = new Graphics();
+	const fog = new Container();
+	// Soft spots, so that a bank has no edge
+	const banks = fogBanks(0, 1, 1).map(() => {
+		const bank = new Sprite(soft);
+		bank.anchor.set(0.5);
+		bank.tint = 0xc4ccd8;
+		bank.alpha = 0.3;
+		fog.addChild(bank);
+		return bank;
+	});
 	const front = new Container();
 	const ring = new Graphics();
 	front.addChild(glows, ring, signs);
-	app.stage.addChild(world, overlay, front);
+	app.stage.addChild(world, overlay, weather, fog, front);
 
 	let scene: Scene | null = null;
 	let tune: Tune = {};
@@ -352,6 +365,24 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		app.renderer.render({ container: darkRoot, target: dark, clear: true });
 	}
 
+	function paintWeather(time: number): void {
+		weather.clear();
+		fog.visible = scene?.weather === 'fog';
+		if (!scene || !scene.weather || scene.weather === 'clear') return;
+		const { width, height } = app.screen;
+		const at = still.matches ? 0 : time;
+		if (scene.weather === 'rain') {
+			for (const drop of rainDrops(at, width, height)) weather.moveTo(drop.x, drop.y).lineTo(drop.x - 3, drop.y + 12);
+			weather.stroke({ width: 1.5, color: 0xaec6e8, alpha: 0.55 });
+			return;
+		}
+		weather.rect(0, 0, width, height).fill({ color: 0xc4ccd8, alpha: 0.16 });
+		fogBanks(at, width, height).forEach((bank, i) => {
+			banks[i].position.set(bank.x, bank.y);
+			banks[i].setSize(bank.rx * 3, bank.ry * 4);
+		});
+	}
+
 	function remove(id: string, f: Figure): void {
 		f.view.destroy({ children: true });
 		figuresById.delete(id);
@@ -397,6 +428,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		placeSigns();
 		drawRing();
 		paintDark(performance.now() / 1000);
+		paintWeather(performance.now() / 1000);
 	}
 	app.ticker.add(frame);
 

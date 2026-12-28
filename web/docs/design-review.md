@@ -24,6 +24,9 @@ The play screen was rebuilt after the mockup on 2026-12-26 (three columns, scene
 bar; the interface was Swedish until 2026-12-27 and is English since). Dark Blue is the default theme and has a written exception from the rule
 against a dark dashboard (G5.19 in `docs/plan_graphical_client_2026-12-23.md`).
 
+Since 2026-12-28 an outdoor scene draws rain and fog; `/design/scene` has a Weather control to look at
+them. They move, and stand still with reduced motion. Include them when the scene screens are reviewed.
+
 ## Questions for every screen
 
 1. Could the screen belong to any generic AI-generated game site?

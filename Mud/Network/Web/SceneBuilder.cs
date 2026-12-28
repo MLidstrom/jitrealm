@@ -42,7 +42,8 @@ public sealed record Scene(
     string? Sky,
     double Ambient,
     string You,
-    IReadOnlyList<SceneEntity> Entities);
+    IReadOnlyList<SceneEntity> Entities,
+    string Weather = SceneBuilder.ClearWeather);
 
 /// <summary>What a client has been told, to find out what has changed.</summary>
 public sealed record SceneSnapshot(
@@ -54,7 +55,8 @@ public sealed record SceneSnapshot(
     string? Sky,
     double Ambient,
     string You,
-    IReadOnlyList<SceneEntity> Entities)
+    IReadOnlyList<SceneEntity> Entities,
+    string Weather = SceneBuilder.ClearWeather)
 {
     /// <summary>Whether only the things in the room can differ; else the whole scene is sent again.</summary>
     public bool SameRoomAs(SceneSnapshot other) =>
@@ -102,7 +104,8 @@ public static class SceneBuilder
             .Select(d => new SceneDoor(d.X, d.Y, d.Exit))
             .ToList();
 
-        return new SceneSnapshot(roomId, view.Name, plan, doors, room.IsOutdoors, view.Sky, Ambient(state), playerId, entities);
+        return new SceneSnapshot(roomId, view.Name, plan, doors, room.IsOutdoors, view.Sky, Ambient(state), playerId, entities,
+            room.IsOutdoors ? Weather(state) : ClearWeather);
 
         void Add(string id, string kind, string name, string? posture)
         {
@@ -168,7 +171,8 @@ public static class SceneBuilder
         var flat = Placed(plan.FlatThings.Take(MaxFlat));
 
         return new Scene(snapshot.RoomName, plan.Width, plan.Height, tiles, cells, furniture, flat, snapshot.Doors,
-            lights, snapshot.Outdoors, snapshot.Sky, snapshot.Ambient, snapshot.You, snapshot.Entities);
+            lights, snapshot.Outdoors, snapshot.Sky, snapshot.Ambient, snapshot.You, snapshot.Entities,
+            snapshot.Weather);
     }
 
     /// <summary>What has changed between two snapshots of the same room, or null when nothing has.</summary>
@@ -191,11 +195,12 @@ public static class SceneBuilder
         var left = old.Keys.ToList();
         var sky = before.Sky == after.Sky ? null : after.Sky;
         double? ambient = before.Ambient == after.Ambient ? null : after.Ambient;
-        if (entered.Count + left.Count + moved.Count + changed.Count == 0 && sky is null && ambient is null)
+        var weather = before.Weather == after.Weather ? null : after.Weather;
+        if (entered.Count + left.Count + moved.Count + changed.Count == 0 && sky is null && ambient is null && weather is null)
             return null;
 
         static IReadOnlyList<T>? Any<T>(List<T> list) => list.Count > 0 ? list : null;
-        return new SceneUpdateMessage(Any(entered), Any(left), Any(moved), Any(changed), sky, ambient);
+        return new SceneUpdateMessage(Any(entered), Any(left), Any(moved), Any(changed), sky, ambient, Weather: weather);
     }
 
     /// <summary>
@@ -245,6 +250,17 @@ public static class SceneBuilder
 
     private static double Ambient(WorldState state) =>
         state.Daemons.Get<ITimeDaemon>("TIME_D") is { } time ? Ambient(time.Hour, time.Minute) : 1;
+
+    public const string ClearWeather = "clear";
+
+    // What the client draws over a room outdoors: rain, or else fog where one cannot see far
+    private static string Weather(WorldState state) =>
+        state.Daemons.Get<IWeatherDaemon>("WEATHER_D") switch
+        {
+            { IsRaining: true } => "rain",
+            { IsLowVisibility: true } => "fog",
+            _ => ClearWeather
+        };
 
     private static string Short(string text) => text.Length <= MaxNameLength ? text : text[..MaxNameLength];
 }

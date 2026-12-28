@@ -26,6 +26,7 @@ export function applySceneUpdate(scene: Scene | null, update: SceneUpdate): Scen
 		...scene,
 		sky: update.sky ?? scene.sky,
 		ambient: update.ambient ?? scene.ambient,
+		weather: update.weather ?? scene.weather,
 		entities: [...entities, ...(update.entered ?? [])],
 		leaving: update.leaving
 	};

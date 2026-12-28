@@ -100,6 +100,8 @@ export interface Scene {
 	outdoors: boolean;
 	sky?: string;
 	ambient: number;
+	/** What falls or hangs over a room outdoors; clear when absent */
+	weather?: Weather;
 	/** The player's own figure among the entities */
 	you: string;
 	entities: SceneEntity[];
@@ -113,6 +115,8 @@ export interface SceneLeave {
 	path: number[][];
 }
 
+export type Weather = 'clear' | 'rain' | 'fog';
+
 export interface SceneUpdate {
 	entered?: SceneEntity[];
 	left?: string[];
@@ -120,6 +124,7 @@ export interface SceneUpdate {
 	changed?: SceneEntity[];
 	sky?: string;
 	ambient?: number;
+	weather?: Weather;
 	leaving?: SceneLeave[];
 }
 

@@ -1,6 +1,7 @@
 # Plan: Klient 2.0, isometrisk vy
 
 **Datum:** 2026-12-21
+**Status (2026-12-28):** Sedan 2026-12-27 har alla rum golvplan, det finns fler platshållarrutor och scenen visar regn och dimma.
 **Status (2026-12-27):** Till stor del byggd: golvplaner, position, gång, protokoll och scen (fas 1 till 4), samt pratbubblor och meny på personer och föremål. Kvar: grafiken, tangentstyrning (WASD och piltangenter) och härdning. Aktuell status står i [plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md). Resten av dokumentet är planen så som den skrevs.
 **Målgrupp:** utvecklare, designers och världsbyggare i JitRealm
 **Bygger på:** [plan_web_mobile_client_2026-12-21.md](plan_web_mobile_client_2026-12-21.md) (kallas 1.0 här)

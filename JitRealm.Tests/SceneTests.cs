@@ -69,6 +69,48 @@ public sealed class SceneTests
         Assert.False(scene.Outdoors);
     }
 
+    private sealed class Sky : IWeatherDaemon
+    {
+        public string Id => "daemons/sky.cs";
+        public string Name => "sky";
+        public string Description => "";
+        public IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>();
+        public string DaemonId => "WEATHER_D";
+        public void Initialize(IMudContext ctx) { }
+        public void Create(WorldState state) { }
+        public bool IsRaining { get; set; }
+        public bool IsLowVisibility { get; set; }
+        public bool IsDangerous => false;
+        public string WeatherDescription => "";
+    }
+
+    [Fact]
+    public async Task RainAndFogAreToldOfOutdoorsOnly()
+    {
+        var (world, player) = await VaultAsync();
+        using var _ = world;
+        var sky = new Sky { IsRaining = true, IsLowVisibility = true };
+        world.State.Daemons.Register(sky, sky.Id);
+
+        var indoors = SceneBuilder.Capture(world.State, player)!;
+        Assert.Equal("clear", indoors.Weather);
+
+        world.Write("Rooms/yard.cs", Source.Replace("class Vault : IndoorRoomBase", "class Vault : OutdoorRoomBase"));
+        await world.State.Objects!.LoadAsync<IRoom>("Rooms/yard.cs", world.State);
+        var walker = await world.SpawnLivingAsync("Rooms/yard.cs");
+        world.AddSession(walker, "Tom");
+
+        var rain = SceneBuilder.Capture(world.State, walker)!;
+        sky.IsRaining = false;
+        var fog = SceneBuilder.Capture(world.State, walker)!;
+        sky.IsLowVisibility = false;
+        var clear = SceneBuilder.Capture(world.State, walker)!;
+
+        Assert.Equal(("rain", "fog", "clear"), (rain.Weather, fog.Weather, clear.Weather));
+        Assert.Equal("fog", SceneBuilder.Diff(rain, fog)!.Weather);
+        Assert.Equal("rain", SceneBuilder.Build(world.State, rain).Weather);
+    }
+
     [Fact]
     public async Task OnlyALivingThatMayBeAttackedIsMarkedSo()
     {
