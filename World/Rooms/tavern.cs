@@ -18,18 +18,18 @@ public sealed class Tavern : IndoorRoomBase, ISpawner, IHasCommands, IHallOfFame
         "t......N......t",
         "...............",
         "...............",
-        "...TTc...aa....",
-        "....c.....c....",
+        "..cTTc...aac...",
         "...............",
         "...............",
-        ".......@.......",
+        "f..............",
+        ".......@.ddc...",
         "...............",
-        "...bbc...ddc...",
+        "..cbb..........",
         "...............",
         ".........eeee..",
         ".....g....i....",
         "...............",
-        ".......f.......",
+        "...............",
     };
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
@@ -60,6 +60,15 @@ public sealed class Tavern : IndoorRoomBase, ISpawner, IHasCommands, IHallOfFame
     public IReadOnlyList<(string Tile, int X, int Y, bool Turned)> FlatThings => new[]
     {
         ("rug", 2, 5, true),
+    };
+
+    public IReadOnlyList<(string Tile, int X, int Y, string Facing)> Facings => new[]
+    {
+        ("chair", 2, 3, "e"),
+        ("chair", 5, 3, "w"),
+        ("chair", 11, 3, "w"),
+        ("chair", 11, 7, "w"),
+        ("chair", 2, 9, "e"),
     };
 
     public IReadOnlyDictionary<char, string> FloorMaterials => new Dictionary<char, string>

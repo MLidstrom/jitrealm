@@ -6,19 +6,19 @@ public sealed class KeeperHut : RoomBase, ISpawner, IHasRoomDesign
     // The room as drawn in the room editor (tools/RoomEditor). North is up
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        "w......fh.....p",
+        ".......fh.....p",
         "...............",
         "...............",
-        "...........TT..",
-        "...........c...",
+        "w.........cTT..",
+        "...............",
         "...............",
         "B......d.......",
         "B..............",
         "..............a",
-        "..............a",
+        "b.............a",
         "...............",
         "...............",
-        "b......@.......",
+        ".......@.......",
         "...............",
         ".......S.......",
     };
@@ -46,6 +46,15 @@ public sealed class KeeperHut : RoomBase, ISpawner, IHasRoomDesign
         ['@'] = "start",
         ['d'] = "npcs/hollow_keeper.cs",
         ['h'] = "Items/hollow_tablet.cs",
+    };
+
+    public IReadOnlyList<(string Tile, int X, int Y, string Facing)> Facings => new[]
+    {
+        ("fireplace", 7, 0, "s"),
+        ("wardrobe", 0, 3, "e"),
+        ("chair", 10, 3, "e"),
+        ("bookshelf", 14, 8, "w"),
+        ("chest", 0, 9, "e"),
     };
 
     public IReadOnlyDictionary<char, string> FloorMaterials => new Dictionary<char, string>

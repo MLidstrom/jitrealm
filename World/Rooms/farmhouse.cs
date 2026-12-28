@@ -12,8 +12,8 @@ public sealed class Farmhouse : IndoorRoomBase, ISpawner, IHasRoomDesign
     public IReadOnlyList<string> FloorPlan => new[]
     {
         "t.....f.....w..",
-        "...............",
-        "b.b............",
+        "b..............",
+        "b..............",
         "b..............",
         ".....c..c......",
         "......TT.......",
@@ -54,11 +54,17 @@ public sealed class Farmhouse : IndoorRoomBase, ISpawner, IHasRoomDesign
 
     public IReadOnlyList<(string Tile, int X, int Y, bool Turned)> FlatThings => new[]
     {
-        ("rug", 5, 2, false),
+        ("rug", 6, 2, true),
     };
 
     public IReadOnlyList<(string Tile, int X, int Y, string Facing)> Facings => new[]
     {
+        ("fireplace", 6, 0, "s"),
+        ("rug", 6, 2, "w"),
+        ("chair", 5, 4, "e"),
+        ("chair", 8, 4, "w"),
+        ("chair", 5, 6, "e"),
+        ("chair", 8, 6, "w"),
         ("torch_wall", 0, 14, "e"),
         ("torch_wall", 14, 14, "w"),
     };
