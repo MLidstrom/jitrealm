@@ -5,10 +5,10 @@ import 'pixi.js/unsafe-eval';
 import { Application, Container, Graphics, ImageSource, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture } from 'pixi.js';
 import type { Scene, SceneEntity, ScenePlaced, SceneTile } from '../protocol.ts';
 import type { Bubble } from '../scene.ts';
-import { cornersOf, footprintOf, inside, loadLibrary, mountOf, shapeOf, variant, viewOf, wallsOf, type Frame, type Wall } from './design.ts';
+import { cornersOf, footprintOf, inside, loadLibrary, mountOf, exitBy, shapeOf, variant, viewOf, wallsOf, type Frame, type Wall } from './design.ts';
 import { burning, darkness, flicker, phaseOf, sceneResolution } from './lighting.ts';
 import { drawOrder, type Footprint } from './order.ts';
-import { pickEntity, pickTile, type Picked } from './pick.ts';
+import { pickEntity, pickOpening, pickTile, type Picked } from './pick.ts';
 import { halfWidth, roomBounds, side, toCell, toScreen } from './projection.ts';
 import { wallHeight } from './walls.ts';
 import { fogBanks, rainDrops } from './weather.ts';
@@ -131,6 +131,8 @@ interface Solid extends Footprint {
 	view: Container;
 	/** The furniture it is, if it is furniture */
 	tile?: SceneTile;
+	/** The wall it is, if it is a wall of a design */
+	wall?: Wall;
 	/** Set for a wall of a design, which is more than one shape */
 	covers?: (at: { x: number; y: number }) => boolean;
 }
@@ -318,7 +320,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		view.addChild(new Graphics().poly(flat(...shape.top)).fill({ color: 0xdcd7ff, alpha: 0.16 }));
 		view.addChild(longEdges(shape.top, 2.5, 0.8));
 
-		return { ...footprintOf(w), view, covers: (at) => inside(at, shape.face) || inside(at, shape.top) };
+		return { ...footprintOf(w), view, wall: w, covers: (at) => inside(at, shape.face) || inside(at, shape.top) };
 	}
 
 	/** The shadow where a wall meets the floor, in steps that fade out. */
@@ -367,7 +369,10 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		for (const sprite of floors.removeChildren()) sprite.destroy();
 		for (const solid of built) solid.view.destroy({ children: true });
 		built = [];
-		const doors = new Set(next.doors.map((d) => `${d.x},${d.y}`));
+		// A way out with a door in the wall is taken through the door; any other is marked on the floor
+		const walls = next.design ? wallsOf(next.design) : [];
+		const doored = new Set(walls.map((w) => exitBy(w, next.doors)?.exit));
+		const doors = new Set(next.doors.filter((d) => !doored.has(d.exit)).map((d) => `${d.x},${d.y}`));
 
 		for (let y = 0; y < next.height; y++)
 			for (let x = 0; x < next.width; x++) {
@@ -599,7 +604,8 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 				if (figure.view.getBounds().rectangle.contains(screen.x, screen.y) || sign?.getBounds().rectangle.contains(screen.x, screen.y))
 					return { picked: pickEntity(figure.entity, scene!.you), x: figure.entity.x, y: figure.entity.y };
 			} else if (solid.covers ? solid.covers(at) : (solid.view as Graphics).containsPoint(at)) {
-				return solid.tile ? { picked: pickTile(solid.tile), x: solid.x, y: solid.y } : null;
+				const picked = solid.tile ? pickTile(solid.tile) : solid.wall ? pickOpening(solid.wall, scene!.doors) : null;
+				return picked && { picked, x: solid.x, y: solid.y };
 			}
 		}
 		const cell = toCell(at.x, at.y);
@@ -621,7 +627,8 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		const cell = toCell(at.x, at.y);
 		if (cell.x < 0 || cell.y < 0 || cell.x >= scene.width || cell.y >= scene.height) return;
 		const door = scene.doors.find((d) => d.x === cell.x && d.y === cell.y);
-		click({ x: cell.x, y: cell.y, exit: door?.exit });
+		const hasDoor = door && scene.design && wallsOf(scene.design).some((w) => exitBy(w, scene!.doors)?.exit === door.exit);
+		click({ x: cell.x, y: cell.y, exit: hasDoor ? undefined : door?.exit });
 	});
 
 	return {

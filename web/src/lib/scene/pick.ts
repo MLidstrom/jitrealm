@@ -2,6 +2,7 @@
 
 import { target } from '../completion.ts';
 import type { Scene, SceneEntity, ScenePlaced, SceneTile } from '../protocol.ts';
+import { exitBy, wallsOf, type Wall } from './design.ts';
 
 /** What was clicked, when it was something and not the bare floor. */
 export interface Picked {
@@ -14,6 +15,15 @@ export interface Picked {
 	/** Someone else than oneself, to talk and give to */
 	person?: boolean;
 	attackable?: boolean;
+	/** The door one can go through: the cell to walk to and the exit to take there */
+	through?: { x: number; y: number; exit: string };
+}
+
+/** A door or a window in a wall. */
+export function pickOpening(wall: Wall, doors: Scene['doors']): Picked | null {
+	if (!wall.opening) return null;
+	const through = exitBy(wall, doors);
+	return { name: through ? `${wall.opening} ${through.exit}` : wall.opening, target: wall.opening, reachable: false, ...(through && { through }) };
 }
 
 export function pickEntity(entity: SceneEntity, you: string): Picked {
@@ -54,11 +64,21 @@ export function sceneTargets(scene: Scene): Target[] {
 		const picked = pickTile(scene.tiles[index]);
 		if (!furniture.has(picked.target)) furniture.set(picked.target, { ...picked, key: `t:${picked.target}`, x, y, w, d });
 	}
+	// Doors and windows of the walls; a way out with a door is reached by its door
+	const openings = new Map<string, Target>();
+	for (const wall of scene.design ? wallsOf(scene.design) : []) {
+		const picked = pickOpening(wall, scene.doors);
+		if (!picked) continue;
+		const key = picked.through ? `d:${picked.through.exit}` : `o:${picked.name}`;
+		const at = picked.through ?? wall;
+		if (!openings.has(key)) openings.set(key, { ...picked, key, x: at.x, y: at.y, w: 1, d: 1 });
+	}
 	return [
 		...others.filter((e) => e.kind !== 'thing').map(figure),
 		...others.filter((e) => e.kind === 'thing').map(figure),
 		...furniture.values(),
-		...scene.doors.map((door) => ({ key: `d:${door.exit}`, name: door.exit, target: door.exit, exit: door.exit, reachable: true, x: door.x, y: door.y, w: 1, d: 1 })),
+		...openings.values(),
+		...scene.doors.filter((door) => !openings.has(`d:${door.exit}`)).map((door) => ({ key: `d:${door.exit}`, name: door.exit, target: door.exit, exit: door.exit, reachable: true, x: door.x, y: door.y, w: 1, d: 1 })),
 		...scene.entities.filter((e) => e.id === scene.you).map(figure)
 	];
 }

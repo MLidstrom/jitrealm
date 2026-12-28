@@ -59,6 +59,7 @@ export const en = {
 	room: 'Room',
 	close: 'Close',
 	examine: 'Examine',
+	goThrough: 'Go through',
 	walkHere: 'Walk here',
 	sceneOf: (room: string) => `Scene: ${room}`,
 	sceneThings: 'Things in the scene',

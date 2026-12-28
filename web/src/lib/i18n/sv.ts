@@ -61,6 +61,7 @@ export const sv: typeof en = {
 	room: 'Rum',
 	close: 'Stäng',
 	examine: 'Undersök',
+	goThrough: 'Gå igenom',
 	walkHere: 'Gå hit',
 	sceneOf: (room: string) => `Scen: ${room}`,
 	sceneThings: 'Saker i scenen',

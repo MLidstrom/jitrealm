@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SceneDesign } from '../src/lib/protocol.ts';
-import { cornersOf, EAST, footprintOf, inside, mountOf, shapeOf, SOUTH, viewOf, WEST, NORTH, tallWall, variant, wallsOf } from '../src/lib/scene/design.ts';
+import { cornersOf, EAST, footprintOf, inside, mountOf, shapeOf, SOUTH, viewOf, WEST, NORTH, tallWall, variant, wallsOf, exitBy } from '../src/lib/scene/design.ts';
+import { pickOpening } from '../src/lib/scene/pick.ts';
 import { drawOrder } from '../src/lib/scene/order.ts';
 import { lowWall } from '../src/lib/scene/walls.ts';
 
@@ -91,4 +92,14 @@ test('the variant of a place is always one of them', () => {
 			const v = variant(x, y, 16);
 			assert.ok(v >= 0 && v < 16 && Number.isInteger(v));
 		}
+});
+
+test('a door leads out when an exit is on one of its two cells', () => {
+	const [north, window, between] = wallsOf(design);
+	const doors = [{ x: 1, y: 0, exit: 'east' }];
+	assert.equal(exitBy(between, doors)?.exit, 'east');
+	assert.equal(exitBy(north, doors), undefined);
+	assert.deepEqual(pickOpening(between, doors)?.through, doors[0]);
+	assert.deepEqual(pickOpening(window, doors), { name: 'window', target: 'window', reachable: false });
+	assert.equal(pickOpening(north, doors), null);
 });

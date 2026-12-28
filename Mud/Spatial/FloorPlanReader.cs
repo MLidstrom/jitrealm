@@ -65,6 +65,18 @@ public sealed class ReadPlan
     public int Width { get; }
     public int Height { get; }
 
+    /// <summary>
+    /// The walls as a player may see them: a door beside the cell of a hidden exit is a plain wall.
+    /// </summary>
+    public IEnumerable<PlanWall> ShownWalls(IReadOnlySet<string> hiddenExits)
+    {
+        var hidden = Doors.Where(d => hiddenExits.Contains(d.Exit)).Select(d => (d.X, d.Y)).ToHashSet();
+        return (Design?.Walls ?? []).Select(w =>
+            w.Opening == "door" && (hidden.Contains((w.X, w.Y)) || hidden.Contains(w.Side == 'n' ? (w.X, w.Y - 1) : (w.X - 1, w.Y)))
+                ? w with { Opening = "" }
+                : w);
+    }
+
     /// <summary>Floor materials and walls, for a room built in the editor.</summary>
     public PlanDesign? Design { get; }
 

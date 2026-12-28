@@ -182,10 +182,11 @@ public static class SceneBuilder
 
         return new Scene(snapshot.RoomName, plan.Width, plan.Height, tiles, cells, furniture, flat, snapshot.Doors,
             lights, snapshot.Outdoors, snapshot.Sky, snapshot.Ambient, snapshot.You, snapshot.Entities,
-            snapshot.Weather, Design(plan));
+            snapshot.Weather, Design(plan, plan.ShownWalls(
+                plan.Doors.Where(d => !shown.Contains((d.X, d.Y))).Select(d => d.Exit).ToHashSet())));
     }
 
-    private static SceneDesign? Design(ReadPlan plan)
+    private static SceneDesign? Design(ReadPlan plan, IEnumerable<PlanWall> shownWalls)
     {
         if (plan.Design is not { } design)
             return null;
@@ -205,7 +206,7 @@ public static class SceneBuilder
         }
 
         var floor = design.Floor.Select(row => row.Select(Index).ToArray()).ToList();
-        var walls = design.Walls.Take(MaxWalls).Select(w => new[]
+        var walls = shownWalls.Take(MaxWalls).Select(w => new[]
         {
             w.X, w.Y, w.Side == 'n' ? 0 : 1, Index(w.Near), Index(w.Far),
             w.Opening switch { "door" => 1, "window" => 2, _ => 0 }, Index(w.Material)

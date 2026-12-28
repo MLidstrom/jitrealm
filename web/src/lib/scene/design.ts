@@ -1,7 +1,7 @@
 // Floors and walls of a room drawn in the room editor: where each wall stands and which piece of a
 // sprite map it wears. No drawing here; renderer.ts does that.
 
-import type { SceneDesign } from '../protocol.ts';
+import type { Scene, SceneDesign } from '../protocol.ts';
 import type { Footprint } from './order.ts';
 import { toScreen, type Point } from './projection.ts';
 import { lowWall } from './walls.ts';
@@ -42,6 +42,12 @@ export function wallsOf(design: SceneDesign): Wall[] {
 			to: at.has(side === 0 ? `${x + 1},${y},0` : `${x},${y + 1},1`) ? 1 : 1 + thick / 2
 		};
 	});
+}
+
+/** The way out that a door leads to: the exit on one of the two cells the door stands between. */
+export function exitBy(wall: Wall, doors: Scene['doors']): Scene['doors'][number] | undefined {
+	const [bx, by] = wall.side === 'n' ? [wall.x, wall.y - 1] : [wall.x - 1, wall.y];
+	return wall.opening === 'door' ? doors.find((d) => (d.x === wall.x && d.y === wall.y) || (d.x === bx && d.y === by)) : undefined;
 }
 
 export const footprintOf = (wall: Wall): Footprint => ({ x: wall.x, y: wall.y, w: wall.side === 'n' ? 1 : 0, d: wall.side === 'w' ? 1 : 0 });

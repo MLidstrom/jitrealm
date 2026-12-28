@@ -77,6 +77,21 @@ public sealed class RoomDesignTests
     }
 
     [Fact]
+    public async Task ADoorToAHiddenExitIsShownAsWall()
+    {
+        var room = Divided("door") with { Exits = [new ExitDoc(3, 1, "north")] };
+        var withExit = Template.Replace("// [\"north\"] = \"Rooms/other_room.cs\",", "[\"north\"] = \"Rooms/other_room.cs\",");
+        var (source, errors) = RoomDesignFile.Write(withExit, room, Tiles, material => material);
+        Assert.Empty(errors);
+        var (world, _, plan) = await LoadAsync(source!);
+        using var _world = world;
+
+        var hidden = new HashSet<string> { "north" };
+        Assert.Equal(1, plan.ShownWalls(new HashSet<string>()).Count(w => w.Opening == "door"));
+        Assert.DoesNotContain(plan.ShownWalls(hidden), w => w.Opening == "door");
+    }
+
+    [Fact]
     public void WhatIsWrittenIsReadBack()
     {
         var room = Divided("door");

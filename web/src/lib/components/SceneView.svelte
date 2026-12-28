@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { t } from '#lib/i18n/index.ts';
 	import type { Scene } from '#lib/protocol.ts';
-	import { sceneTargets, type Target } from '#lib/scene/pick.ts';
+	import { sceneTargets, type Picked, type Target } from '#lib/scene/pick.ts';
 	import type { Click, SceneRenderer, Tune } from '#lib/scene/renderer.ts';
 	import type { Bubble } from '#lib/scene.ts';
 
@@ -37,7 +37,10 @@
 	/** The button a menu was opened with from the keyboard */
 	let opener: HTMLElement | null = null;
 	const stop = $derived(targets.some((target) => target.key === current) ? current : targets[0]?.key);
-	const label = (target: Target) => (target.exit ? t.sceneDoor(target.exit) : target.name);
+	const label = (target: Picked & { exit?: string }) => {
+		const exit = target.through?.exit ?? target.exit;
+		return exit ? t.sceneDoor(exit) : target.name;
+	};
 
 	function arrows(e: KeyboardEvent, within: HTMLElement) {
 		const buttons = [...within.querySelectorAll('button')];
@@ -165,14 +168,17 @@
 			role="menu"
 			tabindex="-1"
 			onkeydown={menuKey}
-			aria-label={menu.on.name}
+			aria-label={label(menu.on)}
 			bind:this={list}
 			bind:offsetHeight={menuHeight}
 			style:left="{Math.max(0, Math.min(menu.on.left, width - 160))}px"
 			style:top="{Math.max(0, Math.min(menu.on.top, height - menuHeight))}px"
 		>
-			<p lang="en">{menu.on.name}</p>
+			<p>{label(menu.on)}</p>
 			<button role="menuitem" onclick={() => choose((at) => send(`look at ${at.on!.target}`))}>{t.examine}</button>
+			{#if menu.on.through}
+				<button role="menuitem" onclick={() => choose((at) => walk(at.on!.through!))}>{t.goThrough}</button>
+			{/if}
 			{#if menu.on.person}
 				<button role="menuitem" onclick={() => choose((at) => fill(`tell ${at.on!.target} `))}>{t.actions.talk}</button>
 				<!-- The cursor is left where the item's name goes -->

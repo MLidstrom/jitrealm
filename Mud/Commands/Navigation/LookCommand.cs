@@ -230,6 +230,17 @@ public class LookCommand : CommandBase
             }
         }
 
+        // A door or a window in the walls of the room, when nothing in it says more about it
+        if (normalizedTarget is "door" or "window" &&
+            context.State.FloorPlans.Check(room)?.Plan is { } plan &&
+            plan.ShownWalls(room.HiddenExits).Any(w => w.Opening == normalizedTarget))
+        {
+            context.Output(normalizedTarget == "door"
+                ? "A door of dark planks, held together by iron bands, in a frame of stone."
+                : "A narrow arched window with small panes set in lead.");
+            return Task.CompletedTask;
+        }
+
         context.Output($"You don't see '{target}' here.");
         return Task.CompletedTask;
     }

@@ -21,7 +21,13 @@ test('the sample scene is drawn under the content security policy and a click gi
 	});
 	await scene.click({ position: middle(10, 8) });
 	await expect(page.getByRole('status')).toHaveText('10, 8');
+	// The floor before a door is only floor; the door itself has a menu with the way through
 	await scene.click({ position: middle(7, 0) });
+	await expect(page.getByRole('status')).toHaveText('7, 0');
+	const edge = middle(7, -0.5);
+	await scene.click({ position: { x: edge.x, y: edge.y - 120 * scale } });
+	await expect(page.getByRole('menuitem')).toHaveText(['Examine', 'Go through']);
+	await page.getByRole('menuitem', { name: 'Go through' }).click();
 	await expect(page.getByRole('status')).toHaveText('7, 0, north');
 
 	// A figure opens a menu; its body stands above the middle of its cell
@@ -95,8 +101,11 @@ test('everything in the scene can be reached and used with the keyboard', async 
 	await page.keyboard.press('Home');
 	await expect(list.getByRole('button').first()).toBeFocused();
 
-	// A door is walked to at once
+	// A door offers to be looked at and gone through
 	await list.getByRole('button', { name: 'Door north' }).focus();
+	await page.keyboard.press('Enter');
+	await page.keyboard.press('ArrowDown');
+	await expect(page.getByRole('menuitem', { name: 'Go through' })).toBeFocused();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('status')).toHaveText(/north$/);
 

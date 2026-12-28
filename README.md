@@ -129,7 +129,7 @@ The adventure layer (combat, monsters, weapons and armor, levels, bounties and s
 
 A room with a floor plan is drawn as an isometric scene above the text. The tiles are still simple placeholder shapes; painted art is not in yet.
 
-- Click or tap the floor to walk there. Click a door to walk to it and leave through it.
+- Click or tap the floor to walk there. Click a door in a wall for a menu with **Examine** and **Go through**, which walks to it and leaves through it; a window has **Examine**. A way out with no door, such as a path outdoors, is a marked square: click it to walk there and leave.
 - Click a person or a thing for a menu: **Examine** sends `look at ...`. A thing also has **Walk here**, which walks there. Someone else has **Talk** and **Give**, which fill in `tell` and `give` for you to finish, and **Attack** where the game's rules allow an attack. Every piece of furniture in the shipped rooms has a description.
 - What is said in the room shows as a speech bubble and stays in the text.
 - Outdoors the scene follows the sky: it darkens at night, and rain and fog are drawn over it.
