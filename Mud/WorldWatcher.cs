@@ -19,6 +19,7 @@ public sealed class WorldWatcher : IDisposable
     private long _lastEventTicks;
     private volatile bool _overflowed;
     private volatile bool _tilesChanged;
+    private volatile bool _looksChanged;
 
     public WorldWatcher(string worldRoot)
     {
@@ -30,6 +31,7 @@ public sealed class WorldWatcher : IDisposable
             InternalBufferSize = 64 * 1024
         };
         _watcher.Filters.Add(Path.GetFileName(Spatial.FloorPlans.CatalogFile));
+        _watcher.Filters.Add(Path.GetFileName(Looks.CatalogFile));
         _watcher.Changed += (_, e) => Note(e.FullPath);
         _watcher.Created += (_, e) => Note(e.FullPath);
         _watcher.Deleted += (_, e) => Note(e.FullPath);
@@ -49,7 +51,7 @@ public sealed class WorldWatcher : IDisposable
     /// </summary>
     public async Task<WorldReloadResult?> ApplyAsync(WorldState state)
     {
-        if (_changed.IsEmpty && !_overflowed && !_tilesChanged)
+        if (_changed.IsEmpty && !_overflowed && !_tilesChanged && !_looksChanged)
             return null;
         if (DateTime.UtcNow.Ticks - Interlocked.Read(ref _lastEventTicks) < Quiet.Ticks)
             return null;
@@ -59,6 +61,8 @@ public sealed class WorldWatcher : IDisposable
             _changed.TryRemove(id, out _);
         var tilesChanged = _tilesChanged || _overflowed;
         _tilesChanged = false;
+        var looksChanged = _looksChanged || _overflowed;
+        _looksChanged = false;
         if (_overflowed)
         {
             _overflowed = false;
@@ -93,6 +97,14 @@ public sealed class WorldWatcher : IDisposable
                 result.Reloaded.Add(Spatial.FloorPlans.CatalogFile);
         }
 
+        if (looksChanged && File.Exists(Path.Combine(_root, Looks.CatalogFile)))
+        {
+            if (state.Looks.Reload() is { } lookError)
+                result.Errors.Add(lookError);
+            else
+                result.Reloaded.Add(Looks.CatalogFile);
+        }
+
         foreach (var error in result.Errors)
             Log.For("World").LogWarning("Not reloaded: {Error}", error);
         if (codeReloaded)
@@ -109,6 +121,8 @@ public sealed class WorldWatcher : IDisposable
         var relative = Path.GetRelativePath(_root, path).Replace('\\', '/');
         if (relative.Equals(Spatial.FloorPlans.CatalogFile, StringComparison.OrdinalIgnoreCase))
             _tilesChanged = true;
+        else if (relative.Equals(Looks.CatalogFile, StringComparison.OrdinalIgnoreCase))
+            _looksChanged = true;
         else if (path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase))
             _changed[relative] = 0;
         else

@@ -5,7 +5,7 @@ import 'pixi.js/unsafe-eval';
 import { Application, Container, Graphics, ImageSource, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture } from 'pixi.js';
 import type { Scene, SceneEntity, ScenePlaced, SceneTile } from '../protocol.ts';
 import type { Bubble } from '../scene.ts';
-import { cornersOf, cutBehind, footprintOf, inside, loadLibrary, mountOf, exitBy, figureArt, figureScale, fringeAlpha, fringesOf, maxLooks, needsOf, shapeOf, variant, viewOf, walkFrames, wallsOf, type Frame, type Needs, type Wall } from './design.ts';
+import { cornersOf, cutBehind, footprintOf, inside, loadLibrary, mountOf, personArt, exitBy, figureArt, figureScale, fringeAlpha, fringesOf, maxLooks, needsOf, shapeOf, variant, viewOf, walkFrames, wallsOf, type Frame, type Needs, type Wall } from './design.ts';
 import { composedFrames, frameAt } from './figures.ts';
 import { burning, darkness, flicker, phaseOf, sceneResolution } from './lighting.ts';
 import { drawOrder, type Footprint } from './order.ts';
@@ -583,8 +583,8 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		return { x: entity.x, y: entity.y, w: 1, d: 1, view, entity, to: { x: entity.x, y: entity.y }, body, back: false, mirrored: false };
 	}
 
-	/** The size of its picture. People made of parts have that of a player. */
-	const kindOf = (f: Figure) => figureArt[f.entity.look ? 'player' : f.entity.sprite];
+	/** The size of its picture. People are all in one frame. */
+	const kindOf = (f: Figure) => (f.entity.look ? personArt : figureArt[f.entity.sprite]);
 
 	/** Shows the picture that fits what the figure is doing. */
 	function dress(f: Figure, walking: boolean): void {
@@ -592,7 +592,8 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		else if (!f.entity.look) f.wearing = undefined;
 		const person = f.wearing ? library?.look(f.wearing) : null;
 		const kind = kindOf(f);
-		const pictures = !f.entity.look && kind ? library?.figure(kind.art) : null;
+		const whole = f.entity.look ? undefined : figureArt[f.entity.sprite];
+		const pictures = whole && library?.figure(whole.art);
 		if (!kind || (!person && !pictures)) return;
 		const every = tune.pace ?? (person ? pace.person : pace.other);
 		const at = walking && !still.matches ? Math.floor(performance.now() / every) % walkFrames : 0;

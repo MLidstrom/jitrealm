@@ -14,9 +14,10 @@ public sealed record SceneLight(double X, double Y, string Color, double Radius,
 
 /// <summary>
 /// A player, a living or a thing on the floor. <see cref="Attackable"/> is true for a living the player
-/// may attack (<see cref="CombatRules"/>) and left out otherwise.
+/// may attack (<see cref="CombatRules"/>) and left out otherwise. <see cref="Look"/> is the line that a person
+/// is put together from (<see cref="Looks"/>); it is text, so that two of the same are equal.
 /// </summary>
-public sealed record SceneEntity(string Id, string Kind, string Name, string Sprite, int X, int Y, string? Posture, bool? Attackable = null);
+public sealed record SceneEntity(string Id, string Kind, string Name, string Sprite, int X, int Y, string? Posture, bool? Attackable = null, string? Look = null);
 
 public sealed record SceneMove(string Id, int X, int Y);
 
@@ -85,6 +86,8 @@ public static class SceneBuilder
     public const int MaxLights = 64;
     public const int MaxNameLength = 60;
     public const int MaxWalls = 1024;
+    /// <summary>Characters of looks in all: some 140 ordinary people. Those after that are drawn in plain shapes.</summary>
+    public const int MaxLookText = 18_000;
 
     /// <summary>What the player would see now, or null when the room has no scene.</summary>
     public static SceneSnapshot? Capture(WorldState state, string playerId)
@@ -97,6 +100,7 @@ public static class SceneBuilder
 
         var view = RoomView.Of(state, room, playerId);
         var entities = new List<SceneEntity>(view.Present.Count + 1);
+        var lookText = 0;
         var session = state.Sessions.GetByPlayerId(playerId);
         Add(playerId, "player", session?.PlayerName ?? playerId,
             Posture.Word(Posture.Of(state.CreateContext(playerId).State, roomId)));
@@ -122,10 +126,14 @@ public static class SceneBuilder
             if (state.Positions.Get(id) is not { } at)
                 return;
 
-            var sprite = state.Objects!.Get<IMudObject>(id) is IHasSprite { SpriteKey: { Length: > 0 } key } ? key : kind;
+            var obj = state.Objects!.Get<IMudObject>(id);
+            var sprite = obj is IHasSprite { SpriteKey: { Length: > 0 } key } ? key : kind;
             bool? attackable = kind == "living" && state.Objects!.Get<ILiving>(id) is not null
                 && CombatRules.RefusalReason(state, playerId, id) is null ? true : null;
-            entities.Add(new SceneEntity(id, kind, Short(name), Short(sprite), at.X, at.Y, posture, attackable));
+            var look = state.Looks.Of(obj);
+            if (look is not null && (lookText += look.Length) > MaxLookText)
+                look = null;
+            entities.Add(new SceneEntity(id, kind, Short(name), Short(sprite), at.X, at.Y, posture, attackable, look));
         }
     }
 

@@ -1,7 +1,7 @@
 # Plan: karaktärer som sätts ihop av delar
 
 **Datum:** 2026-12-29
-**Status (2026-12-29):** besluten B1 till B9 är tagna enligt förslagen, med tillägget att huvudbonader bara köps i affären (B10). K0 är klar. K1 är godkänd tills vidare. K2 är klar: klienten sätter ihop figurer, och de kan provas på `/design/figures`. Servern skickar ännu inga recept, så i spelet ser alla ut som förut. Näst på tur är K3.
+**Status (2026-12-29):** besluten B1 till B9 är tagna enligt förslagen, med tillägget att huvudbonader bara köps i affären (B10). K0 är klar. K1 är godkänd tills vidare. K2 är klar: klienten sätter ihop figurer, och de kan provas på `/design/figures`. K3 är klar: servern sparar och skickar utseenden, och spelarna, Tom och Lily syns som sammansatta figurer. Näst på tur är K4.
 **Målgrupp:** utvecklare, den som ritar och den som godkänner (Mats)
 **Mål:** varje spelare och bybo ska kunna ha eget kön, egen kroppsform, frisyr, ansikte och egna kläder. Byter någon kläder ska det synas i scenen, stå i `look` och kännas till av NPC:erna.
 **Hör ihop med:**
@@ -78,7 +78,8 @@ woman_normal;skin=tan;face=2;hair=braid/auburn;top=tunic/blue/linen;bottom=skirt
 ```
 
 - Namnen består bara av små bokstäver, siffror och understreck.
-- Ett plagg har upp till två färger: huvudfärgen och en andra, till exempel för ärmarna eller hattbandet. Den andra skickas bara när plagget har en, för att raden ska hålla sig under 160 tecken.
+- Ett plagg har upp till två färger: huvudfärgen och en andra, till exempel för ärmarna eller hattbandet. Den andra skickas bara när plagget har en, för att raden ska hålla sig kort. Längsta möjliga rad är 195 tecken, och gränsen är 200.
+- Ett rum skickar högst 18 000 tecken utseenden, ungefär 140 vanliga personer. De som kommer därefter ritas i enkel form.
 - En okänd del eller färg utelämnas eller får en vanlig färg. En okänd kropp ger den enkla formen.
 - Servern bygger raden från grundutseendet och det som är påtaget. Klienten får aldrig själv påstå hur någon ser ut.
 - Raden är också nyckeln i klientens minne: två figurer med samma rad delar bild.
@@ -142,7 +143,7 @@ En hatt på ett högt hår går igenom. Varje frisyr får därför en rad till, 
 
 | Del | Vad | Var |
 |---|---|---|
-| `Appearance` | Post med grundutseendet. Tolkar, kontrollerar mot listan och skriver raden i 4.2. Okända värden ger standardvärdet och en rad i loggen. | ny fil i `Mud/`, tillagd i `SecurityPolicy.AllowedDriverTypes` |
+| `Appearance`, `LookCatalog` | Tolkar grundutseendet, kontrollerar mot listan och skriver raden i 4.2. Okända värden ger standardvärdet och en rad i loggen. Världskoden lämnar bara en textrad och behöver därför ingen av klasserna. | `Mud/Appearance.cs`, `Mud/LookCatalog.cs` |
 | `IHasAppearance` | Den som har ett utseende. | nytt gränssnitt i `Mud/` |
 | `IWornLook` | Ett plagg: namn på bilden, färg och om det döljer andra delar (en klänning döljer byxor). | nytt gränssnitt i `Mud/` |
 | `Looks` | Lägger ihop utseende och påtagna föremål till raden och till text. **Enda stället** som gör det. | ny fil i `Mud/` |
@@ -222,16 +223,16 @@ Provfiguren av Tom har ingen hatt i dag, trots att texten säger det. NPC:ernas 
 - [x] K2.2 [C] Färgtrappan och ihopsättningen på en duk.
 - [x] K2.3 [C] Koppla till `Library` med hämtning, minnesgräns och städning. (2026-12-29: rummet byggs inte om när bara en figur ändras.)
 - [x] K2.4 [C] Provsida `/design/figures` där varje del går att byta och figuren går i fyra riktningar. (2026-12-29: gångrutorna byts nu var 75:e millisekund i stället för var 100:e. Vid 58 skulle fötterna stå helt stilla mot marken, men benen går då väldigt fort. Takten går att prova med ett reglage.)
-- [x] K2.5 [C] Mät storlek, tid för ihopsättning och minne, även med bromsad processor. Kör Lighthouse igen och jämför med 2026-12-29. (2026-12-29: en första figur hämtar 210 till 276 KB, taket är 400. Alla delar väger 687 KB. Färgläggningen tar 22 till 68 ms, och 114 till 168 ms med processorn bromsad fyra gånger. Uppackningen av bilderna tar 46 till 191 ms utöver det. En färdig figur tar 1,2 MB, räknat och inte mätt. Lighthouse för spelsidan: 74, 77, 78 och 77, mot 78 till 80 tidigare. Där visas ännu inga sammansatta figurer, så det mäts om efter K3.)
+- [x] K2.5 [C] Mät storlek, tid för ihopsättning och minne, även med bromsad processor. Kör Lighthouse igen och jämför med 2026-12-29. (2026-12-29: en första figur hämtar 210 till 276 KB, taket är 400. Alla delar väger 687 KB. Färgläggningen tar 22 till 68 ms, och 114 till 168 ms med processorn bromsad fyra gånger. Uppackningen av bilderna tar 46 till 191 ms utöver det. En färdig figur tar 1,2 MB, räknat och inte mätt. Lighthouse för spelsidan: 74, 77, 78 och 77, mot 78 till 80 tidigare. Där visas ännu inga sammansatta figurer, så det mäts om efter K3. Efter K3, med spelaren som sammansatt figur: 77, 76 och 76.)
 - [x] K2.6 [C] Klart när ett klädbyte på provsidan syns utan att figuren blinkar. (2026-12-29: `web/e2e/figures.spec.ts` håller kvar en bildfil och jämför skärmbilder.)
 
 ### K3. Servern och protokollet
 
-- [ ] K3.1 [C] `Appearance`, `IHasAppearance`, `looks.json` och testet som jämför med `figures.json`.
-- [ ] K3.2 [C] `Look` i `SceneEntity` (fältet `look` finns redan i klienten). Utöka `TheLargestPlanFitsInOneMessage` med längsta möjliga rad.
-- [ ] K3.3 [C] Spelarens val sparas och överlever omstart och omladdning.
-- [ ] K3.4 [C] Tom och Lily får utseenden i sina filer.
-- [ ] K3.5 [C] Klart när två spelare med olika utseende ser varandra rätt i samma rum.
+- [x] K3.1 [C] `Appearance`, `IHasAppearance`, `looks.json` och testet som jämför med `figures.json`. (2026-12-29: `looks.json` läses om när den sparas.)
+- [x] K3.2 [C] `Look` i `SceneEntity` (fältet `look` finns redan i klienten). Utöka `TheLargestPlanFitsInOneMessage` med längsta möjliga rad.
+- [x] K3.3 [C] Spelarens val sparas och överlever omstart och omladdning. (2026-12-29: provat med omladdad kod och med ut- och inloggning, då kontofilen skrivs och läses.)
+- [x] K3.4 [C] Tom och Lily får utseenden i sina filer.
+- [x] K3.5 [C] Klart när två spelare med olika utseende ser varandra rätt i samma rum. (2026-12-29: `web/e2e/figures.spec.ts`.)
 
 ### K4. Kläder
 
@@ -252,7 +253,7 @@ Provfiguren av Tom har ingen hatt i dag, trots att texten säger det. NPC:ernas 
 ### K6. Välj utseende
 
 - [ ] K6.1 [C] En ruta i webbklienten med förhandsbild, som använder samma ihopsättning som scenen. Den ska gå att använda med tangentbord och på 360 px bredd.
-- [ ] K6.2 [C] Kommandot `appearance` för telnet och SSH, med samma val. Servern kontrollerar alltid värdena och nekar huvudbonader.
+- [x] K6.2 [C] (gjort redan i K3, eftersom inget annat sätt fanns att välja) Kommandot `appearance` för telnet och SSH, med samma val. Servern kontrollerar alltid värdena och nekar huvudbonader.
 - [ ] K6.3 [C] Visa rutan för nya spelare och för gamla som inte har valt. Den går att hoppa över.
 - [ ] K6.4 [C] Texter i `en.ts` och `sv.ts`.
 
@@ -300,4 +301,4 @@ Barn, åldrande, rustningar och vapen i bild (de hör till äventyrslagret), ani
 
 ## 14. Nästa steg
 
-K3: servern får utseenden och skickar receptet. Då syns de sammansatta figurerna i spelet, och de gamla `char_player_*` och `char_villager_*` kan tas bort.
+K4: kläder som föremål, med hattar i butiken.

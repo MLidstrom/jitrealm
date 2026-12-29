@@ -13,13 +13,16 @@ using JitRealm.Mud;
 /// - experience: Current XP
 /// - level: Current level
 /// </summary>
-public partial class PlayerBase : LivingBase, IAdventurer, IOnLoad, IHasCommands, IHasLevelGoal
+public partial class PlayerBase : LivingBase, IAdventurer, IOnLoad, IHasCommands, IHasLevelGoal, IHasAppearance
 {
     // Constants for leveling
     private const int BaseXpPerLevel = 100;
     private const double XpMultiplier = 1.5;
 
     public override string Name => PlayerName;
+
+    /// <summary>Chosen with the command <c>appearance</c>; until then the default of data/looks.json.</summary>
+    public string? Appearance => Ctx?.State.Get<string>("appearance");
 
     protected override string GetDefaultDescription()
     {

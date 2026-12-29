@@ -104,6 +104,7 @@ public static class CommandFactory
         registry.Register(new DescCommand());
         registry.Register(new TitleCommand());
         registry.Register(new BioCommand());
+        registry.Register(new AppearanceCommand());
         registry.Register(new ProfileCommand());
         registry.Register(new IgnoreCommand());
         registry.Register(new UnignoreCommand());

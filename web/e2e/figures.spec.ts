@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { command, password, playerName, register } from './helpers.ts';
 
 // People put together from parts, on the page where each part can be changed (plan of the modular characters, K2)
 // The service worker would fetch the picture that is held up here past the test
@@ -41,4 +42,44 @@ test('new clothes come on without the figure going away first', async ({ page })
 	await expect(scene).toHaveAttribute('data-ready', 'true');
 	await page.waitForTimeout(300);
 	expect(wrong).toEqual([]);
+});
+
+test('two players see each other as each has chosen to look, also after logging in again', async ({ page, browser }) => {
+	// The looks that a page has been told of, by the name of the one who has it
+	const watch = (on: Page) => {
+		const looks = new Map<string, string>();
+		on.on('websocket', (socket) =>
+			socket.on('framereceived', ({ payload }) => {
+				const m = JSON.parse(String(payload));
+				for (const e of [...(m.scene?.entities ?? []), ...(m.entered ?? []), ...(m.changed ?? [])])
+					if (e.look) looks.set(e.name, e.look);
+			})
+		);
+		return looks;
+	};
+	const [ann, bo] = [playerName(), playerName()];
+	const seenByAnn = watch(page);
+	await register(page, ann);
+	const other = await (await browser.newContext({ baseURL: 'http://127.0.0.1:8180' })).newPage();
+	const seenByBo = watch(other);
+	await register(other, bo);
+
+	await command(page, 'appearance body woman_normal');
+	await command(page, 'appearance hair braid auburn');
+	await command(other, 'appearance beard full_beard');
+	for (const seen of [seenByAnn, seenByBo]) {
+		await expect.poll(() => seen.get(ann)).toContain('woman_normal;skin=tan;face=1;hair=braid/auburn');
+		await expect.poll(() => seen.get(bo)).toContain('beard=full_beard');
+	}
+
+	await page.getByRole('button', { name: 'Settings' }).click();
+	await page.getByRole('button', { name: 'Sign out' }).click();
+	await expect(page).toHaveURL(/\/$/);
+	seenByAnn.clear();
+	await page.getByLabel('Name', { exact: true }).fill(ann);
+	await page.getByLabel('Password', { exact: true }).fill(password);
+	await page.locator('form').getByRole('button', { name: 'Log in' }).click();
+	await expect(page).toHaveURL(/\/play$/);
+	await expect.poll(() => seenByAnn.get(ann)).toContain('hair=braid/auburn');
+	await other.context().close();
 });

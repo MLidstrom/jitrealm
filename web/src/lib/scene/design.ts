@@ -197,12 +197,12 @@ export interface Picture extends Frame {
 	hangs?: boolean;
 }
 
-/** The figures that are drawn, in the units of the game. All players look alike until there are more. */
+/** The figures that are drawn whole, in the units of the game. People are put together from parts (figures.ts). */
 export const figureArt: Record<string, { art: string; w: number; h: number; foot: number }> = {
-	player: { art: 'player', w: 128, h: 240, foot: 19 },
-	villager: { art: 'villager', w: 128, h: 240, foot: 19 },
 	cat: { art: 'cat', w: 128, h: 112, foot: 20 }
 };
+/** The frame of a person, as in the book of parts */
+export const personArt = { w: 128, h: 240, foot: 19 };
 /** The pictures were drawn to the style guide, and beside the painted furniture that is too small */
 export const figureScale = 1.36;
 export const walkFrames = 4;

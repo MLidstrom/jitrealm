@@ -282,7 +282,8 @@ public sealed class SceneTests
             new HashSet<string>(), world.State.FloorPlans.Tiles, flat);
         var name = new string('x', SceneBuilder.MaxNameLength);
         var entities = Enumerable.Range(0, SceneBuilder.MaxEntities)
-            .Select(i => new SceneEntity($"npcs/villager_somebody.cs#{i:000000}", "living", name, name, 31, 31, "sitting"))
+            .Select(i => new SceneEntity($"npcs/villager_somebody.cs#{i:000000}", "living", name, name, 31, 31, "sitting", null,
+                i < SceneBuilder.MaxLookText / LookCatalog.MaxLine ? new string('l', LookCatalog.MaxLine) : null))
             .ToList();
         var snapshot = new SceneSnapshot(Vault, name, result.Plan!, [new SceneDoor(1, 0, "north")], true,
             new string('s', 300), 0.25, player, entities);

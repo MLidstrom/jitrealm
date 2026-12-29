@@ -22,6 +22,7 @@ public sealed class WorldState
         CallOuts = new CallOutScheduler(_clock);
         Containers.Left += TakeOff;
         FloorPlans = new Spatial.FloorPlans(() => Objects?.WorldRoot);
+        Looks = new Looks(() => Objects?.WorldRoot);
         Positions = new Spatial.PositionService(this);
         Walks = new Spatial.WalkService(this, _clock);
     }
@@ -34,6 +35,9 @@ public sealed class WorldState
 
     /// <summary>The floor plans of the rooms that have one, and the tiles they use.</summary>
     public Spatial.FloorPlans FloorPlans { get; }
+
+    /// <summary>How people look in the graphical client.</summary>
+    public Looks Looks { get; }
 
     // Nothing stays worn or wielded once its wearer no longer has it, or two could use one sword
     private void TakeOff(string itemId, string holderId)

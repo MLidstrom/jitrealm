@@ -48,8 +48,8 @@
 		ambient: 1,
 		you: 'you',
 		entities: [
-			{ id: 'you', kind: 'player', name: 'You', sprite: 'player', x: 5, y: 5 },
-			{ id: 'keeper', kind: 'living', name: 'Innkeeper', sprite: 'living', x: 7, y: 6 },
+			{ id: 'you', kind: 'player', name: 'You', sprite: 'player', look: 'woman_normal;skin=fair;face=1;hair=loose/auburn;top=shirt/linen;bottom=skirt/blue;feet=boots/leather', x: 5, y: 5 },
+			{ id: 'keeper', kind: 'living', name: 'Innkeeper', sprite: 'living', look: 'man_normal;skin=tan;face=2;hair=short/brown;beard=full_beard;top=tunic/green/linen;bottom=trousers/brown;feet=boots/leather', x: 7, y: 6 },
 			{ id: 'rat', kind: 'living', name: 'a rat', sprite: 'living', x: 10, y: 10, attackable: true },
 			{ id: 'menu', kind: 'thing', name: 'menu', sprite: 'thing', x: 3, y: 8 }
 		]

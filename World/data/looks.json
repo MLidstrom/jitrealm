@@ -1,0 +1,23 @@
+{
+  "default": "man_normal;skin=tan;face=1;hair=short/brown;beard=none;top=tunic/blue/linen;bottom=trousers/grey;feet=boots/leather",
+  "bodies": { "man_normal": "man", "woman_normal": "woman" },
+  "skin": { "fair": "fair skin", "tan": "tanned skin", "brown": "brown skin", "dark": "dark skin" },
+  "faces": { "1": "", "2": "a lined face" },
+  "hair": { "none": "no hair", "short": "short {0} hair", "loose": "long, loose {0} hair", "braid": "a long {0} braid" },
+  "hairColours": { "brown": "brown", "black": "black", "auburn": "auburn", "blond": "blond", "grey": "grey" },
+  "beards": { "none": "", "full_beard": "a full beard" },
+  "clothes": {
+    "shirt": { "slot": "top", "colours": 1, "text": "shirt" },
+    "tunic": { "slot": "top", "colours": 2, "text": "tunic" },
+    "trousers": { "slot": "bottom", "colours": 1, "text": "trousers" },
+    "skirt": { "slot": "bottom", "colours": 1, "text": "skirt" },
+    "boots": { "slot": "feet", "colours": 1, "text": "boots" },
+    "belt": { "slot": "waist", "colours": 0, "text": "belt" },
+    "scarf": { "slot": "neck", "colours": 1, "text": "scarf" },
+    "straw_hat": { "slot": "head", "colours": 2, "text": "straw hat" }
+  },
+  "colours": {
+    "green": "green", "blue": "blue", "red": "red", "yellow": "yellow", "grey": "grey", "brown": "brown",
+    "linen": "linen", "leather": "leather", "straw": "straw", "plum": "plum"
+  }
+}
