@@ -91,6 +91,8 @@ public sealed class WebPartsTests : IDisposable
         Assert.DoesNotContain("'unsafe-eval'", policy);
         Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
         Assert.False(response.Headers.Contains("Strict-Transport-Security"));
+        // A file whose name stays when it changes is asked about each time
+        Assert.True((await client.GetAsync("/index.html")).Headers.CacheControl!.NoCache);
     }
 
     [Fact]

@@ -36,6 +36,10 @@ public sealed partial class WebHeaders
             headers.CacheControl = "no-store";
         else if (path.StartsWithSegments("/_app/immutable"))
             headers.CacheControl = "public, max-age=31536000, immutable";
+        else
+            // Kept, but asked about each time: the pictures under assets/ change without changing name,
+            // and without this a browser decides by itself how long an old one is good
+            headers.CacheControl = "no-cache";
     }
 
     private string Policy()
