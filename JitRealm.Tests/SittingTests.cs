@@ -301,6 +301,59 @@ public sealed class SittingTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AnNpcTurnsToWhomeverItIsToldByAndAnswers()
+    {
+        var tom = await _world.SpawnAsync(Tom, Parlour);
+        Walk();
+        State.Positions.Set(tom, new Position(Parlour, 4, 2));
+        State.Positions.Set(_alice, new Position(Parlour, 1, 2));
+        State.Positions.Set(_bob, new Position(Parlour, 4, 3));
+        State.Positions.Turn(tom, "n");
+
+        await _world.RunAsync(new TellCommand(), _alice, "tell tom hello");
+        Assert.Equal("w", State.Positions.FacingOf(tom));
+        // She walks up to him and looks at him
+        Walk();
+        Assert.Equal((3, 2), At(_alice));
+        Assert.Equal("e", State.Positions.FacingOf(_alice));
+
+        // What is said to nobody turns nobody
+        await _world.RunAsync(new SayCommand(), _bob, "say what a day");
+        Assert.Equal("w", State.Positions.FacingOf(tom));
+
+        var executor = new NpcCommandExecutor(State, _clock);
+        await executor.ExecuteLlmResponseAsync(tom, "\"Good day to you, Bob.\"", true, true, _bob);
+        Assert.Equal("s", State.Positions.FacingOf(tom));
+        // Of its own accord it talks where it stands
+        await executor.ExecuteLlmResponseAsync(tom, "\"The weather will turn before evening.\"", true, true);
+        Assert.Equal("s", State.Positions.FacingOf(tom));
+        await executor.ExecuteLlmResponseAsync(tom, "*nods slowly*", true, true, _alice);
+        Assert.Equal("w", State.Positions.FacingOf(tom));
+
+        // Already beside him, whoever speaks turns and stays
+        State.Positions.Turn(_alice, "n");
+        await _world.RunAsync(new TellCommand(), _alice, "tell tom goodbye");
+        Assert.Equal(((3, 2), "e"), (At(_alice), State.Positions.FacingOf(_alice)));
+    }
+
+    [Fact]
+    public async Task AnNpcOnABenchTurnsAsFarAsItCanAndStaysSeated()
+    {
+        var tom = await _world.SpawnAsync(Tom, Parlour);
+        var executor = new NpcCommandExecutor(State, _clock);
+        await executor.ExecuteAsync(tom, "sit on the bench");
+        Walk();
+        Assert.Equal((1, 3), At(tom));
+        // Behind him first, then along the bench but also a little to the north
+        Assert.True(State.Seats.Turn(tom, "s"));
+        State.Positions.Set(_bob, new Position(Parlour, 4, 2));
+        await executor.ExecuteLlmResponseAsync(tom, "\"Good evening, Bob.\"", true, true, _bob);
+        Assert.Equal(((1, 3), "n"), (At(tom), State.Positions.FacingOf(tom)));
+        await executor.ExecuteAsync(tom, "give hat to bob");
+        Assert.Equal((1, 3), At(tom));
+    }
+
+    [Fact]
     public async Task WhoeverSleepsDoesNotTurn()
     {
         await _world.RunAsync(new SleepCommand(), _alice, "sleep");

@@ -24,6 +24,7 @@ public sealed partial class NpcCommandExecutor
             return false; // Silently reject the repetition
         }
 
+        TurnToInteractor(npcId);
         _state.Notifier.Publish(new Happening
         {
             Kind = HappeningKind.Speech,
@@ -35,6 +36,13 @@ public sealed partial class NpcCommandExecutor
         });
 
         return true;
+    }
+
+    // An NPC faces the one it answers
+    private void TurnToInteractor(string npcId)
+    {
+        if (_currentInteractorId is { } other && other != npcId)
+            Turning.Toward(_state, npcId, other);
     }
 
     private static string TruncateForLog(string text, int maxLen)
@@ -60,6 +68,7 @@ public sealed partial class NpcCommandExecutor
             return false; // Silently reject the repetition
         }
 
+        TurnToInteractor(npcId);
         Commands.Social.Mentions.Publish(_state, roomId, npcId, "$s", action, ownTemplate: "$N $vemote: $s",
             heard: new RoomEvent { Type = RoomEventType.Emote, ActorId = npcId, ActorName = npcName, Message = action });
 

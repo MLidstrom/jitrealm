@@ -63,7 +63,12 @@ public sealed class RoomNotifier(WorldState state)
         // Who speaks to, hands to or goes for someone walks up to them. The deed does not wait
         if (happening.Kind is HappeningKind.Speech or HappeningKind.Item or HappeningKind.Combat
             && happening is { ActorId: { } actor, TargetId: { } target })
+        {
             state.Walks.Approach(actor, target);
+            // An NPC that is spoken to looks up; a player turns when they want to
+            if (happening.Kind == HappeningKind.Speech && state.Objects.Get<IMudObject>(target) is ILiving and not IPlayer)
+                Social.Turning.Toward(state, target, actor);
+        }
 
         var at = state.Clock.Now;
         var heardByAll = happening.Heard ?? WhatAPlayerDid(happening);

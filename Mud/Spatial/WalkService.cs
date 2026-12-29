@@ -76,7 +76,7 @@ public sealed class WalkService
 
     internal void Stop(string objectId) => _walks.Remove(objectId);
 
-    /// <summary>Walk up to another in the same room: to a free cell beside it. Standing beside it already, stay.</summary>
+    /// <summary>Walk up to another in the same room, to a free cell beside it, and turn to it. Standing beside it already, or sitting, only turn.</summary>
     public bool Approach(string objectId, string targetId)
     {
         if (string.Equals(objectId, targetId, StringComparison.OrdinalIgnoreCase) ||
@@ -88,7 +88,13 @@ public sealed class WalkService
         if (Beside((at.X, at.Y), target))
         {
             _walks.Remove(objectId);
+            Turn();
             return true;
+        }
+        if (_state.Seats.Of(objectId) is not null)
+        {
+            Turn();
+            return false;
         }
 
         // The free cell beside the target that is the shortest walk away
@@ -103,7 +109,9 @@ public sealed class WalkService
         }
 
         // Crowded round: get as near as there is room
-        return best is { } goal ? Start(objectId, goal.X, goal.Y) : Start(objectId, target.X, target.Y);
+        return best is { } goal ? Start(objectId, goal.X, goal.Y, Turn) : Start(objectId, target.X, target.Y, Turn);
+
+        void Turn() => Social.Turning.Toward(_state, objectId, targetId);
     }
 
     private static bool Beside((int X, int Y) cell, Position other) =>
