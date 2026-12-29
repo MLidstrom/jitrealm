@@ -113,11 +113,17 @@ export function mountOf(x: number, y: number, facing: number): Point {
 	return toScreen(mx, my, 1.8);
 }
 
-/** Whether the wall that a thing hangs on is cut down, so that there is nothing to hang it on. */
-export function cutBehind(walls: Wall[], x: number, y: number, facing: number): boolean {
+/** The wall that a thing hangs on, if there is one. */
+export function wallBehind(walls: Wall[], x: number, y: number, facing: number): Wall | undefined {
 	// The edge of the cell that the thing turns its back to, in the order south, west, north, east
 	const [wx, wy, side] = ([[x, y, 'n'], [x + 1, y, 'w'], [x, y + 1, 'n'], [x, y, 'w']] as const)[facing];
-	return walls.some((w) => w.low && !w.opening && w.x === wx && w.y === wy && w.side === side);
+	return walls.find((w) => w.x === wx && w.y === wy && w.side === side);
+}
+
+/** Whether the wall that a thing hangs on is cut down, so that there is nothing to hang it on. */
+export function cutBehind(walls: Wall[], x: number, y: number, facing: number): boolean {
+	const wall = wallBehind(walls, x, y, facing);
+	return !!wall?.low && !wall.opening;
 }
 
 export function inside(p: Point, shape: Point[]): boolean {

@@ -52,3 +52,14 @@ test('the tavern looks as saved', async ({ page }) => {
 	}
 	await expect(page.getByRole('img', { name: 'Scene: The Sleepy Dragon Inn' })).toHaveScreenshot('tavern.png', tolerance);
 });
+
+test('one who comes in through a door towards the camera is seen through it', async ({ page }) => {
+	await holdStill(page);
+	await register(page, 'Doorway');
+	await page.getByRole('button', { name: 'Got it' }).click();
+	for (const [way, room] of [['south', 'Millbrook Village Square'], ['east', 'The General Store'], ['west', 'Millbrook Village Square']]) {
+		await command(page, way);
+		await expect(page.getByRole('img', { name: `Scene: ${room}` })).toHaveAttribute('data-ready', 'true');
+	}
+	await expect(page.getByRole('img', { name: 'Scene: Millbrook Village Square' })).toHaveScreenshot('behind-a-door.png', tolerance);
+});

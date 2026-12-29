@@ -2,15 +2,16 @@
 
 // First: without it Pixi builds code at run time, which the content security policy refuses
 import 'pixi.js/unsafe-eval';
-import { Application, Container, Graphics, ImageSource, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture } from 'pixi.js';
+import { AlphaFilter, Application, Container, Graphics, ImageSource, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture } from 'pixi.js';
 import type { Scene, SceneEntity, ScenePlaced, SceneTile } from '../protocol.ts';
 import type { Bubble } from '../scene.ts';
-import { cornersOf, cutBehind, footprintOf, inside, loadLibrary, mountOf, personArt, exitBy, figureArt, figureScale, fringeAlpha, fringesOf, maxLooks, needsOf, shapeOf, variant, viewOf, walkFrames, wallsOf, type Frame, type Needs, type Wall } from './design.ts';
+import { cornersOf, cutBehind, footprintOf, inside, loadLibrary, mountOf, personArt, exitBy, figureArt, figureScale, fringeAlpha, fringesOf, maxLooks, needsOf, shapeOf, variant, viewOf, walkFrames, wallBehind, wallsOf, type Frame, type Needs, type Wall } from './design.ts';
 import { composedFrames, frameAt } from './figures.ts';
 import { burning, darkness, flicker, phaseOf, sceneResolution } from './lighting.ts';
 import { drawOrder, type Footprint } from './order.ts';
 import { pickEntity, pickOpening, pickTile, type Picked } from './pick.ts';
 import { halfWidth, roomBounds, side, toCell, toScreen } from './projection.ts';
+import { fadeStep, inTheWay, sightPoints } from './sight.ts';
 import { course, wallHeight } from './walls.ts';
 import { fogBanks, rainDrops } from './weather.ts';
 
@@ -140,6 +141,10 @@ interface Solid extends Footprint {
 	wall?: Wall;
 	/** Set for a wall of a design, which is more than one shape */
 	covers?: (at: { x: number; y: number }) => boolean;
+	/** The wall it hangs on, which it fades with */
+	hangsOn?: Wall;
+	/** Set while it is faded, because the player is behind it */
+	faded?: AlphaFilter;
 }
 
 interface Figure extends Solid {
@@ -213,6 +218,8 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 	const figuresById = new Map<string, Figure>();
 	const said = new Map<string, Container>();
 	let lights: { cut: Sprite; glow: Sprite; at: { x: number; y: number }; radius: number; amplitude: number }[] = [];
+	/** The room was just built: what is in the way is faded from the start */
+	let fresh = true;
 	let seen = '';
 	let marked: Marked | null = null;
 
@@ -371,7 +378,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		view.addChild(new Graphics().poly(flat(...shape.top)).fill({ color: 0xdcd7ff, alpha: 0.16 }));
 		view.addChild(longEdges(shape.top, 2.5, 0.8));
 
-		return { ...footprintOf(w), view, wall: w, covers: (at) => inside(at, shape.face) || inside(at, shape.top) };
+		return { ...footprintOf(w), view, wall: w, covers: (at) => inside(at, shape.face) || inside(at, shape.top) || inside(at, shape.end) };
 	}
 
 	/** The shadow where a wall meets the floor, in steps that fade out. */
@@ -418,8 +425,12 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 	function buildRoom(next: Scene): void {
 		ground.clear();
 		for (const sprite of floors.removeChildren()) sprite.destroy();
-		for (const solid of built) solid.view.destroy({ children: true });
+		for (const solid of built) {
+			solid.view.destroy({ children: true });
+			solid.faded?.destroy();
+		}
 		built = [];
+		fresh = true;
 		// A way out with a door in the wall is taken through the door; any other is marked on the floor
 		const walls = next.design ? wallsOf(next.design) : [];
 		const doored = new Set(walls.map((w) => exitBy(w, next.doors)?.exit));
@@ -468,6 +479,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 			if (library?.object(tile.sprite)?.mounted && cutBehind(walls, x, y, facing)) continue;
 			const art = painted(next, tile, x, y, w, d, facing);
 			if (art) {
+				if (library?.object(tile.sprite)?.mounted) art.hangsOn = wallBehind(walls, x, y, facing);
 				built.push(art);
 				continue;
 			}
@@ -476,7 +488,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 			else box(view, x, y, w, d, tile.height * 0.8, paint(tile), 0.12);
 			built.push({ x, y, w, d, view, tile });
 		}
-		if (next.design) built.push(...wallsOf(next.design).map(wall));
+		if (next.design) built.push(...walls.map(wall));
 		for (const solid of built) solids.addChild(solid.view);
 
 		for (const light of lights) {
@@ -657,6 +669,34 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		drawOrder<Solid>([...built, ...figuresById.values()]).forEach((solid, i) => (solid.view.zIndex = i));
 	}
 
+	const coversOf = (solid: Solid) => solid.covers ?? ((at: { x: number; y: number }) => (solid.view as Graphics).containsPoint(at));
+
+	/** Fades what the player is behind, and brings back the rest. Says whether something is still on its way. */
+	function clearSight(ms: number): boolean {
+		const me = scene && figuresById.get(scene.you);
+		const points = me ? sightPoints(me.view, tallness(me) - 8) : [];
+		const hiding = new Set(built.filter((solid) => me && solid.view.zIndex > me.view.zIndex && inTheWay(coversOf(solid), points)));
+		const walls = new Set([...hiding].flatMap((solid) => solid.wall ?? []));
+		let going = false;
+		for (const solid of built) {
+			const hidden = hiding.has(solid) || (!!solid.hangsOn && walls.has(solid.hangsOn));
+			if (!hidden && !solid.faded) continue;
+			const alpha = fadeStep(solid.faded?.alpha ?? 1, hidden, fresh || still.matches ? Infinity : ms);
+			if (alpha === 1) {
+				solid.view.filters = [];
+				solid.faded?.destroy();
+				solid.faded = undefined;
+				continue;
+			}
+			// A filter fades it as one picture; alpha on the view would show the wall through its own door
+			if (!solid.faded) solid.view.filters = [(solid.faded = new AlphaFilter({ alpha: 1, resolution: 'inherit', antialias: 'inherit' }))];
+			going ||= alpha !== solid.faded.alpha;
+			solid.faded.alpha = alpha;
+		}
+		fresh = false;
+		return going;
+	}
+
 	function paintDark(time: number): void {
 		if (!scene) return;
 		const strength = still.matches ? 0 : (tune.flicker ?? 1);
@@ -740,7 +780,8 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		if (moved) camera();
 		// Someone walking is drawn as often as the screen can; a flame that only flickers needs far less
 		const walking = moved || [...figuresById.values()].some((f) => f.path);
-		app.ticker.maxFPS = walking ? 0 : 20;
+		const fading = clearSight(app.ticker.deltaMS);
+		app.ticker.maxFPS = walking || fading ? 0 : 20;
 		placeSigns();
 		drawRing();
 		paintDark(performance.now() / 1000);
@@ -756,9 +797,10 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 	});
 	resize.observe(host);
 
-	// The nearest thing under the pointer. A wall in front hides what is behind it
+	// The nearest thing under the pointer. A wall in front hides what is behind it, but through one that is faded a figure can be reached
 	function hit(screen: { x: number; y: number }, at: { x: number; y: number }): { picked: Picked; x: number; y: number; id?: string } | null {
 		const nearest = [...built, ...figuresById.values()].sort((a, b) => b.view.zIndex - a.view.zIndex);
+		let first: Solid | undefined;
 		for (const solid of nearest) {
 			if ('entity' in solid) {
 				const figure = solid as Figure;
@@ -767,10 +809,14 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 				const sign = names.get(figure.entity.id);
 				if (figure.view.getBounds().rectangle.contains(screen.x, screen.y) || sign?.getBounds().rectangle.contains(screen.x, screen.y))
 					return { picked: pickEntity(figure.entity, scene!.you), x: figure.entity.x, y: figure.entity.y, id: figure.entity.id };
-			} else if (solid.covers ? solid.covers(at) : (solid.view as Graphics).containsPoint(at)) {
-				const picked = solid.tile ? pickTile(solid.tile) : solid.wall ? pickOpening(solid.wall, scene!.doors) : null;
-				return picked && { picked, x: solid.x, y: solid.y };
+			} else if (coversOf(solid)(at)) {
+				first ??= solid;
+				if (!solid.faded) break;
 			}
+		}
+		if (first) {
+			const picked = first.tile ? pickTile(first.tile) : first.wall ? pickOpening(first.wall, scene!.doors) : null;
+			return picked && { picked, x: first.x, y: first.y };
 		}
 		const cell = toCell(at.x, at.y);
 		for (const [index, x, y, w, d] of [...scene!.flat].reverse())
