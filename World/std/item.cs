@@ -40,10 +40,10 @@ public class ItemBase : MudObjectBase, ICarryable, IStackable, IHasDisplayName, 
     /// </summary>
     protected virtual string GetDefaultDescription() => "A nondescript item.";
 
-    public virtual int Weight => Ctx?.State.Get<int>("weight") ?? GetDefaultWeight();
+    public virtual int Weight => Ctx?.State.Has("weight") == true ? Ctx.State.Get<int>("weight") : GetDefaultWeight();
     protected virtual int GetDefaultWeight() => 1;
 
-    public virtual int Value => Ctx?.State.Get<int>("value") ?? GetDefaultValue();
+    public virtual int Value => Ctx?.State.Has("value") == true ? Ctx.State.Get<int>("value") : GetDefaultValue();
     protected virtual int GetDefaultValue() => 0;
 
     public virtual string ShortDescription => FormatShortDescription();

@@ -15,11 +15,19 @@ public sealed class Looks
     // Lines already checked. A scene is made several times a second, and few of them ever differ
     private const int MaxKnown = 1000;
     private readonly Dictionary<string, IReadOnlyDictionary<string, string>> _known = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _refused = new(StringComparer.Ordinal);
     private readonly Func<string?> _worldRoot;
+    private readonly Func<string, IEnumerable<IWornLook>> _worn;
     private LookCatalog? _catalog;
     private bool _tried;
 
-    public Looks(Func<string?> worldRoot) => _worldRoot = worldRoot;
+    /// <param name="worldRoot">The world folder.</param>
+    /// <param name="worn">What someone, given by id, is wearing.</param>
+    public Looks(Func<string?> worldRoot, Func<string, IEnumerable<IWornLook>> worn)
+    {
+        _worldRoot = worldRoot;
+        _worn = worn;
+    }
 
     /// <summary>The parts there are, or null when the list cannot be read: people are then drawn in plain shapes.</summary>
     public LookCatalog? Catalog
@@ -43,15 +51,38 @@ public sealed class Looks
             return error;
         _catalog = catalog;
         _known.Clear();
+        _refused.Clear();
         return null;
     }
 
-    /// <summary>What a person is made of, or null for one that is not put together from parts.</summary>
+    /// <summary>What a person is made of, without the items they wear, or null for one that is not put together from parts.</summary>
     public IReadOnlyDictionary<string, string>? PersonOf(IMudObject? obj) =>
         obj is IHasAppearance has && Catalog is { } catalog ? Person(has.Appearance ?? "", has.Id, catalog) : null;
 
-    /// <summary>The line for the client, or null.</summary>
-    public string? Of(IMudObject? obj) => PersonOf(obj) is { } person ? Appearance.Write(person) : null;
+    /// <summary>The line for the client, with what is worn over the plain clothes, or null.</summary>
+    public string? Of(IMudObject? obj)
+    {
+        if (PersonOf(obj) is not { } person)
+            return null;
+        var dressed = new Dictionary<string, string>(person);
+        foreach (var (key, item) in WornBy(obj!.Id))
+            dressed[key] = item.WornLook;
+        return Appearance.Write(dressed);
+    }
+
+    /// <summary>The items someone wears that are seen on the figure, each with its key in the line.</summary>
+    public IEnumerable<(string Key, IWornLook Item)> WornBy(string id)
+    {
+        if (Catalog is not { } catalog)
+            yield break;
+        foreach (var item in _worn(id))
+        {
+            if (catalog.KeyOf(item.WornLook) is { } key)
+                yield return (key, item);
+            else if (_refused.Add(item.WornLook))
+                Log.For("World").LogWarning("{Id} is not drawn on its wearer: \"{Look}\" is not in looks.json", item.Id, item.WornLook);
+        }
+    }
 
     private IReadOnlyDictionary<string, string> Person(string line, string id, LookCatalog catalog)
     {

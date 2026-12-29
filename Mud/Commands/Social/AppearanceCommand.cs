@@ -63,6 +63,8 @@ public sealed class AppearanceCommand : CommandBase
         var changed = new Dictionary<string, string>(person) { [key] = value };
         context.CreateContext(context.PlayerId).State.Set(Appearance.StateKey, Appearance.Write(changed));
         context.Output($"Your {key} is now: {Words(value)}.");
+        if (context.State.Looks.WornBy(context.PlayerId).FirstOrDefault(w => w.Key == key).Item is { } over)
+            context.Output($"It shows when you take off {Names.For(over, NameStyle.Definite)}.");
         return Task.CompletedTask;
 
         void ShowChoices()

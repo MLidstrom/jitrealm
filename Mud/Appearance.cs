@@ -29,7 +29,7 @@ public static class Appearance
         return (person, faults);
     }
 
-    /// <summary>The line of a person who has every key.</summary>
+    /// <summary>The line of a person who has every key, and what is worn in the other places.</summary>
     public static string Write(IReadOnlyDictionary<string, string> person) =>
-        string.Join(';', LookCatalog.Keys.Select(key => key == "body" ? person[key] : $"{key}={person[key]}"));
+        string.Join(';', LookCatalog.Keys.Concat(LookCatalog.ItemKeys.Where(person.ContainsKey)).Select(key => key == "body" ? person[key] : $"{key}={person[key]}"));
 }

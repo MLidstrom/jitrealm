@@ -359,6 +359,7 @@ The `create` command scaffolds new world objects from templates in `World/templa
 - `create item <name>` — create basic stackable item
 - `create weapon <name>` — create equippable weapon
 - `create armor <name>` — create equippable armor
+- `create clothing <name>` — create clothes that are seen on the wearer
 
 Templates use placeholders (`{{NAME}}`, `{{CLASS_NAME}}`, `{{DESCRIPTION}}`) that are replaced when creating the file.
 

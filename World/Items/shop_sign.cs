@@ -66,7 +66,7 @@ public sealed class ShopSign : SignBase
                         ? $"{FormatPrice(priceCopper)} each"
                         : FormatPrice(priceCopper);
 
-                    sb.AppendLine($"  {name,-30} {priceText}");
+                    sb.AppendLine($"  {name,-34} {priceText}");
                 }
             }
 

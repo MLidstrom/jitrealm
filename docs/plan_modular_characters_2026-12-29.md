@@ -1,7 +1,7 @@
 # Plan: karaktärer som sätts ihop av delar
 
 **Datum:** 2026-12-29
-**Status (2026-12-29):** besluten B1 till B9 är tagna enligt förslagen, med tillägget att huvudbonader bara köps i affären (B10). K0 är klar. K1 är godkänd tills vidare. K2 är klar: klienten sätter ihop figurer, och de kan provas på `/design/figures`. K3 är klar: servern sparar och skickar utseenden, och spelarna, Tom och Lily syns som sammansatta figurer. Näst på tur är K4.
+**Status (2026-12-29):** besluten B1 till B9 är tagna enligt förslagen, med tillägget att huvudbonader bara köps i affären (B10). K0 är klar. K1 är godkänd tills vidare. K2 är klar: klienten sätter ihop figurer, och de kan provas på `/design/figures`. K3 är klar: servern sparar och skickar utseenden, och spelarna, Tom och Lily syns som sammansatta figurer. K4 är klar: kläder är föremål som köps i affären, och de syns på den som bär dem. Näst på tur är K5.
 **Målgrupp:** utvecklare, den som ritar och den som godkänner (Mats)
 **Mål:** varje spelare och bybo ska kunna ha eget kön, egen kroppsform, frisyr, ansikte och egna kläder. Byter någon kläder ska det synas i scenen, stå i `look` och kännas till av NPC:erna.
 **Hör ihop med:**
@@ -236,11 +236,19 @@ Provfiguren av Tom har ingen hatt i dag, trots att texten säger det. NPC:ernas 
 
 ### K4. Kläder
 
-- [ ] K4.1 [C] `IWornLook` och `ClothingBase`, och mallen `World/templates/clothing.template` för kommandot `create`.
-- [ ] K4.2 [C] Skjorta, kjol, stövlar och stråhatt som föremål, med färg. Lägg dem i butiken. Hattar finns bara där.
-- [ ] K4.3 [C] Test: ta på, ta av, byta, sälja, ge bort och logga ut och in med plagget på.
-- [ ] K4.4 [C] Test: allt fungerar när äventyrslagret är avstängt.
-- [ ] K4.5 [C] Klart när `equip hat` i en webbläsare syns direkt i en annan.
+- [x] K4.1 [C] `IWornLook` och `ClothingBase`, och mallen `World/templates/clothing.template` för kommandot `create`.
+- [x] K4.2 [C] Skjorta, kjol, stövlar och stråhatt som föremål, med färg. Lägg dem i butiken. Hattar finns bara där.
+- [x] K4.3 [C] Test: ta på, ta av, byta, sälja, ge bort och logga ut och in med plagget på.
+- [x] K4.4 [C] Test: allt fungerar när äventyrslagret är avstängt.
+- [x] K4.5 [C] Klart när `equip hat` i en webbläsare syns direkt i en annan.
+
+Gjort 2026-12-29:
+
+- Byxor, halsduk och bälte kom med också, och varje plagg har en egen ikon. Ikonerna klipps ur figurernas bilder av `tools/art/figures/clothes_icons.py`.
+- Ett plagg som bärs ersätter det enkla plagget på samma ställe. `appearance` sparar aldrig det som bärs, så det gamla syns igen när plagget tas av.
+- Butikens lager räknar alla exemplar i världen, även de som någon bär. Det finns sex hattar. Vill fler än så ha hatt samtidigt måste talet i `World/Rooms/shop_storage.cs` höjas.
+- Pris och vikt som står i `GetDefaultValue` och `GetDefaultWeight` räknades som noll. Det är rättat i `World/std/item.cs`, och därför har även snäckan, drivveden, lyktan, skäran och gnagartanden nu fått sina rätta priser och vikter.
+- Byborna har inga plagg som föremål än. Det hör till K5.2.
 
 ### K5. Text och NPC:er
 
@@ -301,4 +309,4 @@ Barn, åldrande, rustningar och vapen i bild (de hör till äventyrslagret), ani
 
 ## 14. Nästa steg
 
-K4: kläder som föremål, med hattar i butiken.
+K5: utseendet i text och för NPC:erna.

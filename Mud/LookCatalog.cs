@@ -24,6 +24,9 @@ public sealed partial record LookCatalog(
     /// <summary>What a person is made of, in the order of the line. Other clothes are items.</summary>
     public static readonly string[] Keys = ["body", "skin", "face", "hair", "beard", "top", "bottom", "feet"];
 
+    /// <summary>Where only items are worn; they stand last in the line.</summary>
+    public static readonly string[] ItemKeys = ["waist", "neck", "head"];
+
     /// <summary>The longest line there can be, with something worn in every place. Keeps a full room within one message.</summary>
     public const int MaxLine = 200;
 
@@ -54,9 +57,18 @@ public sealed partial record LookCatalog(
     /// <summary>Whether a value such as <c>tunic/red/linen</c> can stand after a key.</summary>
     public bool Allows(string key, string value)
     {
+        return Keys.Contains(key) && Choices(key).Contains(value.Split('/')[0]) && HasItsColours(key, value);
+    }
+
+    /// <summary>The key that a worn garment such as <c>straw_hat/straw/red</c> stands after, or null when it is not in the list.</summary>
+    public string? KeyOf(string worn) =>
+        Clothes.GetValueOrDefault(worn.Split('/')[0])?.Slot is { } key && (Keys.Contains(key) || ItemKeys.Contains(key)) && HasItsColours(key, worn)
+            ? key
+            : null;
+
+    private bool HasItsColours(string key, string value)
+    {
         var parts = value.Split('/');
-        if (!Keys.Contains(key) || !Choices(key).Contains(parts[0]))
-            return false;
         var (names, count) = ColoursOf(key, parts[0]);
         return parts.Length == count + 1 && parts.Skip(1).All(names.Contains);
     }

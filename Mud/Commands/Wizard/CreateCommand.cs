@@ -20,6 +20,7 @@ public class CreateCommand : WizardCommandBase
         ["item"] = ("item.template", "Items"),
         ["weapon"] = ("weapon.template", "Items"),
         ["armor"] = ("armor.template", "Items"),
+        ["clothing"] = ("clothing.template", "Items"),
     };
 
     private static readonly Dictionary<string, string> VariantMappings = new(StringComparer.OrdinalIgnoreCase)

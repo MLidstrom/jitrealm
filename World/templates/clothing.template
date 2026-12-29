@@ -1,0 +1,33 @@
+namespace JitRealm.World.Items;
+
+using System;
+using System.Collections.Generic;
+using JitRealm.Mud;
+using JitRealm.World.Std;
+
+/// <summary>
+/// {{CLASS_NAME}} - a garment that is seen on the figure in the graphical client.
+/// </summary>
+public sealed class {{CLASS_NAME}} : ClothingBase
+{
+    // What it is drawn as: a name under "clothes" in World/data/looks.json
+    protected override string Garment => "shirt";
+
+    // Where it is worn: shirt and tunic Body, skirt and trousers Legs, boots Feet, belt Waist, scarf Neck, straw_hat Head
+    public override EquipmentSlot Slot => EquipmentSlot.Body;
+
+    // The colours it is made in, from "colours" in looks.json; new ones take them in turn.
+    // A garment that takes two colours has both: "blue/linen"
+    protected override IReadOnlyList<string> Colours => new[] { "blue", "linen" };
+
+    // What it is called, after its colour: "a blue {{NAME}}"
+    protected override string Kind => "{{NAME}}";
+
+    // "a pair of ..."
+    protected override bool IsPair => false;
+
+    protected override string GetDefaultDescription() => "{{DESCRIPTION}}";
+
+    // Value in silver coins
+    protected override int GetDefaultValue() => 4;
+}

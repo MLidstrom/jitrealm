@@ -44,19 +44,20 @@ test('new clothes come on without the figure going away first', async ({ page })
 	expect(wrong).toEqual([]);
 });
 
+// The looks that a page has been told of, by the name of the one who has it
+const watch = (on: Page) => {
+	const looks = new Map<string, string>();
+	on.on('websocket', (socket) =>
+		socket.on('framereceived', ({ payload }) => {
+			const m = JSON.parse(String(payload));
+			for (const e of [...(m.scene?.entities ?? []), ...(m.entered ?? []), ...(m.changed ?? [])])
+				if (e.look) looks.set(e.name, e.look);
+		})
+	);
+	return looks;
+};
+
 test('two players see each other as each has chosen to look, also after logging in again', async ({ page, browser }) => {
-	// The looks that a page has been told of, by the name of the one who has it
-	const watch = (on: Page) => {
-		const looks = new Map<string, string>();
-		on.on('websocket', (socket) =>
-			socket.on('framereceived', ({ payload }) => {
-				const m = JSON.parse(String(payload));
-				for (const e of [...(m.scene?.entities ?? []), ...(m.entered ?? []), ...(m.changed ?? [])])
-					if (e.look) looks.set(e.name, e.look);
-			})
-		);
-		return looks;
-	};
 	const [ann, bo] = [playerName(), playerName()];
 	const seenByAnn = watch(page);
 	await register(page, ann);
@@ -81,5 +82,32 @@ test('two players see each other as each has chosen to look, also after logging 
 	await page.locator('form').getByRole('button', { name: 'Log in' }).click();
 	await expect(page).toHaveURL(/\/play$/);
 	await expect.poll(() => seenByAnn.get(ann)).toContain('hair=braid/auburn');
+	await other.context().close();
+});
+
+test('a hat bought in the shop is seen by the others as soon as it is put on', async ({ page, browser }) => {
+	const [ann, bo] = [playerName(), playerName()];
+	await register(page, ann);
+	const other = await (await browser.newContext({ baseURL: 'http://127.0.0.1:8180' })).newPage();
+	const seenByBo = watch(other);
+	await register(other, bo);
+	for (const who of [page, other]) {
+		await command(who, 'south');
+		await expect(who.getByRole('heading', { name: 'Village Square' }).first()).toBeVisible();
+		await command(who, 'east');
+		await expect(who.getByRole('heading', { name: 'General Store' }).first()).toBeVisible();
+	}
+	await expect.poll(() => seenByBo.get(ann)).toBeTruthy();
+	expect(seenByBo.get(ann)).not.toContain('head=');
+
+	await command(page, 'buy hat');
+	await expect(page.getByRole('log')).toContainText('You purchase a straw hat');
+	const picture = other.waitForResponse('**/straw_hat.webp');
+	await command(page, 'equip hat');
+	await expect.poll(() => seenByBo.get(ann)).toContain('head=straw_hat/straw/');
+	expect((await picture).ok()).toBe(true);
+
+	await command(page, 'sell hat');
+	await expect.poll(() => seenByBo.get(ann)).not.toContain('head=');
 	await other.context().close();
 });

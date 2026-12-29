@@ -149,6 +149,14 @@ public sealed class ShopStorage : IndoorRoomBase, ISpawner, IQuietRoom, IHasRoom
         ["Items/rusty_sword.cs"] = 2,
         ["Items/leather_vest.cs"] = 1,
         ["Items/iron_helm.cs"] = 1,
+        // Hats are only to be had here. What people wear counts too, so there are enough for several
+        ["Items/straw_hat.cs"] = 6,
+        ["Items/shirt.cs"] = 4,
+        ["Items/skirt.cs"] = 3,
+        ["Items/trousers.cs"] = 3,
+        ["Items/boots.cs"] = 4,
+        ["Items/scarf.cs"] = 3,
+        ["Items/belt.cs"] = 2,
     };
 
     public void Respawn(IMudContext ctx)
