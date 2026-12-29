@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SceneDesign } from '../src/lib/protocol.ts';
-import { cornersOf, EAST, footprintOf, inside, mountOf, shapeOf, SOUTH, viewOf, WEST, NORTH, tallWall, variant, wallsOf, exitBy } from '../src/lib/scene/design.ts';
+import { cornersOf, EAST, footprintOf, inside, loadLibrary, mountOf, shapeOf, SOUTH, viewOf, WEST, NORTH, tallWall, variant, wallsOf, exitBy } from '../src/lib/scene/design.ts';
 import { pickOpening } from '../src/lib/scene/pick.ts';
 import { drawOrder } from '../src/lib/scene/order.ts';
 import { lowWall } from '../src/lib/scene/walls.ts';
@@ -65,7 +65,7 @@ test('a thing on a wall can face four ways, each on its own edge', () => {
 });
 
 test('the four ways a thing faces give four pictures', () => {
-	const frame = { image: {} as HTMLImageElement, x: 0, y: 0, w: 1, h: 1 };
+	const frame = { image: {} as ImageBitmap, x: 0, y: 0, w: 1, h: 1 };
 	const picture = { ...frame, back: { ...frame, x: 1 }, base: 0, mirrored: false };
 	const seen = [SOUTH, WEST, NORTH, EAST].map((f) => viewOf(picture, f)).map((v) => `${v.frame.x}${v.flip ? 'f' : ''}`);
 	assert.deepEqual(seen, ['0', '1f', '1', '0f']);
@@ -99,4 +99,36 @@ test('a door leads out when an exit is on one of its two cells', () => {
 	assert.deepEqual(pickOpening(between, doors)?.through, doors[0]);
 	assert.deepEqual(pickOpening(window, doors), { name: 'window', target: 'window', reachable: false });
 	assert.equal(pickOpening(north, doors), null);
+});
+
+test('only the pictures a room needs are fetched, and the others are let go of', async (t) => {
+	const files: Record<string, unknown> = {
+		'materials.json': { materials: { floor_stone: { color: '#000000', atlas: 'floor_stone', frames: ['f'] }, floor_sand: { color: '#000000', atlas: 'floor_sand', frames: ['f'] } } },
+		'objects.json': { objects: { chair: { image: 'objects/chair.png', frame: { x: 0, y: 0, w: 1, h: 1 } }, bed: { image: 'objects/bed.png', frame: { x: 0, y: 0, w: 1, h: 1 } } } },
+		'floor_stone.json': { frames: { f: { frame: { x: 0, y: 0, w: 1, h: 1 } } }, meta: { image: 'floor_stone.png' } }
+	};
+	const asked: string[] = [];
+	const closed: string[] = [];
+	t.mock.method(globalThis, 'fetch', async (url: string) => {
+		const name = url.replace('/assets/materials/', '');
+		asked.push(name);
+		return { ok: true, json: async () => files[name], blob: async () => name };
+	});
+	Object.assign(globalThis, { createImageBitmap: async (name: string) => ({ name, close: () => closed.push(name) }) });
+
+	const library = await loadLibrary();
+	const room = { materials: ['floor_stone'], objects: ['chair'] };
+	assert.equal(library.object('chair'), null);
+	await library.load(room);
+	assert.deepEqual(asked.sort(), ['floor_stone.json', 'floor_stone.png', 'materials.json', 'objects.json', 'objects/chair.png']);
+	assert.equal(library.frames('floor_stone').length, 1);
+	assert.ok(library.object('chair'));
+	assert.equal(library.load(room), null);
+
+	assert.equal(library.keep([{ materials: [], objects: ['chair'] }]).length, 1);
+	assert.deepEqual(library.frames('floor_stone'), []);
+	assert.ok(library.object('chair'));
+	library.close();
+	assert.deepEqual(closed, ['objects/chair.png']);
+	delete (globalThis as { createImageBitmap?: unknown }).createImageBitmap;
 });

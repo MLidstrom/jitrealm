@@ -39,11 +39,12 @@ const state = {
 };
 
 const sheets = new Map(); // atlas name -> { image, frames }
-let furniture = { image: null, objects: {} };
+let furniture = { images: new Map(), objects: {} };
 const library = {
 	object(name) {
 		const found = name && furniture.objects[name];
-		return found ? { image: furniture.image, ...found } : null;
+		const image = found && furniture.images.get(found.image);
+		return image ? { ...found, image } : null;
 	},
 	frames(id) {
 		const material = state.catalog?.materials[id];
@@ -99,7 +100,8 @@ async function loadCatalog() {
 	}
 	try {
 		const list = await (await fetch(`/materials/objects.json?v=${stamp}`)).json();
-		furniture = { objects: list.objects, image: await loadImage(`/materials/${list.image}?v=${stamp}`) };
+		const images = new Map(await Promise.all(Object.values(list.objects).map(async (o) => [o.image, await loadImage(`/materials/${o.image}?v=${stamp}`)])));
+		furniture = { objects: list.objects, images };
 	} catch (e) {
 		say(`The furniture pictures could not be loaded: ${e.message}`, true);
 	}

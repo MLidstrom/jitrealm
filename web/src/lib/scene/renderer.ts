@@ -5,7 +5,7 @@ import 'pixi.js/unsafe-eval';
 import { Application, Container, Graphics, ImageSource, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture } from 'pixi.js';
 import type { Scene, SceneEntity, ScenePlaced, SceneTile } from '../protocol.ts';
 import type { Bubble } from '../scene.ts';
-import { cornersOf, footprintOf, inside, loadLibrary, mountOf, exitBy, shapeOf, variant, viewOf, wallsOf, type Frame, type Wall } from './design.ts';
+import { cornersOf, footprintOf, inside, loadLibrary, mountOf, exitBy, needsOf, shapeOf, variant, viewOf, wallsOf, type Frame, type Needs, type Wall } from './design.ts';
 import { burning, darkness, flicker, phaseOf, sceneResolution } from './lighting.ts';
 import { drawOrder, type Footprint } from './order.ts';
 import { pickEntity, pickOpening, pickTile, type Picked } from './pick.ts';
@@ -145,7 +145,8 @@ interface Figure extends Solid {
 	path?: { x: number; y: number }[];
 }
 
-export async function createScene(host: HTMLElement, click: (at: Click) => void): Promise<SceneRenderer> {
+/** `busy` says whether pictures of the room shown are still on their way. */
+export async function createScene(host: HTMLElement, click: (at: Click) => void, busy: (loading: boolean) => void): Promise<SceneRenderer> {
 	const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 	const app = new Application();
 	const resolution = sceneResolution(window.devicePixelRatio, navigator.hardwareConcurrency, (navigator as { deviceMemory?: number }).deviceMemory);
@@ -245,13 +246,13 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		console.warn('No material library:', error);
 		return null;
 	});
-	const sources = new Map<HTMLImageElement, ImageSource>();
+	const sources = new Map<ImageBitmap, ImageSource>();
 	const cut = new Map<string, Texture>();
 
 	/** A piece of a sprite map, between two shares of its height. */
 	function piece(frame: Frame, from = 0, to = 1): Texture {
 		let source = sources.get(frame.image);
-		if (!source) sources.set(frame.image, (source = new ImageSource({ resource: frame.image })));
+		if (!source) sources.set(frame.image, (source = new ImageSource({ resource: frame.image, alphaMode: 'premultiplied-alpha' })));
 		const key = `${source.uid}:${frame.x},${frame.y},${from},${to}`;
 		let texture = cut.get(key);
 		if (!texture) {
@@ -439,6 +440,43 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 			glows.addChild(glow);
 			cuts.addChild(cut);
 			return { cut, glow, radius: light.radius * halfWidth, amplitude: light.flicker };
+		});
+	}
+
+	// The room left and the room entered keep their pictures, so that stepping back costs nothing
+	let needs: Needs | null = null;
+	let before: Needs | null = null;
+	let waiting = 0;
+	let gone = false;
+
+	/** Takes the pictures no longer used out of memory and off the graphics card. Call when nothing shows them. */
+	function drop(images: ImageBitmap[]): void {
+		for (const image of images) {
+			const source = sources.get(image);
+			if (source) {
+				for (const [key, texture] of cut)
+					if (texture.source === source) {
+						texture.destroy();
+						cut.delete(key);
+					}
+				source.destroy();
+				sources.delete(image);
+			}
+			image.close();
+		}
+	}
+
+	/** Draws the room again when its pictures have come. Until then it stands in plain shapes. */
+	function fetchPictures(wanted: Needs): void {
+		const coming = library?.load(wanted);
+		const turn = ++waiting;
+		busy(!!coming);
+		void coming?.then(() => {
+			if (gone || turn !== waiting || !scene) return;
+			buildRoom(scene);
+			seen = '';
+			camera();
+			busy(false);
 		});
 	}
 
@@ -635,15 +673,20 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		show(next, bubbles, options = {}) {
 			tune = options;
 			const key = JSON.stringify([next.room, next.width, next.height, next.cells, next.tiles, next.things, next.flat, next.doors, next.lights, next.design]);
+			const wanted = needsOf(next);
 			if (key !== layout) {
+				if (scene && scene.room !== next.room) before = needs;
 				layout = key;
 				buildRoom(next);
+				if (library) drop(library.keep(before ? [wanted, before] : [wanted]));
 				for (const f of figuresById.values()) f.view.destroy({ children: true });
 				figuresById.clear();
 				for (const sign of names.values()) sign.destroy({ children: true });
 				names.clear();
 			}
 			scene = next;
+			needs = wanted;
+			fetchPictures(wanted);
 
 			const present = new Set(next.entities.map((e) => e.id));
 			for (const [id, f] of figuresById)
@@ -688,6 +731,8 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		destroy() {
 			for (const texture of cut.values()) texture.destroy();
 			for (const source of sources.values()) source.destroy();
+			gone = true;
+			library?.close();
 			resize.disconnect();
 			dark.destroy(true);
 			soft.destroy(true);

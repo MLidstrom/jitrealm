@@ -125,7 +125,7 @@ export const variant = (x: number, y: number, count: number): number =>
 	(((x * 73856093) ^ (y * 19349663) ^ (x * y * 83492791)) >>> 3) % count;
 
 export interface Frame {
-	image: HTMLImageElement;
+	image: ImageBitmap;
 	x: number;
 	y: number;
 	w: number;
@@ -146,15 +146,41 @@ export interface Picture extends Frame {
 	hangs?: boolean;
 }
 
+/** The materials and things a room is made of. */
+export interface Needs {
+	materials: string[];
+	objects: string[];
+}
+
+export function needsOf(scene: Scene): Needs {
+	const materials = new Set(scene.design?.materials);
+	const objects = new Set<string>();
+	for (const [index] of [...scene.things, ...scene.flat]) objects.add(scene.tiles[index].sprite);
+	for (const wall of scene.design ? wallsOf(scene.design) : []) if (wall.opening) objects.add(wall.opening);
+	return { materials: [...materials], objects: [...objects] };
+}
+
 export interface Library {
+	/** The pictures of a material, or none before they are loaded */
 	frames(material: string): Frame[];
 	colour(material: string): number;
 	object(name: string): Picture | null;
+	/** Fetches what is needed and not yet here. Nothing to wait for gives null */
+	load(needs: Needs): Promise<void> | null;
+	/** Lets go of every picture that none of the needs uses, and hands them back to be closed */
+	keep(needs: Needs[]): ImageBitmap[];
+	close(): void;
+}
+
+interface Box {
+	x: number;
+	y: number;
+	w: number;
+	h: number;
 }
 
 interface ObjectFile {
-	image: string;
-	objects: Record<string, { frame: { x: number; y: number; w: number; h: number }; back?: { x: number; y: number; w: number; h: number }; base?: number; mirrored?: boolean; mounted?: boolean; hangs?: boolean }>;
+	objects: Record<string, { image: string; frame: Box; back?: Box; base?: number; mirrored?: boolean; mounted?: boolean; hangs?: boolean }>;
 }
 
 interface MaterialFile {
@@ -162,62 +188,104 @@ interface MaterialFile {
 }
 
 interface Sheet {
-	frames: Record<string, { frame: { x: number; y: number; w: number; h: number } }>;
+	frames: Record<string, { frame: Box }>;
 	meta: { image: string };
+}
+
+/** A picture file, on its way or here, with the list of its pieces if it is a sprite map. */
+interface Held {
+	ready: Promise<void>;
+	got?: { image: ImageBitmap; sheet?: Sheet };
 }
 
 const folder = '/assets/materials/';
 
-async function read<T>(name: string): Promise<T> {
+async function fetched(name: string): Promise<Response> {
 	const response = await fetch(folder + name);
 	if (!response.ok) throw new Error(`${name}: ${response.status}`);
-	return response.json() as Promise<T>;
+	return response;
 }
 
-async function picture(name: string): Promise<HTMLImageElement> {
-	const image = new Image();
-	image.src = folder + name;
-	await image.decode();
-	return image;
-}
+const read = async <T>(name: string): Promise<T> => (await fetched(name)).json() as Promise<T>;
 
-/** The material library. A sprite map that cannot be read leaves its materials in their plain colour. */
+// Unpacked off the main thread, and as the graphics card wants it
+const picture = async (name: string) => createImageBitmap(await (await fetched(name)).blob(), { premultiplyAlpha: 'premultiply' });
+
+/** The material library. The pictures come when a room needs them; one that cannot be read leaves a plain shape. */
 export async function loadLibrary(): Promise<Library> {
 	const { materials } = await read<MaterialFile>('materials.json');
-	const maps = new Map<string, Frame[] | null>();
-	const sheets = new Map<string, { sheet: Sheet; image: HTMLImageElement }>();
-	for (const atlas of new Set(Object.values(materials).map((m) => m.atlas))) {
-		try {
-			const sheet = await read<Sheet>(`${atlas}.json`);
-			sheets.set(atlas, { sheet, image: await picture(sheet.meta.image) });
-		} catch (error) {
-			console.warn('Sprite map left out:', atlas, error);
+	const things = await read<ObjectFile>('objects.json')
+		.then((file) => file.objects)
+		.catch((error) => {
+			console.warn('No furniture pictures:', error);
+			return {} as ObjectFile['objects'];
+		});
+	const held = new Map<string, Held>();
+
+	const fileOf = (material: string) => materials[material]?.atlas;
+	const keysOf = (needs: Needs) => [
+		...needs.materials.flatMap((id) => (fileOf(id) ? [`map:${fileOf(id)}`] : [])),
+		...needs.objects.flatMap((name) => (things[name] ? [`thing:${things[name].image}`] : []))
+	];
+
+	async function get(key: string): Promise<NonNullable<Held['got']>> {
+		const name = key.slice(key.indexOf(':') + 1);
+		if (key.startsWith('thing:')) return { image: await picture(name) };
+		const sheet = await read<Sheet>(`${name}.json`);
+		return { sheet, image: await picture(sheet.meta.image) };
+	}
+
+	function want(key: string): Promise<void> | null {
+		const known = held.get(key);
+		if (known) return known.got ? null : known.ready;
+		const entry = {} as Held;
+		held.set(key, entry);
+		entry.ready = get(key).then(
+			(got) => {
+				// Let go of while it was on its way
+				if (held.get(key) === entry) entry.got = got;
+				else got.image.close();
+			},
+			(error) => {
+				console.warn('Picture left out:', key, error);
+				// The next room that needs it tries again
+				if (held.get(key) === entry) held.delete(key);
+			}
+		);
+		return entry.ready;
+	}
+
+	function keep(needs: Needs[]): ImageBitmap[] {
+		const wanted = new Set(needs.flatMap(keysOf));
+		const dropped: ImageBitmap[] = [];
+		for (const [key, entry] of held) {
+			if (wanted.has(key)) continue;
+			held.delete(key);
+			if (entry.got) dropped.push(entry.got.image);
 		}
+		return dropped;
 	}
-	let furniture: { list: ObjectFile; image: HTMLImageElement } | null = null;
-	try {
-		const list = await read<ObjectFile>('objects.json');
-		furniture = { list, image: await picture(list.image) };
-	} catch (error) {
-		console.warn('No furniture pictures:', error);
-	}
+
 	return {
 		object(name) {
-			const found = furniture?.list.objects[name];
-			return found ? { image: furniture!.image, ...found.frame, back: found.back && { image: furniture!.image, ...found.back }, base: found.base ?? 0, mirrored: !!found.mirrored, mounted: found.mounted, hangs: found.hangs } : null;
+			const found = things[name];
+			const image = found && held.get(`thing:${found.image}`)?.got?.image;
+			return image ? { image, ...found.frame, back: found.back && { image, ...found.back }, base: found.base ?? 0, mirrored: !!found.mirrored, mounted: found.mounted, hangs: found.hangs } : null;
 		},
 		frames(id) {
-			let frames = maps.get(id);
-			if (frames === undefined) {
-				const material = materials[id];
-				const found = material && sheets.get(material.atlas);
-				frames = found
-					? material.frames.filter((name) => found.sheet.frames[name]).map((name) => ({ image: found.image, ...found.sheet.frames[name].frame }))
-					: null;
-				maps.set(id, frames);
-			}
-			return frames ?? [];
+			const got = held.get(`map:${fileOf(id)}`)?.got;
+			const sheet = got?.sheet;
+			if (!sheet) return [];
+			return materials[id].frames.filter((name) => sheet.frames[name]).map((name) => ({ image: got.image, ...sheet.frames[name].frame }));
 		},
-		colour: (id) => (materials[id] ? Number.parseInt(materials[id].color.slice(1), 16) : 0x77707a)
+		colour: (id) => (materials[id] ? Number.parseInt(materials[id].color.slice(1), 16) : 0x77707a),
+		load(needs) {
+			const waiting = keysOf(needs).flatMap((key) => want(key) ?? []);
+			return waiting.length ? Promise.all(waiting).then(() => {}) : null;
+		},
+		keep,
+		close() {
+			for (const image of keep([])) image.close();
+		}
 	};
 }

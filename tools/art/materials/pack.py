@@ -332,38 +332,34 @@ library = [
 ]
 
 PAD, ACROSS = 2, 8
-placed, frames, materials, y = [], {}, {}, 0
-for kind, h in (("floor", 128), ("wall", 256), ("cover", 256)):
-    column = 0
-    for mid, name, k, tile, variants in library:
-        if k != kind:
-            continue
-        names = []
-        for i, a in enumerate(variants):
-            x = column * (128 + 2 * PAD)
-            placed.append((np.clip(a, 0, 255).astype(np.uint8), x, y))
-            frames[f"{mid}_{i}"] = {"frame": {"x": x + PAD, "y": y + PAD, "w": 128, "h": h}, "sourceSize": {"w": 128, "h": h},
-                                    "spriteSourceSize": {"x": 0, "y": 0, "w": 128, "h": h}}
-            names.append(f"{mid}_{i}")
-            column = (column + 1) % ACROSS
-            if column == 0:
-                y += h + 2 * PAD
-        colour = np.mean([np.asarray(v).reshape(-1, 3).mean(axis=0) for v in variants], axis=0).astype(int)
-        materials[mid] = {"name": name, "kind": kind, "tile": tile, "color": "#%02x%02x%02x" % tuple(colour),
-                          "atlas": "village", "frames": names}
-    if column:
-        y += h + 2 * PAD
-sheet = np.zeros((y, ACROSS * (128 + 2 * PAD), 3), np.uint8)
-for a, x, top in placed:
-    sheet[top:top + a.shape[0] + 2 * PAD, x:x + 128 + 2 * PAD] = np.pad(a, ((PAD, PAD), (PAD, PAD), (0, 0)), mode="edge")
-Image.fromarray(sheet).save(f"{lib}/village.png", optimize=True)
 
 def dump(name, value):
     with open(f"{lib}/{name}", "w", encoding="utf-8", newline="\n") as fh:
         json.dump(value, fh, indent=2)
 
-dump("village.json", {"frames": frames, "meta": {"app": "JitRealm room editor", "image": "village.png", "scale": "1",
-                                                 "size": {"w": sheet.shape[1], "h": sheet.shape[0]}}})
+# One sprite map to a material, so that the game fetches only what a room is made of
+materials = {}
+for kind, h in (("floor", 128), ("wall", 256), ("cover", 256)):
+    for mid, name, k, tile, variants in library:
+        if k != kind:
+            continue
+        across = min(ACROSS, len(variants))
+        down = (len(variants) + across - 1) // across
+        sheet = np.zeros((down * (h + 2 * PAD), across * (128 + 2 * PAD), 3), np.uint8)
+        frames, names = {}, []
+        for i, a in enumerate(variants):
+            x, top = i % across * (128 + 2 * PAD), i // across * (h + 2 * PAD)
+            a = np.clip(a, 0, 255).astype(np.uint8)
+            sheet[top:top + h + 2 * PAD, x:x + 128 + 2 * PAD] = np.pad(a, ((PAD, PAD), (PAD, PAD), (0, 0)), mode="edge")
+            frames[f"{mid}_{i}"] = {"frame": {"x": x + PAD, "y": top + PAD, "w": 128, "h": h}, "sourceSize": {"w": 128, "h": h},
+                                    "spriteSourceSize": {"x": 0, "y": 0, "w": 128, "h": h}}
+            names.append(f"{mid}_{i}")
+        Image.fromarray(sheet).save(f"{lib}/{mid}.png", optimize=True)
+        dump(f"{mid}.json", {"frames": frames, "meta": {"app": "JitRealm room editor", "image": f"{mid}.png", "scale": "1",
+                                                        "size": {"w": sheet.shape[1], "h": sheet.shape[0]}}})
+        colour = np.mean([np.asarray(v).reshape(-1, 3).mean(axis=0) for v in variants], axis=0).astype(int)
+        materials[mid] = {"name": name, "kind": kind, "tile": tile, "color": "#%02x%02x%02x" % tuple(colour),
+                          "atlas": mid, "frames": names}
 dump("materials.json", {"materials": materials})
 
 # furniture, in the units of the game: a cell is 256 wide and 128 high
@@ -421,23 +417,16 @@ for name in BACKS:
 torch = torch_back(Image.open(os.path.join(work, "torch_wall.png")).convert("RGBA"))
 pictures["torch_wall_back"] = torch.convert("RGBa").resize(pictures["torch_wall"].size, Image.LANCZOS).convert("RGBA")
 
-WIDE = 1024
-x = y = tall = 0
-spots = {}
-for name, p in sorted(pictures.items(), key=lambda kv: -kv[1].height):
-    if x + p.width > WIDE:
-        x, y, tall = 0, y + tall + 4, 0
-    spots[name] = (x, y)
-    x += p.width + 4
-    tall = max(tall, p.height)
-atlas = Image.new("RGBA", (WIDE, y + tall), (0, 0, 0, 0))
+# One picture to a thing, its front and what it looks like from behind side by side
+os.makedirs(os.path.join(lib, "objects"), exist_ok=True)
 objects = {}
 for name, p in pictures.items():
     if name.endswith("_back"):
         continue
-    px, py = spots[name]
-    atlas.paste(p, (px, py))
-    entry = {"frame": {"x": px, "y": py, "w": p.width, "h": p.height}}
+    back = pictures.get(name + "_back")
+    out = Image.new("RGBA", (p.width + (back.width + 4 if back else 0), max(p.height, back.height if back else 0)), (0, 0, 0, 0))
+    out.paste(p, (0, 0))
+    entry = {"image": f"objects/{name}.png", "frame": {"x": 0, "y": 0, "w": p.width, "h": p.height}}
     if name in FURNITURE:
         width, (cw, cd), base, mirrored = FURNITURE[name]
         if base is None:
@@ -447,13 +436,10 @@ for name, p in pictures.items():
             entry["mounted"] = True
         if name == "banner":
             entry["hangs"] = True
-    if name + "_back" in pictures:
-        back = pictures[name + "_back"]
-        bx, by = spots[name + "_back"]
-        atlas.paste(back, (bx, by))
-        entry["back"] = {"x": bx, "y": by, "w": back.width, "h": back.height}
+    if back:
+        out.paste(back, (p.width + 4, 0))
+        entry["back"] = {"x": p.width + 4, "y": 0, "w": back.width, "h": back.height}
+    out.save(f"{lib}/objects/{name}.png", optimize=True)
     objects[name] = entry
-atlas.save(f"{lib}/furniture.png", optimize=True)
-dump("objects.json", {"image": "furniture.png", "objects": objects})
-print("village", sheet.shape, "furniture", atlas.size, len(blocks), "wall blocks",
-      os.path.getsize(f"{lib}/village.png"), os.path.getsize(f"{lib}/furniture.png"))
+dump("objects.json", {"objects": objects})
+print(len(materials), "materials,", len(objects), "things", len(blocks), "wall blocks")

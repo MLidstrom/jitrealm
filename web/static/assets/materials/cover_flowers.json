@@ -1,0 +1,31 @@
+{
+  "frames": {
+    "cover_flowers_0": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 128,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 128,
+        "h": 256
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 256
+      }
+    }
+  },
+  "meta": {
+    "app": "JitRealm room editor",
+    "image": "cover_flowers.png",
+    "scale": "1",
+    "size": {
+      "w": 132,
+      "h": 260
+    }
+  }
+}

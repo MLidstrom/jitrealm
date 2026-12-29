@@ -37,9 +37,9 @@
 	</main>
 	<main id="sheets" hidden>
 		<section class="sheet-panel">
-			<p>A sprite map holds many materials in one picture. Add pictures, give each material a name, and save. A picture with several stones or variants can be cut into columns and rows: every piece becomes a variant of the material.</p>
+			<p>A sprite map holds many materials in one picture. Add pictures, give each material a name, and save. A picture with several stones or variants can be cut into columns and rows: every piece becomes a variant of the material. The game keeps one sprite map for each material, named by its id, and fetches only those a room uses: type a material's id to open its map.</p>
 			<p>
-				<label>Sprite map name <input id="sheet-name" value="village"></label>
+				<label>Sprite map name <input id="sheet-name" value="floor_stone"></label>
 				<label class="file">Add pictures <input id="sheet-files" type="file" accept="image/*" multiple></label>
 				<button id="sheet-save">Save sprite map</button>
 			</p>

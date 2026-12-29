@@ -5,7 +5,7 @@
       "kind": "floor",
       "tile": "floor_stone",
       "color": "#646279",
-      "atlas": "village",
+      "atlas": "floor_stone",
       "frames": [
         "floor_stone_0",
         "floor_stone_1",
@@ -30,7 +30,7 @@
       "kind": "floor",
       "tile": "floor_wood",
       "color": "#6e472e",
-      "atlas": "village",
+      "atlas": "floor_wood",
       "frames": [
         "floor_wood_0",
         "floor_wood_1",
@@ -47,7 +47,7 @@
       "kind": "floor",
       "tile": "floor_grass",
       "color": "#50672d",
-      "atlas": "village",
+      "atlas": "floor_grass",
       "frames": [
         "floor_grass_0",
         "floor_grass_1",
@@ -60,7 +60,7 @@
       "kind": "floor",
       "tile": "floor_dirt",
       "color": "#704b32",
-      "atlas": "village",
+      "atlas": "floor_dirt",
       "frames": [
         "floor_dirt_0",
         "floor_dirt_1",
@@ -73,7 +73,7 @@
       "kind": "floor",
       "tile": "floor_cobble",
       "color": "#665c57",
-      "atlas": "village",
+      "atlas": "floor_cobble",
       "frames": [
         "floor_cobble_0",
         "floor_cobble_1",
@@ -86,7 +86,7 @@
       "kind": "floor",
       "tile": "floor_sand",
       "color": "#cab083",
-      "atlas": "village",
+      "atlas": "floor_sand",
       "frames": [
         "floor_sand_0",
         "floor_sand_1",
@@ -99,7 +99,7 @@
       "kind": "floor",
       "tile": "floor_water",
       "color": "#467790",
-      "atlas": "village",
+      "atlas": "floor_water",
       "frames": [
         "floor_water_0",
         "floor_water_1",
@@ -112,7 +112,7 @@
       "kind": "floor",
       "tile": "floor_field",
       "color": "#5e452c",
-      "atlas": "village",
+      "atlas": "floor_field",
       "frames": [
         "floor_field_0",
         "floor_field_1",
@@ -125,7 +125,7 @@
       "kind": "wall",
       "tile": "wall_stone",
       "color": "#5e5c72",
-      "atlas": "village",
+      "atlas": "wall_stone",
       "frames": [
         "wall_stone_0",
         "wall_stone_1",
@@ -142,7 +142,7 @@
       "kind": "wall",
       "tile": "wall_wood",
       "color": "#6e472d",
-      "atlas": "village",
+      "atlas": "wall_wood",
       "frames": [
         "wall_wood_0",
         "wall_wood_1",
@@ -159,7 +159,7 @@
       "kind": "wall",
       "tile": "wall_brick",
       "color": "#8e4c3a",
-      "atlas": "village",
+      "atlas": "wall_brick",
       "frames": [
         "wall_brick_0",
         "wall_brick_1",
@@ -176,7 +176,7 @@
       "kind": "wall",
       "tile": "wall_wood",
       "color": "#b8a78d",
-      "atlas": "village",
+      "atlas": "wall_plaster",
       "frames": [
         "wall_plaster_0",
         "wall_plaster_1",
@@ -189,7 +189,7 @@
       "kind": "cover",
       "tile": "wall_wood",
       "color": "#5f745f",
-      "atlas": "village",
+      "atlas": "cover_stripes",
       "frames": [
         "cover_stripes_0"
       ]
@@ -199,7 +199,7 @@
       "kind": "cover",
       "tile": "wall_wood",
       "color": "#733a40",
-      "atlas": "village",
+      "atlas": "cover_damask",
       "frames": [
         "cover_damask_0"
       ]
@@ -209,7 +209,7 @@
       "kind": "cover",
       "tile": "wall_wood",
       "color": "#646b82",
-      "atlas": "village",
+      "atlas": "cover_flowers",
       "frames": [
         "cover_flowers_0"
       ]
@@ -219,7 +219,7 @@
       "kind": "cover",
       "tile": "wall_wood",
       "color": "#856f57",
-      "atlas": "village",
+      "atlas": "cover_wainscot",
       "frames": [
         "cover_wainscot_0"
       ]

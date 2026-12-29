@@ -8,6 +8,10 @@ python tools/art/materials/cut.py     # cuts the furniture out of its sheets, in
 python tools/art/materials/pack.py    # writes the sprite maps and their lists
 ```
 
+There is one sprite map to a material (`<id>.png` and `<id>.json`) and one picture to a piece of
+furniture, door or window (`objects/<name>.png`, listed in `objects.json`), so that the game fetches
+and keeps in memory only what the rooms on show are made of.
+
 Change `pack.py`, not the files it writes. Then run `npm run build` in `web/` and restart the server.
 Surfaces that cover several cells have no painted shading, see
 `docs/style_guide_graphics_2026-12-23.md`.

@@ -98,6 +98,8 @@
 	let host: HTMLDivElement;
 	let renderer = $state.raw<SceneRenderer | null>(null);
 	let failed = $state(false);
+	// Until the pictures of the room have come, it stands in plain shapes
+	let loading = $state(true);
 	// Speech leaves the scene after a while; it stays in the text
 	let now = $state(Date.now());
 
@@ -106,7 +108,7 @@
 		const clock = setInterval(() => (now = Date.now()), 1000);
 		// Pixi is fetched only when a scene is shown
 		void import('#lib/scene/renderer.ts')
-			.then(({ createScene }) => createScene(host, clicked))
+			.then(({ createScene }) => createScene(host, clicked, (busy) => (loading = busy)))
 			.then((made) => {
 				if (gone) made.destroy();
 				else renderer = made;
@@ -141,7 +143,7 @@
 
 <div class="frame" bind:clientWidth={width} bind:clientHeight={height}>
 	<!-- Everything the scene offers can also be done with the text and the buttons -->
-	<div class="scene" bind:this={host} role="img" aria-label={t.sceneOf(scene.room)} aria-describedby={describes} data-ready={renderer ? 'true' : undefined}>
+	<div class="scene" bind:this={host} role="img" aria-label={t.sceneOf(scene.room)} aria-describedby={describes} data-ready={renderer && !loading ? 'true' : undefined}>
 		{#if failed}<p>{t.sceneFailed}</p>{/if}
 	</div>
 	<p class="description" id={describes}>{t.sceneHolds(targets.map(label).join(', '))}</p>
