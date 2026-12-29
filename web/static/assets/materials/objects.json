@@ -94,7 +94,13 @@
       },
       "base": 0,
       "mirrored": false,
-      "mounted": true
+      "mounted": true,
+      "back": {
+        "x": 924,
+        "y": 1809,
+        "w": 64,
+        "h": 170
+      }
     },
     "fireplace": {
       "frame": {

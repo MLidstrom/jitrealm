@@ -2,6 +2,7 @@
 import json, os, random
 import numpy as np
 from PIL import Image, ImageDraw
+from torch_back import torch_back
 
 here = os.path.dirname(os.path.abspath(__file__))
 source = os.path.join(here, "source")
@@ -417,6 +418,8 @@ for name in BACKS:
     im = cut_back(name)
     width = pictures[name].width
     pictures[name + "_back"] = im.convert("RGBa").resize((width, round(im.height * width / im.width)), Image.LANCZOS).convert("RGBA")
+torch = torch_back(Image.open(os.path.join(work, "torch_wall.png")).convert("RGBA"))
+pictures["torch_wall_back"] = torch.convert("RGBa").resize(pictures["torch_wall"].size, Image.LANCZOS).convert("RGBA")
 
 WIDE = 1024
 x = y = tall = 0
@@ -444,7 +447,7 @@ for name, p in pictures.items():
             entry["mounted"] = True
         if name == "banner":
             entry["hangs"] = True
-    if name in BACKS:
+    if name + "_back" in pictures:
         back = pictures[name + "_back"]
         bx, by = spots[name + "_back"]
         atlas.paste(back, (bx, by))

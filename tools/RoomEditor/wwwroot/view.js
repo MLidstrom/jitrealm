@@ -31,17 +31,11 @@ const ahead = { s: [0, 1], w: [-1, 0], n: [0, -1], e: [1, 0] };
 export const turnedBy = (tile, facing) => (FACINGS.indexOf(facing) - FACINGS.indexOf(tile.facing)) % 2 !== 0;
 export const sizeOf = (tile, facing) => (turnedBy(tile, facing) ? [tile.depth, tile.width] : [tile.width, tile.depth]);
 
-/** The edge of its cell that a thing on a wall hangs on: behind it, else the first with a wall. */
-export function mountEdge(walls, thing) {
-	const { x, y } = thing;
-	const edges = { s: [x, y, 'n'], e: [x, y, 'w'], n: [x, y + 1, 'n'], w: [x + 1, y, 'w'] };
-	const found = [edges[thing.facing], edges.s, edges.e, edges.n, edges.w]
-		.find(([wx, wy, side]) => walls.some((w) => w.x === wx && w.y === wy && w.side === side));
-	if (!found) return null;
-	const [wx, wy, side] = found;
-	const facing = Object.keys(edges).find((f) => String(edges[f]) === String(found));
-	const out = (side === 'n' ? wy === y : wx === x) ? THICK / 2 : -THICK / 2;
-	return { facing, at: side === 'n' ? [wx + 0.5, wy + out] : [wx + out, wy + 0.5] };
+/** Where a thing on a wall hangs: on the edge of its cell that it turns its back to, wall or not. */
+export function mountEdge(thing) {
+	const { x, y, facing } = thing;
+	const at = { s: [x + 0.5, y + THICK / 2], e: [x + THICK / 2, y + 0.5], n: [x + 0.5, y + 1 - THICK / 2], w: [x + 1 - THICK / 2, y + 0.5] };
+	return { at: at[facing] };
 }
 
 // A stable choice of variant for a place, so that a floor does not change when it is drawn again
@@ -252,7 +246,7 @@ export function createView(canvas, library) {
 			let mirror = (u !== 0) !== picture.mirrored;
 			let x = centre.x - width / 2;
 			let y = centre.y + picture.base * SPRITE - height;
-			const mount = picture.mounted && mountEdge(room.walls, thing);
+			const mount = picture.mounted && mountEdge(thing);
 			if (mount) {
 				const on = project(...mount.at, SIDE);
 				mirror = on.x > centre.x;
@@ -304,7 +298,7 @@ export function createView(canvas, library) {
 			const light = tiles[thing.tile] && LIGHTS[thing.tile];
 			if (!light) continue;
 			const [reach, colour] = light;
-			const mount = library.object(thing.tile)?.mounted && mountEdge(room.walls, thing);
+			const mount = library.object(thing.tile)?.mounted && mountEdge(thing);
 			const at = mount ? project(...mount.at, SIDE * 1.2) : project(thing.x + 0.5, thing.y + 0.5, SIDE * 0.5);
 			const radius = reach * HW * 0.8;
 			const glow = ctx.createRadialGradient(at.x, at.y, 0, at.x, at.y, radius);

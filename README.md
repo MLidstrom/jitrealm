@@ -127,7 +127,7 @@ The adventure layer (combat, monsters, weapons and armor, levels, bounties and s
 
 #### The graphical scene
 
-A room with a floor plan is drawn as an isometric scene above the text. The tiles are still simple placeholder shapes; painted art is not in yet.
+A room with a floor plan is drawn as an isometric scene above the text. Walls, floors and most furniture are painted pictures; a tile without one is drawn as a plain shape. The light of torches, fireplaces and lanterns flickers, unless the browser asks for reduced motion.
 
 - Click or tap the floor to walk there. Click a door in a wall for a menu with **Examine** and **Go through**, which walks to it and leaves through it; a window has **Examine**. A way out with no door, such as a path outdoors, is a marked square: click it to walk there and leave.
 - Click a person or a thing for a menu: **Examine** sends `look at ...`. A thing also has **Walk here**, which walks there. Someone else has **Talk** and **Give**, which fill in `tell` and `give` for you to finish, and **Attack** where the game's rules allow an attack. Every piece of furniture in the shipped rooms has a description.
@@ -162,7 +162,7 @@ dotnet run --project tools/RoomEditor -c Release    # then open http://127.0.0.1
 | `Q` `E`, wheel, `Home` | Turn the view, zoom, walls up, cutaway or down |
 | `Ctrl S` `Z` `Y` | Save, undo, redo |
 
-Furniture and rugs can face south, west, north or east (`R`, or a right click while placing). The way they face is saved with the room, in `Facings`; a torch or a banner that is turned moves to the next wall of its cell.
+Furniture and rugs can face south, west, north or east (`R` or a right click, on the one being placed or on one already in the room). The way they face is saved with the room, in `Facings`; a torch or a banner turns its back to that edge of its cell, so turning it moves it round the four edges. It is placed against a wall of its cell until you turn it.
 
 The **Sprite maps** tab collects many materials in one picture with a list of where each piece is (the PixiJS spritesheet format), in `web/static/assets/materials/`. Furniture, rugs, doors and windows are painted pictures in `furniture.png` there, listed in `objects.json`; the editor and the game draw the same ones, in rooms built with the editor and in the others. Run `npm run build` in `web/` and restart the server for the game to get new pictures.
 

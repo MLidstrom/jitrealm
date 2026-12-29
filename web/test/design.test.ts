@@ -59,12 +59,9 @@ test('a wall reaches out only where the row ends', () => {
 	assert.ok(south.to > 1);
 });
 
-test('a thing hangs on the wall of its cell, if there is one', () => {
-	assert.ok(mountOf(design, 0, 0, SOUTH));
-	assert.equal(mountOf({ ...design, walls: [] }, 0, 0, SOUTH), null);
-	// Facing east it takes the west wall, facing south the north one
-	const corner: SceneDesign = { ...design, walls: [[0, 0, 0, 1, 1, 0], [0, 0, 1, 1, 1, 0]] };
-	assert.notDeepEqual(mountOf(corner, 0, 0, EAST), mountOf(corner, 0, 0, SOUTH));
+test('a thing on a wall can face four ways, each on its own edge', () => {
+	const at = [SOUTH, WEST, NORTH, EAST].map((facing) => mountOf(0, 0, facing));
+	assert.equal(new Set(at.map((p) => `${p.x},${p.y}`)).size, 4);
 });
 
 test('the four ways a thing faces give four pictures', () => {

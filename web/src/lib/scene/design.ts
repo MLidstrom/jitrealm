@@ -97,18 +97,17 @@ export function cornersOf(x: number, y: number, w: number, d: number, facing: nu
 	return [corner(0), corner(1), corner(3)];
 }
 
-/** The wall a thing on a cell hangs on: the middle of its face, one side up. The wall behind it, if any. */
-export function mountOf(design: SceneDesign, x: number, y: number, facing: number): Point | null {
-	const edges: [number, number, number, number, number][] = [
-		[x, y, 0, x + 0.5, y + thick / 2],
-		[x, y, 1, x + thick / 2, y + 0.5],
-		[x, y + 1, 0, x + 0.5, y + 1 - thick / 2],
-		[x + 1, y, 1, x + 1 - thick / 2, y + 0.5]
+/** Where a thing on a wall hangs: the edge of its cell that it turns its back to, wall or not, one side up. */
+export function mountOf(x: number, y: number, facing: number): Point {
+	const edges = [
+		[x + 0.5, y + thick / 2],
+		[x + 1 - thick / 2, y + 0.5],
+		[x + 0.5, y + 1 - thick / 2],
+		[x + thick / 2, y + 0.5]
 	];
-	const [north, west, south, east] = edges;
-	const behind = [north, east, south, west][facing];
-	const found = [behind, ...edges].find(([wx, wy, side]) => design.walls.some((w) => w[0] === wx && w[1] === wy && w[2] === side));
-	return found ? toScreen(found[3], found[4], 1) : null;
+	// A thing that faces south has its back to the north, and so on round
+	const [mx, my] = edges[facing];
+	return toScreen(mx, my, 1);
 }
 
 export function inside(p: Point, shape: Point[]): boolean {

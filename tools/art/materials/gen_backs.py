@@ -30,7 +30,7 @@ def make(item):
               "seen from the same isometric camera: its footprint on the floor has the same shape and runs in the same direction. "
               + detail + " Keep the same painted style, dark outline, colours, size and lighting. "
               "One object only, centred, on a flat pure magenta #FF00FF background, no floor, no shadow, no text.")
-    r = subprocess.run([sys.executable, script, "-i", front, "-p", prompt, "-o", os.path.join(here, "source", name + "_back.png")],
+    r = subprocess.run([sys.executable, script, "--model", "google/gemini-3-pro-image", "-i", front, "-p", prompt, "-o", os.path.join(here, "source", name + "_back.png")],
                        capture_output=True, text=True)
     print(name, r.returncode, "" if r.returncode == 0 else (r.stdout + r.stderr)[-300:], flush=True)
 names = sys.argv[1:] or list(BACKS)

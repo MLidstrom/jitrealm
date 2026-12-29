@@ -345,7 +345,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void)
 		const centre = toScreen(x + w / 2, y + d / 2);
 		let mirror = flip;
 		let at = { x: centre.x - frame.w / 2, y: centre.y + art.base - frame.h };
-		const on = art.mounted && next.design ? mountOf(next.design, x, y, facing) : null;
+		const on = art.mounted && next.design ? mountOf(x, y, facing) : null;
 		if (on) {
 			mirror = on.x > centre.x;
 			at = { x: on.x - art.w / 2, y: on.y - art.h * 0.65 };

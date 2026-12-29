@@ -1,5 +1,5 @@
 // The room editor: build tools as in The Sims, on top of the view in view.js.
-import { createView, paintOf, sizeOf, shade, mountEdge, FACINGS } from './view.js';
+import { createView, paintOf, sizeOf, shade, FACINGS } from './view.js';
 import { setupSheets } from './atlas.js';
 
 const $ = (id) => document.getElementById(id);
@@ -10,7 +10,7 @@ const TOOLS = [
 	['room', 'Room', 'M', 'Drag a rectangle to get walls and floor in one go. Ctrl: remove.'],
 	['floor', 'Floor', 'F', 'Click or drag a rectangle. Shift+click: the whole room. Ctrl: remove.'],
 	['paint', 'Wall cover', 'P', 'Click or drag over wall faces. Shift+click: all walls of the room. Ctrl: bare, as the wall is built.'],
-	['object', 'Furniture', 'O', 'Click to place. R or right click turns a quarter. Ctrl: remove.'],
+	['object', 'Furniture', 'O', 'Click to place. R or right click turns a quarter, also one already placed. Ctrl: remove.'],
 	['exit', 'Exit', 'T', 'Click the cell where an exit of the room is.'],
 	['spot', 'Spot', 'S', 'Where players start and where characters and items appear. Ctrl: remove.'],
 	['hammer', 'Sledgehammer', 'X', 'Click or drag to knock down walls and remove things.'],
@@ -29,7 +29,7 @@ const state = {
 	floor: null,
 	wall: null,
 	object: null,
-	quarter: 0, // turns of the thing in hand from the way its tile faces
+	quarter: null, // turns of the thing in hand from the way its tile faces; null until it is turned
 	exit: null,
 	spot: 'start',
 	walls: 'cutaway',
@@ -160,22 +160,23 @@ function splitsThing(wall) {
 const NAMES = { s: 'south', w: 'west', n: 'north', e: 'east' };
 const turnedFrom = (facing, quarters) => FACINGS[(FACINGS.indexOf(facing) + quarters + 4) % 4];
 
-/** The thing as it would be placed: on a wall it faces away from the one behind it. */
+/** The thing as it would be placed. Until it is turned, one that hangs on a wall turns its back to a wall of its cell. */
 function inHand(x, y) {
-	const thing = { tile: state.object, x, y, facing: turnedFrom(tiles()[state.object].facing, state.quarter) };
-	const mount = library.object(thing.tile)?.mounted && mountEdge(state.room.walls, thing);
-	if (mount) thing.facing = mount.facing;
+	const tile = tiles()[state.object];
+	const thing = { tile: state.object, x, y, facing: turnedFrom(tile.facing, state.quarter ?? 0) };
+	if (state.quarter === null && library.object(thing.tile)?.mounted) {
+		const walled = { s: wallAt(x, y, 'n'), e: wallAt(x, y, 'w'), n: wallAt(x, y + 1, 'n'), w: wallAt(x + 1, y, 'w') };
+		if (!walled[thing.facing]) thing.facing = Object.keys(walled).find((f) => walled[f]) ?? thing.facing;
+	}
 	return thing;
 }
 
 /** Turns a thing to the next way it can stand, or to the next wall it can hang on. */
 function turn(thing) {
 	const was = thing.facing;
-	const mounted = library.object(thing.tile)?.mounted;
 	for (let quarters = 1; quarters < 4; quarters++) {
 		thing.facing = turnedFrom(was, quarters);
-		const mount = mounted && mountEdge(state.room.walls, thing);
-		if (fits(thing) && (!mount || mount.facing === thing.facing)) return;
+		if (fits(thing)) return;
 	}
 	thing.facing = was;
 }
@@ -649,7 +650,7 @@ function showLibrary() {
 	} else if (state.tool === 'object') {
 		title('Furniture');
 		for (const tile of state.catalog.tiles.filter((t) => t.kind === 'object'))
-			box.append(entry(tile.name.replaceAll('_', ' '), state.object === tile.name, thingPicture(tile.name), () => (state.object = tile.name)));
+			box.append(entry(tile.name.replaceAll('_', ' '), state.object === tile.name, thingPicture(tile.name), () => ((state.object = tile.name), (state.quarter = null))));
 	} else if (state.tool === 'exit') {
 		title('Exits of this room');
 		const hidden = state.room?.hiddenExits ?? [];
@@ -676,14 +677,17 @@ function choose(tool) {
 
 function turnThing() {
 	const at = state.pointer;
-	if (state.tool === 'object') {
-		state.quarter = (state.quarter + 1) % 4;
-		say(`Facing ${NAMES[turnedFrom(tiles()[state.object].facing, state.quarter)]}.`);
-	} else if (state.tool === 'select' && at) {
-		const thing = thingAt(at.cell.x, at.cell.y);
-		if (!thing) return;
-		change(() => turn(thing));
-		say(`${thing.tile.replaceAll('_', ' ')} faces ${NAMES[thing.facing]}.`);
+	// The thing whose picture is pointed at, else the one on the cell: one on a wall is drawn above its cell
+	const over = at && (view.hit(at.px, at.py, ['thing'])?.thing ?? thingAt(at.cell.x, at.cell.y));
+	if (over && (state.tool === 'select' || (state.tool === 'object' && isFlat(over) === isFlat({ tile: state.object })))) {
+		change(() => turn(over));
+		say(`${over.tile.replaceAll('_', ' ')} faces ${NAMES[over.facing]}.`);
+	} else if (state.tool === 'object') {
+		// On from the way it is shown now
+		const tile = tiles()[state.object];
+		const shown = at ? inHand(at.cell.x, at.cell.y).facing : turnedFrom(tile.facing, state.quarter ?? 0);
+		state.quarter = (FACINGS.indexOf(shown) - FACINGS.indexOf(tile.facing) + 5) % 4;
+		say(`Facing ${NAMES[turnedFrom(tile.facing, state.quarter)]}.`);
 	}
 	draw();
 }
