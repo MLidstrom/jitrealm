@@ -211,7 +211,7 @@ Läget 2026-12-29.
 1. Jämför skärmbilden med mockupen (G5.17).
 2. Prova på en riktig telefon: provsidan (G3.16) och att scenen fälls ihop när tangentbordet är uppe (G5.11).
 3. Avgör om G2 ska ersättas av det som nu finns, eller om biblioteket ska ritas enligt G2 ändå.
-4. Granska villkoren för bilderna från Gemini via OpenRouter. De är inte granskade, och `web/static/assets/LICENSES.md` listar inga bilder.
+4. Gjort 2026-12-29: villkoren för bilderna från Gemini via OpenRouter är lästa och inskrivna i `web/static/assets/LICENSES.md`. Inget hindrar publicering.
 5. Säg var biblioteket ska ligga (G0.9).
 
 **Jag:**
