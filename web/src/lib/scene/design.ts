@@ -200,8 +200,10 @@ interface Held {
 
 const folder = '/assets/materials/';
 
+// The files keep their names when they are built again, so a saved copy is always checked with the server:
+// a list saved by a browser before the server asked for that would name pictures that are gone
 async function fetched(name: string): Promise<Response> {
-	const response = await fetch(folder + name);
+	const response = await fetch(folder + name, { cache: 'no-cache' });
 	if (!response.ok) throw new Error(`${name}: ${response.status}`);
 	return response;
 }
