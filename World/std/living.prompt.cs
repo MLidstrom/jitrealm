@@ -206,9 +206,10 @@ public abstract partial class LivingBase
             sb.AppendLine("  [cmd:get <item>] - pick up an item from the room");
             sb.AppendLine("  [cmd:drop <item>] - drop an item");
             sb.AppendLine("  [cmd:give <item> to <person>] - give item to someone");
-            sb.AppendLine("  [cmd:equip <item>] - equip/wield an item");
+            sb.AppendLine("  [cmd:equip <item>] - put on clothes you carry, or wield a weapon");
             sb.AppendLine("  [cmd:unequip <item or slot>] - remove equipped item");
             sb.AppendLine("  [cmd:use <item>] - use/consume an item");
+            sb.AppendLine("  [cmd:sit on <seat>] - sit down on a chair or a bench; [cmd:stand] - get up again");
         }
         if (canWander)
         {
@@ -269,11 +270,11 @@ public abstract partial class LivingBase
         // NPCs with key locations have automatic movement, so don't tell them to use [cmd:go]
         if (this is IHasKeyLocations)
         {
-            sb.AppendLine("- NEVER emote interactions: use [cmd:give/get/attack] instead (movement is automatic)");
+            sb.AppendLine("- NEVER emote interactions: use [cmd:give/get/attack/sit on/stand] instead (movement is automatic)");
         }
         else
         {
-            sb.AppendLine("- NEVER emote movement or interactions: use [cmd:go/give/get/attack] instead");
+            sb.AppendLine("- NEVER emote movement or interactions: use [cmd:go/give/get/attack/sit on/stand] instead");
         }
         if (!string.IsNullOrWhiteSpace(NpcExtraRules))
         {

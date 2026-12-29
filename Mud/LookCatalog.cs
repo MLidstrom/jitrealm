@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace JitRealm.Mud;
 
-/// <summary>A garment: where it is worn, how many colours it takes (0 to 2) and what it is called.</summary>
+/// <summary>A garment: where it is worn, how many colours it takes (0 to 2) and what it is called, with {0} and {1} for the colours.</summary>
 public sealed record GarmentInfo(string Slot, int Colours, string Text);
 
 /// <summary>
@@ -65,6 +65,16 @@ public sealed partial record LookCatalog(
         Clothes.GetValueOrDefault(worn.Split('/')[0])?.Slot is { } key && (Keys.Contains(key) || ItemKeys.Contains(key)) && HasItsColours(key, worn)
             ? key
             : null;
+
+    /// <summary>A garment and its colours in words: "blue tunic with linen sleeves".</summary>
+    public string WordsFor(string garment)
+    {
+        var parts = garment.Split('/');
+        var text = Clothes[parts[0]].Text;
+        for (var i = 1; i < parts.Length; i++)
+            text = text.Replace($"{{{i - 1}}}", Colours[parts[i]]);
+        return text;
+    }
 
     private bool HasItsColours(string key, string value)
     {

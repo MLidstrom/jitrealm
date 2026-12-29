@@ -17,11 +17,16 @@ public sealed class PositionService
 {
     private readonly WorldState _state;
     private readonly Dictionary<string, Position> _positions = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _facings = new(StringComparer.OrdinalIgnoreCase);
 
     public PositionService(WorldState state)
     {
         _state = state;
-        state.Containers.Left += (objectId, _) => _positions.Remove(objectId);
+        state.Containers.Left += (objectId, _) =>
+        {
+            _positions.Remove(objectId);
+            _facings.Remove(objectId);
+        };
         state.Containers.Moved += OnMoved;
     }
 
@@ -33,18 +38,40 @@ public sealed class PositionService
 
         if (_positions.TryGetValue(objectId, out var known) && Same(known.RoomId, roomId))
         {
-            if (plan.IsWalkable(known.X, known.Y))
+            if (plan.IsWalkable(known.X, known.Y) || _state.Seats.Of(objectId) is { } seat && (seat.X, seat.Y) == (known.X, known.Y))
                 return known;
 
-            // A changed plan has put a wall or a table where this one stood
+            // A changed plan has put a wall or a table where this one stood, or it has got up from a chair
             return Put(objectId, roomId, plan, (Math.Min(known.X, plan.Width - 1), Math.Min(known.Y, plan.Height - 1)));
         }
 
         return Place(objectId, null, roomId, plan);
     }
 
-    /// <summary>Move something within its room. The cell must be walkable.</summary>
-    internal void Set(string objectId, Position position) => _positions[objectId] = position;
+    /// <summary>Move something within its room. The cell must be walkable, or the seat it has.</summary>
+    internal void Set(string objectId, Position position)
+    {
+        // One faces the way one goes
+        if (_positions.TryGetValue(objectId, out var from) && Same(from.RoomId, position.RoomId) &&
+            Facing.Toward(position.X - from.X, position.Y - from.Y) is { } way)
+            _facings[objectId] = way;
+        _positions[objectId] = position;
+    }
+
+    /// <summary>
+    /// The way someone faces, "s", "w", "n" or "e": as they sit, or the way they last went or turned. Null where there is no floor plan.
+    /// </summary>
+    public string? FacingOf(string objectId)
+    {
+        if (Get(objectId) is not { } at)
+            return null;
+        return _state.Seats.Of(objectId) is { } seat && (seat.X, seat.Y) == (at.X, at.Y)
+            ? _state.Seats.FacingOf(objectId)
+            : _facings.GetValueOrDefault(objectId, "e");
+    }
+
+    /// <summary>Turns someone who stands. The next step turns them again.</summary>
+    internal void Turn(string objectId, string facing) => _facings[objectId] = facing;
 
     /// <summary>The walkable cell nearest to one where no other living stands.</summary>
     internal (int X, int Y) NearestFree(string objectId, string roomId, ReadPlan plan, (int X, int Y) from) =>
@@ -101,7 +128,7 @@ public sealed class PositionService
 
         // What a living in the room puts down or drops lands where it stands
         if (!isLiving && from is not null && _positions.TryGetValue(from, out var holder) && Same(holder.RoomId, roomId))
-            return _positions[objectId] = holder;
+            return plan.IsWalkable(holder.X, holder.Y) ? _positions[objectId] = holder : Put(objectId, roomId, plan, (holder.X, holder.Y));
 
         var spots = SpotsFor(objectId, plan);
         if (spots.Count > 0)

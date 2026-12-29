@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using JitRealm.Mud.Social;
 
 namespace JitRealm.Mud.AI;
 
@@ -146,6 +147,10 @@ public sealed partial class NpcCommandExecutor
             // Equipment
             "equip" or "wear" or "wield" => ExecuteEquip(npcId, npcName, roomId, args, capabilities),
             "unequip" or "remove" => ExecuteUnequip(npcId, npcName, roomId, args, capabilities),
+
+            // Chairs and benches
+            "sit" => ExecuteSit(npcId, args, capabilities),
+            "stand" => Sitting.StandUp(_state, npcId) || Fail("already standing"),
 
             // Combat
             "kill" or "attack" => ExecuteAttack(npcId, npcName, roomId, args, capabilities),

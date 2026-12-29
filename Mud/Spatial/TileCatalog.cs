@@ -10,6 +10,7 @@ public sealed record TileLight(string Color, double Radius, double Flicker);
 /// the client reads the rest (which sprite to draw, how tall it is, what light it gives).
 /// <see cref="Height"/> is counted in tile sides: a chair or a table is 1, a wall or a wardrobe 2.
 /// A thing of height 0 is flat: it can be walked over and things can stand on it.
+/// One can sit on a <see cref="Seat"/>, one person to a cell; from behind only if it has no <see cref="Backrest"/>.
 /// <see cref="Width"/> (along x) and <see cref="Depth"/> (along y) are the cells it takes up.
 /// </summary>
 public sealed record TileInfo(
@@ -22,7 +23,9 @@ public sealed record TileInfo(
     TileLight? Light,
     int Width = 1,
     int Depth = 1,
-    string Facing = "s")
+    string Facing = "s",
+    bool Seat = false,
+    bool Backrest = false)
 {
     /// <summary>Furniture and the like, as opposed to floor and wall.</summary>
     public bool IsThing => Kind is "object" or "decal";
@@ -139,7 +142,18 @@ public sealed class TileCatalog
         if (!Spatial.Facing.IsValid(facing))
             return (null, "\"facing\" must be \"n\", \"e\", \"s\" or \"w\".");
 
-        var tile = new TileInfo(name, kind, Text(e, "material") ?? "", sprite, walkable.GetBoolean(), height, light, width, depth, facing);
+        var seat = false;
+        if (e.TryGetProperty("seat", out var s))
+        {
+            if (s.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                return (null, "\"seat\" must be true or false.");
+            seat = s.GetBoolean();
+        }
+        var backrest = e.TryGetProperty("backrest", out var b) && b.ValueKind == JsonValueKind.True;
+
+        var tile = new TileInfo(name, kind, Text(e, "material") ?? "", sprite, walkable.GetBoolean(), height, light, width, depth, facing, seat, backrest);
+        if (seat && (!tile.IsThing || tile.IsFlat))
+            return (null, "only an object with a height can be a \"seat\".");
         if (!tile.IsThing && (width, depth) != (1, 1))
             return (null, "only an object can have a \"size\" larger than one cell.");
         if (tile.IsThing && tile.Walkable != (height == 0))

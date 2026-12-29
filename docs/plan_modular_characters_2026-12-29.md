@@ -1,7 +1,7 @@
 # Plan: karaktärer som sätts ihop av delar
 
 **Datum:** 2026-12-29
-**Status (2026-12-29):** besluten B1 till B9 är tagna enligt förslagen, med tillägget att huvudbonader bara köps i affären (B10). K0 är klar. K1 är godkänd tills vidare. K2 är klar: klienten sätter ihop figurer, och de kan provas på `/design/figures`. K3 är klar: servern sparar och skickar utseenden, och spelarna, Tom och Lily syns som sammansatta figurer. K4 är klar: kläder är föremål som köps i affären, och de syns på den som bär dem. Näst på tur är K5.
+**Status (2026-12-29):** besluten B1 till B9 är tagna enligt förslagen, med tillägget att huvudbonader bara köps i affären (B10). K0 är klar. K1 är godkänd tills vidare. K2 är klar: klienten sätter ihop figurer, och de kan provas på `/design/figures`. K3 är klar: servern sparar och skickar utseenden, och spelarna, Tom och Lily syns som sammansatta figurer. K4 är klar: kläder är föremål som köps i affären, och de syns på den som bär dem. K5 är klar: utseendet står i `look`, och NPC:erna känner till det. Spelare och NPC:er kan sitta på stolar och bänkar (K5b). Näst på tur är K6.
 **Målgrupp:** utvecklare, den som ritar och den som godkänner (Mats)
 **Mål:** varje spelare och bybo ska kunna ha eget kön, egen kroppsform, frisyr, ansikte och egna kläder. Byter någon kläder ska det synas i scenen, stå i `look` och kännas till av NPC:erna.
 **Hör ihop med:**
@@ -94,7 +94,7 @@ woman_normal;skin=tan;face=2;hair=braid/auburn;top=tunic/blue/linen;bottom=skirt
 
 ### 5.1 En bildfil per del
 
-- Varje fil har **10 rutor** i bredd: stilla framifrån, gång 1 till 4 framifrån, stilla bakifrån, gång 1 till 4 bakifrån. Rutan är 128 × 240, som i stilguiden.
+- Varje fil har **12 rutor** i bredd (två sittande rutor sist, se K5b): stilla framifrån, gång 1 till 4 framifrån, stilla bakifrån, gång 1 till 4 bakifrån. Rutan är 128 × 240, som i stilguiden.
 - Filerna är WebP. Bara den yta som en del täcker sparas, och `figures.json` säger var i rutan den hör hemma.
 - En del som måste ligga både bakom och framför kroppen får flera **rader** i samma fil. En skjorta har tre: bortre ärm, överkropp och närmaste ärm.
 - Vänstervyerna speglas i klienten, som i dag.
@@ -164,7 +164,7 @@ När någon byter kläder ändras raden, och `Diff` skickar figuren i `Changed`.
 4. Saknas en fil ritas figuren utan den delen. Saknas kroppen används den enkla formen.
 5. Vid klädbyte visas den gamla bilden tills den nya är klar, så att figuren inte blinkar.
 
-**Minne:** en färdig figur är 128 × 240 × 10 rutor × 4 byte, cirka 1,2 MB. Tjugo olika figurer i ett rum blir cirka 25 MB. Högst 40 sammansatta figurer hålls åt gången. Därutöver får resten den enkla formen.
+**Minne:** en färdig figur är 128 × 240 × 12 rutor × 4 byte, cirka 1,5 MB. Tjugo olika figurer i ett rum blir cirka 25 MB. Högst 40 sammansatta figurer hålls åt gången. Därutöver får resten den enkla formen.
 
 **Hämtning:** en hel provfigur väger i dag cirka 230 KB. Många delar kan bli mer, så storleken mäts i K2 med ett tak på 400 KB för den första figuren.
 
@@ -252,11 +252,34 @@ Gjort 2026-12-29:
 
 ### K5. Text och NPC:er
 
-- [ ] K5.1 [C] `Looks` skriver meningen, med `Grammar` och `Names`. Uppdatera `look`.
-- [ ] K5.2 [C] Raden i NPC:ernas sinnesintryck och deras egna kläder.
-- [ ] K5.3 [C] Tester för texten och för gränsen på fem personer.
-- [ ] K5.4 [C] Prova mot den riktiga modellen: ta på en hatt och prata med Tom. Kontrollera att han kan nämna den, och att han inte tjatar om den.
-- [ ] K5.5 [C] Prova att be en NPC ta på sig ett plagg den har fått.
+- [x] K5.1 [C] `Looks` skriver meningen, med `Grammar` och `Names`. Uppdatera `look`.
+- [x] K5.2 [C] Raden i NPC:ernas sinnesintryck och deras egna kläder.
+- [x] K5.3 [C] Tester för texten och för gränsen på fem personer.
+- [x] K5.4 [C] Prova mot den riktiga modellen: ta på en hatt och prata med Tom. Kontrollera att han kan nämna den, och att han inte tjatar om den.
+- [x] K5.5 [C] Prova att be en NPC ta på sig ett plagg den har fått.
+
+**Gjort 2026-12-29:**
+
+- `look` på en spelare ger en mening om kroppen och raderna `Wearing:` och `Holding:`. Orden för plaggen står i `World/data/looks.json`.
+- Tom har en stråhatt som riktigt föremål (`IHasOutfit`), så text och bild stämmer. Lagret av stråhattar är därför 8.
+- Prov mot den riktiga modellen: Tom berömde hatten när han fick frågan och tjatade inte om den sedan. Han hittade på att spelaren hade haft en annan hatt förut.
+- Han tog först inte på sig skjortan han fick. Efter en tydligare rad i prompten gjorde han det.
+
+### K5b. Sitta på stolar och bänkar
+
+Mats önskan 2026-12-29: alla spelare och NPC:er ska kunna sätta sig via menyn på möbeln.
+
+- [x] K5b.1 [C] `seat` i `tiles.json` för stol och bänk, en person per ruta. `SeatService` håller reda på vem som har vilken plats, och `Sitting` har reglerna.
+- [x] K5b.2 [C] `sit on <chair|bench>`, meddelandet `sit` från webben, och `[cmd:sit on …]` och `[cmd:stand]` för NPC:er. En NPC reser sig innan den går ut ur rummet.
+- [x] K5b.3 [R] Två sittande rutor, framifrån och bakifrån, för kroppen och alla plagg. Stolens ryggstöd ritas framför den som ses bakifrån.
+- [x] K5b.4 [C] "Sit down" på möbeln och "Stand up" på en själv, även med tangentbord.
+- [x] K5b.5 [C] Tester, jämförelsebilder och prov mot den riktiga modellen: Tom satte sig och reste sig när han blev ombedd.
+- [x] K5b.6 [C] Man sitter åt alla fyra håll (Mats, 2026-12-29): med ansiktet åt det håll man kom ifrån, och man reser sig åt samma håll. Står någon där tar man en annan sida. En stol med ryggstöd (`backrest` i `tiles.json`) går inte att kliva upp på bakifrån.
+- [x] K5b.7 [C] Den som sitter och klickar för att gå reser sig först och går sedan (Mats, 2026-12-29). Det gäller golvet, dörrar, piltangenter, riktningsknapparna och `go`. Den som sover måste fortfarande vakna själv.
+- [x] K5b.8 [R][C] Att sätta sig och ställa sig animeras (Mats, 2026-12-29). Man går fram till stolen, vänder sig om, tar ett steg bakåt och sjunker ner genom två nya rutor (böjda knän och nästan nere), framifrån och bakifrån. Att resa sig är samma sak baklänges. Rörelsen räknas ut i `web/src/lib/scene/seating.ts`. Figurerna har nu 16 rutor, och varje utseende tar 2 MB i stället för 1,5. Den som har valt minskad rörelse i sitt system ser ingen animering.
+- [x] K5b.9 [C] Man kan vända sig (Mats, 2026-12-29): ↺ och ↻ i menyn på en själv, tangenterna Q och E, och kommandot `turn`. Servern håller reda på åt vilket håll var och en står (`PositionService.FacingOf`), så att alla ser samma sak. På en stol går det inte att vända sig mot ryggstödet, och på en bänk inte längs med den. Kvar att göra: att NPC:er vänder sig mot den de pratar med.
+
+Kvar: den som sitter på golvet (`sit` utan möbel) ritas stående. NPC:er som ännu inte har ett utseende (K7.3) är enkla former även på stolen.
 
 ### K6. Välj utseende
 
@@ -305,8 +328,8 @@ Efter varje fas gäller:
 
 ## 13. Ingår inte
 
-Barn, åldrande, rustningar och vapen i bild (de hör till äventyrslagret), animationer för att sitta eller arbeta, egna uppladdade bilder och mönster på tyg.
+Barn, åldrande, rustningar och vapen i bild (de hör till äventyrslagret), animationer för att arbeta, egna uppladdade bilder och mönster på tyg.
 
 ## 14. Nästa steg
 
-K5: utseendet i text och för NPC:erna.
+K6: rutan där man väljer utseende.

@@ -78,7 +78,8 @@ def main():
     for s in saves: s.result()
     size = sum(os.path.getsize(J(out, f)) for f in os.listdir(out))
     heads = {bn: [[round(c) for c in p.Fig(Doc(p.W, p.H), b, *f).head()] for f in p.FRAMES] for bn, b in p.BODIES.items()}
-    man = dict(frame=dict(w=p.W, h=p.H, foot=p.H-p.AY), head=dict(w=p.HW, h=p.HH, x=p.HX, y=p.HY), order=p.ORDER, kinds=p.KINDS,
+    man = dict(frame=dict(w=p.W, h=p.H, foot=p.H-p.AY, seat=p.seat_at("front", "sit"),
+             lowering={v: [p.seat_at(v, k) for k in ("bend", "crouch")] for v in ("front", "back")}), head=dict(w=p.HW, h=p.HH, x=p.HX, y=p.HY), order=p.ORDER, kinds=p.KINDS,
                bodies={bn: dict(sex=b["sex"], head=heads[bn]) for bn, b in p.BODIES.items()}, parts=parts, dyes=DYES)
     json.dump(man, open(J(out, "figures.json"), "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
     print(len(files), "files,", size//1024, "KB")

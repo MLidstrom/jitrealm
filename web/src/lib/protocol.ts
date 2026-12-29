@@ -69,6 +69,8 @@ export interface SceneTile {
 	sprite: string;
 	height: number;
 	walkable: boolean;
+	/** One can sit on it, one person to a cell */
+	seat?: boolean;
 }
 
 export interface SceneEntity {
@@ -81,6 +83,8 @@ export interface SceneEntity {
 	x: number;
 	y: number;
 	posture?: string;
+	/** The way a player or a living faces: 0 south, 1 west, 2 north, 3 east */
+	facing?: number;
 	/** A living the player may attack */
 	attackable?: boolean;
 }
@@ -133,7 +137,7 @@ export type Weather = 'clear' | 'rain' | 'fog';
 export interface SceneUpdate {
 	entered?: SceneEntity[];
 	left?: string[];
-	moved?: { id: string; x: number; y: number }[];
+	moved?: { id: string; x: number; y: number; facing?: number }[];
 	changed?: SceneEntity[];
 	sky?: string;
 	ambient?: number;

@@ -23,7 +23,7 @@
 	import SettingsSheet from '#lib/components/SettingsSheet.svelte';
 	import Transcript from '#lib/components/Transcript.svelte';
 	import type { Command } from '#lib/completion.ts';
-	import { shortcutFor } from '#lib/controls.ts';
+	import { shortcutFor, turnFor } from '#lib/controls.ts';
 	import { Game } from '#lib/game.svelte.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { install } from '#lib/install.svelte.ts';
@@ -200,6 +200,11 @@
 		} else if (open) {
 			const target = e.target as Element;
 			const typing = !!target.closest('input, textarea, select, [contenteditable], [role="menubar"]') || !!document.querySelector('dialog[open]');
+			const way = game.scene && turnFor(e, typing);
+			if (way) {
+				e.preventDefault();
+				game.turn(way);
+			}
 			const line = shortcutFor(e, typing);
 			if (line) {
 				e.preventDefault();
@@ -255,7 +260,7 @@
 			{#if game.scene !== null}
 				<div class={['stage', { folded: sceneHidden || keyboard }]}>
 					{#if game.scene && !sceneHidden && !keyboard}
-						<SceneView scene={game.scene} bubbles={game.bubbles} walk={(at) => game.walk(at.x, at.y, at.exit)} send={act} {fill} />
+						<SceneView scene={game.scene} bubbles={game.bubbles} walk={(at) => game.walk(at.x, at.y, at.exit)} sit={(x, y) => game.sit(x, y)} turn={(way) => game.turn(way)} send={act} {fill} />
 					{/if}
 					<button class="fold" aria-expanded={!sceneHidden && !keyboard} onclick={toggleScene}>{sceneHidden ? t.showScene : t.hideScene}</button>
 				</div>

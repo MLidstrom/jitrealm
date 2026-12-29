@@ -1,5 +1,6 @@
 import { getSession } from './api';
 import type { Span } from './ansi';
+import type { Turn } from './controls';
 import { closeAction, retryDelay, type GameState, type Scene, type ServerMessage } from './protocol';
 import { addBubble, applySceneUpdate, type Bubble } from './scene';
 import { Transcript, type Entry } from './transcript';
@@ -78,8 +79,18 @@ export class Game {
 		if (this.status === 'open') this.sendMessage({ type: 'walk', x, y, exit });
 	}
 
+	/** Sit down on the chair or the bench on a cell. */
+	sit(x: number, y: number): void {
+		if (this.status === 'open') this.sendMessage({ type: 'sit', x, y });
+	}
+
 	step(direction: 'north' | 'south' | 'east' | 'west'): void {
 		if (this.status === 'open') this.sendMessage({ type: 'step', direction });
+	}
+
+	/** A quarter turn where one stands or sits. */
+	turn(way: Turn): void {
+		if (this.status === 'open') this.sendMessage({ type: 'turn', way });
 	}
 
 	resize(width: number, height: number): void {

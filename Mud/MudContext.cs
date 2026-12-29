@@ -515,6 +515,7 @@ public sealed class MudContext : IMudContext
                 IsProperName = entry.IsProperName,
                 Pose = entry.Pose is null ? null : PromptText.Neutralize(MessageText.Clean(entry.Pose)),
                 Away = entry.Away,
+                SittingOn = entry.Seat,
                 InCombat = _internalWorld.Combat.IsInCombat(entry.Id),
                 HP = living.HP,
                 MaxHP = living.MaxHP,
@@ -523,12 +524,19 @@ public sealed class MudContext : IMudContext
             (entry.Kind == RoomViewKind.Player ? players : npcs).Add(info);
         }
 
+        // How the players look: of a few only, whom it is about first
+        foreach (var info in players.OrderByDescending(p => p.Name == focalPlayerName).Take(MaxLooksInPrompt).ToList())
+        {
+            if (_internalWorld.Objects?.Get<IMudObject>(info.Id) is { } person)
+                info.Looks = LooksOf(person);
+        }
+
         // Get NPC's inventory
         var inventory = new List<string>();
         if (_internalWorld.Objects is not null)
         {
             var npcContents = _internalWorld.Containers.GetContents(npcId);
-            foreach (var itemId in npcContents)
+            foreach (var itemId in npcContents.Where(id => !_internalWorld.Equipment.IsEquipped(id)))
             {
                 var item = _internalWorld.Objects.Get<IItem>(itemId);
                 if (item is not null)
@@ -719,8 +727,14 @@ public sealed class MudContext : IMudContext
         // Get recent speech from in-memory buffer (for immediate repetition prevention)
         var recentSpeech = _internalWorld.NpcRecentActions.GetRecentSpeech(npcId, maxCount: 5);
 
+        var (wearing, holding) = _internalWorld.Looks.Worn(_internalWorld, npc);
+
         return new NpcContext
         {
+            Wearing = wearing,
+            Holding = holding,
+            SittingOn = Social.Sitting.SeatOf(_internalWorld, npcId),
+            FreeSeats = roomId is null ? [] : _internalWorld.Seats.FreeIn(roomId).Select(s => s.Name).Distinct().ToList(),
             Peaceful = !_internalWorld.AdventureEnabled,
             NpcId = npcId,
             NpcName = (npc as IMudObject)?.Name ?? "Unknown",
@@ -765,6 +779,21 @@ public sealed class MudContext : IMudContext
         var write = MemoryPromotionRules.CreateInteractionMemory(_internalWorld, npcId, roomEvent, roomId, memorySystem.Retention);
         if (write is not null)
             memorySystem.TryEnqueueMemoryWrite(write);
+    }
+
+    private const int MaxLooksInPrompt = 5;
+
+    // "a man with short brown hair, wearing a blue shirt and a straw hat"
+    private string? LooksOf(IMudObject person)
+    {
+        var (wearing, holding) = _internalWorld.Looks.Worn(_internalWorld, person);
+        var parts = new[]
+        {
+            _internalWorld.Looks.Describe(person),
+            wearing.Count > 0 ? $"wearing {Grammar.JoinList(wearing)}" : null,
+            holding.Count > 0 ? $"holding {Grammar.JoinList(holding)}" : null
+        }.OfType<string>().ToList();
+        return parts.Count == 0 ? null : string.Join(", ", parts) + ".";
     }
 
     private string GetEntityName(string entityId)

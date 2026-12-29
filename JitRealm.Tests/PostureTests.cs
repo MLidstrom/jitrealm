@@ -166,18 +166,22 @@ public sealed class PostureTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task SomeoneSittingCannotWalkButCanDoOtherThings()
+    public async Task SomeoneSittingStandsUpToWalkButNotForAWayThatIsNotThere()
     {
         var alice = await PlayerAsync("Alice");
         await _world.RunAsync(new SitCommand(), alice, "sit");
 
-        Assert.True(await TypeAsync(alice, "north"));
-        Assert.True(await TypeAsync(alice, "go", "north"));
-        Assert.Equal(TestWorld.Hub, LocationOf(alice));
-        Assert.Equal("You need to stand up first.", Posture.Refusal(BodyPosture.Sitting, PostureNeeds.Standing));
-
         Assert.Null(Posture.RefusalFor(State, new LookCommand(), alice, isWizard: false));
-        Assert.Null(Posture.RefusalFor(State, new SayCommand(), alice, isWizard: false));
+        Assert.True(await TypeAsync(alice, "go", "down"));
+        Assert.Equal(BodyPosture.Sitting, PostureOf(alice));
+        State.Messages.Drain();
+
+        Assert.True(await TypeAsync(alice, "north"));
+        Assert.Equal(TestWorld.Other, LocationOf(alice));
+        Assert.Equal(BodyPosture.Standing, PostureOf(alice));
+        var lines = State.Messages.Drain().Where(m => m.ToId == alice).Select(m => m.Content).ToList();
+        Assert.Equal("You stand up.", lines[0]);
+        Assert.Contains("leave north", lines[1]);
     }
 
     [Fact]

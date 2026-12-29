@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isOtherExit, menuMove, padButtons, shortcutFor } from '../src/lib/controls.ts';
+import { isOtherExit, menuMove, padButtons, shortcutFor, turnFor } from '../src/lib/controls.ts';
 
 const exits = (...directions: string[]) => directions.map((direction) => ({ direction }));
 
@@ -34,6 +34,11 @@ test('a letter is a shortcut only while nobody is typing', () => {
 	assert.equal(shortcutFor({ key: 'S' }, false), 'score');
 	assert.equal(shortcutFor({ key: 'h' }, false), 'help');
 	assert.equal(shortcutFor({ key: 'i' }, true), null);
+});
+
+test('Q and E turn, by the same rules as the shortcuts', () => {
+	assert.deepEqual([turnFor({ key: 'q' }, false), turnFor({ key: 'E' }, false), turnFor({ key: 'i' }, false)], ['left', 'right', null]);
+	assert.deepEqual([turnFor({ key: 'q' }, true), turnFor({ key: 'e', ctrlKey: true }, false), turnFor({ key: 'e', repeat: true }, false)], [null, null, null]);
 });
 
 test('a key held with a modifier, held down or unknown is left alone', () => {

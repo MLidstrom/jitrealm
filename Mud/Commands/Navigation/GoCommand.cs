@@ -23,7 +23,6 @@ public class GoCommand : CommandBase
     public override string Usage => "go <direction>";
     public override string Description => "Move in a direction";
     public override string Category => "Navigation";
-    public override PostureNeeds PostureNeeded => PostureNeeds.Standing;
 
     public override async Task ExecuteAsync(CommandContext context, string[] args)
     {

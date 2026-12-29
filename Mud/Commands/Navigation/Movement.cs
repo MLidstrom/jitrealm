@@ -1,6 +1,7 @@
 using JitRealm.Mud.AI;
 using JitRealm.Mud.Diagnostics;
 using JitRealm.Mud.Security;
+using JitRealm.Mud.Social;
 using Microsoft.Extensions.Logging;
 
 namespace JitRealm.Mud.Commands.Navigation;
@@ -34,6 +35,9 @@ public static class Movement
             context.Output("You can't go that way: the room beyond is not there (yet).");
             return false;
         }
+
+        // Whoever sits gets up before they go
+        Sitting.GetUpToWalk(context.State, context.PlayerId);
 
         // Call IOnLeave hook on current room
         if (from is IOnLeave onLeave)

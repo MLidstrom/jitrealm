@@ -16,16 +16,14 @@ public enum PostureNeeds
     /// <summary>Works in any posture, asleep too.</summary>
     Any,
 
-    /// <summary>Works sitting or standing, not asleep. The usual.</summary>
-    Awake,
-
-    /// <summary>Works only standing: walking.</summary>
-    Standing
+    /// <summary>Works sitting or standing, not asleep. The usual. Whoever walks gets up first by itself.</summary>
+    Awake
 }
 
 /// <summary>
 /// <c>sit</c>, <c>sleep</c> and <c>stand</c>. The posture is kept in the player's own state, for the
-/// room it was taken in (as a pose is). It ends when the player stands up, is hit, or logs in.
+/// room it was taken in (as a pose is). It ends when the player stands up, is hit, or logs in. A living that
+/// is not a player has one only while it sits on a chair or a bench (<see cref="Sitting"/>).
 /// </summary>
 public static class Posture
 {
@@ -61,6 +59,13 @@ public static class Posture
         state.Remove(RoomKey);
     }
 
+    /// <summary>Ends the posture of someone, who lets go of the seat they have.</summary>
+    public static void End(WorldState state, string id)
+    {
+        Clear(state.CreateContext(id).State);
+        state.Seats.Leave(id);
+    }
+
     /// <summary>"sitting" or "asleep", or null for someone who is standing.</summary>
     public static string? Word(BodyPosture posture) => posture switch
     {
@@ -72,8 +77,7 @@ public static class Posture
     /// <summary>The line that says why a command cannot be done now, or null when it can.</summary>
     public static string? Refusal(BodyPosture posture, PostureNeeds needs) => (posture, needs) switch
     {
-        (BodyPosture.Asleep, PostureNeeds.Awake or PostureNeeds.Standing) => "You are asleep. Type 'stand' to wake up.",
-        (BodyPosture.Sitting, PostureNeeds.Standing) => "You need to stand up first.",
+        (BodyPosture.Asleep, PostureNeeds.Awake) => "You are asleep. Type 'stand' to wake up.",
         _ => null
     };
 
@@ -91,18 +95,17 @@ public static class Posture
         Of(state.CreateContext(playerId).State, state.Containers.GetContainer(playerId));
 
     /// <summary>
-    /// A player who is hit, or who starts a fight, gets to their feet. The others in the room see it.
-    /// Livings that are not players have no posture and are left alone.
+    /// Someone who is hit, or who starts a fight, gets to their feet. The others in the room see it.
     /// </summary>
     public static void StandForFight(WorldState state, string playerId, string? opponentId, Action<string, string> send)
     {
-        if (state.Objects?.Get<IPlayer>(playerId) is null) return;
+        if (state.Objects?.Get<ILiving>(playerId) is null) return;
 
         var posture = PostureOf(state, playerId);
         if (posture == BodyPosture.Standing) return;
 
         var ctx = state.CreateContext(playerId);
-        Clear(ctx.State);
+        End(state, playerId);
 
         if (posture == BodyPosture.Asleep && opponentId is not null)
         {

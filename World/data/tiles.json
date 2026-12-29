@@ -1,5 +1,5 @@
 {
-  "_note": "The tiles a floor plan may use. kind: floor, wall, object or decal. walkable and size ([cells along x, cells along y]) are read by the server; sprite, height and light by the client. height is in tile sides: chair and table 1, wall and wardrobe 2; an object of height 0 is flat (walkable, listed in FlatThings, things stand on it). The sprite names are the files in web/static/assets/scene/ (not drawn yet, see docs/plan_graphical_client_2026-12-23.md).",
+  "_note": "The tiles a floor plan may use. kind: floor, wall, object or decal. walkable and size ([cells along x, cells along y]) are read by the server; sprite, height and light by the client. seat marks what one can sit on, one person to a cell (server and client); nobody climbs a seat with a backrest from behind. height is in tile sides: chair and table 1, wall and wardrobe 2; an object of height 0 is flat (walkable, listed in FlatThings, things stand on it). The sprite names are the files in web/static/assets/scene/ (not drawn yet, see docs/plan_graphical_client_2026-12-23.md).",
   "tiles": {
     "floor_stone":   { "kind": "floor",  "material": "stone",   "sprite": "floor_stone",   "walkable": true,  "height": 0 },
     "floor_wood":    { "kind": "floor",  "material": "wood",    "sprite": "floor_wood",    "walkable": true,  "height": 0 },
@@ -20,7 +20,7 @@
     "chest":         { "kind": "object", "material": "wood",    "sprite": "chest",         "walkable": false, "height": 1 },
     "anvil":         { "kind": "object", "material": "iron",    "sprite": "anvil",         "walkable": false, "height": 1 },
     "well":          { "kind": "object", "material": "stone",   "sprite": "well",          "walkable": false, "height": 1 },
-    "chair":         { "kind": "object", "material": "wood",    "sprite": "chair",         "walkable": false, "height": 1 },
+    "chair":         { "kind": "object", "material": "wood",    "sprite": "chair",         "walkable": false, "height": 1, "seat": true, "backrest": true },
     "plant":         { "kind": "object", "material": "clay",    "sprite": "plant",         "walkable": false, "height": 1 },
     "wardrobe":      { "kind": "object", "material": "wood",    "sprite": "wardrobe",      "walkable": false, "height": 2 },
     "rug":           { "kind": "object", "material": "cloth",   "sprite": "rug",           "size": [3, 2], "walkable": true,  "height": 0 },
@@ -30,7 +30,7 @@
                        "light": { "color": "#ffb060", "radius": 4, "flicker": 0.08 } },
     "tree":         { "kind": "object", "material": "wood",    "sprite": "tree",          "walkable": false, "height": 2 },
     "bed":          { "kind": "object", "material": "wood",    "sprite": "bed",           "size": [1, 2], "walkable": false, "height": 1 },
-    "bench":        { "kind": "object", "material": "wood",    "sprite": "bench",         "size": [2, 1], "walkable": false, "height": 1 },
+    "bench":        { "kind": "object", "material": "wood",    "sprite": "bench",         "size": [2, 1], "walkable": false, "height": 1, "seat": true },
     "bones":        { "kind": "object", "material": "bone",    "sprite": "bones",         "walkable": false, "height": 1 },
     "banner":        { "kind": "object", "material": "cloth",   "sprite": "banner",        "walkable": false, "height": 2 },
     "armor":         { "kind": "object", "material": "iron",    "sprite": "armor",         "walkable": false, "height": 2 },

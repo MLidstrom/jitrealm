@@ -8,7 +8,7 @@
 		tile('floor_wood', 'floor', 0),
 		tile('wall_wood', 'wall', 2),
 		tile('table', 'object', 1),
-		tile('chair', 'object', 1),
+		{ ...tile('chair', 'object', 1), seat: true },
 		tile('bar', 'object', 1),
 		tile('fireplace', 'object', 2),
 		tile('torch_wall', 'object', 2),
@@ -73,7 +73,7 @@
 <main>
 	<h1>Scene sample</h1>
 	<div class="stage">
-		<SceneView {scene} tune={{ dark, radius, flicker }} walk={click} send={(line) => (command = line)} fill={(text) => (command = text)} bubbles={[]} />
+		<SceneView {scene} tune={{ dark, radius, flicker }} walk={click} sit={(x, y) => (command = `sit ${x}, ${y}`)} turn={(way) => (command = `turn ${way}`)} send={(line) => (command = line)} fill={(text) => (command = text)} bubbles={[]} />
 	</div>
 	<label>Darkness <input type="range" min="0" max="0.95" step="0.05" bind:value={dark} /></label>
 	<label>Light radius <input type="range" min="0.5" max="2" step="0.1" bind:value={radius} /></label>

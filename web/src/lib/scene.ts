@@ -19,7 +19,7 @@ export function applySceneUpdate(scene: Scene | null, update: SceneUpdate): Scen
 		.map((e) => {
 			const next = changed.get(e.id) ?? e;
 			const to = moved.get(e.id);
-			return to ? { ...next, x: to.x, y: to.y } : next;
+			return to ? { ...next, x: to.x, y: to.y, facing: to.facing ?? next.facing } : next;
 		});
 
 	return {

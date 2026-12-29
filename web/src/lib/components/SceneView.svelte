@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { turnKeys, type Turn } from '#lib/controls.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import type { Scene } from '#lib/protocol.ts';
 	import { sceneTargets, type Picked, type Target } from '#lib/scene/pick.ts';
@@ -11,6 +12,8 @@
 		bubbles = [],
 		tune,
 		walk,
+		sit,
+		turn,
 		send,
 		fill
 	}: {
@@ -18,6 +21,8 @@
 		bubbles?: Bubble[];
 		tune?: Tune;
 		walk: (at: Click) => void;
+		sit: (x: number, y: number) => void;
+		turn: (way: Turn) => void;
 		send: (line: string) => void;
 		fill: (text: string, cursor?: number) => void;
 	} = $props();
@@ -31,6 +36,7 @@
 	// The keyboard goes through what is in the scene: one tab stop, the arrows move within it
 	const describes = $props.id();
 	const targets = $derived(sceneTargets(scene));
+	const resting = $derived(!!scene.entities.find((e) => e.id === scene.you)?.posture);
 	let toolbar = $state<HTMLDivElement>();
 	let current = $state('');
 	let focused = $state.raw<Target | null>(null);
@@ -177,9 +183,26 @@
 			style:top="{Math.max(0, Math.min(menu.on.top, height - menuHeight))}px"
 		>
 			<p>{label(menu.on)}</p>
+			{#if menu.on.target === 'me'}
+				<!-- The menu stays, so that one can go on turning -->
+				<div class="turns" role="group">
+					{#each Object.entries(turnKeys) as [key, way] (key)}
+						<button role="menuitem" aria-label={t.turn[way]} aria-keyshortcuts={key.toUpperCase()} title={`${t.turn[way]} (${key.toUpperCase()})`} onclick={() => turn(way)}>
+							<span aria-hidden="true">{way === 'left' ? '↺' : '↻'}</span>
+						</button>
+					{/each}
+				</div>
+			{/if}
 			<button role="menuitem" onclick={() => choose((at) => send(`look at ${at.on!.target}`))}>{t.examine}</button>
 			{#if menu.on.through}
 				<button role="menuitem" onclick={() => choose((at) => walk(at.on!.through!))}>{t.goThrough}</button>
+			{/if}
+			{#if menu.on.seat}
+				<!-- The list has one chair for all of them: the nearest that is free is taken -->
+				<button role="menuitem" onclick={() => choose((at) => (opener ? send(`sit on ${at.on!.target}`) : sit(at.x, at.y)))}>{t.sitDown}</button>
+			{/if}
+			{#if menu.on.target === 'me' && resting}
+				<button role="menuitem" onclick={() => choose(() => send('stand'))}>{t.standUp}</button>
 			{/if}
 			{#if menu.on.person}
 				<button role="menuitem" onclick={() => choose((at) => fill(`tell ${at.on!.target} `))}>{t.actions.talk}</button>
@@ -257,5 +280,13 @@
 	}
 	.menu button {
 		text-align: left;
+	}
+	.turns {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.25rem;
+	}
+	.menu .turns button {
+		text-align: center;
 	}
 </style>

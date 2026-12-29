@@ -91,6 +91,8 @@ test('a hat bought in the shop is seen by the others as soon as it is put on', a
 	const other = await (await browser.newContext({ baseURL: 'http://127.0.0.1:8180' })).newPage();
 	const seenByBo = watch(other);
 	await register(other, bo);
+	// Tom in the square has such a hat, so the picture may come before Ann puts hers on
+	const picture = other.waitForResponse('**/straw_hat.webp');
 	for (const who of [page, other]) {
 		await command(who, 'south');
 		await expect(who.getByRole('heading', { name: 'Village Square' }).first()).toBeVisible();
@@ -102,7 +104,6 @@ test('a hat bought in the shop is seen by the others as soon as it is put on', a
 
 	await command(page, 'buy hat');
 	await expect(page.getByRole('log')).toContainText('You purchase a straw hat');
-	const picture = other.waitForResponse('**/straw_hat.webp');
 	await command(page, 'equip hat');
 	await expect.poll(() => seenByBo.get(ann)).toContain('head=straw_hat/straw/');
 	expect((await picture).ok()).toBe(true);

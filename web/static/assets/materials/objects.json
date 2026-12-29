@@ -27,6 +27,13 @@
       },
       "base": 38,
       "mirrored": false,
+      "seat": 72,
+      "over": {
+        "x": 308,
+        "y": 0,
+        "w": 150,
+        "h": 226
+      },
       "back": {
         "x": 154,
         "y": 0,
@@ -179,7 +186,8 @@
         "h": 241
       },
       "base": 80,
-      "mirrored": false
+      "mirrored": false,
+      "seat": 70
     },
     "anvil": {
       "image": "objects/anvil.png",

@@ -5,8 +5,9 @@ import 'pixi.js/unsafe-eval';
 import { AlphaFilter, Application, Container, Graphics, ImageSource, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture } from 'pixi.js';
 import type { Scene, SceneEntity, ScenePlaced, SceneTile } from '../protocol.ts';
 import type { Bubble } from '../scene.ts';
-import { cornersOf, cutBehind, footprintOf, inside, loadLibrary, mountOf, personArt, exitBy, figureArt, figureScale, fringeAlpha, fringesOf, maxLooks, needsOf, shapeOf, variant, viewOf, walkFrames, wallBehind, wallsOf, type Frame, type Needs, type Wall } from './design.ts';
-import { composedFrames, frameAt } from './figures.ts';
+import { cornersOf, NORTH, SOUTH, WEST, cutBehind, footprintOf, inside, loadLibrary, mountOf, personArt, plainSeat, exitBy, figureArt, figureScale, fringeAlpha, fringesOf, maxLooks, needsOf, shapeOf, variant, viewOf, walkFrames, wallBehind, wallsOf, type Frame, type Needs, type Picture, type Wall } from './design.ts';
+import { composedFrames, frameAt, loweringAt, sittingAt } from './figures.ts';
+import { cellBefore, hipsAt, poseOf, sitting } from './seating.ts';
 import { burning, darkness, flicker, phaseOf, sceneResolution } from './lighting.ts';
 import { drawOrder, type Footprint } from './order.ts';
 import { pickEntity, pickOpening, pickTile, type Picked } from './pick.ts';
@@ -22,6 +23,8 @@ export interface Tune {
 	flicker?: number;
 	/** Milliseconds between the frames of a walk */
 	pace?: number;
+	/** Holds everyone who sits this far down (seating.ts), to look at */
+	down?: number;
 }
 
 export interface Click {
@@ -151,6 +154,8 @@ interface Figure extends Solid {
 	entity: SceneEntity;
 	/** Where it is on its way to */
 	to: { x: number; y: number };
+	/** The cells after that, for one who has fallen behind: it goes the way it was told, and cuts no corners */
+	trail: { x: number; y: number }[];
 	/** Set when it has left the room and is walking to the door: the cells still ahead */
 	path?: { x: number; y: number }[];
 	/** The painted figure, once its pictures are here; until then the plain shape stands in */
@@ -161,6 +166,17 @@ interface Figure extends Solid {
 	/** Which way it last went */
 	back: boolean;
 	mirrored: boolean;
+	/** What it sits on, or is getting onto or up from, with its place there, the way it faces and how far down it is (seating.ts) */
+	seat?: ScenePlaced;
+	place: { x: number; y: number };
+	facing: number;
+	down: number;
+	/** The parts of its seat that are in front of it */
+	over?: Container;
+	/** The whole seat, for one who is still behind it */
+	before?: Sprite;
+	/** What of the seat hides the legs of one who sits, as a mask */
+	legs?: Graphics;
 }
 
 /** `busy` says whether pictures of the room shown are still on their way. */
@@ -592,11 +608,91 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		const at = toScreen(entity.x + 0.5, entity.y + 0.5);
 		view.position.copyFrom(at);
 		solids.addChild(view);
-		return { x: entity.x, y: entity.y, w: 1, d: 1, view, entity, to: { x: entity.x, y: entity.y }, body, back: false, mirrored: false };
+		return { x: entity.x, y: entity.y, w: 1, d: 1, view, entity, to: { x: entity.x, y: entity.y }, trail: [], place: { x: entity.x, y: entity.y }, facing: SOUTH, down: 0, body, back: false, mirrored: false };
 	}
 
 	/** The size of its picture. People are all in one frame. */
 	const kindOf = (f: Figure) => (f.entity.look ? personArt : figureArt[f.entity.sprite]);
+
+	/** The chair or bench that someone is to sit on, once the next cell is on it. Sitting on the floor there is none. */
+	const seatOf = ({ entity, path, trail, to }: Figure): ScenePlaced | undefined =>
+		entity.posture && !path && !trail.length ? (scene?.things as ScenePlaced[])?.find(([index, x, y, w, d]) => scene!.tiles[index].seat && to.x >= x && to.x < x + w && to.y >= y && to.y < y + d) : undefined;
+
+	const same = (a: { x: number; y: number }, b: { x: number; y: number }) => a.x === b.x && a.y === b.y;
+
+	function leaveSeat(f: Figure): void {
+		f.seat = undefined;
+		f.over?.destroy({ children: true });
+		f.over = f.before = f.legs = undefined;
+	}
+
+	/** Moves a figure onto its seat or up from it. Says whether it is doing either; anyone else walks. */
+	function settle(f: Figure, ms: number): boolean {
+		const goal = seatOf(f);
+		if (!f.seat) {
+			if (!goal) return false;
+			const facing = f.entity.facing ?? goal[5];
+			const there = same(f, f.to) || still.matches;
+			// From anywhere but the cell before it, one first walks there
+			if (!there && !same(f, cellBefore(f.to, facing))) return false;
+			Object.assign(f, { seat: goal, place: f.to, facing, down: there ? 2 : 0 });
+		}
+		const staying = !!goal && same(f.place, f.to);
+		const from = f.down;
+		if (staying) {
+			f.seat = goal;
+			const facing = f.entity.facing ?? goal[5];
+			if (facing !== f.facing) {
+				f.over?.destroy({ children: true });
+				f.over = f.before = f.legs = undefined;
+				f.facing = facing;
+			}
+		} else if (same(f.place, f.to) && f.trail.length) f.to = f.trail.shift()!;
+		f.down = still.matches ? (staying ? 2 : 0) : sitting(f.down, staying, ms);
+		if (staying && tune.down !== undefined) f.down = tune.down;
+		// Up on one's feet and bound elsewhere than straight ahead, one goes from where one stands
+		const off = !staying && (f.down === 0 || (f.down <= 1 && !same(f.to, cellBefore(f.place, f.facing))));
+		Object.assign(f, hipsAt(f.place, f.facing, off && f.down > 0 ? 1 : f.down));
+		f.view.position.copyFrom(toScreen(f.x + 0.5, f.y + 0.5));
+		f.back = f.facing === WEST || f.facing === NORTH;
+		f.mirrored = f.facing === WEST || f.facing === SOUTH;
+		if (off) leaveSeat(f);
+		return from !== f.down;
+	}
+
+	/** Where the middle of the seat is, seen from the figure, which is not over it until it sits. */
+	const seatFrom = (f: Figure) => {
+		const at = toScreen(f.place.x + 0.5, f.place.y + 0.5);
+		return { x: at.x - f.view.x, y: at.y - f.view.y };
+	};
+
+	/** What of a seat is in front of the one who sits there: its back, seen from behind, and what the legs hang behind. */
+	function inFront(f: Figure, chair: Picture, [, x, y, w, d, facing]: ScenePlaced): Container {
+		const all = new Container();
+		const from = toScreen(f.place.x + 0.5, f.place.y + 0.5);
+		const middle = toScreen(x + w / 2, y + d / 2);
+		const add = (picture: Picture) => {
+			const { frame, flip } = viewOf(picture, facing);
+			const sprite = new Sprite(piece(frame));
+			sprite.scale.x = flip ? -1 : 1;
+			sprite.position.set(middle.x - from.x + ((flip ? 1 : -1) * frame.w) / 2, middle.y - from.y + chair.base - frame.h);
+			all.addChild(sprite);
+			return sprite;
+		};
+		if (f.back) {
+			// Under the thighs, which lie along the floor's own slope, and out from the knees
+			const way = f.mirrored ? -1 : 1;
+			const [knee, far, under] = [26, 170, 14 - (chair.seat ?? plainSeat)];
+			const legs = new Graphics().poly([way * 12, under + 12, way * knee, under - knee / 2, way * far, under - far / 2, way * far, 100, way * 12, 100]).fill(0xffffff);
+			all.addChild(legs);
+			add(chair).mask = legs;
+			// Until one is over the seat one stands behind the whole of it
+			f.before = add(chair);
+			f.legs = legs;
+		}
+		if (chair.over && (facing === WEST || facing === NORTH)) add({ ...chair, back: chair.over });
+		return all;
+	}
 
 	/** Shows the picture that fits what the figure is doing. */
 	function dress(f: Figure, walking: boolean): void {
@@ -609,8 +705,11 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		if (!kind || (!person && !pictures)) return;
 		const every = tune.pace ?? (person ? pace.person : pace.other);
 		const at = walking && !still.matches ? Math.floor(performance.now() / every) % walkFrames : 0;
+		const pose = f.seat ? poseOf(f.down) : 'stands';
+		// Backwards to the seat the feet go the other way
+		const step = f.seat && seatOf(f) ? walkFrames - 1 - at : at;
 		let shown: Frame;
-		if (person) shown = { image: person, x: frameAt(f.back, walking ? at : null) * kind.w, y: 0, w: person.width / composedFrames, h: person.height };
+		if (person) shown = { image: person, x: (pose === 'stands' ? frameAt(f.back, walking ? step : null) : pose === 'sits' ? sittingAt(f.back) : loweringAt(f.back, pose)) * kind.w, y: 0, w: person.width / composedFrames, h: person.height };
 		else {
 			const view = f.back ? pictures!.back : pictures!.front;
 			shown = { image: walking ? view.walk : view.idle, x: at * kind.w, y: 0, w: kind.w, h: kind.h };
@@ -623,13 +722,34 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		}
 		f.painted.texture = piece(shown);
 		f.painted.scale.set(f.mirrored ? -figureScale : figureScale, figureScale);
-		f.painted.position.set((f.mirrored ? 1 : -1) * (kind.w / 2) * figureScale, -(kind.h - kind.foot) * figureScale);
+		const way = f.mirrored ? 1 : -1;
+		// The shadow goes when one is off the feet
+		f.body.visible = f.down < 2 || !f.seat;
+		const chair = f.seat && library?.object(scene!.tiles[f.seat[0]].sprite);
+		const high = chair?.seat ?? plainSeat;
+		const seat = seatFrom(f);
+		// On the way down the feet stay where they are, so the picture is held by the seat and not by the hips
+		if (pose === 'stands' || !person) f.painted.position.set(way * (kind.w / 2) * figureScale, -(kind.h - kind.foot) * figureScale - (f.seat ? high * Math.max(0, f.down - 1) : 0));
+		else {
+			const [x, y] = pose === 'sits' ? personArt.seat : personArt.lowering[f.back ? 'back' : 'front'][pose];
+			f.painted.position.set(seat.x + way * x * figureScale, seat.y - high - y * figureScale);
+		}
+		if (!f.seat) return;
+		if (chair && !f.over) f.view.addChild((f.over = inFront(f, chair, f.seat)));
+		f.over?.position.copyFrom(seat);
+		if (f.before) f.before.visible = pose === 'stands' || pose === 0;
+		// Almost down the thighs are higher, and the cloth hangs nearer
+		if (f.legs) f.legs.position.set(pose === 1 ? (f.mirrored ? 10 : -10) : 0, pose === 1 ? -9 : 0);
 	}
 
 	/** How high above its feet the name of a figure stands. */
 	const tallness = (f: Figure) => {
 		const kind = kindOf(f);
-		if (f.painted && kind) return (kind.h - kind.foot) * figureScale + 8;
+		if (f.painted && kind) {
+			const standing = (kind.h - kind.foot) * figureScale + 8;
+			const seated = plainSeat + (personArt.seat[1] - 20) * figureScale + 8;
+			return f.seat ? standing + (seated - standing) * Math.max(0, f.down - 1) : standing;
+		}
 		return side * (f.entity.kind === 'thing' ? 0.6 : 1.5);
 	};
 
@@ -666,7 +786,11 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 	}
 
 	function sort(): void {
-		drawOrder<Solid>([...built, ...figuresById.values()]).forEach((solid, i) => (solid.view.zIndex = i));
+		// Whoever sits takes the place of the seat, and comes after it as things that stand alike keep their order
+		const people = [...figuresById.values()]
+			.sort((a, b) => a.x + a.y - b.x - b.y)
+			.map((f) => (f.seat ? { x: f.seat[1], y: f.seat[2], w: f.seat[3], d: f.seat[4], view: f.view } : f));
+		drawOrder<Solid>([...built, ...people]).forEach((solid, i) => (solid.view.zIndex = i));
 	}
 
 	const coversOf = (solid: Solid) => solid.covers ?? ((at: { x: number; y: number }) => (solid.view as Graphics).containsPoint(at));
@@ -744,10 +868,12 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 	function frame(): void {
 		if (!scene) return;
 		let moved = false;
-		const step = app.ticker.deltaMS / stepMs;
 		let cells = '';
 		for (const [id, f] of figuresById) {
-			if (f.path && f.x === f.to.x && f.y === f.to.y) {
+			const settling = settle(f, app.ticker.deltaMS);
+			moved ||= settling;
+			if (!f.seat && same(f, f.to) && f.trail.length) f.to = f.trail.shift()!;
+			else if (!f.seat && f.path && same(f, f.to)) {
 				const ahead = f.path.shift();
 				if (!ahead) {
 					remove(id, f);
@@ -757,7 +883,9 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 			}
 			const dx = f.to.x - f.x;
 			const dy = f.to.y - f.y;
-			const far = Math.hypot(dx, dy);
+			const far = f.seat ? 0 : Math.hypot(dx, dy);
+			// One who has fallen behind catches up
+			const step = (app.ticker.deltaMS / stepMs) * (1 + f.trail.length * 0.3);
 			if (far > 0) {
 				// East and south face the camera; west and south are the pictures turned round
 				const east = Math.abs(dx) >= Math.abs(dy);
@@ -768,9 +896,13 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 				f.y = part === 1 ? f.to.y : f.y + dy * part;
 				f.view.position.copyFrom(toScreen(f.x + 0.5, f.y + 0.5));
 				moved = true;
+			} else if (!f.seat && !f.path && !f.trail.length && f.entity.facing !== undefined) {
+				// On the spot one faces the way the server says
+				f.back = f.entity.facing === WEST || f.entity.facing === NORTH;
+				f.mirrored = f.entity.facing === WEST || f.entity.facing === SOUTH;
 			}
-			dress(f, far > 0);
-			cells += `${Math.round(f.x)},${Math.round(f.y)};`;
+			dress(f, far > 0 || (settling && f.down < 1));
+			cells += `${Math.round(f.x)},${Math.round(f.y)}${f.seat ? 's' : ''};`;
 		}
 		// The order only changes when someone comes to another cell
 		if (cells !== seen) {
@@ -816,7 +948,11 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		}
 		if (first) {
 			const picked = first.tile ? pickTile(first.tile) : first.wall ? pickOpening(first.wall, scene!.doors) : null;
-			return picked && { picked, x: first.x, y: first.y };
+			if (!picked?.seat) return picked && { picked, x: first.x, y: first.y };
+			// Which place on the bench: the cell under the point, seen at the height of the seat
+			const on = toCell(at.x, at.y + plainSeat);
+			const within = (n: number, from: number, size: number) => Math.min(from + size - 1, Math.max(from, n));
+			return { picked, x: within(on.x, first.x, first.w), y: within(on.y, first.y, first.d) };
 		}
 		const cell = toCell(at.x, at.y);
 		for (const [index, x, y, w, d] of [...scene!.flat].reverse())
@@ -874,7 +1010,11 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 				if (!f) figuresById.set(entity.id, (f = figure(entity)));
 				f.entity = entity;
 				f.path = undefined;
-				f.to = { x: entity.x, y: entity.y };
+				const cell = { x: entity.x, y: entity.y };
+				if (still.matches || f.trail.length > 6 || (same(f, f.to) && !f.trail.length)) {
+					f.trail = [];
+					f.to = cell;
+				} else if (!same(f.trail.at(-1) ?? f.to, cell)) f.trail.push(cell);
 				if (entity.kind !== 'thing' && !names.has(entity.id)) {
 					const sign = label(entity.name, 12);
 					names.set(entity.id, sign);

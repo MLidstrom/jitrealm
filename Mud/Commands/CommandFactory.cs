@@ -101,6 +101,7 @@ public static class CommandFactory
         registry.Register(new SitCommand());
         registry.Register(new SleepCommand());
         registry.Register(new StandCommand());
+        registry.Register(new TurnCommand());
         registry.Register(new DescCommand());
         registry.Register(new TitleCommand());
         registry.Register(new BioCommand());

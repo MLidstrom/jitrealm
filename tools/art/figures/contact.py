@@ -17,7 +17,7 @@ def picture(f):
     return pics[f]
 
 def compose(look):
-    """look: body, skin, face, hair (style, colour), and for each kind of garment (part, main, trim). Gives 10 frames in a row."""
+    """look: body, skin, face, hair (style, colour), and for each kind of garment (part, main, trim). Gives the frames in a row."""
     b = F["bodies"][look["body"]]; w, h = F["frame"]["w"], F["frame"]["h"]; H = F["head"]
     worn = [("body", None, None), (f"face_{b['sex']}_{look.get('face', 1)}", None, None)]
     hair = look.get("hair"); worn += [(hair[0], None, None)] if hair else []
@@ -31,9 +31,9 @@ def compose(look):
             dye = {"skin": F["dyes"]["skin"][look["skin"]], "hair": F["dyes"]["hair"][hair[1] if hair else look.get("brows", "grey")],
                    "main": main and F["dyes"]["cloth"][main], "trim": trim and F["dyes"]["cloth"][trim], "linen": F["dyes"]["cloth"]["linen"], None: None}[r["dye"]]
             todo.append((part, i, r["slot"], dye))
-    out = np.zeros((h, w*10, 4))        # premultiplied
-    for k in range(10):
-        view = "front" if k < 5 else "back"; order = F["order"][view]
+    out = np.zeros((h, w*len(b["head"]), 4))        # premultiplied
+    for k in range(len(b["head"])):
+        view = "front" if k < 5 or k in (10, 12, 13) else "back"; order = F["order"][view]
         for part, i, slot, dye in sorted((t for t in todo if t[2] in order), key=lambda t: (order.index(t[2]), F["kinds"].index(t[0]["kind"]))):
             head = part["on"] == "head"; bx, by, bw, bh = part["rows"][i]["box"]; n = k if not head else int(view == "back")
             src = picture(part["file"] if head else part["files"][look["body"]])[part["rows"][i]["at"]:][:bh, n*part["wide"]:n*part["wide"]+bw]

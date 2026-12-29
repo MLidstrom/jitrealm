@@ -16,7 +16,7 @@ De byggs som två separata ändringar, i den ordningen.
 ## 2. Vad ändras för spelarna
 
 - `sit` ("You sit down."), `sleep` ("You fall asleep.") och `stand` (alias `wake`) byter ställning. Andra i rummet ser "Mats sits down.", "Mats falls asleep.", "Mats stands up.", och i rumslistan står "Mats (sitting)" eller "Mats (asleep)".
-- Den som sitter kan inte gå ("You need to stand up first.") men kan göra det mesta annat. `flee` fungerar alltid.
+- Den som sitter reser sig av sig själv för att gå (ändrat 2026-12-29, tidigare nekades man) och kan göra det mesta annat. `flee` fungerar alltid.
 - Den som sover kan nästan inget: "You are asleep. Type 'stand' to wake up." De få kommandon som fungerar är `stand`/`wake`, `sit`, `quit`, `help`, `who`, `score` och `afk`.
 - Den som blir slagen eller skadad vaknar och reser sig: "The goblin's attack wakes you!"
 - Ställningen nollställs vid inloggning. Ingenting ändras för den som inte använder kommandona, och ingen nytta i strid eller i hälsa (se beslut 1).
@@ -91,7 +91,7 @@ CLAUDE.md får ett avsnitt (filen är gitignorerad) och `help` får raderna. Pla
 | # | Fråga | Min rekommendation |
 |---|---|---|
 | 1 | Ska sömn eller sittande ge någon verkan på spelet, till exempel snabbare läkning? | Nej i första versionen: ingen balansändring, som i förra planen. Det är fem rader att lägga till senare (`RegenAmount` i `World/std/player.cs` läser ställningen). |
-| 2 | Ska `go` blockeras för den som sitter, eller resa spelaren automatiskt? | Blockera med "You need to stand up first.", så att det aldrig blir en överraskning. |
+| 2 | Ska `go` blockeras för den som sitter, eller resa spelaren automatiskt? | Blockera med "You need to stand up first.", så att det aldrig blir en överraskning. **Ändrat av Mats 2026-12-29:** spelaren reser sig först och går sedan. |
 | 3 | Ska den som sover se och höra rummet? | Ja i första versionen (inget filter): då ser man också varför man blev väckt. Ett filter ("You sleep through...") kan komma senare. |
 | 4 | Gräns för automatisk afk | 10 minuter, och inte under strid. |
 | 5 | Ska Enter ta bort automatisk afk? | Ja, men inte ett eget `afk`. |

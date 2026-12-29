@@ -30,7 +30,9 @@ export interface Part {
 }
 
 export interface Book {
-	frame: { w: number; h: number; foot: number };
+	/** `seat` is the point of the frame that rests on the seat when one sits */
+	/** `lowering` is where the middle of the seat is in the two frames on the way down to it */
+	frame: { w: number; h: number; foot: number; seat: [number, number]; lowering: { front: [number, number][]; back: [number, number][] } };
 	head: { w: number; h: number; x: number; y: number };
 	/** The slots of each view, from the back to the front */
 	order: { front: string[]; back: string[] };
@@ -51,10 +53,13 @@ export interface Look {
 	wear: { part: string; main?: string; trim?: string }[];
 }
 
-/** Five frames from the front, standing and four of walking, and the same from behind. */
-export const composedFrames = 10;
+/** Five frames from the front, standing and four of walking, the same from behind, sitting from the front and from behind, and two of each on the way down. */
+export const composedFrames = 16;
 /** Which frame shows a figure: `step` is one of the four of walking, or null when it stands. */
 export const frameAt = (back: boolean, step: number | null): number => (back ? 5 : 0) + (step === null ? 0 : 1 + step);
+export const sittingAt = (back: boolean): number => (back ? 11 : 10);
+export const loweringAt = (back: boolean, step: 0 | 1): number => (back ? 14 : 12) + step;
+const fromBehind = (frame: number) => (frame >= 5 && frame < 10) || frame === sittingAt(true) || frame >= loweringAt(true, 0);
 
 const name = /^[a-z0-9_]+$/;
 
@@ -164,7 +169,7 @@ export function compose(look: Look, layers: { front: Layer[]; back: Layer[] }, b
 	const { head } = book.bodies[look.body];
 
 	for (let k = 0; k < composedFrames; k++) {
-		const back = k >= composedFrames / 2;
+		const back = fromBehind(k);
 		for (const { file, part, row, dye } of layers[back ? 'back' : 'front']) {
 			const from = files.get(file);
 			if (!from) continue;

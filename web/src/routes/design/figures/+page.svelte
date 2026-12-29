@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import SceneView from '#lib/components/SceneView.svelte';
-	import type { Scene } from '#lib/protocol.ts';
+	import type { Scene, ScenePlaced } from '#lib/protocol.ts';
 	import { readBook, type Book } from '#lib/scene/figures.ts';
+	import { cellBefore } from '#lib/scene/seating.ts';
 
 	// One person in four copies, each on its way along one side of a square, so that every direction is seen
 	const size = 8;
@@ -32,6 +33,14 @@
 	]);
 	let turn = $state(0);
 	let walking = $state(true);
+	let sitting = $state(false);
+	let bench = $state(false);
+	/** Those who sit get up and sit down again, in turn with the walk */
+	let upAndDown = $state(false);
+	/** How far down they are held, from 0 to 2 (seating.ts) */
+	let down = $state(2);
+	/** Quarter turns that those who sit are turned from the way of the seat */
+	let turned = $state(0);
 	let pace = $state(75);
 	let dark = $state(0);
 	let failed = $state(false);
@@ -43,10 +52,15 @@
 		room: 'Figures',
 		width: size,
 		height: size,
-		tiles: [{ name: floor, kind: 'floor', sprite: floor, height: 0, walkable: true }],
+		tiles: [
+			{ name: floor, kind: 'floor', sprite: floor, height: 0, walkable: true },
+			{ name: 'chair', kind: 'object', sprite: 'chair', height: 1, walkable: false, seat: true },
+			{ name: 'bench', kind: 'object', sprite: 'bench', height: 1, walkable: false, seat: true }
+		],
 		cells: span.map(() => span.map(() => 0)),
 		design: { materials: [floor, 'wall_wood'], floor: span.map(() => span.map(() => 0)), walls },
-		things: [],
+		// Four chairs, one facing each way, or two to a bench
+		things: !sitting ? [] : bench ? [[2, 2, 2, 2, 1, 0], [2, 5, 4, 1, 2, 3]] : corners.map(([x, y], i): ScenePlaced => [1, x, y, 1, 1, i]),
 		flat: [],
 		doors: [{ x: 4, y: 0, exit: 'north' }],
 		lights: [],
@@ -54,8 +68,11 @@
 		ambient: 1,
 		you: '0',
 		entities: corners.map((_, i) => {
-			const [x, y] = corners[(i + turn) % 4];
-			return { id: `${i}`, kind: 'player', name: `Copy ${i + 1}`, sprite: 'player', look, x, y };
+			const [cx, cy] = sitting ? (bench ? [[2, 2], [3, 2], [5, 4], [5, 5]][i] : corners[i]) : corners[(i + turn) % 4];
+			const facing = ((bench ? (i < 2 ? 0 : 3) : i) + turned) % 4;
+			const seated = sitting && !(upAndDown && turn % 2);
+			const { x, y } = sitting && !seated ? cellBefore({ x: cx, y: cy }, facing) : { x: cx, y: cy };
+			return { id: `${i}`, kind: 'player', name: `Copy ${i + 1}`, sprite: 'player', look, x, y, posture: seated ? 'sitting' : undefined, facing: seated ? facing : undefined };
 		})
 	});
 
@@ -67,7 +84,7 @@
 			() => (failed = true)
 		);
 		const clock = setInterval(() => {
-			if (walking) turn++;
+			if (walking || upAndDown) turn++;
 		}, 1600);
 		return () => clearInterval(clock);
 	});
@@ -82,7 +99,7 @@
 <main>
 	<h1>Figures</h1>
 	<div class="stage">
-		<SceneView {scene} tune={{ dark, pace }} walk={() => {}} send={() => {}} fill={() => {}} />
+		<SceneView {scene} tune={{ dark, pace, down: down < 2 ? down : undefined }} walk={() => {}} sit={() => {}} turn={() => {}} send={() => {}} fill={() => {}} />
 	</div>
 	{#if failed}<p>The list of parts cannot be read.</p>{/if}
 	{#if book}
@@ -104,6 +121,11 @@
 			<label>Floor <select bind:value={floor}>{@render options(['floor_cobble', 'floor_wood', 'floor_grass'])}</select></label>
 			<label>Darkness <input type="range" min="0" max="0.95" step="0.05" bind:value={dark} /></label>
 			<label><input type="checkbox" bind:checked={walking} /> Walk</label>
+			<label><input type="checkbox" bind:checked={sitting} /> Sit</label>
+			<label><input type="checkbox" bind:checked={bench} /> On benches</label>
+			<label><input type="checkbox" bind:checked={upAndDown} /> Up and down</label>
+			<label>How far down <input type="range" min="0" max="2" step="0.25" bind:value={down} /></label>
+			<label>Turned <select bind:value={turned}>{#each [0, 1, 2, 3] as n (n)}<option value={n}>{n}</option>{/each}</select></label>
 			<label>Milliseconds per frame <input type="range" min="50" max="140" step="5" bind:value={pace} /> <output>{pace}</output></label>
 		</div>
 	{/if}

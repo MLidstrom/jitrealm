@@ -9,6 +9,24 @@ public static class Facing
 {
     private const string Order = "swne";
 
+    /// <summary>The four ways, a quarter turn at a time.</summary>
+    public static IReadOnlyList<string> All { get; } = ["s", "w", "n", "e"];
+
+    public static string Opposite(string facing) => All[(Index(facing) + 2) % 4];
+
+    /// <summary>The cell next to one, on the side a thing there faces.</summary>
+    public static (int X, int Y) Beside((int X, int Y) cell, string facing) => facing switch
+    {
+        "s" => (cell.X, cell.Y + 1),
+        "w" => (cell.X - 1, cell.Y),
+        "n" => (cell.X, cell.Y - 1),
+        _ => (cell.X + 1, cell.Y)
+    };
+
+    /// <summary>The way that leads most nearly there, so many cells off; null when that is here.</summary>
+    public static string? Toward(int dx, int dy) =>
+        (dx, dy) == (0, 0) ? null : Math.Abs(dx) >= Math.Abs(dy) ? dx < 0 ? "w" : "e" : dy < 0 ? "n" : "s";
+
     public static bool IsValid(string? facing) => facing is { Length: 1 } && Order.Contains(facing[0]);
 
     /// <summary>The number a client gets: 0 south, 1 west, 2 north, 3 east.</summary>

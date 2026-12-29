@@ -72,7 +72,7 @@ public class LookCommand : CommandBase
             context.Output(fmt.FormatPlayersHere(players));
 
         var others = RoomView.Group(view.Present.Where(e => e.Kind != RoomViewKind.Player)
-            .Select(e => (e.Name, e.IsProperName))).ToList();
+            .Select(e => (e.Note is { } note && e.IsProperName ? $"{e.Name} ({note})" : e.Name, e.IsProperName))).ToList();
         if (others.Count > 0)
             context.Output(fmt.FormatObjectsHere(string.Join(", ", others)));
     }
@@ -202,12 +202,16 @@ public class LookCommand : CommandBase
                     var description = living.Description;
                     if (isWizard && living is IPlayer wizardPlayer)
                         description = description.Replace($"the level {wizardPlayer.Level} adventurer", "the Wizard");
+                    // How a player looks stands before what they have written about themselves; NPCs have it in their description
+                    if (living is IPlayer && context.State.Looks.Describe(living) is { } looks)
+                        description = description.Split('\n', 2) is [var who, var own] ? $"{who}\n{Grammar.Capitalize(looks)}.\n{own}" : $"{description}\n{Grammar.Capitalize(looks)}.";
                     context.Output(description);
                     if (!isWizard)
                         context.Output($"  HP: {living.HP}/{living.MaxHP}");
+                    ShowWorn(context, living);
 
                     // Show what they're carrying
-                    var inventory = context.State.Containers.GetContents(objId);
+                    var inventory = context.State.Containers.GetContents(objId).Where(id => !context.State.Equipment.IsEquipped(id));
                     var carriedItems = new List<string>();
                     foreach (var carriedItemId in inventory)
                     {
@@ -267,16 +271,17 @@ public class LookCommand : CommandBase
             context.Output($"  Experience: {player.Experience}");
         }
 
-        // Show equipment summary
-        var equipped = context.State.Equipment.GetAllEquipped(context.PlayerId);
-        if (equipped.Count > 0)
-        {
-            context.Output("  Equipped:");
-            foreach (var (slot, eqItemId) in equipped)
-            {
-                var eqItem = context.State.Objects!.Get<IItem>(eqItemId);
-                context.Output($"    {slot}: {eqItem?.ShortDescription ?? eqItemId}");
-            }
-        }
+        if (context.State.Looks.Describe(player) is { } looks)
+            context.Output($"  You are {looks}.");
+        ShowWorn(context, player);
+    }
+
+    private static void ShowWorn(CommandContext context, IMudObject who)
+    {
+        var (wearing, holding) = context.State.Looks.Worn(context.State, who);
+        if (wearing.Count > 0)
+            context.Output($"  Wearing: {Grammar.JoinList(wearing)}");
+        if (holding.Count > 0)
+            context.Output($"  Holding: {Grammar.JoinList(holding)}");
     }
 }

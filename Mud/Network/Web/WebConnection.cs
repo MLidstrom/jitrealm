@@ -184,8 +184,14 @@ public sealed class WebConnection
                         && Text(message, "exit") is var exit && exit is not { Length: > 64 }:
                     Walk(new WalkRequest(x, y, exit, null));
                     return;
+                case "sit" when Number(message, "x") is { } x && Number(message, "y") is { } y:
+                    Walk(new WalkRequest(x, y, null, null, Sit: true));
+                    return;
                 case "step" when Text(message, "direction") is "north" or "south" or "east" or "west":
                     Walk(new WalkRequest(0, 0, null, Text(message, "direction")));
+                    return;
+                case "turn" when Text(message, "way") is "left" or "right":
+                    Walk(new WalkRequest(0, 0, null, null, Turn: Text(message, "way")));
                     return;
                 case "ping":
                     Send(new PongMessage(message.TryGetProperty("t", out var t) && t.ValueKind == JsonValueKind.Number ? t.Clone() : null));

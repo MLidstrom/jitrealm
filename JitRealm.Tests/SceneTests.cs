@@ -173,7 +173,7 @@ public sealed class SceneTests
         Assert.True(after.SameRoomAs(before));
         Assert.Equal(comes, Assert.Single(update.Entered!).Id);
         Assert.Equal(goes, Assert.Single(update.Left!));
-        Assert.Equal(new SceneMove(stays, 3, 3), Assert.Single(update.Moved!));
+        Assert.Equal(new SceneMove(stays, 3, 3, 3), Assert.Single(update.Moved!));
         Assert.Equal("sitting", Assert.Single(update.Changed!).Posture);
     }
 

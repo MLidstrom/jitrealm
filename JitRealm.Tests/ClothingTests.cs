@@ -140,7 +140,7 @@ public sealed class ClothingTests : IAsyncLifetime
         await ShopAsync("sell", "hat");
         Assert.DoesNotContain("head=", Look(_alice));
         Assert.Empty(_world.State.Equipment.GetAllEquipped(_alice));
-        Assert.Equal(6, _world.State.Containers.GetContents(Storage).Count(id => id.StartsWith(Hat)));
+        Assert.Equal(8, _world.State.Containers.GetContents(Storage).Count(id => id.StartsWith(Hat)));
 
         Task ShopAsync(string command, string what) => new LocalCommandDispatcher(_world.State)
             .TryExecuteAsync(_alice, command, what.Split(' '), id => _world.State.CreateContext(id));

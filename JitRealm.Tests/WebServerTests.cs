@@ -134,9 +134,10 @@ public sealed class WebServerTests : IAsyncLifetime
                 protected override string GetDefaultDescription() => "Dusty.";
                 public override IReadOnlyDictionary<string, string> Exits => new Dictionary<string, string>
                     { ["north"] = "Rooms/cellar.cs" };
-                public IReadOnlyList<string> FloorPlan => new[] { "##N##", "#...#", "#...#", "#.@.#", "#####" };
+                public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string> { ["chair"] = "A chair." };
+                public IReadOnlyList<string> FloorPlan => new[] { "##N##", "#..C#", "#...#", "#.@.#", "#####" };
                 public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
-                    { ['#'] = "wall_wood", ['.'] = "floor_wood" };
+                    { ['#'] = "wall_wood", ['.'] = "floor_wood", ['C'] = "chair" };
                 public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['N'] = "north" };
                 public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string> { ['@'] = "start" };
             }
@@ -162,6 +163,22 @@ public sealed class WebServerTests : IAsyncLifetime
 
         await socket.SendTextAsync("""{"type":"walk","x":2,"y":0,"exit":"south"}""");
         Assert.Equal("walk_invalid", (await socket.ExpectAsync("error")).GetProperty("code").GetString());
+
+        // Two quarter turns to the left, from west
+        await socket.SendTextAsync("""{"type":"turn","way":"left"}""");
+        await socket.SendTextAsync("""{"type":"turn","way":"left"}""");
+        await socket.ExpectAsync("scene_update", m => At(m, 1, 3) && m.GetProperty("moved")[0].GetProperty("facing").GetInt32() == 3);
+        await socket.SendTextAsync("""{"type":"turn","way":"up"}""");
+        Assert.Equal("invalid_message", (await socket.ExpectAsync("error")).GetProperty("code").GetString());
+
+        // Whoever sits is asked for nothing: a click on the floor gets them up, and then they walk
+        await socket.SendTextAsync("""{"type":"sit","x":3,"y":1}""");
+        await socket.ExpectAsync("scene_update", m => At(m, 3, 1));
+        await socket.SendTextAsync("""{"type":"walk","x":0,"y":0}""");
+        Assert.Equal("walk_invalid", (await socket.ExpectAsync("error")).GetProperty("code").GetString());
+        await socket.SendTextAsync("""{"type":"walk","x":1,"y":3}""");
+        await socket.ExpectOutputAsync("You stand up.");
+        await socket.ExpectAsync("scene_update", m => At(m, 1, 3));
 
         for (var i = 0; i < 20; i++)
             await socket.SendTextAsync("""{"type":"step","direction":"west"}""");

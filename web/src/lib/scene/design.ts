@@ -201,6 +201,10 @@ export interface Picture extends Frame {
 	mounted?: boolean;
 	/** Cloth that follows the slope of its wall */
 	hangs?: boolean;
+	/** How high above the middle of its cell one sits on it */
+	seat?: number;
+	/** What of it, seen from behind, is in front of whoever sits there */
+	over?: Frame;
 }
 
 /** The figures that are drawn whole, in the units of the game. People are put together from parts (figures.ts). */
@@ -208,11 +212,13 @@ export const figureArt: Record<string, { art: string; w: number; h: number; foot
 	cat: { art: 'cat', w: 128, h: 112, foot: 20 }
 };
 /** The frame of a person, as in the book of parts */
-export const personArt = { w: 128, h: 240, foot: 19 };
+export const personArt = { w: 128, h: 240, foot: 19, seat: [52, 152], lowering: { front: [[37, 149], [46, 150]], back: [[37, 186], [46, 168]] } };
+/** How high one sits on something that has no picture, or none that says */
+export const plainSeat = 72;
 /** The pictures were drawn to the style guide, and beside the painted furniture that is too small */
 export const figureScale = 1.36;
 export const walkFrames = 4;
-/** Every person made takes 1.2 MB; the rest of a crowd stands in plain shapes */
+/** Every person made takes 2 MB; the rest of a crowd stands in plain shapes */
 export const maxLooks = 40;
 
 export interface FigurePictures {
@@ -269,7 +275,7 @@ interface Box {
 }
 
 interface ObjectFile {
-	objects: Record<string, { image: string; frame: Box; back?: Box; base?: number; mirrored?: boolean; mounted?: boolean; hangs?: boolean }>;
+	objects: Record<string, { image: string; frame: Box; back?: Box; over?: Box; seat?: number; base?: number; mirrored?: boolean; mounted?: boolean; hangs?: boolean }>;
 }
 
 interface MaterialFile {
@@ -365,7 +371,7 @@ export async function loadLibrary(): Promise<Library> {
 		object(name) {
 			const found = things[name];
 			const image = found && held.get(`thing:${found.image}`)?.got?.image;
-			return image ? { image, ...found.frame, back: found.back && { image, ...found.back }, base: found.base ?? 0, mirrored: !!found.mirrored, mounted: found.mounted, hangs: found.hangs } : null;
+			return image ? { image, ...found.frame, back: found.back && { image, ...found.back }, base: found.base ?? 0, mirrored: !!found.mirrored, mounted: found.mounted, hangs: found.hangs, seat: found.seat, over: found.over && { image, ...found.over } } : null;
 		},
 		frames(id) {
 			const got = held.get(`map:${fileOf(id)}`)?.got;

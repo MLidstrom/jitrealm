@@ -147,10 +147,25 @@ public sealed partial class GameServer
             return;
         }
 
-        // Walking in the room asks the same of one's posture as walking out of it
-        if (!session.IsWizard && Posture.Refusal(Posture.PostureOf(_state, playerId), PostureNeeds.Standing) is { } refusal)
+        if (request.Sit)
+        {
+            _state.Activity.Touch(playerId, _clock.Now);
+            if (Sitting.At(_state, playerId, request.X, request.Y) is { } refused)
+                session.Send(new ErrorMessage("sit_refused", refused));
+            return;
+        }
+
+        if (!session.IsWizard && Posture.Refusal(Posture.PostureOf(_state, playerId), PostureNeeds.Awake) is { } refusal)
         {
             session.Send(new ErrorMessage("walk_refused", refusal));
+            return;
+        }
+
+        if (request.Turn is { } way)
+        {
+            _state.Activity.Touch(playerId, _clock.Now);
+            if (Turning.By(_state, playerId, right: way == "right") is { } refused)
+                session.Send(new ErrorMessage("turn_refused", refused));
             return;
         }
 
@@ -158,8 +173,23 @@ public sealed partial class GameServer
         if (AwayStatus.Clear(_state.CreateContext(playerId).State))
             _ = session.WriteLineAsync("You are no longer away.");
 
+        // Nobody gets up for a place that cannot be walked to
+        var possible = request.Direction is not null || (request.Exit is { } door
+            ? room.Exits.ContainsKey(door) && !room.HiddenExits.Contains(door)
+                && plan.Doors.Any(d => d.Exit == door && d.X == request.X && d.Y == request.Y)
+            : plan.IsWalkable(request.X, request.Y));
+
+        // Whoever sits stands up first, beside the seat, and takes the first step from there
+        var gotUp = possible && Sitting.GetUpToWalk(_state, playerId);
+        if (gotUp)
+            at = _state.Positions.Get(playerId) ?? at;
+
         bool started;
-        if (request.Direction is { } direction)
+        if (!possible)
+        {
+            started = false;
+        }
+        else if (request.Direction is { } direction)
         {
             var (x, y) = direction switch
             {
@@ -168,15 +198,16 @@ public sealed partial class GameServer
                 "east" => (at.X + 1, at.Y),
                 _ => (at.X - 1, at.Y)
             };
-            started = plan.IsWalkable(x, y) && !_state.Positions.IsTaken(at.RoomId, (x, y), playerId)
-                && _state.Walks.Start(playerId, x, y);
+            // An arrow key towards a wall still got one to one's feet
+            started = gotUp;
+            if (plan.IsWalkable(x, y) && !_state.Positions.IsTaken(at.RoomId, (x, y), playerId))
+                started |= _state.Walks.Start(playerId, x, y);
         }
         else if (request.Exit is { } exit)
         {
-            started = room.Exits.ContainsKey(exit) && !room.HiddenExits.Contains(exit)
-                && plan.Doors.Any(d => d.Exit == exit && d.X == request.X && d.Y == request.Y)
-                && _state.Walks.Start(playerId, request.X, request.Y,
-                    () => _atDoor.Add((session, playerId, at.RoomId, exit)), exact: true);
+            var roomId = at.RoomId;
+            started = _state.Walks.Start(playerId, request.X, request.Y,
+                () => _atDoor.Add((session, playerId, roomId, exit)), exact: true);
         }
         else
         {

@@ -95,6 +95,14 @@ public sealed class NpcContext
     // NPC's inventory (items they are carrying)
     public IReadOnlyList<string> Inventory { get; init; } = Array.Empty<string>();
 
+    /// <summary>What the NPC has on, and what it holds in its hands. Not in <see cref="Inventory"/>.</summary>
+    public IReadOnlyList<string> Wearing { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> Holding { get; init; } = Array.Empty<string>();
+
+    /// <summary>What the NPC sits on, as "a chair", and the kinds of seat that are free in the room.</summary>
+    public string? SittingOn { get; init; }
+    public IReadOnlyList<string> FreeSeats { get; init; } = Array.Empty<string>();
+
     // Room information
     public required string RoomId { get; init; }
     public required string RoomName { get; init; }
@@ -163,6 +171,14 @@ public sealed class NpcContext
         };
         lines.Add($"[Your status: {healthDesc} ({CurrentHP}/{MaxHP} HP)]");
 
+        if (Wearing.Count > 0)
+            lines.Add($"[You are wearing: {string.Join(", ", Wearing)}]");
+        if (Holding.Count > 0)
+            lines.Add($"[You are holding: {string.Join(", ", Holding)}]");
+
+        if (SittingOn is not null)
+            lines.Add($"[You are sitting on {SittingOn}.]");
+
         // NPC's inventory
         if (Inventory.Count > 0)
         {
@@ -198,6 +214,12 @@ public sealed class NpcContext
             // On lines of their own: what is in brackets after a name is the village's opinion
             foreach (var p in PlayersInRoom.Where(p => p.Pose is not null))
                 lines.Add($"{p.Name}'s pose: \"{p.Pose}\"");
+            foreach (var p in PlayersInRoom.Where(p => p.SittingOn is not null))
+                lines.Add($"{p.Name} is sitting on {p.SittingOn}.");
+            foreach (var p in PlayersInRoom.Where(p => p.Looks is not null))
+                lines.Add($"{p.Name} looks like: {p.Looks}");
+            if (PlayersInRoom.Any(p => p.Looks is not null))
+                lines.Add("[You can see how they look. Bring it up only when it fits the talk, when they ask, or when something is new or odd - not in every reply, and not again once you have.]");
             if (PlayersInRoom.Any(p => p.Reputation is not null))
                 lines.Add("[What is said in brackets after a player is what the village thinks of them. Let it colour your tone a little (warmer to those who are liked, more careful with those who are distrusted), but never mention it or any score, and never refuse help only because of it.]");
         }
@@ -352,9 +374,13 @@ public sealed class NpcContext
                 lines.Add($"- [cmd:get <item>] - pick up (room items: {roomItems})");
                 lines.Add($"- [cmd:drop <item>] - drop (carrying: {invItems})");
                 lines.Add($"- [cmd:give <item> to <name>] - give to someone (here: {targets})");
-                lines.Add("- [cmd:equip <item>] - equip/wield item");
+                lines.Add("- [cmd:equip <item>] - put on clothes you carry, or wield a weapon. When someone you do not dislike gives you clothes and asks you to wear them, put them on: it only takes a moment and goes over what you have on");
                 lines.Add("- [cmd:unequip <slot>] - remove equipped item");
                 lines.Add("- [cmd:use <item>] - use/consume item");
+                if (SittingOn is not null)
+                    lines.Add("- [cmd:stand] - get up from where you sit. Only this gets you up; do not write an emote about getting up instead");
+                else if (FreeSeats.Count > 0)
+                    lines.Add($"- [cmd:sit on <seat>] - sit down, when you want to rest or are asked to (free here: {string.Join(", ", FreeSeats)}). Only this sits you down; do not write an emote about sitting instead");
                 lines.Add("  IMPORTANT: Use EXACT names only. No extra words.");
             }
 
@@ -408,6 +434,12 @@ public sealed class EntityInfo
 
     /// <summary>What the village thinks of this player, when it has an opinion (null for a stranger).</summary>
     public string? Reputation { get; init; }
+
+    /// <summary>The body and clothes of a player in words from the game, never the player's own.</summary>
+    public string? Looks { get; set; }
+
+    /// <summary>What they sit on, as "a chair".</summary>
+    public string? SittingOn { get; init; }
 }
 
 /// <summary>

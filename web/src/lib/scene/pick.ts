@@ -15,6 +15,8 @@ export interface Picked {
 	/** Someone else than oneself, to talk and give to */
 	person?: boolean;
 	attackable?: boolean;
+	/** One can sit on it */
+	seat?: boolean;
 	/** The door one can go through: the cell to walk to and the exit to take there */
 	through?: { x: number; y: number; exit: string };
 }
@@ -39,7 +41,7 @@ const called: Record<string, string> = { torch_wall: 'torch' };
 
 export function pickTile(tile: SceneTile): Picked {
 	const name = called[tile.name] ?? tile.name.replaceAll('_', ' ');
-	return { name, target: name, reachable: tile.walkable };
+	return { name, target: name, reachable: tile.walkable, ...(tile.seat && { seat: true }) };
 }
 
 /** Something the scene offers, with the cells it stands on; for those who use the keyboard. */

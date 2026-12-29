@@ -53,6 +53,34 @@ test('the tavern looks as saved', async ({ page }) => {
 	await expect(page.getByRole('img', { name: 'Scene: The Sleepy Dragon Inn' })).toHaveScreenshot('tavern.png', tolerance);
 });
 
+test('people sit on chairs and benches as saved', async ({ page }) => {
+	await page.goto('/design/figures');
+	const scene = page.getByRole('img', { name: 'Scene: Figures' });
+	await page.getByLabel('Walk').uncheck();
+	await page.getByLabel('Sit').check();
+	await expect(scene).toHaveAttribute('data-ready', 'true');
+	await expect(scene).toHaveScreenshot('sitting-chairs.png', tolerance);
+	// A quarter turn to the side of the chair
+	await page.getByLabel('Turned').selectOption('1');
+	await expect(scene).toHaveScreenshot('sitting-chairs-sideways.png', tolerance);
+	await page.getByLabel('Turned').selectOption('0');
+	await page.getByLabel('On benches').check();
+	await expect(scene).toHaveAttribute('data-ready', 'true');
+	await expect(scene).toHaveScreenshot('sitting-benches.png', tolerance);
+	// Out over the other side, where the bench hides the legs
+	await page.getByLabel('Turned').selectOption('2');
+	await expect(scene).toHaveScreenshot('sitting-benches-behind.png', tolerance);
+	// Held on the way down: with bent knees, and almost there
+	for (const [down, name] of [['1.25', 'bend'], ['1.5', 'crouch']]) {
+		await page.getByLabel('How far down').fill(down);
+		await expect(scene).toHaveScreenshot(`sitting-benches-behind-${name}.png`, tolerance);
+	}
+	await page.getByLabel('On benches').uncheck();
+	await page.getByLabel('Turned').selectOption('0');
+	await expect(scene).toHaveAttribute('data-ready', 'true');
+	await expect(scene).toHaveScreenshot('sitting-chairs-crouch.png', tolerance);
+});
+
 test('one who comes in through a door towards the camera is seen through it', async ({ page }) => {
 	await holdStill(page);
 	await register(page, 'Doorway');

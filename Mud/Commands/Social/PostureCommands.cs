@@ -21,7 +21,10 @@ public abstract class PostureCommandBase : CommandBase
 
         var ctx = context.CreateContext(context.PlayerId);
         var from = Posture.Of(ctx.State, roomId);
-        Posture.Set(ctx.State, to, roomId);
+        if (to == BodyPosture.Standing)
+            Posture.End(context.State, context.PlayerId);
+        else
+            Posture.Set(ctx.State, to, roomId);
         ctx.Act(context.PlayerId, from == BodyPosture.Asleep && fromAsleepTemplate is not null ? fromAsleepTemplate : template);
     }
 
@@ -32,12 +35,17 @@ public abstract class PostureCommandBase : CommandBase
 public sealed class SitCommand : PostureCommandBase
 {
     public override string Name => "sit";
-    public override string Usage => "sit";
-    public override string Description => "Sit down; you cannot walk until you stand up";
+    public override string Usage => "sit [on <chair|bench>]";
+    public override string Description => "Sit down, where you are or on a chair or a bench; you stand up by yourself when you walk";
 
     public override Task ExecuteAsync(CommandContext context, string[] args)
     {
-        if (Current(context) == BodyPosture.Sitting)
+        if (args.Length > 0)
+        {
+            if (Sitting.On(context.State, context.PlayerId, string.Join(" ", args)) is { } refusal)
+                context.Output(refusal);
+        }
+        else if (Current(context) == BodyPosture.Sitting)
             context.Output("You are already sitting.");
         else
             Change(context, BodyPosture.Sitting, "$N $vsit down.", "$N $vwake up and $vsit up.");

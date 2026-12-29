@@ -7,14 +7,14 @@
   "hairColours": { "brown": "brown", "black": "black", "auburn": "auburn", "blond": "blond", "grey": "grey" },
   "beards": { "none": "", "full_beard": "a full beard" },
   "clothes": {
-    "shirt": { "slot": "top", "colours": 1, "text": "shirt" },
-    "tunic": { "slot": "top", "colours": 2, "text": "tunic" },
-    "trousers": { "slot": "bottom", "colours": 1, "text": "trousers" },
-    "skirt": { "slot": "bottom", "colours": 1, "text": "skirt" },
-    "boots": { "slot": "feet", "colours": 1, "text": "boots" },
-    "belt": { "slot": "waist", "colours": 0, "text": "belt" },
-    "scarf": { "slot": "neck", "colours": 1, "text": "scarf" },
-    "straw_hat": { "slot": "head", "colours": 2, "text": "straw hat" }
+    "shirt": { "slot": "top", "colours": 1, "text": "{0} shirt" },
+    "tunic": { "slot": "top", "colours": 2, "text": "{0} tunic with {1} sleeves" },
+    "trousers": { "slot": "bottom", "colours": 1, "text": "pair of {0} trousers" },
+    "skirt": { "slot": "bottom", "colours": 1, "text": "{0} skirt" },
+    "boots": { "slot": "feet", "colours": 1, "text": "pair of {0} boots" },
+    "belt": { "slot": "waist", "colours": 0, "text": "leather belt" },
+    "scarf": { "slot": "neck", "colours": 1, "text": "{0} scarf" },
+    "straw_hat": { "slot": "head", "colours": 2, "text": "{0} hat with a {1} band" }
   },
   "colours": {
     "green": "green", "blue": "blue", "red": "red", "yellow": "yellow", "grey": "grey", "brown": "brown",

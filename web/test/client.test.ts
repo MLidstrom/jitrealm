@@ -164,7 +164,7 @@ test('a scene update moves, changes, adds and removes figures', () => {
 
 	const next = applySceneUpdate(scene, {
 		left: ['b'],
-		moved: [{ id: 'a', x: 3, y: 4 }],
+		moved: [{ id: 'a', x: 3, y: 4, facing: 2 }],
 		changed: [{ ...figure('c', 2), posture: 'sitting' }],
 		entered: [figure('d', 5)],
 		ambient: 0.25
@@ -175,6 +175,7 @@ test('a scene update moves, changes, adds and removes figures', () => {
 		['c', 2, 0, 'sitting'],
 		['d', 5, 0, undefined]
 	]);
+	assert.deepEqual(next?.entities.map((e) => e.facing), [2, undefined, undefined]);
 	assert.equal(next?.ambient, 0.25);
 	assert.equal(next?.sky, 'day');
 	assert.equal(applySceneUpdate(null, { left: ['a'] }), null);

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using JitRealm.Mud.Social;
 
 namespace JitRealm.Mud.AI;
 
@@ -103,6 +104,14 @@ public sealed partial class NpcCommandExecutor
         return true;
     }
 
+    private bool ExecuteSit(string npcId, string[] args, NpcCapabilities capabilities)
+    {
+        // A cat has no use for chairs
+        if (!capabilities.HasFlag(NpcCapabilities.CanManipulateItems))
+            return Fail("cannot sit on furniture");
+        return Sitting.On(_state, npcId, string.Join(" ", args)) is not { } refusal || Fail(refusal);
+    }
+
     private bool GoFail(string npcId, string logMessage, string reason)
     {
         _state.LlmDebugger?.Log($"GO_FAIL: {npcId} - {logMessage}");
@@ -128,6 +137,7 @@ public sealed partial class NpcCommandExecutor
 
     private void MoveAndAnnounce(string npcId, string npcName, string direction, IRoom from, string toId)
     {
+        Sitting.StandUp(_state, npcId);
         var shown = MovementLines.Visible(from, direction);
         var cameFrom = shown is null ? null : GetOppositeDirection(shown);
         MovementLines.Leave(_state, npcId, from.Id, MovementLines.Leaving(shown), shown,

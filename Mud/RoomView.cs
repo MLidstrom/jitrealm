@@ -12,17 +12,17 @@ public enum RoomViewKind
 
 /// <summary>Someone or something in a room, under the name it is listed by.</summary>
 /// <param name="Name">A player's name, "Lily", "a goblin" or "a loaf of bread".</param>
-public sealed record RoomViewEntry(string Id, RoomViewKind Kind, string Name, bool IsProperName = false, string? Pose = null, bool Away = false, string? Posture = null)
+public sealed record RoomViewEntry(string Id, RoomViewKind Kind, string Name, bool IsProperName = false, string? Pose = null, bool Away = false, string? Posture = null, string? Seat = null)
 {
     /// <summary>
-    /// What is shown in brackets after a player's name: the pose (or else "sitting" or "asleep"), and
+    /// What is shown in brackets after a player's name: the pose (or else "sitting", "sitting on a chair" or "asleep"), and
     /// "away" for someone at an <c>afk</c>.
     /// </summary>
     public string? Note
     {
         get
         {
-            var what = Pose ?? Posture;
+            var what = Pose ?? (Posture is not null && Seat is not null ? $"{Posture} on {Seat}" : Posture);
             return what is null ? (Away ? "away" : null) : (Away ? $"{what}, away" : what);
         }
     }
@@ -63,22 +63,28 @@ public sealed record RoomView(
             .Concat(ItemFormatter.FormatGrouped(all.Where(e => !e.IsProperName).Select(e => e.Name).ToList()));
     }
 
-    private static RoomViewEntry Entry(WorldState state, string roomId, string id) =>
-        state.Objects?.Get<IMudObject>(id) switch
+    private static RoomViewEntry Entry(WorldState state, string roomId, string id)
+    {
+        return state.Objects?.Get<IMudObject>(id) switch
         {
             null => new(id, RoomViewKind.Thing, id),
             IPlayer => new(id, RoomViewKind.Player,
                 state.Sessions.GetByPlayerId(id)?.PlayerName ?? state.Objects.Get<IMudObject>(id)!.Name,
                 IsProperName: true, Pose: PoseCommand.CurrentPose(state.CreateContext(id).State, roomId),
                 Away: AwayStatus.IsAway(state.CreateContext(id).State),
-                Posture: Social.Posture.Word(Social.Posture.Of(state.CreateContext(id).State, roomId))),
+                Posture: Social.Posture.Word(Social.Posture.Of(state.CreateContext(id).State, roomId)), Seat: Social.Sitting.SeatOf(state, id)),
             // Lily and Tom are listed by name, without an article
             ILiving and IHasDisplayName { ProperName: { Length: > 0 } proper } =>
-                new(id, RoomViewKind.Living, proper, IsProperName: true),
-            ILiving living => new(id, RoomViewKind.Living, living.ShortDescription),
+                Seated(new(id, RoomViewKind.Living, proper, IsProperName: true)),
+            ILiving living => Seated(new(id, RoomViewKind.Living, living.ShortDescription)),
             IItem item => new(id, RoomViewKind.Thing, item.ShortDescription),
             { } other => new(id, RoomViewKind.Thing, other.Name)
         };
+
+        RoomViewEntry Seated(RoomViewEntry entry) => Social.Sitting.SeatOf(state, id) is { } seat
+            ? entry with { Posture = Social.Posture.Word(Social.BodyPosture.Sitting), Seat = seat }
+            : entry;
+    }
 
     private static string? TimeAndWeather(WorldState state)
     {

@@ -36,6 +36,10 @@ export function menuMove(key: string, index: number, count: number, flat: boolea
 
 export const shortcuts = { i: 'inventory', s: 'score', h: 'help' } as const;
 
+/** The keys that turn one's own figure; left is against the clock */
+export const turnKeys = { q: 'left', e: 'right' } as const;
+export type Turn = (typeof turnKeys)[keyof typeof turnKeys];
+
 export interface KeyPress {
 	key: string;
 	ctrlKey?: boolean;
@@ -48,8 +52,13 @@ export interface KeyPress {
  * The command a key stands for, or null. Keys are only shortcuts while nobody is typing: not in a
  * field or a list to pick from, and not while a dialog is open.
  */
-export function shortcutFor(press: KeyPress, typing: boolean): string | null {
+export const shortcutFor = (press: KeyPress, typing: boolean): string | null => keyIn(shortcuts, press, typing);
+
+/** The way a key turns one, or null, by the same rules. */
+export const turnFor = (press: KeyPress, typing: boolean): Turn | null => keyIn(turnKeys, press, typing);
+
+function keyIn<T>(keys: Record<string, T>, press: KeyPress, typing: boolean): T | null {
 	if (typing || press.ctrlKey || press.metaKey || press.altKey || press.repeat) return null;
 	const key = press.key.toLowerCase();
-	return Object.hasOwn(shortcuts, key) ? shortcuts[key as keyof typeof shortcuts] : null;
+	return Object.hasOwn(keys, key) ? keys[key] : null;
 }

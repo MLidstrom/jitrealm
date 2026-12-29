@@ -26,6 +26,7 @@ public sealed class WorldState
             .Select(item => Objects?.Get<IWornLook>(item)).OfType<IWornLook>());
         Positions = new Spatial.PositionService(this);
         Walks = new Spatial.WalkService(this, _clock);
+        Seats = new Spatial.SeatService(this);
     }
 
     /// <summary>Where the things in rooms with a floor plan are.</summary>
@@ -33,6 +34,9 @@ public sealed class WorldState
 
     /// <summary>Those who are walking across a floor.</summary>
     public Spatial.WalkService Walks { get; }
+
+    /// <summary>Who sits on which chair or bench.</summary>
+    public Spatial.SeatService Seats { get; }
 
     /// <summary>The floor plans of the rooms that have one, and the tiles they use.</summary>
     public Spatial.FloorPlans FloorPlans { get; }
@@ -437,6 +441,7 @@ public sealed class WorldState
 
                     // Place in room
                     Containers.Add(roomId, npc.Id);
+                    await DressAsync(npc.Id);
                     PresenceLines.Appeared(this, npc.Id);
                     spawned++;
                 }
@@ -448,6 +453,42 @@ public sealed class WorldState
         }
 
         return spawned;
+    }
+
+    /// <summary>
+    /// Make the clothes of someone who has an <see cref="IHasOutfit"/> and put them on. Each is given once;
+    /// the state of the one who wears them remembers which.
+    /// </summary>
+    public async Task DressAsync(string id)
+    {
+        if (Objects?.Get<IHasOutfit>(id) is not { } wearer || Objects.GetStateStore(id) is not { } state)
+            return;
+
+        var given = state.Get<string[]>("outfit_given") ?? [];
+        foreach (var (blueprint, colour) in wearer.Outfit.Where(o => !given.Contains(o.Blueprint)))
+        {
+            try
+            {
+                var item = await Objects.CloneAsync<IEquippable>(blueprint, this);
+                Objects.GetStateStore(item.Id)!.Set("colour", colour);
+                Containers.Add(id, item.Id);
+                if (Equipment.GetEquipped(id, item.Slot) is null)
+                    Equipment.Equip(id, item.Slot, item.Id);
+                given = [.. given, blueprint];
+                state.Set("outfit_given", given);
+            }
+            catch (Exception ex)
+            {
+                Log.For("World").LogError(ex, "{Id} could not be given {Blueprint} to wear", id, blueprint);
+            }
+        }
+    }
+
+    /// <summary>Dress everyone who is in the world: those of a save from before they had an outfit.</summary>
+    public async Task DressEveryoneAsync()
+    {
+        foreach (var id in Objects?.ListInstanceIds().ToList() ?? [])
+            await DressAsync(id);
     }
 
     /// <summary>

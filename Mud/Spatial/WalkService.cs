@@ -9,13 +9,16 @@ public sealed class WalkService
 {
     public static readonly TimeSpan StepTime = TimeSpan.FromMilliseconds(250);
 
-    private sealed class Walk(string roomId, (int X, int Y) goal, DateTimeOffset next, Action? arrived, bool exact)
+    private sealed class Walk(string roomId, (int X, int Y) goal, DateTimeOffset next, Action? arrived, bool exact, (int X, int Y)? seat = null)
     {
         public string RoomId { get; } = roomId;
         public (int X, int Y) Goal { get; } = goal;
         public DateTimeOffset Next { get; set; } = next;
         public Action? Arrived { get; } = arrived;
         public bool Exact { get; } = exact;
+
+        /// <summary>The seat to climb from the goal, which is a cell beside it.</summary>
+        public (int X, int Y)? Seat { get; } = seat;
     }
 
     private readonly WorldState _state;
@@ -35,11 +38,12 @@ public sealed class WalkService
     /// Start walking to a cell; to the nearest free one if somebody stands on it. False when the room
     /// has no plan or there is no way there. <paramref name="arrived"/> is called on the game loop when
     /// the goal is reached, unless another goal or a change of room comes first. An
-    /// <paramref name="exact"/> goal is the cell itself, whoever stands there (a door).
+    /// <paramref name="exact"/> goal is the cell itself, whoever stands there (a door). Whoever has a seat stays on it.
     /// </summary>
     public bool Start(string objectId, int x, int y, Action? arrived = null, bool exact = false)
     {
-        if (_state.Positions.Get(objectId) is not { } at || _state.Positions.PlanOf(at.RoomId) is not { } plan ||
+        if (_state.Seats.Of(objectId) is not null ||
+            _state.Positions.Get(objectId) is not { } at || _state.Positions.PlanOf(at.RoomId) is not { } plan ||
             !plan.IsWalkable(x, y))
             return false;
 
@@ -60,6 +64,17 @@ public sealed class WalkService
         }
         return true;
     }
+
+    /// <summary>Walk to a cell beside a seat, and from there onto it.</summary>
+    internal void StartToSeat(string objectId, (int X, int Y) beside, (int X, int Y) seat)
+    {
+        if (_state.Positions.Get(objectId) is not { } at)
+            return;
+        var next = _walks.TryGetValue(objectId, out var old) ? old.Next : _clock.Now + StepTime;
+        _walks[objectId] = new Walk(at.RoomId, beside, next, null, exact: true, seat);
+    }
+
+    internal void Stop(string objectId) => _walks.Remove(objectId);
 
     /// <summary>Walk up to another in the same room: to a free cell beside it. Standing beside it already, stay.</summary>
     public bool Approach(string objectId, string targetId)
@@ -94,6 +109,12 @@ public sealed class WalkService
     private static bool Beside((int X, int Y) cell, Position other) =>
         Math.Abs(cell.X - other.X) + Math.Abs(cell.Y - other.Y) == 1;
 
+    private static IReadOnlyList<(int X, int Y)>? Ahead(ReadPlan plan, (int X, int Y) at, Walk walk)
+    {
+        var path = PathFinder.Find(plan, at, walk.Goal);
+        return walk.Seat is { } seat && path is not null ? [.. path, seat] : path;
+    }
+
     /// <summary>Take the steps that are due. Call once every tick of the game loop.</summary>
     public void Tick()
     {
@@ -109,7 +130,7 @@ public sealed class WalkService
             if (_state.Positions.Get(objectId) is not { } at ||
                 !string.Equals(at.RoomId, walk.RoomId, StringComparison.OrdinalIgnoreCase) ||
                 _state.Positions.PlanOf(at.RoomId) is not { } plan ||
-                PathFinder.Find(plan, (at.X, at.Y), walk.Goal) is not { Count: > 0 } path)
+                Ahead(plan, (at.X, at.Y), walk) is not { Count: > 0 } path)
             {
                 _walks.Remove(objectId);
                 continue;

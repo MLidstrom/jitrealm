@@ -4,8 +4,8 @@ using JitRealm.Mud.Spatial;
 
 namespace JitRealm.Mud.Network.Web;
 
-/// <summary>A tile the scene uses. <see cref="Height"/> is in tile sides; 0 lies flat.</summary>
-public sealed record SceneTile(string Name, string Kind, string Sprite, int Height, bool Walkable);
+/// <summary>A tile the scene uses. <see cref="Height"/> is in tile sides; 0 lies flat. <see cref="Seat"/> is left out unless one can sit on it.</summary>
+public sealed record SceneTile(string Name, string Kind, string Sprite, int Height, bool Walkable, bool? Seat = null);
 
 public sealed record SceneDoor(int X, int Y, string Exit);
 
@@ -16,10 +16,11 @@ public sealed record SceneLight(double X, double Y, string Color, double Radius,
 /// A player, a living or a thing on the floor. <see cref="Attackable"/> is true for a living the player
 /// may attack (<see cref="CombatRules"/>) and left out otherwise. <see cref="Look"/> is the line that a person
 /// is put together from (<see cref="Looks"/>); it is text, so that two of the same are equal.
+/// <see cref="Facing"/> is the way a player or a living faces (0 south, 1 west, 2 north, 3 east).
 /// </summary>
-public sealed record SceneEntity(string Id, string Kind, string Name, string Sprite, int X, int Y, string? Posture, bool? Attackable = null, string? Look = null);
+public sealed record SceneEntity(string Id, string Kind, string Name, string Sprite, int X, int Y, string? Posture, bool? Attackable = null, string? Look = null, int? Facing = null);
 
-public sealed record SceneMove(string Id, int X, int Y);
+public sealed record SceneMove(string Id, int X, int Y, int? Facing = null);
 
 /// <summary>The cells, each [x, y], that one who has left walks over to the door.</summary>
 public sealed record SceneLeave(string Id, IReadOnlyList<int[]> Path);
@@ -133,7 +134,8 @@ public static class SceneBuilder
             var look = state.Looks.Of(obj);
             if (look is not null && (lookText += look.Length) > MaxLookText)
                 look = null;
-            entities.Add(new SceneEntity(id, kind, Short(name), Short(sprite), at.X, at.Y, posture, attackable, look));
+            entities.Add(new SceneEntity(id, kind, Short(name), Short(sprite), at.X, at.Y, posture, attackable, look,
+                obj is ILiving && state.Positions.FacingOf(id) is { } facing ? Spatial.Facing.Index(facing) : null));
         }
     }
 
@@ -153,7 +155,7 @@ public static class SceneBuilder
             if (!indices.TryGetValue(name, out var index))
             {
                 indices[name] = index = tiles.Count;
-                tiles.Add(new SceneTile(tile.Name, tile.Kind, tile.Sprite, tile.Height, tile.Walkable));
+                tiles.Add(new SceneTile(tile.Name, tile.Kind, tile.Sprite, tile.Height, tile.Walkable, tile.Seat ? true : null));
                 lit.Add(tile.Light);
             }
             return index;
@@ -233,10 +235,10 @@ public static class SceneBuilder
         {
             if (!old.Remove(entity.Id, out var was))
                 entered.Add(entity);
-            else if (was with { X = entity.X, Y = entity.Y } != entity)
+            else if (was with { X = entity.X, Y = entity.Y, Facing = entity.Facing } != entity)
                 changed.Add(entity);
             else if (was != entity)
-                moved.Add(new SceneMove(entity.Id, entity.X, entity.Y));
+                moved.Add(new SceneMove(entity.Id, entity.X, entity.Y, entity.Facing));
         }
 
         var left = old.Keys.ToList();
@@ -269,11 +271,19 @@ public static class SceneBuilder
             var to = PositionService.RoomKey(destination);
             var door = before.Doors.FirstOrDefault(d => room.Exits.TryGetValue(d.Exit, out var target)
                 && string.Equals(PositionService.RoomKey(target), to, StringComparison.OrdinalIgnoreCase));
-            if (door is not null && PathFinder.Find(before.Plan, (entity.X, entity.Y), (door.X, door.Y)) is { Count: > 0 } path)
+            if (door is not null && WayOut(before.Plan, (entity.X, entity.Y), (door.X, door.Y)) is { Count: > 0 } path)
                 leaving.Add(new SceneLeave(id, path.Select(c => new[] { c.X, c.Y }).ToList()));
         }
 
         return leaving.Count > 0 ? update with { Leaving = leaving } : update;
+    }
+
+    // Whoever sat on a chair first steps down beside it
+    private static IReadOnlyList<(int X, int Y)>? WayOut(ReadPlan plan, (int X, int Y) from, (int X, int Y) door)
+    {
+        if (plan.IsWalkable(from.X, from.Y))
+            return PathFinder.Find(plan, from, door);
+        return PathFinder.Nearest(plan, from, _ => true) is { } floor && PathFinder.Find(plan, floor, door) is { } path ? [floor, .. path] : null;
     }
 
     /// <summary>

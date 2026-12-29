@@ -172,6 +172,9 @@ if (await persistence.ExistsAsync())
     }
 }
 
+await state.DressEveryoneAsync();
+JitRealm.Mud.Social.Sitting.ForgetAll(state);
+
 // Map the world: PATHING_D only knows rooms that are loaded
 state.StartRoomId = settings.Paths.StartRoom;
 var mappedRooms = await state.LoadReachableRoomsAsync(settings.Paths.StartRoom);

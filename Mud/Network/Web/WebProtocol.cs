@@ -78,8 +78,8 @@ public sealed record BubbleMessage(string ActorId, string Text)
     public string Type => "bubble";
 }
 
-// Client to server: walk to a cell (and through the exit of that door), or one step on the grid
-public sealed record WalkRequest(int X, int Y, string? Exit, string? Direction);
+// Client to server: walk to a cell (and through the exit of that door), or one step on the grid; or sit down there; or turn "left" or "right"
+public sealed record WalkRequest(int X, int Y, string? Exit, string? Direction, bool Sit = false, string? Turn = null);
 
 /// <summary>The next line typed is a password (or no longer is): the client hides it.</summary>
 public sealed record InputModeMessage(bool Secret)

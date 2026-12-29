@@ -373,6 +373,13 @@ FURNITURE = {
     "anvil": (164, (1, 1), None, False), "well": (240, (1, 1), None, False), "tree": (420, (1, 1), 54, False),
     "signpost": (170, (1, 1), 24, False), "banner": (120, (1, 1), 0, False), "armor": (120, (1, 1), 34, False), "lantern_post": (190, (1, 1), 29, False), "bones": (180, (1, 1), 44, False),
 }
+# What one can sit on: how high above the middle of its cell the seat is, and the parts of the picture from
+# behind that are in front of whoever sits there: the posts and the boards of the back
+SEATS = {
+    "chair": (72, [[(0, 0), (24, 0), (24, 192), (0, 192)], [(63, 30), (87, 30), (87, 226), (63, 226)],
+                   [(14, 18), (25, 18), (66, 40), (66, 80), (22, 59), (14, 54)], [(15, 76), (24, 76), (66, 102), (66, 126), (15, 100)]]),
+    "bench": (70, None),
+}
 pictures = {}
 for name, (width, (cw, cd), base, mirrored) in FURNITURE.items():
     im = Image.open(os.path.join(work, name + ".png")).convert("RGBA")
@@ -436,6 +443,17 @@ for name, p in pictures.items():
             entry["mounted"] = True
         if name == "banner":
             entry["hangs"] = True
+    if name in SEATS:
+        entry["seat"], over = SEATS[name]
+        if over:
+            mask = Image.new("L", back.size)
+            for piece in over:
+                ImageDraw.Draw(mask).polygon(piece, fill=255)
+            wider = Image.new("RGBA", (out.width + back.width + 4, out.height), (0, 0, 0, 0))
+            wider.paste(back, (out.width + 4, 0), mask)
+            entry["over"] = {"x": out.width + 4, "y": 0, "w": back.width, "h": back.height}
+            wider.paste(p, (0, 0))
+            out = wider
     if back:
         out.paste(back, (p.width + 4, 0))
         entry["back"] = {"x": p.width + 4, "y": 0, "w": back.width, "h": back.height}

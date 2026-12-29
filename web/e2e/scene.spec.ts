@@ -50,7 +50,115 @@ test('the sample scene is drawn under the content security policy and a click gi
 	await expect(page.getByRole('menuitem')).toHaveText(['Examine', 'Talk', 'Give', 'Attack']);
 	await page.getByRole('menuitem', { name: 'Attack' }).click();
 	await expect(page.locator('code')).toHaveText('kill rat');
+	// A chair can be sat on
+	await figure(4, 3);
+	await expect(page.getByRole('menuitem')).toHaveText(['Examine', 'Sit down']);
+	await page.getByRole('menuitem', { name: 'Sit down' }).click();
+	await expect(page.locator('code')).toHaveText('sit 4, 3');
 	expect(errors).toEqual([]);
+});
+
+test('sitting down on a chair and getting up again from the menus of the scene', async ({ page }) => {
+	// What the server says of the player's own figure
+	let you = '';
+	const own = { x: 0, y: 0, posture: '' };
+	page.on('websocket', (socket) =>
+		socket.on('framereceived', ({ payload }) => {
+			const m = JSON.parse(String(payload));
+			if (m.scene) you = m.scene.you;
+			for (const e of [...(m.scene?.entities ?? []), ...(m.changed ?? []), ...(m.moved ?? [])])
+				if (e.id === you) Object.assign(own, 'name' in e ? { posture: '' } : {}, e);
+		})
+	);
+	await page.setViewportSize({ width: 1200, height: 900 });
+	await register(page, playerName());
+	await page.getByRole('button', { name: 'Got it' }).click();
+	for (const room of ['Millbrook Village Square', 'The Sleepy Dragon Inn']) {
+		await command(page, 'south');
+		await expect(page.getByRole('img', { name: `Scene: ${room}` })).toHaveAttribute('data-ready', 'true');
+	}
+	const log = page.getByRole('log');
+	const list = page.getByRole('toolbar', { name: 'Things in the scene' });
+	const choose = async (thing: RegExp | string, what: string) => {
+		await list.getByRole('button', { name: thing, exact: true }).focus();
+		await page.keyboard.press('Enter');
+		await page.getByRole('menuitem', { name: what }).press('Enter');
+	};
+	await choose('chair', 'Sit down');
+	await expect(log).toContainText('You sit down on a chair.');
+	await expect.poll(() => own.posture).toBe('sitting');
+	// The figure goes there: every chair of the inn stands at a table on one of these cells
+	await expect.poll(() => `${own.x},${own.y}`, { timeout: 10_000 }).toMatch(/^(2,3|5,3|11,3|11,7|2,9)$/);
+	await page.waitForTimeout(500);
+	await page.screenshot({ path: 'test-results/screens/scene-sitting.png' });
+
+	const name = await list.getByRole('button').last().textContent();
+	await choose(name!, 'Stand up');
+	await expect(log).toContainText('You stand up.');
+	await expect.poll(() => own.posture).toBeFalsy();
+	await expect(page.getByRole('menu')).toBeHidden();
+
+	// Walking gets one up by itself
+	await choose('chair', 'Sit down');
+	await expect.poll(() => own.posture).toBe('sitting');
+	await expect.poll(() => `${own.x},${own.y}`, { timeout: 10_000 }).toMatch(/^(2,3|5,3|11,3|11,7|2,9)$/);
+	const seat = `${own.x},${own.y}`;
+	await choose('Door north', 'Go through');
+	await expect(log.getByText('You stand up.')).toHaveCount(2);
+	await expect.poll(() => own.posture).toBeFalsy();
+	expect(`${own.x},${own.y}`).not.toBe(seat);
+	await expect(page.getByRole('img', { name: 'Scene: Millbrook Village Square' })).toBeVisible();
+});
+
+test('turning with the keys and from the menu on oneself', async ({ page }) => {
+	let you = '';
+	let facing: number | undefined;
+	page.on('websocket', (socket) =>
+		socket.on('framereceived', ({ payload }) => {
+			const m = JSON.parse(String(payload));
+			if (m.scene) you = m.scene.you;
+			for (const e of [...(m.scene?.entities ?? []), ...(m.changed ?? []), ...(m.moved ?? [])]) if (e.id === you) facing = e.facing;
+		})
+	);
+	await page.setViewportSize({ width: 1200, height: 900 });
+	const name = playerName();
+	await register(page, name);
+	await page.getByRole('button', { name: 'Got it' }).click();
+	await command(page, 'south');
+	const scene = page.getByRole('img', { name: 'Scene: Millbrook Village Square' });
+	await expect(scene).toHaveAttribute('data-ready', 'true');
+	await expect.poll(() => facing).toBe(3);
+
+	// On the command line they are letters
+	const box = page.getByRole('combobox', { name: 'Command' });
+	await box.fill('');
+	await box.pressSequentially('qe');
+	await expect(box).toHaveValue('qe');
+	await box.fill('');
+	await box.blur();
+	await page.keyboard.press('q');
+	await expect.poll(() => facing).toBe(2);
+	await page.keyboard.press('e');
+	await expect.poll(() => facing).toBe(3);
+
+	// The menu stays open for the next turn
+	const me = page.getByRole('toolbar', { name: 'Things in the scene' }).getByRole('button', { name, exact: true });
+	await me.focus();
+	await page.keyboard.press('Enter');
+	const right = page.getByRole('menuitem', { name: 'Turn right' });
+	await right.click();
+	await expect.poll(() => facing).toBe(0);
+	await page.screenshot({ path: 'test-results/screens/scene-turn.png' });
+	await right.click();
+	await expect.poll(() => facing).toBe(1);
+	await page.getByRole('menuitem', { name: 'Turn left' }).press('Enter');
+	await expect.poll(() => facing).toBe(0);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('menu')).toBeHidden();
+	await expect(page.getByRole('log')).not.toContainText('You turn');
+	await command(page, 'turn north');
+	await expect(page.getByRole('log')).toContainText('You turn north.');
+	await expect.poll(() => facing).toBe(2);
 });
 
 test('on a phone every room has a scene, and it takes at most 45 percent', async ({ page }) => {

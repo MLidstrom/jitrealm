@@ -84,6 +84,47 @@ public sealed class Looks
         }
     }
 
+    /// <summary>
+    /// The body in words: "a man with tanned skin, short brown hair and a full beard". Only words of
+    /// looks.json, so it can stand in a prompt. Null for one that is not put together from parts.
+    /// </summary>
+    public string? Describe(IMudObject? obj)
+    {
+        if (PersonOf(obj) is not { } person || Catalog is not { } catalog)
+            return null;
+        var hair = person["hair"].Split('/');
+        var traits = new[]
+        {
+            catalog.Faces[person["face"]],
+            catalog.Skin[person["skin"]],
+            catalog.Hair[hair[0]].Replace("{0}", hair.Length > 1 ? catalog.HairColours[hair[1]] : ""),
+            catalog.Beards[person["beard"]]
+        }.Where(t => t.Length > 0).ToList();
+        var body = Grammar.Indefinite(catalog.Bodies[person["body"]]);
+        return traits.Count == 0 ? body : $"{body} with {Grammar.JoinList(traits)}";
+    }
+
+    /// <summary>
+    /// What someone has on, from top to toe, the plain clothes that show included, and what they hold in their hands.
+    /// </summary>
+    public (IReadOnlyList<string> Wearing, IReadOnlyList<string> Holding) Worn(WorldState state, IMudObject obj)
+    {
+        var equipped = state.Equipment.GetAllEquipped(obj.Id);
+        var hidden = WornBy(obj.Id).Select(w => w.Key).ToHashSet();
+        var person = PersonOf(obj);
+        var wearing = new List<string>();
+        var holding = new List<string>();
+        foreach (var slot in Enum.GetValues<EquipmentSlot>())
+        {
+            var key = slot switch { EquipmentSlot.Body => "top", EquipmentSlot.Legs => "bottom", EquipmentSlot.Feet => "feet", _ => null };
+            if (key is not null && person is not null && !hidden.Contains(key))
+                wearing.Add(Grammar.Indefinite(Catalog!.WordsFor(person[key])));
+            if (equipped.TryGetValue(slot, out var id) && state.Objects?.Get<IItem>(id) is { } item)
+                (slot is EquipmentSlot.MainHand or EquipmentSlot.OffHand ? holding : wearing).Add(Names.For(item, NameStyle.Indefinite));
+        }
+        return (wearing, holding);
+    }
+
     private IReadOnlyDictionary<string, string> Person(string line, string id, LookCatalog catalog)
     {
         if (_known.TryGetValue(line, out var known))
