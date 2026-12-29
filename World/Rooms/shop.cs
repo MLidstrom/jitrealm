@@ -16,22 +16,22 @@ public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRoo
     // The room as drawn in the room editor (tools/RoomEditor). North is up
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        "t.aabb.t",
-        "e.......",
-        "e....d..",
+        "t.BBaact",
+        "b.......",
+        "b....d..",
         "W.@..d..",
-        "eg...dsf",
-        "tp.eedft",
+        "bs...de.",
+        "tp.bbdct",
     };
 
     public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
     {
         ['.'] = "floor_wood",
+        ['B'] = "bookshelf",
         ['a'] = "bookshelf",
-        ['b'] = "bookshelf",
+        ['b'] = "barrel",
+        ['c'] = "chest",
         ['d'] = "bar",
-        ['e'] = "barrel",
-        ['f'] = "chest",
         ['p'] = "plant",
         ['t'] = "torch_wall",
     };
@@ -44,8 +44,8 @@ public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRoo
     public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string>
     {
         ['@'] = "start",
-        ['g'] = "Items/shop_sign.cs",
-        ['s'] = "npcs/shopkeeper.cs",
+        ['e'] = "npcs/shopkeeper.cs",
+        ['s'] = "Items/shop_sign.cs",
     };
 
     public IReadOnlyList<(string Tile, int X, int Y, bool Turned)> FlatThings => new[]
@@ -55,8 +55,9 @@ public sealed class Shop : IndoorRoomBase, ISpawner, IHasCommands, IHasLinkedRoo
 
     public IReadOnlyList<(string Tile, int X, int Y, string Facing)> Facings => new[]
     {
-        ("torch_wall", 0, 5, "e"),
-        ("torch_wall", 7, 5, "w"),
+        ("torch_wall", 0, 5, "n"),
+        ("chest", 6, 5, "n"),
+        ("torch_wall", 7, 5, "n"),
     };
 
     public IReadOnlyDictionary<char, string> FloorMaterials => new Dictionary<char, string>
