@@ -366,12 +366,12 @@ dump("materials.json", {"materials": materials})
 # name: width of the picture, cells along x and y, how far below the middle of its cells it reaches,
 # whether the picture is the other way round from the unturned thing
 FURNITURE = {
-    "table": (356, (2, 1), None, False), "chair": (150, (1, 1), None, False), "bookshelf": (270, (1, 2), None, False),
+    "table": (356, (2, 1), None, False), "chair": (150, (1, 1), None, False), "bookshelf": (340, (1, 2), None, False),
     "chest": (184, (1, 1), None, False), "barrel": (140, (1, 1), None, False), "plant": (130, (1, 1), 30, False),
-    "torch_wall": (64, (1, 1), 0, False), "fireplace": (236, (1, 1), None, True), "wardrobe": (196, (1, 1), None, False),
+    "torch_wall": (64, (1, 1), 0, False), "fireplace": (264, (1, 1), None, True), "wardrobe": (256, (1, 1), None, False),
     "bar": (250, (1, 1), None, False), "bed": (350, (1, 2), None, False), "bench": (320, (2, 1), None, False),
-    "anvil": (164, (1, 1), None, False), "well": (240, (1, 1), None, False), "tree": (310, (1, 1), 40, False),
-    "signpost": (140, (1, 1), 20, False), "banner": (104, (1, 1), 0, False), "armor": (120, (1, 1), 34, False), "lantern_post": (130, (1, 1), 20, False), "bones": (180, (1, 1), 44, False),
+    "anvil": (164, (1, 1), None, False), "well": (240, (1, 1), None, False), "tree": (420, (1, 1), 54, False),
+    "signpost": (170, (1, 1), 24, False), "banner": (120, (1, 1), 0, False), "armor": (120, (1, 1), 34, False), "lantern_post": (190, (1, 1), 29, False), "bones": (180, (1, 1), 44, False),
 }
 pictures = {}
 for name, (width, (cw, cd), base, mirrored) in FURNITURE.items():

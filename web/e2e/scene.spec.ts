@@ -14,10 +14,10 @@ test('the sample scene is drawn under the content security policy and a click gi
 
 	// The middle of a 15 x 15 room is the middle of the floor diamond, which the walls leave below the middle of the view
 	const box = (await scene.boundingBox())!;
-	const scale = Math.min(box.width / 3840, box.height / 2176);
+	const scale = Math.min(box.width / 3840, box.height / 2304);
 	const middle = (x: number, y: number) => ({
 		x: box.width / 2 + (x - y) * 128 * scale,
-		y: (box.height - 2176 * scale) / 2 + (256 + (x + y + 1) * 64) * scale
+		y: (box.height - 2304 * scale) / 2 + (384 + (x + y + 1) * 64) * scale
 	});
 	await scene.click({ position: middle(10, 8) });
 	await expect(page.getByRole('status')).toHaveText('10, 8');

@@ -2,11 +2,13 @@
 // sprite map it wears. No drawing here; renderer.ts does that.
 
 import type { Scene, SceneDesign } from '../protocol.ts';
+import { figureMaker } from './figures.ts';
 import type { Footprint } from './order.ts';
 import { toScreen, type Point } from './projection.ts';
-import { lowWall } from './walls.ts';
+import { lowWall, tallWall } from './walls.ts';
 
-export const tallWall = 2;
+export { tallWall };
+
 export const thick = 0.26; // of a cell
 
 export interface Wall {
@@ -97,7 +99,8 @@ export function cornersOf(x: number, y: number, w: number, d: number, facing: nu
 	return [corner(0), corner(1), corner(3)];
 }
 
-/** Where a thing on a wall hangs: the edge of its cell that it turns its back to, wall or not, one side up. */
+/** Where a thing on a wall hangs: the edge of its cell that it turns its back to, wall or not. Above the
+ *  heads, and as high on a wall towards the camera, though that one is cut down under it. */
 export function mountOf(x: number, y: number, facing: number): Point {
 	const edges = [
 		[x + 0.5, y + thick / 2],
@@ -107,7 +110,14 @@ export function mountOf(x: number, y: number, facing: number): Point {
 	];
 	// A thing that faces south has its back to the north, and so on round
 	const [mx, my] = edges[facing];
-	return toScreen(mx, my, 1);
+	return toScreen(mx, my, 1.8);
+}
+
+/** Whether the wall that a thing hangs on is cut down, so that there is nothing to hang it on. */
+export function cutBehind(walls: Wall[], x: number, y: number, facing: number): boolean {
+	// The edge of the cell that the thing turns its back to, in the order south, west, north, east
+	const [wx, wy, side] = ([[x, y, 'n'], [x + 1, y, 'w'], [x, y + 1, 'n'], [x, y, 'w']] as const)[facing];
+	return walls.some((w) => w.low && !w.opening && w.x === wx && w.y === wy && w.side === side);
 }
 
 export function inside(p: Point, shape: Point[]): boolean {
@@ -118,6 +128,47 @@ export function inside(p: Point, shape: Point[]): boolean {
 		if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) hit = !hit;
 	}
 	return hit;
+}
+
+// Grounds that run into each other out of doors: the one with the higher number reaches in over the lower.
+// Stone and plank floors have no number and keep their edge. The same as in the room editor.
+const grounds: Record<string, number> = { floor_water: 0, floor_cobble: 1, floor_field: 2, floor_dirt: 3, floor_sand: 4, floor_grass: 5 };
+
+/** A ground that reaches in over a cell, from the neighbour on one side: 0 north, 1 east, 2 south, 3 west. */
+export interface Fringe {
+	x: number;
+	y: number;
+	side: number;
+	material: string;
+}
+
+/** Where one ground runs over another. A wall or a door between two cells keeps them apart. */
+export function fringesOf(design: SceneDesign, countsAs: (material: string) => string | undefined): Fringe[] {
+	const walls = new Set(design.walls.map(([x, y, side]) => `${x},${y},${side}`));
+	const rank = (x: number, y: number) => grounds[countsAs(design.materials[design.floor[y]?.[x] ?? -1]) ?? ''];
+	const fringes: Fringe[] = [];
+	design.floor.forEach((row, y) =>
+		row.forEach((_, x) => {
+			const own = rank(x, y);
+			if (own === undefined) return;
+			const sides: [number, number, string][] = [[0, -1, `${x},${y},0`], [1, 0, `${x + 1},${y},1`], [0, 1, `${x},${y + 1},0`], [-1, 0, `${x},${y},1`]];
+			const over = sides
+				.map(([dx, dy, edge], side) => ({ side, rank: walls.has(edge) ? undefined : rank(x + dx, y + dy), material: design.materials[design.floor[y + dy]?.[x + dx] ?? -1] }))
+				.filter((n): n is { side: number; rank: number; material: string } => n.rank !== undefined && n.rank > own)
+				.sort((a, b) => a.rank - b.rank);
+			for (const { side, material } of over) fringes.push({ x, y, side, material });
+		})
+	);
+	return fringes;
+}
+
+/** How much of the neighbour shows at a pixel of a floor picture, 0 to 1: a ragged, soft edge. */
+export function fringeAlpha(px: number, py: number, side: number, size: number): number {
+	const inward = [py, size - 1 - px, size - 1 - py, px][side];
+	const along = (side % 2 ? py : px) / size;
+	// Whole waves along the side, so that the edge goes on in the next cell
+	const depth = (size / 128) * (20 + 8 * Math.sin(2 * Math.PI * 3 * along) + 5 * Math.sin(2 * Math.PI * 7 * along + 1));
+	return Math.max(0, Math.min(1, (depth * 1.3 - inward) / (depth * 0.8)));
 }
 
 /** A stable choice of variant for a place; the same as in the room editor. */
@@ -146,10 +197,33 @@ export interface Picture extends Frame {
 	hangs?: boolean;
 }
 
+/** The figures that are drawn, in the units of the game. All players look alike until there are more. */
+export const figureArt: Record<string, { art: string; w: number; h: number; foot: number }> = {
+	player: { art: 'player', w: 128, h: 240, foot: 19 },
+	villager: { art: 'villager', w: 128, h: 240, foot: 19 },
+	cat: { art: 'cat', w: 128, h: 112, foot: 20 }
+};
+/** The pictures were drawn to the style guide, and beside the painted furniture that is too small */
+export const figureScale = 1.36;
+export const walkFrames = 4;
+/** Every person made takes 1.2 MB; the rest of a crowd stands in plain shapes */
+export const maxLooks = 40;
+
+export interface FigurePictures {
+	/** Seen from the front, facing down and to the right, and from behind, facing up and to the right */
+	front: { idle: ImageBitmap; walk: ImageBitmap };
+	back: { idle: ImageBitmap; walk: ImageBitmap };
+}
+
+const views = ['front_right_idle', 'front_right_walk', 'back_right_idle', 'back_right_walk'];
+
 /** The materials and things a room is made of. */
 export interface Needs {
 	materials: string[];
 	objects: string[];
+	figures?: string[];
+	/** People put together from parts */
+	looks?: string[];
 }
 
 export function needsOf(scene: Scene): Needs {
@@ -157,14 +231,23 @@ export function needsOf(scene: Scene): Needs {
 	const objects = new Set<string>();
 	for (const [index] of [...scene.things, ...scene.flat]) objects.add(scene.tiles[index].sprite);
 	for (const wall of scene.design ? wallsOf(scene.design) : []) if (wall.opening) objects.add(wall.opening);
-	return { materials: [...materials], objects: [...objects] };
+	const figures = new Set(scene.entities.flatMap((e) => (e.look ? [] : (figureArt[e.sprite]?.art ?? []))));
+	const own = scene.entities.filter((e) => e.id === scene.you);
+	const looks = new Set([...own, ...scene.entities].flatMap((e) => e.look || []));
+	return { materials: [...materials], objects: [...objects], figures: [...figures], looks: [...looks].slice(0, maxLooks) };
 }
 
 export interface Library {
 	/** The pictures of a material, or none before they are loaded */
 	frames(material: string): Frame[];
 	colour(material: string): number;
+	/** The floor tile a material counts as */
+	countsAs(material: string): string | undefined;
 	object(name: string): Picture | null;
+	/** The pictures of a figure, once all of them are here */
+	figure(art: string): FigurePictures | null;
+	/** All the frames of a person put together from parts, once made */
+	look(text: string): ImageBitmap | null;
 	/** Fetches what is needed and not yet here. Nothing to wait for gives null */
 	load(needs: Needs): Promise<void> | null;
 	/** Lets go of every picture that none of the needs uses, and hands them back to be closed */
@@ -184,7 +267,7 @@ interface ObjectFile {
 }
 
 interface MaterialFile {
-	materials: Record<string, { color: string; atlas: string; frames: string[] }>;
+	materials: Record<string, { color: string; tile?: string; atlas: string; frames: string[] }>;
 }
 
 interface Sheet {
@@ -223,15 +306,19 @@ export async function loadLibrary(): Promise<Library> {
 			return {} as ObjectFile['objects'];
 		});
 	const held = new Map<string, Held>();
+	const make = figureMaker();
 
 	const fileOf = (material: string) => materials[material]?.atlas;
 	const keysOf = (needs: Needs) => [
 		...needs.materials.flatMap((id) => (fileOf(id) ? [`map:${fileOf(id)}`] : [])),
-		...needs.objects.flatMap((name) => (things[name] ? [`thing:${things[name].image}`] : []))
+		...needs.objects.flatMap((name) => (things[name] ? [`thing:${things[name].image}`] : [])),
+		...(needs.figures ?? []).flatMap((art) => views.map((view) => `thing:../figures/char_${art}_${view}.png`)),
+		...(needs.looks ?? []).map((text) => `look:${text}`)
 	];
 
 	async function get(key: string): Promise<NonNullable<Held['got']>> {
 		const name = key.slice(key.indexOf(':') + 1);
+		if (key.startsWith('look:')) return { image: await make(name) };
 		if (key.startsWith('thing:')) return { image: await picture(name) };
 		const sheet = await read<Sheet>(`${name}.json`);
 		return { sheet, image: await picture(sheet.meta.image) };
@@ -281,6 +368,12 @@ export async function loadLibrary(): Promise<Library> {
 			return materials[id].frames.filter((name) => sheet.frames[name]).map((name) => ({ image: got.image, ...sheet.frames[name].frame }));
 		},
 		colour: (id) => (materials[id] ? Number.parseInt(materials[id].color.slice(1), 16) : 0x77707a),
+		countsAs: (id) => materials[id]?.tile,
+		figure(art) {
+			const [a, b, c, d] = views.map((view) => held.get(`thing:../figures/char_${art}_${view}.png`)?.got?.image);
+			return a && b && c && d ? { front: { idle: a, walk: b }, back: { idle: c, walk: d } } : null;
+		},
+		look: (text) => held.get(`look:${text}`)?.got?.image ?? null,
 		load(needs) {
 			const waiting = keysOf(needs).flatMap((key) => want(key) ?? []);
 			return waiting.length ? Promise.all(waiting).then(() => {}) : null;

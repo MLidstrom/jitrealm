@@ -5,12 +5,13 @@ import 'pixi.js/unsafe-eval';
 import { Application, Container, Graphics, ImageSource, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture } from 'pixi.js';
 import type { Scene, SceneEntity, ScenePlaced, SceneTile } from '../protocol.ts';
 import type { Bubble } from '../scene.ts';
-import { cornersOf, footprintOf, inside, loadLibrary, mountOf, exitBy, needsOf, shapeOf, variant, viewOf, wallsOf, type Frame, type Needs, type Wall } from './design.ts';
+import { cornersOf, cutBehind, footprintOf, inside, loadLibrary, mountOf, exitBy, figureArt, figureScale, fringeAlpha, fringesOf, maxLooks, needsOf, shapeOf, variant, viewOf, walkFrames, wallsOf, type Frame, type Needs, type Wall } from './design.ts';
+import { composedFrames, frameAt } from './figures.ts';
 import { burning, darkness, flicker, phaseOf, sceneResolution } from './lighting.ts';
 import { drawOrder, type Footprint } from './order.ts';
 import { pickEntity, pickOpening, pickTile, type Picked } from './pick.ts';
 import { halfWidth, roomBounds, side, toCell, toScreen } from './projection.ts';
-import { wallHeight } from './walls.ts';
+import { course, wallHeight } from './walls.ts';
 import { fogBanks, rainDrops } from './weather.ts';
 
 export interface Tune {
@@ -18,6 +19,8 @@ export interface Tune {
 	dark?: number;
 	radius?: number;
 	flicker?: number;
+	/** Milliseconds between the frames of a walk */
+	pace?: number;
 }
 
 export interface Click {
@@ -74,6 +77,8 @@ const paints: Record<string, number> = {
 };
 // One cell takes as long as one step on the server (WalkService.StepTime)
 const stepMs = 250;
+// Between the frames of a walk. At 58 the feet of a person would stand still on the ground, but the legs whirl
+const pace = { person: 75, other: 100 };
 const figures = { player: 0xd9a441, living: 0x86b7e8, thing: 0x7cc08f };
 const paint = (tile: SceneTile) => paints[tile.sprite] ?? (tile.kind === 'floor' ? 0x6b6f7a : 0x8a7560);
 
@@ -143,6 +148,14 @@ interface Figure extends Solid {
 	to: { x: number; y: number };
 	/** Set when it has left the room and is walking to the door: the cells still ahead */
 	path?: { x: number; y: number }[];
+	/** The painted figure, once its pictures are here; until then the plain shape stands in */
+	painted?: Sprite;
+	/** The look it is shown in, which stays until a new one is made */
+	wearing?: string;
+	body: Graphics;
+	/** Which way it last went */
+	back: boolean;
+	mirrored: boolean;
 }
 
 /** `busy` says whether pictures of the room shown are still on their way. */
@@ -199,7 +212,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 	let built: Solid[] = [];
 	const figuresById = new Map<string, Figure>();
 	const said = new Map<string, Container>();
-	let lights: { cut: Sprite; glow: Sprite; radius: number; amplitude: number }[] = [];
+	let lights: { cut: Sprite; glow: Sprite; at: { x: number; y: number }; radius: number; amplitude: number }[] = [];
 	let seen = '';
 	let marked: Marked | null = null;
 
@@ -262,6 +275,34 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		return texture;
 	}
 
+	const fringed = new Map<ImageBitmap, Map<string, Texture>>();
+
+	/** A floor picture that fades out from one side, to lie over the cell next to its own. */
+	function fringe(frame: Frame, side: number): Texture {
+		let made = fringed.get(frame.image);
+		if (!made) fringed.set(frame.image, (made = new Map()));
+		const key = `${frame.x},${frame.y},${side}`;
+		let texture = made.get(key);
+		if (!texture) {
+			const canvas = document.createElement('canvas');
+			canvas.width = frame.w;
+			canvas.height = frame.h;
+			const c = canvas.getContext('2d', { willReadFrequently: true })!;
+			c.drawImage(frame.image, frame.x, frame.y, frame.w, frame.h, 0, 0, frame.w, frame.h);
+			const pixels = c.getImageData(0, 0, frame.w, frame.h);
+			for (let py = 0; py < frame.h; py++)
+				for (let px = 0; px < frame.w; px++) pixels.data[(py * frame.w + px) * 4 + 3] *= fringeAlpha(px, py, side, frame.w);
+			c.putImageData(pixels, 0, 0);
+			made.set(key, (texture = Texture.from(canvas, true)));
+		}
+		return texture;
+	}
+
+	function dropFringes(image: ImageBitmap): void {
+		for (const texture of fringed.get(image)?.values() ?? []) texture.destroy(true);
+		fringed.delete(image);
+	}
+
 	/** A picture laid on the parallelogram at origin with the sides ex and ey. */
 	function laid(texture: Texture, origin: { x: number; y: number }, ex: { x: number; y: number }, ey: { x: number; y: number }): Sprite {
 		const sprite = new Sprite(texture);
@@ -300,17 +341,26 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		view.addChild(new Graphics().poly(flat(...shape.end)).fill(shade(color, 0.6)));
 
 		const [left, right, , corner] = shape.face;
-		const onFace = (picture: Frame) => {
-			const sprite = laid(piece(picture, 1 - shape.height / 2), corner, { x: right.x - left.x, y: right.y - left.y }, { x: 0, y: shape.height * side });
+		// A part of a picture between two heights of the face
+		const onFace = (picture: Frame, low: number, high: number, from = 0, to = 1) => {
+			const at = { x: corner.x, y: corner.y + (shape.height - high) * side };
+			const sprite = laid(piece(picture, from, to), at, { x: right.x - left.x, y: right.y - left.y }, { x: 0, y: (high - low) * side });
 			if (w.side === 'w') sprite.tint = 0xbab8c8;
 			view.addChild(sprite);
 		};
 		const frame = frameOf(w.cover, ...at);
-		if (frame) onFace(frame);
-		else view.addChild(new Graphics().poly(flat(...shape.face)).fill(shade(colourOf(w.cover), w.side === 'w' ? 0.75 : 0.95)));
+		// A low wall shows the foot of the picture, a tall one the picture and the top of it once more above
+		const cut = Math.max(0, 1 - shape.height / course);
+		if (frame) {
+			onFace(frame, 0, Math.min(shape.height, course), cut);
+			if (shape.height > course) onFace(frame, course, shape.height, 0, (shape.height - course) / course);
+		} else view.addChild(new Graphics().poly(flat(...shape.face)).fill(shade(colourOf(w.cover), w.side === 'w' ? 0.75 : 0.95)));
 		// A door and a window are types of wall: their picture lies over the face
 		const opening = w.opening && library?.object(w.opening);
-		if (opening) onFace(opening);
+		// A door reaches as high as the wall. A window keeps its shape and sits a bit up on a tall wall
+		if (opening && w.opening === 'door') onFace(opening, 0, shape.height);
+		else if (opening && shape.height > course) onFace(opening, 0.4, course + 0.4);
+		else if (opening) onFace(opening, 0, shape.height, cut);
 		view.addChild(longEdges(shape.face, 2, 0.55));
 
 		// The capstones on top
@@ -393,6 +443,12 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 				}
 			}
 
+		if (next.design)
+			for (const { x, y, side, material } of fringesOf(next.design, (id) => library?.countsAs(id))) {
+				const frame = frameOf(material, x, y);
+				if (frame) floors.addChild(laid(fringe(frame, side), toScreen(x, y), toScreen(1, 0), toScreen(0, 1)));
+			}
+
 		if (next.design) for (const w of wallsOf(next.design)) shadeWall(w, next.design);
 
 		for (const [index, x, y, w, d, facing] of next.flat) {
@@ -408,6 +464,8 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 
 		for (const [index, x, y, w, d, facing] of next.things as ScenePlaced[]) {
 			const tile = next.tiles[index];
+			// What hangs on a wall that is cut down is not drawn; it still gives its light
+			if (library?.object(tile.sprite)?.mounted && cutBehind(walls, x, y, facing)) continue;
 			const art = painted(next, tile, x, y, w, d, facing);
 			if (art) {
 				built.push(art);
@@ -428,6 +486,9 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		lights = next.lights.map((light) => {
 			// The middle of the cell, at the height of the flame
 			const at = toScreen(light.x + 0.5, light.y + 0.5, 1);
+			// The halo of a torch sits at its flame on the wall; what it lights stays round its cell
+			const torch = next.design && next.things.find(([index, x, y, , , facing]) => x === light.x && y === light.y && library?.object(next.tiles[index].sprite)?.mounted && !cutBehind(walls, x, y, facing));
+			const flame = torch ? mountOf(light.x, light.y, torch[5]) : at;
 			const cut = new Sprite(soft);
 			cut.anchor.set(0.5);
 			cut.blendMode = 'erase';
@@ -436,10 +497,10 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 			glow.blendMode = 'add';
 			glow.tint = Number.parseInt(light.color.slice(1), 16);
 			glow.alpha = 0.35;
-			glow.position.copyFrom(at);
+			glow.position.copyFrom(flame);
 			glows.addChild(glow);
 			cuts.addChild(cut);
-			return { cut, glow, radius: light.radius * halfWidth, amplitude: light.flicker };
+			return { cut, glow, at, radius: light.radius * halfWidth, amplitude: light.flicker };
 		});
 	}
 
@@ -462,22 +523,44 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 				source.destroy();
 				sources.delete(image);
 			}
+			dropFringes(image);
 			image.close();
 		}
 	}
 
 	/** Draws the room again when its pictures have come. Until then it stands in plain shapes. */
 	function fetchPictures(wanted: Needs): void {
-		const coming = library?.load(wanted);
+		const room = library?.load({ materials: wanted.materials, objects: wanted.objects });
+		const people = library?.load({ materials: [], objects: [], figures: wanted.figures, looks: wanted.looks });
 		const turn = ++waiting;
-		busy(!!coming);
-		void coming?.then(() => {
-			if (gone || turn !== waiting || !scene) return;
-			buildRoom(scene);
+		const current = () => !gone && turn === waiting && scene;
+		busy(!!(room || people));
+		void room?.then(() => {
+			if (!current()) return;
+			buildRoom(scene!);
 			seen = '';
 			camera();
-			busy(false);
 		});
+		// The figures change by themselves; the room need not be built again for them
+		if (room || people)
+			void Promise.all([room, people]).then(() => {
+				if (!current()) return;
+				if (people) changeClothes();
+				busy(false);
+			});
+	}
+
+	/** What is held on to: this room, what is on the figures now, and the room before if there is space. */
+	function inUse(wanted: Needs): Needs[] {
+		const all = [...figuresById.values()];
+		const shown = { materials: [], objects: [], figures: all.flatMap((f) => figureArt[f.entity.sprite]?.art ?? []), looks: all.flatMap((f) => f.wearing ?? []) };
+		return [wanted, shown, ...(before ? [{ ...before, looks: before.looks?.slice(0, maxLooks - (wanted.looks?.length ?? 0)) }] : [])];
+	}
+
+	/** Puts the new looks on, and lets go of the old ones. */
+	function changeClothes(): void {
+		for (const f of figuresById.values()) dress(f, false);
+		if (needs) drop(library!.keep(inUse(needs)));
 	}
 
 	function figure(entity: SceneEntity): Figure {
@@ -497,8 +580,45 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		const at = toScreen(entity.x + 0.5, entity.y + 0.5);
 		view.position.copyFrom(at);
 		solids.addChild(view);
-		return { x: entity.x, y: entity.y, w: 1, d: 1, view, entity, to: { x: entity.x, y: entity.y } };
+		return { x: entity.x, y: entity.y, w: 1, d: 1, view, entity, to: { x: entity.x, y: entity.y }, body, back: false, mirrored: false };
 	}
+
+	/** The size of its picture. People made of parts have that of a player. */
+	const kindOf = (f: Figure) => figureArt[f.entity.look ? 'player' : f.entity.sprite];
+
+	/** Shows the picture that fits what the figure is doing. */
+	function dress(f: Figure, walking: boolean): void {
+		if (f.entity.look && library?.look(f.entity.look)) f.wearing = f.entity.look;
+		else if (!f.entity.look) f.wearing = undefined;
+		const person = f.wearing ? library?.look(f.wearing) : null;
+		const kind = kindOf(f);
+		const pictures = !f.entity.look && kind ? library?.figure(kind.art) : null;
+		if (!kind || (!person && !pictures)) return;
+		const every = tune.pace ?? (person ? pace.person : pace.other);
+		const at = walking && !still.matches ? Math.floor(performance.now() / every) % walkFrames : 0;
+		let shown: Frame;
+		if (person) shown = { image: person, x: frameAt(f.back, walking ? at : null) * kind.w, y: 0, w: person.width / composedFrames, h: person.height };
+		else {
+			const view = f.back ? pictures!.back : pictures!.front;
+			shown = { image: walking ? view.walk : view.idle, x: at * kind.w, y: 0, w: kind.w, h: kind.h };
+		}
+		if (!f.painted) {
+			f.painted = new Sprite();
+			f.view.addChild(f.painted);
+			// The shadow stays, the plain shape goes
+			f.body.clear().ellipse(0, 0, side * 0.45, side * 0.22).fill({ color: 0x000000, alpha: 0.35 });
+		}
+		f.painted.texture = piece(shown);
+		f.painted.scale.set(f.mirrored ? -figureScale : figureScale, figureScale);
+		f.painted.position.set((f.mirrored ? 1 : -1) * (kind.w / 2) * figureScale, -(kind.h - kind.foot) * figureScale);
+	}
+
+	/** How high above its feet the name of a figure stands. */
+	const tallness = (f: Figure) => {
+		const kind = kindOf(f);
+		if (f.painted && kind) return (kind.h - kind.foot) * figureScale + 8;
+		return side * (f.entity.kind === 'thing' ? 0.6 : 1.5);
+	};
 
 	function label(text: string, size: number): Container {
 		const words = new Text({
@@ -521,14 +641,14 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 			const at = figuresById.get(id);
 			if (!at) continue;
 			sign.scale.set(inverse);
-			sign.position.set(at.view.x, at.view.y - side * (at.entity.kind === 'thing' ? 0.6 : 1.5));
+			sign.position.set(at.view.x, at.view.y - tallness(at));
 		}
 		for (const [id, sign] of said) {
 			const at = figuresById.get(id);
 			sign.visible = !!at;
 			if (!at) continue;
 			sign.scale.set(inverse);
-			sign.position.set(at.view.x, at.view.y - side * 1.5 - 24 * inverse);
+			sign.position.set(at.view.x, at.view.y - tallness(at) - 24 * inverse);
 		}
 	}
 
@@ -547,7 +667,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 			const live = flicker(time, phaseOf(i), light.amplitude * strength);
 			const size = (light.radius * (tune.radius ?? 1) * live) / 128;
 			// The cut lives in screen space, the glow in the world
-			light.cut.position.copyFrom(world.toGlobal(light.glow.position));
+			light.cut.position.copyFrom(world.toGlobal(light.at));
 			light.cut.scale.set(size * world.scale.x, size * world.scale.y * 0.7);
 			light.glow.scale.set(size * 0.6, size * 0.45);
 		});
@@ -598,12 +718,17 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 			const dy = f.to.y - f.y;
 			const far = Math.hypot(dx, dy);
 			if (far > 0) {
+				// East and south face the camera; west and south are the pictures turned round
+				const east = Math.abs(dx) >= Math.abs(dy);
+				f.back = east ? dx < 0 : dy < 0;
+				f.mirrored = east ? dx < 0 : dy > 0;
 				const part = still.matches || far <= step ? 1 : step / far;
 				f.x = part === 1 ? f.to.x : f.x + dx * part;
 				f.y = part === 1 ? f.to.y : f.y + dy * part;
 				f.view.position.copyFrom(toScreen(f.x + 0.5, f.y + 0.5));
 				moved = true;
 			}
+			dress(f, far > 0);
 			cells += `${Math.round(f.x)},${Math.round(f.y)};`;
 		}
 		// The order only changes when someone comes to another cell
@@ -631,7 +756,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 	resize.observe(host);
 
 	// The nearest thing under the pointer. A wall in front hides what is behind it
-	function hit(screen: { x: number; y: number }, at: { x: number; y: number }): { picked: Picked; x: number; y: number } | null {
+	function hit(screen: { x: number; y: number }, at: { x: number; y: number }): { picked: Picked; x: number; y: number; id?: string } | null {
 		const nearest = [...built, ...figuresById.values()].sort((a, b) => b.view.zIndex - a.view.zIndex);
 		for (const solid of nearest) {
 			if ('entity' in solid) {
@@ -640,7 +765,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 				if (figure.path) continue;
 				const sign = names.get(figure.entity.id);
 				if (figure.view.getBounds().rectangle.contains(screen.x, screen.y) || sign?.getBounds().rectangle.contains(screen.x, screen.y))
-					return { picked: pickEntity(figure.entity, scene!.you), x: figure.entity.x, y: figure.entity.y };
+					return { picked: pickEntity(figure.entity, scene!.you), x: figure.entity.x, y: figure.entity.y, id: figure.entity.id };
 			} else if (solid.covers ? solid.covers(at) : (solid.view as Graphics).containsPoint(at)) {
 				const picked = solid.tile ? pickTile(solid.tile) : solid.wall ? pickOpening(solid.wall, scene!.doors) : null;
 				return picked && { picked, x: solid.x, y: solid.y };
@@ -659,6 +784,8 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		const at = world.toLocal(screen);
 		const found = hit(screen, at);
 		if (found) {
+			marked = found.id ? { x: found.x, y: found.y, w: 1, d: 1, id: found.id } : null;
+			drawRing();
 			click({ x: found.x, y: found.y, on: { ...found.picked, left: screen.x, top: screen.y } });
 			return;
 		}
@@ -678,9 +805,9 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 				if (scene && scene.room !== next.room) before = needs;
 				layout = key;
 				buildRoom(next);
-				if (library) drop(library.keep(before ? [wanted, before] : [wanted]));
 				for (const f of figuresById.values()) f.view.destroy({ children: true });
 				figuresById.clear();
+				if (library) drop(library.keep(inUse(wanted)));
 				for (const sign of names.values()) sign.destroy({ children: true });
 				names.clear();
 			}
@@ -732,6 +859,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 			for (const texture of cut.values()) texture.destroy();
 			for (const source of sources.values()) source.destroy();
 			gone = true;
+			for (const image of [...fringed.keys()]) dropFringes(image);
 			library?.close();
 			resize.disconnect();
 			dark.destroy(true);

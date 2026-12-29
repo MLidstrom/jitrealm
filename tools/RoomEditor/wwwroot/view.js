@@ -3,8 +3,10 @@
 const HW = 64; // half a cell across the screen
 const HH = 32;
 export const SIDE = 64; // one cube side up the screen
-const TALL = 2 * SIDE;
+const TALL = 3 * SIDE; // high enough for a door that a figure can walk through, as in the game
+const COURSE = 2 * SIDE; // what one wall picture covers; higher up it begins again
 const LOW = 0.5 * SIDE;
+const MOUNT = 1.8 * SIDE; // where a torch hangs, above the heads, as in the game
 const THICK = 0.26; // of a cell
 const SPRITE = HW / 128; // the pictures of furniture are in the units of the game, twice these
 const LIGHTS = { torch_wall: [4, '255,170,80'], fireplace: [4.5, '255,150,60'], lantern_post: [3.5, '255,200,120'] };
@@ -36,6 +38,39 @@ export function mountEdge(thing) {
 	const { x, y, facing } = thing;
 	const at = { s: [x + 0.5, y + THICK / 2], e: [x + THICK / 2, y + 0.5], n: [x + 0.5, y + 1 - THICK / 2], w: [x + 1 - THICK / 2, y + 0.5] };
 	return { at: at[facing] };
+}
+
+// Grounds that run into each other out of doors: the higher number reaches in over the lower. As in the
+// game (web/src/lib/scene/design.ts)
+const grounds = { floor_water: 0, floor_cobble: 1, floor_field: 2, floor_dirt: 3, floor_sand: 4, floor_grass: 5 };
+
+function fringeAlpha(px, py, side, size) {
+	const inward = [py, size - 1 - px, size - 1 - py, px][side];
+	const along = (side % 2 ? py : px) / size;
+	const depth = (size / 128) * (20 + 8 * Math.sin(2 * Math.PI * 3 * along) + 5 * Math.sin(2 * Math.PI * 7 * along + 1));
+	return Math.max(0, Math.min(1, (depth * 1.3 - inward) / (depth * 0.8)));
+}
+
+const fringed = new WeakMap(); // picture -> pieces that fade out from one side
+
+function fringe(frame, side) {
+	let made = fringed.get(frame.image);
+	if (!made) fringed.set(frame.image, (made = new Map()));
+	const key = `${frame.x},${frame.y},${side}`;
+	let piece = made.get(key);
+	if (!piece) {
+		const image = document.createElement('canvas');
+		image.width = frame.w;
+		image.height = frame.h;
+		const c = image.getContext('2d', { willReadFrequently: true });
+		c.drawImage(frame.image, frame.x, frame.y, frame.w, frame.h, 0, 0, frame.w, frame.h);
+		const pixels = c.getImageData(0, 0, frame.w, frame.h);
+		for (let py = 0; py < frame.h; py++)
+			for (let px = 0; px < frame.w; px++) pixels.data[(py * frame.w + px) * 4 + 3] *= fringeAlpha(px, py, side, frame.w);
+		c.putImageData(pixels, 0, 0);
+		made.set(key, (piece = { image, x: 0, y: 0, w: frame.w, h: frame.h }));
+	}
+	return piece;
 }
 
 // A stable choice of variant for a place, so that a floor does not change when it is drawn again
@@ -100,8 +135,8 @@ export function createView(canvas, library) {
 	};
 
 	/** A picture laid on the parallelogram at origin with the sides ex and ey. */
-	function texture(frame, origin, ex, ey, from = 0) {
-		const h = frame.h * (1 - from);
+	function texture(frame, origin, ex, ey, from = 0, to = 1) {
+		const h = frame.h * (to - from);
 		ctx.save();
 		ctx.transform(ex.x / frame.w, ex.y / frame.w, ey.x / h, ey.y / h, origin.x, origin.y);
 		ctx.drawImage(frame.image, frame.x, frame.y + frame.h * from, frame.w, h, 0, 0, frame.w + 0.6, h + 0.6);
@@ -121,6 +156,25 @@ export function createView(canvas, library) {
 		const frame = frameOf(material, x, y);
 		if (!frame) fill(corners, library.colour(material));
 		else texture(frame, origin, { x: a.x - origin.x, y: a.y - origin.y }, { x: b.x - origin.x, y: b.y - origin.y });
+	}
+
+	/** The neighbouring grounds that run in over a cell, unless a wall stands between. */
+	function drawFringes(x, y) {
+		const rankAt = (cx, cy) => grounds[library.countsAs(room.floor[cy]?.[cx])];
+		const own = rankAt(x, y);
+		if (own === undefined) return;
+		const walled = (wx, wy, side) => room.walls.some((w) => w.x === wx && w.y === wy && w.side === side);
+		const over = [[0, -1, x, y, 'n'], [1, 0, x + 1, y, 'w'], [0, 1, x, y + 1, 'n'], [-1, 0, x, y, 'w']]
+			.map(([dx, dy, wx, wy, edge], side) => ({ side, rank: walled(wx, wy, edge) ? undefined : rankAt(x + dx, y + dy), material: room.floor[y + dy]?.[x + dx] }))
+			.filter((n) => n.rank > own)
+			.sort((a, b) => a.rank - b.rank);
+		const origin = project(x, y);
+		const a = project(x + 1, y);
+		const b = project(x, y + 1);
+		for (const { side, material } of over) {
+			const frame = frameOf(material, x, y);
+			if (frame) texture(fringe(frame, side), origin, { x: a.x - origin.x, y: a.y - origin.y }, { x: b.x - origin.x, y: b.y - origin.y });
+		}
 	}
 
 	/** Which face of a wall the camera sees, and whether it is cut low. */
@@ -174,10 +228,18 @@ export function createView(canvas, library) {
 		fill(endFace, shade(colour, 0.6));
 
 		const origin = whole[3];
-		const onFace = (picture) => texture(picture, origin, { x: whole[2].x - origin.x, y: whole[2].y - origin.y }, { x: 0, y: height }, 1 - height / TALL);
-		if (frame) onFace(frame);
-		else fill(whole, shade(library.colour(cover), rising ? 0.8 : 0.95));
-		if (picture) onFace({ ...picture, ...picture.frame });
+		// A part of a picture between two heights of the face
+		const onFace = (picture, lower, upper, from = 0, to = 1) =>
+			texture(picture, { x: origin.x, y: origin.y + height - upper }, { x: whole[2].x - origin.x, y: whole[2].y - origin.y }, { x: 0, y: upper - lower }, from, to);
+		const cut = Math.max(0, 1 - height / COURSE);
+		if (frame) {
+			onFace(frame, 0, Math.min(height, COURSE), cut);
+			if (height > COURSE) onFace(frame, COURSE, height, 0, (height - COURSE) / COURSE);
+		} else fill(whole, shade(library.colour(cover), rising ? 0.8 : 0.95));
+		const opening = picture && { ...picture, ...picture.frame };
+		if (opening && wall.opening === 'door') onFace(opening, 0, height);
+		else if (opening && height > COURSE) onFace(opening, 0.4 * SIDE, COURSE + 0.4 * SIDE);
+		else if (opening) onFace(opening, 0, height, cut);
 		if (rising) fill(whole, 'rgba(10,8,30,0.28)');
 		// Only along the wall: a line down the ends would show a seam between each pair of cells
 		const longEdges = ([a, b, c, d], style, width) => { stroke([a, b], style, width); stroke([d, c], style, width); };
@@ -248,7 +310,7 @@ export function createView(canvas, library) {
 			let y = centre.y + picture.base * SPRITE - height;
 			const mount = picture.mounted && mountEdge(thing);
 			if (mount) {
-				const on = project(...mount.at, SIDE);
+				const on = project(...mount.at, MOUNT);
 				mirror = on.x > centre.x;
 				x = on.x - width / 2;
 				y = on.y - height * 0.65;
@@ -299,7 +361,7 @@ export function createView(canvas, library) {
 			if (!light) continue;
 			const [reach, colour] = light;
 			const mount = library.object(thing.tile)?.mounted && mountEdge(thing);
-			const at = mount ? project(...mount.at, SIDE * 1.2) : project(thing.x + 0.5, thing.y + 0.5, SIDE * 0.5);
+			const at = mount ? project(...mount.at, MOUNT + SIDE * 0.2) : project(thing.x + 0.5, thing.y + 0.5, SIDE * 0.5);
 			const radius = reach * HW * 0.8;
 			const glow = ctx.createRadialGradient(at.x, at.y, 0, at.x, at.y, radius);
 			glow.addColorStop(0, `rgba(${colour},0.32)`);
@@ -379,6 +441,9 @@ export function createView(canvas, library) {
 		for (let y = 0; y < room.height; y++)
 			for (let x = 0; x < room.width; x++)
 				if (room.floor[y][x]) drawFloor(x, y, room.floor[y][x]);
+		for (let y = 0; y < room.height; y++)
+			for (let x = 0; x < room.width; x++)
+				if (room.floor[y][x]) drawFringes(x, y);
 		// The grid, faint so that the floor is seen as it is
 		for (let y = 0; y <= room.height; y++) stroke([project(0, y), project(room.width, y)], 'rgba(160,175,230,0.09)');
 		for (let x = 0; x <= room.width; x++) stroke([project(x, 0), project(x, room.height)], 'rgba(160,175,230,0.09)');

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { SceneDesign } from '../src/lib/protocol.ts';
-import { cornersOf, EAST, footprintOf, inside, loadLibrary, mountOf, shapeOf, SOUTH, viewOf, WEST, NORTH, tallWall, variant, wallsOf, exitBy } from '../src/lib/scene/design.ts';
+import { cornersOf, cutBehind, EAST, footprintOf, fringeAlpha, fringesOf, inside, loadLibrary, mountOf, shapeOf, SOUTH, viewOf, WEST, NORTH, tallWall, variant, wallsOf, exitBy } from '../src/lib/scene/design.ts';
 import { pickOpening } from '../src/lib/scene/pick.ts';
 import { drawOrder } from '../src/lib/scene/order.ts';
 import { lowWall } from '../src/lib/scene/walls.ts';
@@ -48,7 +48,7 @@ test('the face of a wall runs from left to right and can be clicked', () => {
 		const middle = { x: (left.x + topRight.x) / 2, y: (left.y + topRight.y) / 2 };
 		assert.ok(inside(middle, [left, right, topRight, topLeft]));
 	}
-	assert.equal(tallWall, 2);
+	assert.equal(tallWall, 3);
 });
 
 test('a wall reaches out only where the row ends', () => {
@@ -131,4 +131,26 @@ test('only the pictures a room needs are fetched, and the others are let go of',
 	library.close();
 	assert.deepEqual(closed, ['objects/chair.png']);
 	delete (globalThis as { createImageBitmap?: unknown }).createImageBitmap;
+});
+
+test('a ground runs in over a lower one beside it, but not through a wall or onto a floor indoors', () => {
+	const ground: SceneDesign = { materials: ['floor_cobble', 'floor_grass', 'floor_stone'], floor: [[0, 1, 2]], walls: [] };
+	const same = (id: string) => id;
+	assert.deepEqual(fringesOf(ground, same), [{ x: 0, y: 0, side: 1, material: 'floor_grass' }]);
+	assert.deepEqual(fringesOf({ ...ground, walls: [[1, 0, 1, 1, 1, 0]] }, same), []);
+});
+
+test('the edge of a ground is whole at its side, gone further in and goes on in the next cell', () => {
+	assert.equal(fringeAlpha(60, 0, 0, 128), 1);
+	assert.equal(fringeAlpha(60, 64, 0, 128), 0);
+	assert.ok(Math.abs(fringeAlpha(0, 24, 0, 128) - fringeAlpha(127, 24, 0, 128)) < 0.15);
+});
+
+test('a thing on a wall that is cut down has nothing to hang on', () => {
+	const wall = { x: 1, y: 2, side: 'n' as const, low: true, opening: null, from: 0, to: 1, material: 'm', cover: 'm', near: 'm', far: 'm' };
+	// The wall on the south of the cell (1, 1) is behind what faces north there
+	assert.equal(cutBehind([wall], 1, 1, NORTH), true);
+	assert.equal(cutBehind([wall], 1, 2, SOUTH), true);
+	assert.equal(cutBehind([wall], 1, 1, SOUTH), false);
+	assert.equal(cutBehind([{ ...wall, low: false }], 1, 1, NORTH), false);
 });

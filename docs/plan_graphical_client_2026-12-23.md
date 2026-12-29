@@ -380,7 +380,7 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 
 ### G6. Figurer
 
-**Läget 2026-12-29.** Inte påbörjad. Figurer ritas som enkla former i `renderer.ts`.
+**Läget 2026-12-29.** Provfigurer av bonden, spelaren och katten är inlagda i spelet och väntar på godkännande (G6.4). Övriga ritas som enkla former i `renderer.ts`. G6.7 är gjord. Olika kroppar, frisyrer och kläder har en egen plan, som föreslås ersätta G6.5: [plan_modular_characters_2026-12-29.md](plan_modular_characters_2026-12-29.md).
 
 - [ ] G6.1 [R] Prov med två figurer: en människa och katten. Båda i vyerna framåt-höger och bakåt-höger, stillbild och gångcykel om 4 rutor.
 - [ ] G6.2 [C] Kör kontrollen (G1.11 till G1.13), granska kontaktbladet.
@@ -388,7 +388,7 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 - [ ] G6.4 [M] Avgör: duger kvaliteten, eller används spelpjäser med namnskylt (reserven) tills vidare?
 - [ ] G6.5 [R] Om det duger: Tom, Lily, Bertram, butiksägare, smed och spelarfigur i några utseenden. En omgång i taget genom grindarna.
 - [ ] G6.6 [C] Valfritt gränssnitt `IHasSprite.SpriteKey` (ny, i drivrutinen): en figur som inte anger nyckel får standardfigur per sort (spelare, NPC, djur, monster).
-- [ ] G6.7 [C] Skilj figurerna åt i scenen: namnskylt vid hover och klick, färgkant för vald figur. Katt, smed och krögare ska gå att skilja åt även utan bild.
+- [x] G6.7 [C] Skilj figurerna åt i scenen: namnskylt vid hover och klick, färgkant för vald figur. Katt, smed och krögare ska gå att skilja åt även utan bild. (Klart 2026-12-29: namnskylten visas alltid för personer och djur, och den som klickas eller väljs med tangentbordet får en guldring. Sett på provsidan.)
 - [ ] G6.8 [C] Klart när en figur går i fyra riktningar utan synliga hopp och ryms i storlekstabellen.
 
 ### G7. Byn: grafik och golvplaner
@@ -399,7 +399,7 @@ För varje rum (biblioteket, stigen, torget, krogen, affären, sedan smeden, pos
 - [ ] G7.x.2 [R] Rita bilderna i en omgång. Utomhus: gräs, väg, kullersten och åkerjord finns som prov (tre varianter vardera, två av kullerstenens tre varianter underkänns av kontrollen och behöver bättre utsnitt).
 - [ ] G7.x.3 [C] Kontroll och kontaktblad. Underkända filer går tillbaka.
 - [ ] G7.x.4 [C] Golvplan i rummets `.cs` (`World/Rooms/<rum>.cs`), med dörrar efter rummets utgångar och platser efter dess spawn-lista.
-- [ ] G7.x.5 [C] Övergångar mellan underlag blandas i koden ur en mask (gräs mot väg och så vidare). Ritas inte av ritaren.
+- [x] G7.x.5 [C] Övergångar mellan underlag blandas i koden ur en mask (gräs mot väg och så vidare). Ritas inte av ritaren. (Klart 2026-12-29: utomhus går gräs, sand, jord, åker och kullersten in ojämnt över det lägre underlaget, också i vattnet. Inte genom väggar, och sten- och trägolv behåller sin kant. `fringesOf` och `fringeAlpha` i `design.ts`, lika i rumseditorn (`view.js`). Enhetstest, e2e 40 av 40, sett på torget. Väntar på att Mats tittar.)
 - [ ] G7.x.6 [C] Granska beskrivning och plan mot varandra så att texten inte säger något annat än bilden.
 - [ ] G7.x.7 [M] Granska rummet i klienten, i ljusdemon och på mobil, och godkänn.
 

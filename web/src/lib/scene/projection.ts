@@ -1,5 +1,7 @@
 // Cells to the screen and back, 2:1 isometric. A tile side is 128 units, so a floor cell is 256 wide and 128 high.
 
+import { tallWall } from './walls.ts';
+
 export const halfWidth = 128;
 export const halfHeight = 64;
 export const side = 128;
@@ -29,7 +31,7 @@ export interface Bounds {
 }
 
 /** What a room takes up on the screen, with room above for walls of the given height. */
-export function roomBounds(width: number, height: number, tall = 2): Bounds {
+export function roomBounds(width: number, height: number, tall = tallWall): Bounds {
 	const x = -height * halfWidth;
 	const y = -tall * side;
 	return { x, y, width: (width + height) * halfWidth, height: (width + height) * halfHeight - y };

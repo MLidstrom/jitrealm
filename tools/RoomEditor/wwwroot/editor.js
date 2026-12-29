@@ -55,7 +55,8 @@ const library = {
 			.filter(Boolean)
 			.map((f) => ({ image: sheet.image, ...f }));
 	},
-	colour: (id) => state.catalog?.materials[id]?.color ?? '#77707a'
+	colour: (id) => state.catalog?.materials[id]?.color ?? '#77707a',
+	countsAs: (id) => state.catalog?.materials[id]?.tile
 };
 
 const view = createView($('view'), library);

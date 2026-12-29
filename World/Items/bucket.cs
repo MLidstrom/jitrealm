@@ -9,6 +9,7 @@ public class Bucket : JitRealm.World.Std.ItemBase, IKeptAfterUse, IFillable
 {
     public override int Weight => 2;
     public override int Value => 3;
+public override string IconKey => "bucket";
 
     // Each bucket is its own: one may be full and another empty
     public override string StackKey => Id;

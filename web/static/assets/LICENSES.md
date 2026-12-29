@@ -29,3 +29,9 @@ invisible SynthID watermark.
 
 Rules: use only material that may be used commercially; write the licence of the model or the
 pack, not just "own work"; do not add files that failed the checker.
+
+## icons/ and figures/
+
+Trial art, 2026-12-29: drawn as SVG by a Claude model (the agent was started with the model `opus`) and
+rendered to PNG. The sources and the scripts that build them are in `tools/art/figures/`.
+No image-generation service was used.

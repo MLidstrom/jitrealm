@@ -76,6 +76,8 @@ export interface SceneEntity {
 	kind: 'player' | 'living' | 'thing';
 	name: string;
 	sprite: string;
+	/** How a person looks, as one line that names the parts (scene/figures.ts); without it the sprite is shown */
+	look?: string;
 	x: number;
 	y: number;
 	posture?: string;

@@ -6,6 +6,12 @@
 
 	let { player, send }: { player: GameState['player']; send: (line: string) => void } = $props();
 
+	// A thing may name an icon of its own that is not drawn: it gets the one for anything
+	function otherwise(e: Event) {
+		const image = e.currentTarget as HTMLImageElement;
+		if (!image.src.endsWith('/item.png')) image.src = '/assets/icons/item.png';
+	}
+
 	function actions(item: Item): Action[] {
 		const name = target(item.name);
 		const command = (label: string, verb: string) => ({ label, run: () => send(`${verb} ${name}`) });
@@ -25,7 +31,10 @@
 		<h3>{t.pack}</h3>
 		<ul>
 			{#each player.inventory as item (item.id)}
-				<li><ActionList name={item.name} detail={item.equipped ? t.equipped : undefined} actions={actions(item)} /></li>
+				<li>
+					<img src={`/assets/icons/${item.icon ?? 'item'}.png`} alt="" width="32" height="32" onerror={otherwise} />
+					<ActionList name={item.name} detail={item.equipped ? t.equipped : undefined} actions={actions(item)} />
+				</li>
 			{:else}
 				<li>{t.emptyPack}</li>
 			{/each}
@@ -39,5 +48,10 @@
 		list-style: none;
 		margin: 0.5rem 0;
 		padding: 0;
+	}
+	li:has(img) {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
 	}
 </style>
