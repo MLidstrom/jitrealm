@@ -1,9 +1,11 @@
 # Plan: grafisk klient enligt mockupen
 
-**Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5); status uppdaterad 2026-12-27; D4 ändrad 2026-12-27; detaljerad grafik uppskjuten 2026-12-27
-**Status (2026-12-27):** Besluten D1 till D6 är tagna. G1 är gjord utom G1.16 och G1.20. G3 är byggd med enkla former; bilderna (G3.7) och mätningen på telefon återstår. G4 är gjord. G5 är gjord utom ikonerna och din jämförelse med mockupen (G5.17). Alla rum har golvplan (tabellen under G7.1). G2 och G6 (grafiken) är inte påbörjade. I G8 är G8.1 (klickmenyn) gjord, och G8.2 till G8.4 är byggda men inte provade av en människa. G8.6 (prestanda) är gjord. G8.7 (tillgänglighet) är byggd och testad automatiskt, inte provad med skärmläsare. G8.8 är körd, men spelsidan når inte prestandamålet (76 mot 90). Utgångsläget i avsnitt 1 beskriver 2026-12-23.
+**Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5); status uppdaterad 2026-12-27; D4 ändrad 2026-12-27; detaljerad grafik uppskjuten 2026-12-27; status avstämd mot koden 2026-12-29
+**Status (2026-12-29):** Besluten D1 till D6 är tagna. G4 är gjord. G1 är gjord utom G1.16 och G1.20. G3 är byggd, och scenen ritar nu målade golv, väggar och möbler (G3.7); mätningen på telefon återstår (G3.16, G3.17). G5 är gjord utom ikonerna (G5.8), telefonprovet av tangentbordet (G5.11) och din jämförelse med mockupen (G5.17). Alla rum har golvplan och en ritad design (tabellen under G7.1). Figurerna (G6) är inte påbörjade och ritas som enkla former. G2 är inte gjord så som den är skriven: bilderna kom till på en annan väg (se under G2). I G8 är G8.1 till G8.7 och G8.9 gjorda; G8.8 och G8.10 till G8.12 återstår. Utgångsläget i avsnitt 1 beskriver 2026-12-23.
 
-**Beslut 2026-12-27:** den detaljerade grafiken väntar tills allt annat är klart. Det gäller G2, G6, bilderna i G3.7 och G7, ikonerna i G5.8 och punkterna om ritaren och stilguiden (G0.5, G1.16, G1.20). Scenen ritas med de enkla formerna så länge. Övriga punkter fortsätter.
+**Senaste hela testkörningen (2026-12-29 09:07 till 09:11):** .NET 1205 godkända och 31 överhoppade, webb 43 av 43, typkontroll utan fel, e2e 40 av 40. Lighthouse kördes inte.
+
+**Beslut 2026-12-27:** den detaljerade grafiken väntar tills allt annat är klart. Det gäller G2, G6, bilderna i G3.7 och G7, ikonerna i G5.8 och punkterna om ritaren och stilguiden (G0.5, G1.16, G1.20). Scenen ritas med de enkla formerna så länge. Övriga punkter fortsätter. **Läget 2026-12-29:** golv, väggar och möbler har ändå målats (2026-12-28 och 29), tillsammans med rumseditorn. Figurer och ikoner är fortfarande inte ritade.
 **Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)
 **Mål:** webbklienten ska se ut och fungera som mockupen (bild, 2026-12-23): isometrisk scen med fackelljus, kartor och knappar till vänster, karaktär och föremål till höger, text och kommandorad under scenen.
 **Detaljerad punktlista:** avsnitt 11.
@@ -202,10 +204,20 @@ Mockupen är ett mål, inte en pixelkopia. G5 och G8 är klara först när en gr
 
 ## 10. Nästa steg
 
-1. Du godkänner stilguiden (G1.20).
-2. Jag frågar ritaren vad den kan (G0.5) och skickar den uppdaterade överlämningen (G2.1).
-3. Scenmotorn (G3) är byggd med enkla former. Bilderna från G2 ersätter dem (G3.7).
-4. G4 är klar (2026-12-27). Alla byrum i G7 utom biblioteket har golvplan.
+Läget 2026-12-29.
+
+**Du (Mats):**
+
+1. Jämför skärmbilden med mockupen (G5.17).
+2. Prova på en riktig telefon: provsidan (G3.16) och att scenen fälls ihop när tangentbordet är uppe (G5.11).
+3. Avgör om G2 ska ersättas av det som nu finns, eller om biblioteket ska ritas enligt G2 ändå.
+4. Granska villkoren för bilderna från Gemini via OpenRouter. De är inte granskade, och `web/static/assets/LICENSES.md` listar inga bilder.
+5. Säg var biblioteket ska ligga (G0.9).
+
+**Jag:**
+
+1. Minska grafiken eller ändra målet: den är ungefär 4,1 MB mot 1,5 MB (G3.17).
+2. Kör Lighthouse igen med den målade grafiken (G8.8).
 
 ## 11. Detaljerad arbetsplan i punktform
 
@@ -259,6 +271,8 @@ Så här används listan: en punkt bockas av först när dess test går igenom o
 
 ### G2. Provrummet i grafik
 
+**Läget 2026-12-29.** Ingen punkt är avbockad. Golv, väggar, dörr, fönster och möbler finns, men i `web/static/assets/materials/`, inte i `scene/`. De är genererade med Gemini via OpenRouter och packade med `tools/art/materials/` (se dess `README.md`), inte av ritaren enligt överlämningen. De har inte körts genom `check_assets.py`. Möblerna har bild i fyra riktningar, och vägglampan har bild framifrån och bakifrån. Flamman i fyra rutor (G2.4) och tillbehören ljus och bok (G2.5) finns inte som egna bilder.
+
 - [ ] G2.1 [C] Skicka den slutliga överlämningen (`handover_art_brief_2026-12-23.md` uppdaterad efter G1) till ritaren.
 - [ ] G2.2 [R] Golv: stengolv, tre varianter, 256 × 128 px.
 - [ ] G2.3 [R] Väggar: tegel, fyra högbitar (vänster) och fyra (höger) i en sammanhängande remsa, samt motsvarande låga bitar.
@@ -282,7 +296,7 @@ Så här används listan: en punkt bockas av först när dess test går igenom o
 - [x] G3.4 [C] `projection.ts`: ruta till skärm `sx = (x − y) · 128`, `sy = (x + y) · 64` (dubbel storlek), och omvänt för klick. Ingen Pixi-beroende, så att den går att testa. (Klart 2026-12-26.)
 - [x] G3.5 [C] `order.ts`: ritordning efter `x + y`, sedan höjd, så att högre föremål ritas rätt mot lägre. (Klart 2026-12-26: ordningen räknas på varje sakers golvyta, så att även långa föremål hamnar rätt.)
 - [x] G3.6 [C] `lighting.ts`: mörkt lager i en `RenderTexture`, ljus som utsparade mjuka cirklar (`blendMode = "erase"`), varm additiv glöd, flimmer ±5 % med tre sinusvågor (värden: `0,025·sin(7t) + 0,015·sin(17t) + 0,008·sin(31t)`, olika fas per ljus). Mörkernivån styrs av ett tal. (Klart 2026-12-26: beräkningen i `lighting.ts`, ritningen i `renderer.ts`.)
-- [ ] G3.7 [C] `assets.ts`: laddar bilderna efter manifest, bygger en bildatlas, skalar till skärmens upplösning. (Väntar på bilderna. Scenen ritas med enkla former i `renderer.ts`.)
+- [x] G3.7 [C] `assets.ts`: laddar bilderna efter manifest, bygger en bildatlas, skalar till skärmens upplösning. (Klart 2026-12-28, på annat sätt: `loadLibrary` i `design.ts` läser `materials.json`, `objects.json` och bildkartorna i `assets/materials/`, som `tools/art/materials/pack.py` bygger. Upplösningen sätts i `renderer.ts`. De sparade bilderna i `visual.spec.ts` täcker det.)
 - [x] G3.8 [C] `walls.ts`: väljer hög eller låg vägg efter kant (bakre hög, främre låg). (Klart 2026-12-26: främre väggar är en halv rutsida höga.)
 - [x] G3.9 [C] `Scene.svelte`: Svelte äger tillståndet, Pixi ritar. Bygg ner och bygg om utan minnesläckor (`destroy`). (Klart 2026-12-26: komponenten heter `SceneView.svelte`. Minnesläckor är inte mätta.)
 - [x] G3.10 [C] Lat laddning: Pixi och bilder hämtas först när scenen visas. Kontrollera att första sidladdningens budget är oförändrad. (Klart 2026-12-26: Pixi ligger i egna filer som inte förladdas. Lighthouse: start 99, spel 94.)
@@ -295,7 +309,7 @@ Så här används listan: en punkt bockas av först när dess test går igenom o
 - [x] G3.14 [C] Enhetstester i `web/test/` (`node:test`): projektion fram och tillbaka, ritordning, val av vägghöjd, ljusberäkning. (Klart 2026-12-26: `web/test/scene.test.ts`.)
 - [x] G3.15 [C] E2E i `web/e2e/scene.spec.ts` (ny): sidan laddar utan konsolfel, klick på rutan ger rätt ruta, skärmbild. (Klart 2026-12-26.)
 - [ ] G3.16 [M] Prova provsidan på en riktig telefon (bildhastighet, värme, läsbarhet) och beskriv vad du ser.
-- [ ] G3.17 [C] Mät kodstorlek (gzip) och grafikstorlek mot målen i klient 2.0, avsnitt 7. Klart när provrummet ritas som i demon, klick ger rätt ruta, 60 bilder per sekund på dator och minst 30 på telefon, och budgeterna håller. Om inte, skriv in det uppmätta värdet och justera målet med skäl. (2026-12-26: Pixi är ungefär 131 KB gzip, mot målet 200 KB. Bildhastighet och grafikstorlek är inte mätta.)
+- [ ] G3.17 [C] Mät kodstorlek (gzip) och grafikstorlek mot målen i klient 2.0, avsnitt 7. Klart när provrummet ritas som i demon, klick ger rätt ruta, 60 bilder per sekund på dator och minst 30 på telefon, och budgeterna håller. Om inte, skriv in det uppmätta värdet och justera målet med skäl. (2026-12-26: Pixi är ungefär 131 KB gzip, mot målet 200 KB. Bildhastighet och grafikstorlek är inte mätta.) (2026-12-29: mappen `assets/materials/` är ungefär 4,1 MB, mot målet 1,5 MB i klient 2.0, avsnitt 7. Målet nås inte.)
 
 ### G4. Server: golvplaner, position och ljus
 
@@ -344,7 +358,7 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 - [x] G5.5 [C] `MiniMap.svelte` (ny): den befintliga kartlogiken (`map.ts`) inbäddad i kolumnen, med markerat rum. `MapSheet` finns kvar för små skärmar. (Klart 2026-12-26.)
 - [x] G5.6 [C] `DirectionPad.svelte` (ny): fyra pilar efter rummets utgångar (avstängd när utgång saknas, med tillgänglig förklaring), mittknapp = `look`, upp och ned när sådana utgångar finns. (Klart 2026-12-26. Andra utgångar, som `southwest`, ligger kvar som knappar under texten.)
 - [x] G5.7 [C] `QuickActions.svelte` (ny): Inventarium (I), Status (S), Hjälp (H), Inställningar. Genvägar gäller bara när kommandofältet inte har fokus. (Klart 2026-12-26.)
-- [ ] G5.8 [C] `CharacterPanel.svelte`: staplar för HP och XP med `xpNext`, ikoner i inventariet, utrustade föremål markerade. (2026-12-26: staplarna, `xpNext` och markeringen av utrustade föremål finns. Ikonerna väntar på bilderna.)
+- [ ] G5.8 [C] `CharacterPanel.svelte`: staplar för HP och XP med `xpNext`, ikoner i inventariet, utrustade föremål markerade. (2026-12-26: staplarna, `xpNext` och markeringen av utrustade föremål finns. Ikonerna väntar på bilderna.) (2026-12-29: servern skickar `icon`, men ingen komponent ritar den ännu.)
 - [x] G5.9 [C] `StatusPanel.svelte` (ny): enligt D2 (verkliga fakta: oskadad eller skadad, i strid, borta, i grupp, rykte). (Klart 2026-12-26.)
 - [x] G5.10 [C] Svenska texter i `web/src/lib/i18n/sv.ts` (ny), förvalt språk; `en.ts` finns kvar. Sidan märks `lang="sv"` och textflödet `lang="en"`. E2E-testerna anpassas. Kontrollera att designlint klarar svenska (D4). (Klart 2026-12-26. Kommandon, speltext och serverns skäl vid registrering är på engelska.) (Ersatt 2026-12-27, D4: engelska är förvalt och visas; `sv.ts` är inte vald någonstans.)
 - [ ] G5.11 [C] Mobil: scenen högst 45 % av höjden, hopfällbar, fälls ihop när tangentbordet är uppe (via `visualViewport`). (2026-12-26: höjden och knappen är testade vid 360 px. Att scenen fälls ihop när tangentbordet är uppe är byggt men inte provat på en telefon.)
@@ -365,6 +379,8 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 - [ ] G5.17 [C] Skärmbild på 1536 × 1024 för jämförelse. Klart när sidan, jämförd med mockupen, visar alla delar i avsnitt 2 utom klass och mana (D2) och alla gamla tester går igenom. [M] Jämför och godkänn. (2026-12-26: skärmbilden tas av e2e-testet (`test-results/screens/play-mockup-size.png`). Väntar på Mats jämförelse.)
 
 ### G6. Figurer
+
+**Läget 2026-12-29.** Inte påbörjad. Figurer ritas som enkla former i `renderer.ts`.
 
 - [ ] G6.1 [R] Prov med två figurer: en människa och katten. Båda i vyerna framåt-höger och bakåt-höger, stillbild och gångcykel om 4 rutor.
 - [ ] G6.2 [C] Kör kontrollen (G1.11 till G1.13), granska kontaktbladet.
@@ -392,34 +408,34 @@ Utöver det:
 - [ ] G7.0 [C] Biblioteket: nytt rum i `World/Rooms/` med engelsk beskrivning, utgång från den plats som G0.9 anger, möblerna från bilden som detaljer att titta på, och golvplan. Korridoren öster om biblioteket i bilden ingår inte.
 - [x] G7.1 [C] Bokför vilka rum som är klara i en tabell i planen.
 
-Läget 2026-12-27. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget rum än, eftersom grafiken saknas.
+Läget 2026-12-29. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget rum än: inget rum är godkänt, och figurer saknas. "Målad" betyder att rummet har en design som ritas med de målade golven, väggarna och möblerna. G7.x.1 till G7.x.6 bockas inte av rum för rum här.
 
 | Rum | Fil i `World/Rooms/` | Golvplan | Grafik | Godkänt av Mats |
 |---|---|---|---|---|
 | Biblioteket | finns inte (väntar på G0.9) | nej | nej | nej |
-| Stigen | `start.cs` | ja | nej | nej |
-| Torget | `village_square.cs` | ja | nej | nej |
-| Krogen | `tavern.cs` | ja | nej | nej |
-| Affären | `shop.cs` | ja | nej | nej |
-| Smeden | `blacksmith.cs` | ja | nej | nej |
-| Postkontoret | `post_office.cs` | ja | nej | nej |
-| Gården | `farmhouse.cs` | ja | nej | nej |
-| Ängen | `meadow.cs` | ja | nej | nej |
-| Sandstigen | `sandy_path.cs` | ja | nej | nej |
-| Stranden | `sandy_beach.cs` | ja | nej | nej |
-| Skogsbrynet | `whisperwood_edge.cs` | ja | nej | nej |
-| Djupa skogen | `whisperwood.cs` | ja | nej | nej |
-| Gravkammaren | `old_barrow.cs` | ja | nej | nej |
-| Gnagarlyan | `gnaw_den.cs` | ja | nej | nej |
-| Sänkans port | `hollow_gate.cs` | ja | nej | nej |
-| Helgedomen | `hollow_shrine.cs` | ja | nej | nej |
-| Vaktarens stuga | `keeper_hut.cs` | ja | nej | nej |
-| Relikkammaren | `sunken_reliquary.cs` | ja | nej | nej |
-| Limbo (tyst rum, ingen scen visas) | `limbo.cs` | ja | nej | nej |
-| Affärens lager (tyst rum) | `shop_storage.cs` | ja | nej | nej |
-| Krogens källare (tyst rum) | `tavern_storage.cs` | ja | nej | nej |
-| Smedens lager (tyst rum) | `blacksmith_storage.cs` | ja | nej | nej |
-| Mall för trollkarlshem | `generic/home.cs` | ja | nej | nej |
+| Stigen | `start.cs` | ja | målad | nej |
+| Torget | `village_square.cs` | ja | målad | nej |
+| Krogen | `tavern.cs` | ja | målad | nej |
+| Affären | `shop.cs` | ja | målad | nej |
+| Smeden | `blacksmith.cs` | ja | målad | nej |
+| Postkontoret | `post_office.cs` | ja | målad | nej |
+| Gården | `farmhouse.cs` | ja | målad | nej |
+| Ängen | `meadow.cs` | ja | målad | nej |
+| Sandstigen | `sandy_path.cs` | ja | målad | nej |
+| Stranden | `sandy_beach.cs` | ja | målad | nej |
+| Skogsbrynet | `whisperwood_edge.cs` | ja | målad | nej |
+| Djupa skogen | `whisperwood.cs` | ja | målad | nej |
+| Gravkammaren | `old_barrow.cs` | ja | målad | nej |
+| Gnagarlyan | `gnaw_den.cs` | ja | målad | nej |
+| Sänkans port | `hollow_gate.cs` | ja | målad | nej |
+| Helgedomen | `hollow_shrine.cs` | ja | målad | nej |
+| Vaktarens stuga | `keeper_hut.cs` | ja | målad | nej |
+| Relikkammaren | `sunken_reliquary.cs` | ja | målad | nej |
+| Limbo (tyst rum, ingen scen visas) | `limbo.cs` | ja | visas inte | nej |
+| Affärens lager (tyst rum) | `shop_storage.cs` | ja | visas inte | nej |
+| Krogens källare (tyst rum) | `tavern_storage.cs` | ja | visas inte | nej |
+| Smedens lager (tyst rum) | `blacksmith_storage.cs` | ja | visas inte | nej |
+| Mall för trollkarlshem | `generic/home.cs` | ja | målad | nej |
 
 2026-12-27: alla rum har golvplan, och ett test (`EveryRoomOfTheWorldHasAFloorPlan`) kräver det. Sedan 2026-12-28 får nya rum från `create` och `dig` en tom plan, och `dig`, `link` och `unlink` håller planens dörrar i takt med utgångarna (`FloorPlanEditor`, test `RoomBuildingPlanTests`). Möbler läggs in för hand.
 
@@ -436,9 +452,9 @@ Läget 2026-12-27. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget ru
 - [x] G8.5 [C] Väder som lätt överlägg (regn, dimma) om det syns bra och inte tynger mobil. Annars utelämnas det. (2026-12-28: byggt för rum utomhus, högst 120 regndroppar och fem dimbankar, stilla vid minskad rörelse. Sett på provsidan, inte på en riktig telefon.)
 - [x] G8.6 [C] Prestanda: begränsa antalet samtida ljus, sänk upplösningen på svaga enheter, mät minne vid byte av rum. (2026-12-27: högst 8 ljus brinner, de närmaste spelaren. Upplösningen är högst 2 pixlar per punkt och 1 på enheter med högst 2 kärnor eller 2 GB. Scenen ritas 20 gånger i sekunden när ingen går. Minnet mäts av e2e-testet: 25 varv mellan två rum ger ungefär 2 MB ökning när scenen byggs om och under 1 MB när den stängs och öppnas. Inte provat på en svag telefon.)
 - [x] G8.7 [C] Tillgänglighet: canvasen har en textbeskrivning, allt i scenen går också att göra med text och paneler, tangentbordsstyrning av scenen, kontraster. (2026-12-27: byggt. Scenen har en textbeskrivning; en lista över personer, saker, möbler och dörrar kommer fram vid tangentbordsfokus, med piltangenter, en guldram i scenen och samma meny som vid klick. Ringen ritas svart under guld så att den syns på alla golv. Enhetstest, e2e och axe går igenom.) (2026-12-28: provspelat av Mats, fungerar. Skärmläsare är inte provad.)
-- [ ] G8.8 [C] Kör Lighthouse (`npm run lighthouse`), e2e med skärmbilder och axe i alla teman. (2026-12-27: e2e och axe går igenom. Lighthouse: startsidan 100/100/100/100. Spelsidan klarar allt utom prestanda, 76 mot målet 90; utan scenen 95. Sidan hoppade när scenen dök upp, det är rättat (64 till 76). Kvar är blockeringstid, cirka 0,8 s, när grafikmotorn startar på Lighthouses simulerade långsamma telefon. Inte avbockat förrän målet nås eller ändras.)
+- [ ] G8.8 [C] Kör Lighthouse (`npm run lighthouse`), e2e med skärmbilder och axe i alla teman. (2026-12-27: e2e och axe går igenom. Lighthouse: startsidan 100/100/100/100. Spelsidan klarar allt utom prestanda, 76 mot målet 90; utan scenen 95. Sidan hoppade när scenen dök upp, det är rättat (64 till 76). Kvar är blockeringstid, cirka 0,8 s, när grafikmotorn startar på Lighthouses simulerade långsamma telefon. Inte avbockat förrän målet nås eller ändras.) (2026-12-29: Lighthouse är inte körd sedan de målade bilderna kom, så 76 gäller de enkla formerna.)
 - [x] G8.9 [C] Visuell regression: sparade skärmbilder av provrummet och ett rum i byn, jämförs med en tolerans. Beslut om körning i CI tas först när du godkänt kostnaden. (2026-12-28: `web/e2e/visual.spec.ts` jämför provrummet och krogen med sparade bilder, bara lokalt; hoppas över i CI. Tid, väder, andra figurer och pratbubblor hålls borta. Provat att den larmar när rummet görs mörkare eller en möbel tas bort.)
-- [ ] G8.10 [C] Uppdatera dokumentationen: `README.md`, `CLAUDE.md` (gitignorerad lokalt), `web/docs/design-review.md` och klient 2.0-planen. (2026-12-27: `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, `ROADMAP.md`, `CLAUDE.md`, `design-review.md` och klient 2.0-planen uppdaterade för det som är byggt. Görs om när G8 är klar. 2026-12-28: uppdaterade igen för golvplaner, platshållarrutor och väder.)
+- [ ] G8.10 [C] Uppdatera dokumentationen: `README.md`, `CLAUDE.md` (gitignorerad lokalt), `web/docs/design-review.md` och klient 2.0-planen. (2026-12-27: `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, `ROADMAP.md`, `CLAUDE.md`, `design-review.md` och klient 2.0-planen uppdaterade för det som är byggt. Görs om när G8 är klar. 2026-12-28: uppdaterade igen för golvplaner, platshållarrutor och väder.) (2026-12-29: `CLAUDE.md` är delad i en kort fil och `.claude/guide/`. `design-review.md` har fortfarande osignerade rader.)
 - [ ] G8.11 [M] Signera granskningen i `web/docs/design-review.md` för de skärmar som nu finns.
 - [ ] G8.12 [C] Klart när klient 2.0, avsnitt 11 (alla sex punkter), är uppfyllt och 1.0:s kvalitetsgrindar fortfarande håller.
 
