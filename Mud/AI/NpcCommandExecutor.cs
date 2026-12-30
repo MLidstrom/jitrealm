@@ -150,7 +150,7 @@ public sealed partial class NpcCommandExecutor
 
             // Chairs and benches
             "sit" => ExecuteSit(npcId, args, capabilities),
-            "stand" => Sitting.StandUp(_state, npcId) || Fail("already standing"),
+            "stand" => ExecuteStand(npcId),
 
             // Combat
             "kill" or "attack" => ExecuteAttack(npcId, npcName, roomId, args, capabilities),

@@ -101,6 +101,8 @@ public sealed class NpcContext
 
     /// <summary>What the NPC sits on, as "a chair", and the kinds of seat that are free in the room.</summary>
     public string? SittingOn { get; init; }
+    /// <summary>It sat down or stood up a short while ago, and stays so unless someone asks.</summary>
+    public bool JustSatOrStood { get; init; }
     public IReadOnlyList<string> FreeSeats { get; init; } = Array.Empty<string>();
 
     // Room information
@@ -378,9 +380,9 @@ public sealed class NpcContext
                 lines.Add("- [cmd:unequip <slot>] - remove equipped item");
                 lines.Add("- [cmd:use <item>] - use/consume item");
                 if (SittingOn is not null)
-                    lines.Add("- [cmd:stand] - get up from where you sit. Only this gets you up; do not write an emote about getting up instead");
+                    lines.Add($"- [cmd:stand] - get up from where you sit{(JustSatOrStood ? ", only if someone asks you to: you have just sat down" : "")}. Only this gets you up; do not write an emote about getting up instead");
                 else if (FreeSeats.Count > 0)
-                    lines.Add($"- [cmd:sit on <seat>] - sit down, when you want to rest or are asked to (free here: {string.Join(", ", FreeSeats)}). Only this sits you down; do not write an emote about sitting instead");
+                    lines.Add($"- [cmd:sit on <seat>] - sit down, {(JustSatOrStood ? "only if someone asks you to: you have just stood up" : "when you want to rest or are asked to")} (free here: {string.Join(", ", FreeSeats)}). Only this sits you down; do not write an emote about sitting instead");
                 lines.Add("  IMPORTANT: Use EXACT names only. No extra words.");
             }
 

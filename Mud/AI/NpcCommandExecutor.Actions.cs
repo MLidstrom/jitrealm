@@ -118,8 +118,40 @@ public sealed partial class NpcCommandExecutor
         // A cat has no use for chairs
         if (!capabilities.HasFlag(NpcCapabilities.CanManipulateItems))
             return Fail("cannot sit on furniture");
-        return Sitting.On(_state, npcId, string.Join(" ", args)) is not { } refusal || Fail(refusal);
+        if (Sitting.On(_state, npcId, string.Join(" ", args)) is { } refusal)
+            return Fail(refusal);
+        RememberSatOrStood(npcId);
+        return true;
     }
+
+    private bool ExecuteStand(string npcId)
+    {
+        if (!Sitting.StandUp(_state, npcId))
+            return Fail("already standing");
+        RememberSatOrStood(npcId);
+        return true;
+    }
+
+    /// <summary>How long an NPC that sat down or stood up stays so, unless it answers someone or leaves the room.</summary>
+    public static readonly TimeSpan SettledTime = TimeSpan.FromMinutes(5);
+
+    // Where and when each NPC last sat down or stood up
+    private readonly Dictionary<string, (string RoomId, DateTimeOffset At)> _satOrStood = new(StringComparer.OrdinalIgnoreCase);
+
+    private void RememberSatOrStood(string npcId)
+    {
+        if (_state.Containers.GetContainer(npcId) is { } roomId)
+            _satOrStood[npcId] = (roomId, _clock.Now);
+    }
+
+    /// <summary>
+    /// Whether an NPC sat down or stood up in this room a short while ago. Left to itself the model is asked for
+    /// one step after another, and with nothing else to do it would sit and stand by turns.
+    /// </summary>
+    public bool HasJustSatOrStood(string npcId) =>
+        _satOrStood.TryGetValue(npcId, out var last)
+        && last.RoomId == _state.Containers.GetContainer(npcId)
+        && _clock.Now - last.At < SettledTime;
 
     private bool GoFail(string npcId, string logMessage, string reason)
     {

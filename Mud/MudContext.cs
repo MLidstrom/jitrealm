@@ -734,6 +734,7 @@ public sealed class MudContext : IMudContext
             Wearing = wearing,
             Holding = holding,
             SittingOn = Social.Sitting.SeatOf(_internalWorld, npcId),
+            JustSatOrStood = _internalWorld.NpcCommands.HasJustSatOrStood(npcId),
             FreeSeats = roomId is null ? [] : _internalWorld.Seats.FreeIn(roomId).Select(s => s.Name).Distinct().ToList(),
             Peaceful = !_internalWorld.AdventureEnabled,
             NpcId = npcId,

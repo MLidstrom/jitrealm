@@ -168,6 +168,7 @@ public sealed partial class NpcCommandExecutor
             {
                 "say" or "'" => canSpeak && await TrySayAsync(npcId, text),
                 "emote" or "me" => await TryEmoteAsync(npcId, text, canEmote),
+                "sit" or "stand" when _currentInteractorId is null && HasJustSatOrStood(npcId) => false,
                 _ => await ExecuteAsync(npcId, action.Content)
             };
         }

@@ -354,6 +354,39 @@ public sealed class SittingTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AnNpcLeftToItselfDoesNotSitAndStandByTurns()
+    {
+        var tom = await _world.SpawnAsync(Tom, Parlour);
+        var npc = State.Objects!.Get<ILiving>(tom)!;
+        Task Does(string line, string? toWhom = null) => State.NpcCommands.ExecuteLlmResponseAsync(tom, line, false, false, toWhom);
+        BodyPosture Now() => Posture.PostureOf(State, tom);
+        async Task<string> Told() => (await State.CreateContext(tom).BuildNpcContextAsync(npc)).BuildActionInstructions();
+        State.Messages.Drain();
+
+        // A step every ten seconds, as when it follows a goal with nobody to talk to
+        await Does("[cmd:sit on bench]");
+        for (var i = 0; i < 20; i++)
+        {
+            _clock.Advance(TimeSpan.FromSeconds(10));
+            await Does(i % 2 == 0 ? "[cmd:stand]" : "[cmd:sit on bench]");
+        }
+        Assert.Equal("Tom sits down on a bench.", Assert.Single(LinesFor(_alice)));
+        Assert.Equal(BodyPosture.Sitting, Now());
+        Assert.Contains("only if someone asks you to: you have just sat down", await Told());
+
+        // One who is asked does it at once, and then stays up
+        await Does("[cmd:stand]", _alice);
+        Assert.Equal(BodyPosture.Standing, Now());
+        await Does("[cmd:sit on bench]");
+        Assert.Equal(BodyPosture.Standing, Now());
+
+        _clock.Advance(NpcCommandExecutor.SettledTime);
+        Assert.DoesNotContain("you have just", await Told());
+        await Does("[cmd:sit on bench]");
+        Assert.Equal(BodyPosture.Sitting, Now());
+    }
+
+    [Fact]
     public async Task WhoeverSleepsDoesNotTurn()
     {
         await _world.RunAsync(new SleepCommand(), _alice, "sleep");
