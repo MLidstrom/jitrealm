@@ -23,7 +23,7 @@ for (const name of themes) {
 	test(`the landing page has no accessibility violations, ${name}`, async ({ page }) => {
 		await theme(page, name);
 		await page.goto('/');
-		await expect(page.getByRole('heading', { name: 'Millbrook remembers.' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'A world that remembers you.' })).toBeVisible();
 		expect(await violations(page)).toEqual([]);
 		await page.getByRole('button', { name: 'Create an account' }).first().click();
 		expect(await violations(page)).toEqual([]);
@@ -59,7 +59,7 @@ for (const size of sizes)
 			await page.setViewportSize(size);
 			await theme(page, name);
 			await page.goto('/');
-			await expect(page.getByRole('heading', { name: 'Millbrook remembers.' })).toBeVisible();
+			await expect(page.getByRole('heading', { name: 'A world that remembers you.' })).toBeVisible();
 			await page.screenshot({ path: `test-results/screens/landing-${size.name}-${name}.png`, fullPage: true });
 			await register(page, playerName());
 			await page.screenshot({ path: `test-results/screens/play-${size.name}-${name}.png` });

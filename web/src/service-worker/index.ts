@@ -1,4 +1,4 @@
-// Keeps the app shell so that Millbrook starts at once and says so plainly when there is no
+// Keeps the app shell so that JitRealm starts at once and says so plainly when there is no
 // connection. The game itself (/api, /ws) is never cached: it is the server's, and private.
 import { assets, immutable } from '$app/manifest';
 import { self } from '$app/service-worker';

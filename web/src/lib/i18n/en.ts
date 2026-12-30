@@ -1,7 +1,7 @@
 // Every string of the client's own. The game's text comes from the server. Rules: plan section 2.12.
 export const en = {
-	name: 'Millbrook',
-	headline: 'Millbrook remembers.',
+	name: 'JitRealm',
+	headline: 'A world that remembers you.',
 	tagline: 'A text MUD where NPCs keep memories of your conversations.',
 	excerptRoom: 'A Worn Path',
 	excerpt:

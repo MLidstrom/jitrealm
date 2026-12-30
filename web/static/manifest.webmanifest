@@ -1,6 +1,6 @@
 {
-	"name": "Millbrook",
-	"short_name": "Millbrook",
+	"name": "JitRealm",
+	"short_name": "JitRealm",
 	"description": "A text MUD where NPCs keep memories of your conversations.",
 	"start_url": "/play",
 	"scope": "/",

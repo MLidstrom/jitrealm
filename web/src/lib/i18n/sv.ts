@@ -2,8 +2,8 @@
 import type { en } from './en.ts';
 
 export const sv: typeof en = {
-	name: 'Millbrook',
-	headline: 'Millbrook minns.',
+	name: 'JitRealm',
+	headline: 'En värld som minns dig.',
 	tagline: 'En textbaserad MUD där figurerna kommer ihåg era samtal. Spelets text är på engelska.',
 	excerptRoom: 'A Worn Path',
 	excerpt:

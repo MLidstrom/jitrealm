@@ -4,7 +4,7 @@ test('the manifest names the app and its icons are served', async ({ page, reque
 	await page.goto('/');
 	const href = await page.locator('link[rel="manifest"]').getAttribute('href');
 	const manifest = await (await request.get(href!)).json();
-	expect(manifest).toMatchObject({ name: 'Millbrook', display: 'standalone', start_url: '/play' });
+	expect(manifest).toMatchObject({ name: 'JitRealm', display: 'standalone', start_url: '/play' });
 	for (const icon of manifest.icons) {
 		const response = await request.get(icon.src);
 		expect(response.status(), icon.src).toBe(200);
@@ -25,5 +25,5 @@ test('without a connection the offline page is shown, and the game is back when 
 
 	await context.setOffline(false);
 	await page.getByRole('link', { name: 'Try again' }).click();
-	await expect(page.getByRole('heading', { name: 'Millbrook remembers.' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'A world that remembers you.' })).toBeVisible();
 });

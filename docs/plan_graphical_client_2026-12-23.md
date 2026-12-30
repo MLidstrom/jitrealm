@@ -233,7 +233,7 @@ Så här används listan: en punkt bockas av först när dess test går igenom o
 - [x] G0.7 [C] Uppdatera planen med besluten. Klart när avsnitt 4 saknar obesvarade rader. (Gjort 2026-12-23. G0.5 återstår och blockerar G2.)
 - [x] G0.8 [M] Avgör om förbudet mot AI-genererad konst i 1.0, avsnitt 2.12, gäller spelscenens grafik (avsnitt 3). Skriv svaret i båda planerna. Blockerar G2. (Avgjort 2026-12-26: AI-ritad grafik är tillåten.)
 - [x] G0.9 [M] Var ska biblioteket ligga i världen (vilket rum leder dit)? Blockerar G7 för biblioteket. Byn har inget slott, så beskrivningen behöver passa platsen. (Beslut 2026-12-30: genom en ny dörr från torget. Den ligger i nordöst. Sänkans port låg på den platsen och nås därför nu österut från ängen i stället för från stigen.)
-- [ ] G0.10 [M] Titelradens namn: "Millbrook" (nuvarande) eller "GothicMUD Client" (bilden)? Tills du säger annat: "Millbrook".
+- [x] G0.10 [M] Titelradens namn. (2026-12-30: "JitRealm", Mats beslut. Det gäller också startsidan, appens namn och sidan som visas utan nät. Byn heter fortfarande Millbrook.)
 
 ### G1. Stilguide och kontroll klara
 
