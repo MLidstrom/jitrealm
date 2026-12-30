@@ -80,6 +80,7 @@ public sealed class SecurityPolicy
         "JitRealm.Mud.AI.NpcContext",
         "JitRealm.Mud.AI.NpcGoal",
         "JitRealm.Mud.AI.NpcNeed",
+        "JitRealm.Mud.AI.Relatives",
         "JitRealm.Mud.AI.RoomEvent",
         "JitRealm.Mud.AI.StepEvaluation",
         "JitRealm.Mud.AI.TraceCategory",

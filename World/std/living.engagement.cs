@@ -54,19 +54,6 @@ public abstract partial class LivingBase
         return IsNamedIn(message, Name, Aliases);
     }
 
-    // What a relative calls someone by, for each role in IHasRelations (the role is what the one called is)
-    private static readonly Dictionary<string, string[]> RelativeTerms = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["father"] = new[] { "father", "dad", "daddy", "papa", "pa" },
-        ["mother"] = new[] { "mother", "mom", "mum", "mama", "ma" },
-        ["daughter"] = new[] { "daughter", "my girl" },
-        ["son"] = new[] { "son", "my boy" },
-        ["husband"] = new[] { "husband" },
-        ["wife"] = new[] { "wife" },
-        ["brother"] = new[] { "brother", "bro" },
-        ["sister"] = new[] { "sister", "sis" }
-    };
-
     // The speaker lists us among their kin, and the words are the ones for what we are to them
     private bool IsAddressedAsRelative(RoomEvent @event, IMudContext ctx)
     {
@@ -78,10 +65,9 @@ public abstract partial class LivingBase
         var myBlueprint = BlueprintOf(myId);
         foreach (var (blueprint, role) in speaker.Relations)
         {
-            if (!string.Equals(blueprint, myBlueprint, StringComparison.OrdinalIgnoreCase) ||
-                !RelativeTerms.TryGetValue(role, out var terms))
+            if (!string.Equals(blueprint, myBlueprint, StringComparison.OrdinalIgnoreCase))
                 continue;
-            if (MentionsAny(@event.Message, terms))
+            if (MentionsAny(@event.Message, Relatives.WordsFor(role)))
                 return true;
         }
         return false;

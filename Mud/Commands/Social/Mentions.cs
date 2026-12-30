@@ -106,6 +106,8 @@ public static class Mentions
     {
         var action = MessageTemplate.Predicate(predicate, text);
         var general = Emote(context, action);
+        // What a player writes stands as it is written, but the figure sits down or gets up
+        context.State.NpcCommands.WithPosture(context.PlayerId, action);
 
         // The livings that are named get the event as aimed at them
         Publish(context.State, roomId, context.PlayerId, predicate, text, ownTemplate, general,

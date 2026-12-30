@@ -380,9 +380,9 @@ public sealed class NpcContext
                 lines.Add("- [cmd:unequip <slot>] - remove equipped item");
                 lines.Add("- [cmd:use <item>] - use/consume item");
                 if (SittingOn is not null)
-                    lines.Add($"- [cmd:stand] - get up from where you sit{(JustSatOrStood ? ", only if someone asks you to: you have just sat down" : "")}. Only this gets you up; do not write an emote about getting up instead");
+                    lines.Add($"- [cmd:stand] - get up from where you sit{(JustSatOrStood ? ", only if someone asks you to: you have just sat down" : "")}. Use this rather than an emote about getting up");
                 else if (FreeSeats.Count > 0)
-                    lines.Add($"- [cmd:sit on <seat>] - sit down, {(JustSatOrStood ? "only if someone asks you to: you have just stood up" : "when you want to rest or are asked to")} (free here: {string.Join(", ", FreeSeats)}). Only this sits you down; do not write an emote about sitting instead");
+                    lines.Add($"- [cmd:sit on <seat>] - sit down, {(JustSatOrStood ? "only if someone asks you to: you have just stood up" : "when you want to rest or are asked to")} (free here: {string.Join(", ", FreeSeats)}). Use this rather than an emote about sitting down");
                 lines.Add("  IMPORTANT: Use EXACT names only. No extra words.");
             }
 

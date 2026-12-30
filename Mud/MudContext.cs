@@ -109,6 +109,11 @@ public sealed class MudContext : IMudContext
         }
         else
         {
+            // What an NPC does by the words of its emote it does in the room as well
+            text = _internalWorld.NpcCommands.WithPosture(id, text);
+            if (text.Length == 0)
+                return;
+
             // "You emote: collapses ..." for the one doing it, since the words are already in third person
             Commands.Social.Mentions.Publish(_internalWorld, roomId, id, "$s", text, "$N $vemote: $s");
         }

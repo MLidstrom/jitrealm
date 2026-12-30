@@ -48,7 +48,8 @@ public static class Sitting
         return seat is not null ? On(state, id, roomId, seat) : found ? Taken : NothingHere;
     }
 
-    private static string? On(WorldState state, string id, string roomId, Seat seat)
+    /// <summary>Sits down on a free seat. Returns the refusal, or null. The room is not <paramref name="told"/> when other words say it.</summary>
+    internal static string? On(WorldState state, string id, string roomId, Seat seat, bool told = true)
     {
         var store = state.CreateContext(id).State;
         if (Posture.Refusal(Posture.Of(store, roomId), PostureNeeds.Awake) is { } asleep)
@@ -58,7 +59,8 @@ public static class Sitting
 
         state.Seats.Take(id, roomId, seat);
         Posture.Set(store, BodyPosture.Sitting, roomId);
-        state.CreateContext(id).Act(id, "$N $vsit down on $o.", thing: Grammar.Indefinite(seat.Name));
+        if (told)
+            state.CreateContext(id).Act(id, "$N $vsit down on $o.", thing: Grammar.Indefinite(seat.Name));
         return null;
     }
 
@@ -75,16 +77,17 @@ public static class Sitting
         state.Seats.Of(id) is { } seat ? Grammar.Indefinite(seat.Name) : null;
 
     /// <summary>Gets someone who sits, on a seat or on the floor, to their feet to walk. One who sleeps sleeps on.</summary>
-    public static bool GetUpToWalk(WorldState state, string id) =>
-        Posture.PostureOf(state, id) == BodyPosture.Sitting && StandUp(state, id);
+    public static bool GetUpToWalk(WorldState state, string id, bool told = true) =>
+        Posture.PostureOf(state, id) == BodyPosture.Sitting && StandUp(state, id, told);
 
     /// <summary>Gets someone who sits to their feet, and the room sees it. False for one who already stands.</summary>
-    public static bool StandUp(WorldState state, string id)
+    public static bool StandUp(WorldState state, string id, bool told = true)
     {
         if (Posture.PostureOf(state, id) == BodyPosture.Standing)
             return false;
         Posture.End(state, id);
-        state.CreateContext(id).Act(id, "$N $vstand up.");
+        if (told)
+            state.CreateContext(id).Act(id, "$N $vstand up.");
         return true;
     }
 }
