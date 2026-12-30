@@ -19,22 +19,22 @@ from collections import deque
 import numpy as np
 from PIL import Image
 
-# Thresholds. Floor, wall and obj were set from the first accepted set (2026-12-23) and widened for
-# outdoor materials. The bands for wallLow, door, window, decal, icon and char are deliberately
-# wide because there is no accepted sample yet: until there is, they only catch the obvious.
+# Thresholds. The bands for brightness and saturation are set from the pictures the game uses, with a little
+# room on either side: Mats decided 2026-12-30 that those pictures are the measure (guide, 11.11). wallLow and
+# wallCap have no pictures of their own and follow the walls.
 # Tighten them from real files, never to make a file pass.
 SPEC = {
-    "floor":   {"size": (256, 128), "lum": (70, 165), "sat": 0.35, "seam_max": 1.25},   # seam: across the seam / change over the same distance inside the tile
-    "wall":    {"size": (129, 320), "lum": (35, 100), "sat": 0.30, "seam_max": 6.0, "shape": (256, 64)},
-    "wallLow": {"size": (129, 192), "lum": (35, 100), "sat": 0.30, "seam_max": 6.0, "shape": (128, 64)},
-    "wallCap": {"size": (256, 128), "lum": (35, 165), "sat": 0.45, "seam_max": 1.25},
-    "door":    {"size": (129, 320), "lum": (20, 140), "sat": 0.45, "shape": (256, 64)},
-    "window":  {"size": (129, 320), "lum": (20, 140), "sat": 0.45, "shape": (256, 64)},
-    "decal":   {"size": (256, 128), "lum": (30, 180), "sat": 0.60},
-    "icon":    {"size": (64, 64), "lum": (30, 200), "sat": 0.85},
-    "char":    {"lum": (30, 180), "sat": 0.60},
+    "floor":   {"size": (256, 128), "lum": (65, 190), "sat": 0.65, "seam_max": 1.25},   # seam: across the seam / change over the same distance inside the tile
+    "wall":    {"size": (129, 320), "lum": (60, 180), "sat": 0.65, "seam_max": 6.0, "shape": (256, 64)},
+    "wallLow": {"size": (129, 192), "lum": (60, 180), "sat": 0.65, "seam_max": 6.0, "shape": (128, 64)},
+    "wallCap": {"size": (256, 128), "lum": (60, 180), "sat": 0.65, "seam_max": 1.25},
+    "door":    {"size": (129, 320), "lum": (60, 105), "sat": 0.55, "shape": (256, 64)},
+    "window":  {"size": (129, 320), "lum": (75, 135), "sat": 0.30, "shape": (256, 64)},
+    "decal":   {"size": (256, 128), "lum": (60, 110), "sat": 0.78},
+    "icon":    {"size": (64, 64), "lum": (45, 135), "sat": 0.72},
+    "char":    {"lum": (75, 140), "sat": 0.72},
     "fx":      {},
-    "obj":     {"lum": (55, 150), "sat": 0.45},
+    "obj":     {"lum": (40, 140), "sat": 0.78},
 }
 TILES_JSON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "World", "data", "tiles.json")
 HALF_TILE = 128                      # an object on b by d tiles is (b + d) * HALF_TILE wide

@@ -286,7 +286,21 @@ glöd, strålar eller varma ytor som ska se upplysta ut.
 
 ### 11.11 Ljus- och mättnadsband
 
-Banden för golv, vägg och föremål är satta från riktiga bilder. Banden för låg vägg, dörr,
-fönster, dekal, ikon och figur är **medvetet vida**, eftersom det inte finns några
-godkända prover än. De fångar bara det uppenbara. De skärps från riktiga filer i G2 och
-G6, och aldrig för att få en fil att passera.
+**Beslut av Mats 2026-12-30:** bilderna som spelet använder är måttet. Banden är satta efter dem,
+med lite marginal, och ersätter de snävare från 2026-12-23. Ett test
+(`test_the_pictures_of_the_game_keep_the_bands`) kontrollerar att spelets bilder ligger inom dem.
+Banden vidgas aldrig för att få en ny fil att passera.
+
+| Slag | Uppmätt ljusstyrka | Band | Uppmätt mättnad | Högst |
+|---|---|---|---|---|
+| Möbler och föremål | 47 till 126 | 40 till 140 | 0,30 till 0,75 | 0,78 |
+| Matta | 83 | 60 till 110 | 0,71 | 0,78 |
+| Golv | 73 till 179 | 65 till 190 | 0,17 till 0,59 | 0,65 |
+| Vägg | 78 till 169 | 60 till 180 | 0,20 till 0,59 | 0,65 |
+| Dörr | 80 | 60 till 105 | 0,48 | 0,55 |
+| Fönster | 105 | 75 till 135 | 0,20 | 0,30 |
+| Ikon | 53 till 121 | 45 till 135 | 0,31 till 0,67 | 0,72 |
+| Figur (katten) | 101 till 105 | 75 till 140 | 0,62 till 0,66 | 0,72 |
+
+Låg vägg och väggkrön har inga egna bilder och följer väggens band. Människorna är hopsatta av
+lager som färgas i klienten och mäts inte här.

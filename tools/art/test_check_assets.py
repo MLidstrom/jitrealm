@@ -126,6 +126,8 @@ class CheckerTests(unittest.TestCase):
     def test_icon_wrong_size(self): self.fails_with(self.with_file("icon_sword.png", icon((48, 48), 20)), "icon_sword", "size=")
     def test_icon_too_small_in_frame(self): self.fails_with(self.with_file("icon_sword.png", icon(r=12)), "icon_sword", "icon_fills_frame")
     def test_icon_light_halo(self): self.fails_with(self.with_file("icon_sword.png", icon(ring=(250, 250, 250))), "icon_sword", "no_light_halo")
+    def test_icon_too_bright(self): self.fails_with(self.with_file("icon_sword.png", icon(color=(190, 170, 150))), "icon_sword", "brightness")
+    def test_icon_too_colourful(self): self.fails_with(self.with_file("icon_sword.png", icon(color=(200, 90, 20))), "icon_sword", "saturation")
     def test_icon_empty(self): self.fails_with(self.with_file("icon_sword.png", Image.new("RGBA", (64, 64), (0, 0, 0, 0))), "icon_sword", "not_empty")
 
     # --- characters
@@ -159,10 +161,31 @@ class CheckerTests(unittest.TestCase):
         self.assertEqual(bad, 0, "\n".join(lines))
     def test_object_wrong_width(self): self.fails_with(self.with_file("obj_chair_front_right.png", chair(canvas=200)), "obj_chair_front_right", "width_vs_size")
     def test_object_width_follows_size(self): self.fails_with(self.with_file("obj_rug_front_right.png", rug(256)), "obj_rug_front_right", "width_vs_size")
-    def test_standing_object_keeps_the_narrow_saturation_band(self):
+    def test_object_too_colourful(self):
         f = good_set()
-        for view in ("front_right", "back_right"): f[f"obj_chair_{view}.png"] = (figure(140, 60, color=(120, 70, 65), canvas=(256, 200)), None)
+        for view in ("front_right", "back_right"): f[f"obj_chair_{view}.png"] = (figure(140, 60, color=(150, 60, 25), canvas=(256, 200)), None)
         self.fails_with(f, "obj_chair_front_right", "saturation")
+    def test_the_pictures_of_the_game_keep_the_bands(self):
+        assets = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "web", "static", "assets")
+        def listed(name, key):
+            with open(os.path.join(assets, "materials", name), encoding="utf-8") as fh: return json.load(fh)[key]
+        def pixels(*path): return np.asarray(Image.open(os.path.join(assets, *path)).convert("RGBA"))
+        found = []
+        for name, thing in listed("objects.json", "objects").items():
+            sheet = pixels("materials", *thing["image"].split("/"))
+            for part in ("frame", "back"):
+                if part in thing:
+                    b = thing[part]
+                    found.append((name, {"rug": "decal", "door": "door", "window": "window"}.get(name, "obj"), sheet[b["y"]:b["y"] + b["h"], b["x"]:b["x"] + b["w"]]))
+        for name, m in listed("materials.json", "materials").items():
+            if m["kind"] in ("floor", "wall"): found.append((name, m["kind"], pixels("materials", m["atlas"] + ".png")))
+        for f in sorted(os.listdir(os.path.join(assets, "icons"))): found.append((f, "icon", pixels("icons", f)))
+        for f in sorted(os.listdir(os.path.join(assets, "figures"))):
+            if f.startswith("char_") and f.endswith(".png"): found.append((f, "char", pixels("figures", f)))
+        self.assertGreater(len(found), 60)
+        for name, kind, a in found:
+            lum, sat = C.lum_sat(a); lo, hi = C.SPEC[kind]["lum"]
+            self.assertTrue(lo <= lum <= hi and sat <= C.SPEC[kind]["sat"], f"{name} as {kind}: {lum:.0f} {sat:.2f}")
     def test_object_not_in_tiles(self): self.fails_with(self.with_file("obj_sofa_front_right.png", chair()), "obj_sofa_front_right", "in_tiles_json")
     def test_object_without_view(self): self.fails_with(self.with_file("obj_chair.png", chair()), "obj_chair.png", "view_in_name")
     def test_wall_without_material(self): self.fails_with(self.with_file("wall_left_0.png", wall(True)), "wall_left_0", "material_and_side_in_name")
