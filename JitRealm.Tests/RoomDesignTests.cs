@@ -117,7 +117,7 @@ public sealed class RoomDesignTests
                 new ObjectDoc("chair", 0, 3, "s"), new ObjectDoc("table", 4, 3, "n"), new ObjectDoc("bookshelf", 4, 0, "w"),
                 new ObjectDoc("bench", 1, 1, "e"), new ObjectDoc("rug", 3, 0, "n"),
             ],
-            Spots = []
+            Spots = [new SpotDoc(3, 1, "start"), new SpotDoc(5, 1, "npcs/smith.cs", "w"), new SpotDoc(5, 2, "npcs/cat.cs")]
         };
         var source = Written(room);
 
@@ -125,6 +125,7 @@ public sealed class RoomDesignTests
 
         Assert.Null(error);
         Assert.Equal(room.Objects.OrderBy(o => (o.Tile, o.X, o.Y)), read!.Objects.OrderBy(o => (o.Tile, o.X, o.Y)));
+        Assert.Equal(room.Spots, read.Spots);
         Assert.Contains("(\"chair\", 0, 0, \"n\")", source);
         // What the plan already implies is not written out
         Assert.DoesNotContain("(\"chair\", 0, 3,", source);

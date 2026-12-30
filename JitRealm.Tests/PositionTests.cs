@@ -123,6 +123,58 @@ public sealed class PositionTests
         var bobby = await scene.World.SpawnAsync("npcs/bobby.cs", Hall);
 
         Assert.Equal((5, 3), scene.At(bobby));
+        // To the only door, at (6,2)
+        Assert.Equal("e", scene.State.Positions.FacingOf(bobby));
+    }
+
+    [Theory]
+    [InlineData(1, 1, new[] { 4, 1 }, "e")]
+    [InlineData(3, 2, new[] { 2, 0 }, "n")]
+    [InlineData(4, 0, new[] { 0, 1 }, "w")]
+    [InlineData(4, 1, new[] { 0, 0, 4, 2 }, "w")] // several doors, or none: the middle
+    [InlineData(2, 0, new int[0], "s")]
+    [InlineData(2, 1, new int[0], "s")]
+    public void AnNpcThatIsPutSomewhereFacesTheDoorOrTheMiddle(int x, int y, int[] doors, string faces) =>
+        Assert.Equal(faces, OpenPlan(null, doors.Chunk(2).Select(d => new PlanDoor(d[0], d[1], "out")).ToArray()).WayToStand(x, y));
+
+    [Fact]
+    public async Task AnNpcFacesAsItsSpotSaysAndAgainWhenItIsBack()
+    {
+        using var scene = await SceneAsync();
+        scene.World.Write(Hall, HallSource(HallRows).Replace("public IReadOnlyDictionary<char, string> Spots",
+            "public IReadOnlyList<(string Tile, int X, int Y, string Facing)> Facings => new[] { (\"npcs/bobby.cs\", 5, 3, \"n\") };\n" +
+            "    public IReadOnlyDictionary<char, string> Spots"));
+        await scene.State.Objects!.ReloadBlueprintAsync(Hall, scene.State);
+        var bobby = await scene.World.SpawnAsync("npcs/bobby.cs", Hall);
+        Assert.Equal("n", scene.State.Positions.FacingOf(bobby));
+
+        scene.State.Containers.Move(bobby, Yard);
+        scene.State.Containers.Move(bobby, Hall);
+        Assert.Equal("w", scene.State.Positions.FacingOf(bobby));
+        scene.Walk();
+
+        Assert.Equal((5, 3), scene.At(bobby));
+        Assert.Equal("n", scene.State.Positions.FacingOf(bobby));
+    }
+
+    [Theory]
+    [InlineData("blacksmith", "w")] // his anvil
+    [InlineData("shopkeeper", "w", "shop")] // over the counter
+    [InlineData("innkeeper", "n", "tavern")]
+    [InlineData("postmaster", "e", "post_office")]
+    [InlineData("hollow_keeper", "s", "keeper_hut")]
+    [InlineData("villager_tom", "n", "village_square")]
+    public async Task TheVillagersFaceTheirWorkOrWhoeverComesIn(string npc, string faces, string? room = null)
+    {
+        using var world = await TestWorld.CreateAsync();
+        var path = $"Rooms/{room ?? npc}.cs";
+        foreach (var file in new[] { "data/tiles.json", path })
+            world.Write(file, File.ReadAllText(Path.Combine(Repository.Root, "World", file)));
+        var plan = world.State.FloorPlans.Check(await world.State.Objects!.LoadAsync<IRoom>(path, world.State))!.Plan!;
+
+        var spot = Assert.Single(plan.Spots, s => s.Blueprint == $"npcs/{npc}.cs");
+
+        Assert.Equal(faces, spot.Facing ?? plan.WayToStand(spot.X, spot.Y));
     }
 
     [Fact]
@@ -134,10 +186,41 @@ public sealed class PositionTests
 
         await scene.World.RunAsync(new GoCommand(), id, "go east");
         Assert.Equal((0, 2), scene.At(id));
+        Assert.Equal("e", scene.State.Positions.FacingOf(id));
 
         await scene.World.RunAsync(new GoCommand(), id, "go west");
         Assert.Equal((6, 2), scene.At(id));
+        Assert.Equal("w", scene.State.Positions.FacingOf(id));
     }
+
+    [Theory]
+    [InlineData(2, 0, 'n', 2, 0, "s")]
+    [InlineData(2, 2, 'n', 2, 3, "n")]
+    [InlineData(0, 1, 'w', 0, 1, "e")]
+    [InlineData(4, 1, 'w', 5, 1, "w")]
+    [InlineData(0, 0, 'w', 0, 0, "e")] // in a corner the wall with the door decides
+    [InlineData(0, 0, 'n', 0, 0, "s")]
+    [InlineData(2, 1, 'w', 2, 1, "e")] // a door in a wall across the room
+    public void OneComesInWithOnesBackToTheWallTheDoorIsIn(int x, int y, char side, int wallX, int wallY, string faces)
+    {
+        var walls = new[] { new PlanWall(wallX, wallY, side, "", "", "door", "") };
+        var plan = OpenPlan(new PlanDesign([], walls, new HashSet<(int, int, char)>()));
+
+        Assert.Equal(faces, plan.WayIn(new PlanDoor(x, y, "out")));
+    }
+
+    [Theory]
+    [InlineData(2, 0, "north", "s")]
+    [InlineData(2, 2, "south", "n")]
+    [InlineData(4, 1, "gate", "w")]
+    [InlineData(0, 0, "west", "e")] // in a corner the name of the exit decides
+    [InlineData(0, 0, "north", "s")]
+    [InlineData(1, 1, "down", "e")] // stairs in the floor: towards the middle
+    public void WithoutAWallOneComesInFromTheEdgeOfThePlan(int x, int y, string exit, string faces) =>
+        Assert.Equal(faces, OpenPlan(null).WayIn(new PlanDoor(x, y, exit)));
+
+    private static ReadPlan OpenPlan(PlanDesign? design, params PlanDoor[] doors) => new(5, 3, [], doors, [], null, [], [],
+        Enumerable.Range(0, 3).Select(_ => Enumerable.Repeat(true, 5).ToArray()).ToArray(), [], null, null, design);
 
     [Fact]
     public async Task AnNpcComesInByTheDoorAndWalksToItsSpot()
@@ -147,6 +230,7 @@ public sealed class PositionTests
 
         scene.State.Containers.Move(bobby, Hall);
         Assert.Equal((6, 2), scene.At(bobby));
+        Assert.Equal("w", scene.State.Positions.FacingOf(bobby));
 
         scene.Walk();
         Assert.Equal((5, 3), scene.At(bobby));
@@ -245,6 +329,7 @@ public sealed class PositionTests
         Assert.Equal((0, 2), scene.At(leader));
         var (x, y) = scene.At(follower);
         Assert.Equal(1, Math.Abs(x) + Math.Abs(y - 2));
+        Assert.Equal("e", scene.State.Positions.FacingOf(follower));
 
         var dummy = await scene.World.SpawnLivingAsync(Yard);
         for (var i = 0; i < 50 && scene.State.Containers.GetContainer(leader) == Yard; i++)

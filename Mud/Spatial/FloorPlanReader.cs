@@ -4,7 +4,7 @@ namespace JitRealm.Mud.Spatial;
 public sealed record PlanDoor(int X, int Y, string Exit);
 
 /// <summary>A place where a blueprint stands, or where an arrival without a door is put.</summary>
-public sealed record PlanSpot(int X, int Y, string Blueprint);
+public sealed record PlanSpot(int X, int Y, string Blueprint, string? Facing = null);
 
 /// <summary>
 /// A piece of furniture or a flat thing: its upper left cell and the cells it covers as placed.
@@ -98,6 +98,44 @@ public sealed class ReadPlan
     public char[][] Cells { get; }
 
     public IReadOnlyList<PlanDoor> Doors { get; }
+
+    /// <summary>
+    /// The way one faces coming in by a door, with one's back to it. The wall the door stands in says so;
+    /// without one, the side of the cell that leads nowhere. By stairs in the middle of the floor one
+    /// faces the middle of the room.
+    /// </summary>
+    public string WayIn(PlanDoor door)
+    {
+        var at = (door.X, door.Y);
+        var side = Facing.All.FirstOrDefault(f => HasDoorOn(at, f))
+            ?? Facing.All
+                .Where(f => !CanStep(at, Facing.Beside(at, f)) && CanStep(at, Facing.Beside(at, Facing.Opposite(f))))
+                .OrderByDescending(f => door.Exit.StartsWith(f, StringComparison.OrdinalIgnoreCase))
+                .FirstOrDefault();
+        return side is not null
+            ? Facing.Opposite(side)
+            : Facing.Toward(Width / 2 - door.X, Height / 2 - door.Y) ?? "s";
+    }
+
+    /// <summary>
+    /// The way an NPC faces that stands where it was put: to the door, so that it sees who comes in. Where
+    /// several doors can be seen, or none, it faces the middle of the room.
+    /// </summary>
+    public string WayToStand(int x, int y)
+    {
+        var doors = Doors.Where(d => IsWalkable(d.X, d.Y)).ToList();
+        return (doors.Count == 1 ? Facing.Toward(doors[0].X - x, doors[0].Y - y) : null)
+            ?? Facing.Toward(Width / 2 - x, Height / 2 - y)
+            ?? "s";
+    }
+
+    // A wall is kept with the cell south or east of it
+    private bool HasDoorOn((int X, int Y) cell, string side)
+    {
+        var (x, y) = side is "s" or "e" ? Facing.Beside(cell, side) : cell;
+        var wall = side is "n" or "s" ? 'n' : 'w';
+        return Design?.Walls.Any(w => w.Opening == "door" && w.X == x && w.Y == y && w.Side == wall) == true;
+    }
 
     /// <summary>The spots that hold a blueprint (not <c>start</c>).</summary>
     public IReadOnlyList<PlanSpot> Spots { get; }
@@ -202,7 +240,7 @@ public static class FloorPlanReader
 
         var things = ReadThings(rows, legend, tiles, errors);
         var flatThings = ReadFlat(rows, legend, tiles, flat ?? [], errors);
-        ReadFacings(things, flatThings, tiles, facings ?? [], errors);
+        ReadFacings(things, flatThings, spotList, tiles, facings ?? [], errors);
 
         var design = source is null ? null : ReadDesign(source, width, height, things, errors);
         var walls = design?.Blocked ?? new HashSet<(int X, int Y, char Side)>();
@@ -400,8 +438,9 @@ public static class FloorPlanReader
     /// <summary>
     /// Gives every thing the way it faces: what is listed for its tile and upper left cell, else what
     /// its place on the plan implies. A listed way must agree with the cells the thing takes up.
+    /// A spot is listed by its blueprint; one that is not keeps null.
     /// </summary>
-    private static void ReadFacings(List<PlanThing> things, List<PlanThing> flatThings, TileCatalog tiles,
+    private static void ReadFacings(List<PlanThing> things, List<PlanThing> flatThings, List<PlanSpot> spots, TileCatalog tiles,
         IReadOnlyList<(string Tile, int X, int Y, string Facing)> facings, List<string> errors)
     {
         var listed = new Dictionary<(string, int, int), string>();
@@ -410,6 +449,8 @@ public static class FloorPlanReader
             var at = $"\"{name}\" at row {y + 1}, column {x + 1}";
             if (!Facing.IsValid(facing))
                 errors.Add($"{at} must face \"n\", \"e\", \"s\" or \"w\".");
+            else if (spots.FindIndex(s => (s.Blueprint, s.X, s.Y) == (name, x, y)) is >= 0 and var spot)
+                spots[spot] = spots[spot] with { Facing = facing };
             else if (!things.Concat(flatThings).Any(t => (t.Tile, t.X, t.Y) == (name, x, y)))
                 errors.Add($"Facings lists {at}, but no such thing stands there.");
             else

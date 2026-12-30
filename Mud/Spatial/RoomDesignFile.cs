@@ -17,8 +17,8 @@ public sealed record ObjectDoc(string Tile, int X, int Y, string Facing);
 
 public sealed record ExitDoc(int X, int Y, string Exit);
 
-/// <summary>A blueprint that stands on a cell, or <c>start</c>.</summary>
-public sealed record SpotDoc(int X, int Y, string Blueprint);
+/// <summary>A blueprint that stands on a cell, or <c>start</c>. Without a way to face, it is worked out in the game.</summary>
+public sealed record SpotDoc(int X, int Y, string Blueprint, string? Facing = null);
 
 /// <summary>
 /// A room as the room editor works on it. <see cref="Floor"/> is indexed [y][x] and holds floor
@@ -168,6 +168,8 @@ public static class RoomDesignFile
                     objects[at] = objects[at] with { Facing = (string)t[3] };
             }
 
+            var spotFacings = Tuples(type, "Facings").Where(t => Facing.IsValid((string)t[3]))
+                .ToDictionary(t => ((string)t[0], (int)t[1], (int)t[2]), t => (string)t[3]);
             var exitList = new List<ExitDoc>();
             var spotList = new List<SpotDoc>();
             for (var y = 0; y < height; y++)
@@ -176,7 +178,7 @@ public static class RoomDesignFile
                     if (doors.TryGetValue(At(x, y), out var exit))
                         exitList.Add(new ExitDoc(x, y, exit));
                     else if (spots.TryGetValue(At(x, y), out var blueprint))
-                        spotList.Add(new SpotDoc(x, y, blueprint));
+                        spotList.Add(new SpotDoc(x, y, blueprint, spotFacings.GetValueOrDefault((blueprint, x, y))));
                 }
 
             return (new RoomDoc(width, height, floor, walls, objects, exitList, spotList, exits, hidden ?? []), null);
@@ -287,8 +289,12 @@ public static class RoomDesignFile
         foreach (var exit in room.Exits)
             Mark(exit.X, exit.Y, doors, exit.Exit, exit.Exit[..1].ToUpperInvariant() + "NSEWUD");
         foreach (var spot in room.Spots)
+        {
+            if (spot.Facing is not null)
+                facings.Add((spot.Blueprint, spot.X, spot.Y, spot.Facing));
             Mark(spot.X, spot.Y, spots, spot.Blueprint,
                 spot.Blueprint == FloorPlanReader.StartSpot ? "@" : Path.GetFileName(spot.Blueprint)[..1].ToLowerInvariant());
+        }
 
         void Mark(int x, int y, SortedDictionary<char, string> into, string value, string preferred)
         {

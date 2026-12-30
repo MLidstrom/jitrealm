@@ -127,7 +127,8 @@ test('turning with the keys and from the menu on oneself', async ({ page }) => {
 	await command(page, 'south');
 	const scene = page.getByRole('img', { name: 'Scene: Millbrook Village Square' });
 	await expect(scene).toHaveAttribute('data-ready', 'true');
-	await expect.poll(() => facing).toBe(3);
+	// In by the north door, with one's back to it
+	await expect.poll(() => facing).toBe(0);
 
 	// On the command line they are letters
 	const box = page.getByRole('combobox', { name: 'Command' });
@@ -137,9 +138,9 @@ test('turning with the keys and from the menu on oneself', async ({ page }) => {
 	await box.fill('');
 	await box.blur();
 	await page.keyboard.press('q');
-	await expect.poll(() => facing).toBe(2);
-	await page.keyboard.press('e');
 	await expect.poll(() => facing).toBe(3);
+	await page.keyboard.press('e');
+	await expect.poll(() => facing).toBe(0);
 
 	// The menu stays open for the next turn
 	const me = page.getByRole('toolbar', { name: 'Things in the scene' }).getByRole('button', { name, exact: true });
@@ -147,12 +148,12 @@ test('turning with the keys and from the menu on oneself', async ({ page }) => {
 	await page.keyboard.press('Enter');
 	const right = page.getByRole('menuitem', { name: 'Turn right' });
 	await right.click();
-	await expect.poll(() => facing).toBe(0);
+	await expect.poll(() => facing).toBe(1);
 	await page.screenshot({ path: 'test-results/screens/scene-turn.png' });
 	await right.click();
-	await expect.poll(() => facing).toBe(1);
+	await expect.poll(() => facing).toBe(2);
 	await page.getByRole('menuitem', { name: 'Turn left' }).press('Enter');
-	await expect.poll(() => facing).toBe(0);
+	await expect.poll(() => facing).toBe(1);
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('menu')).toBeHidden();
 	await expect(page.getByRole('log')).not.toContainText('You turn');

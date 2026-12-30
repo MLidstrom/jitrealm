@@ -57,6 +57,7 @@ public sealed class Blacksmith : IndoorRoomBase, ISpawner, IHasCommands, IHasLin
 
     public IReadOnlyList<(string Tile, int X, int Y, string Facing)> Facings => new[]
     {
+        ("npcs/blacksmith.cs", 8, 4, "w"),
         ("torch_wall", 14, 4, "w"),
         ("torch_wall", 0, 14, "e"),
         ("torch_wall", 14, 14, "w"),

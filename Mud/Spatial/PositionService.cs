@@ -8,7 +8,7 @@ public sealed record Position(string RoomId, int X, int Y);
 
 /// <summary>
 /// Where the things in a room with a floor plan are. It follows the containers: whoever arrives is put
-/// at the door they came through, or at their spot, or at the start. An NPC that comes through a door
+/// at the door they came through with their back to it, or at their spot, or at the start. An NPC that comes through a door
 /// then walks in to its spot, or to a place a few steps in. Kept in memory only; after a restart or a
 /// reload a position is worked out when it is first asked for. Game loop thread only.
 /// Livings do not share a cell; items block nobody.
@@ -59,15 +59,28 @@ public sealed class PositionService
     }
 
     /// <summary>
-    /// The way someone faces, "s", "w", "n" or "e": as they sit, or the way they last went or turned. Null where there is no floor plan.
+    /// The way someone faces, "s", "w", "n" or "e": as they sit, or the way they last came in, went or turned.
+    /// An NPC that has done none of that faces as its spot says, else <see cref="ReadPlan.WayToStand"/>. Null
+    /// where there is no floor plan.
     /// </summary>
     public string? FacingOf(string objectId)
     {
         if (Get(objectId) is not { } at)
             return null;
-        return _state.Seats.Of(objectId) is { } seat && (seat.X, seat.Y) == (at.X, at.Y)
-            ? _state.Seats.FacingOf(objectId)
-            : _facings.GetValueOrDefault(objectId, "e");
+        if (_state.Seats.Of(objectId) is { } seat && (seat.X, seat.Y) == (at.X, at.Y))
+            return _state.Seats.FacingOf(objectId);
+        if (_facings.TryGetValue(objectId, out var way))
+            return way;
+        if (_state.Objects?.Get<IMudObject>(objectId) is IPlayer || PlanOf(at.RoomId) is not { } plan)
+            return "e";
+        return SpotsFor(objectId, plan).FirstOrDefault(s => (s.X, s.Y) == (at.X, at.Y))?.Facing ?? plan.WayToStand(at.X, at.Y);
+    }
+
+    // Back on its spot an NPC stands as it did when it was put there
+    private void Settle(string objectId)
+    {
+        if (Get(objectId) is { } at && PlanOf(at.RoomId) is { } plan && SpotsFor(objectId, plan).Any(s => (s.X, s.Y) == (at.X, at.Y)))
+            _facings.Remove(objectId);
     }
 
     /// <summary>Turns someone who stands. The next step turns them again.</summary>
@@ -107,9 +120,9 @@ public sealed class PositionService
             if (from is not null && _state.Objects?.Get<IMudObject>(objectId) is ILiving and not IPlayer
                 && DoorBack(from, to, plan) is { } door)
             {
-                var at = Put(objectId, to, plan, door);
+                var at = PutAtDoor(objectId, to, plan, door);
                 if (PlaceOfItsOwn(objectId, to, plan, (at.X, at.Y)) is { } goal)
-                    _state.Walks.Start(objectId, goal.X, goal.Y);
+                    _state.Walks.Start(objectId, goal.X, goal.Y, () => Settle(objectId));
                 return;
             }
 
@@ -133,11 +146,19 @@ public sealed class PositionService
         var spots = SpotsFor(objectId, plan);
         if (spots.Count > 0)
         {
-            var free = spots.Where(s => !IsTaken(roomId, s, objectId)).ToList();
-            return Put(objectId, roomId, plan, free.Count > 0 ? free[0] : spots[0]);
+            var spot = spots.Find(s => !IsTaken(roomId, (s.X, s.Y), objectId)) ?? spots[0];
+            return Put(objectId, roomId, plan, (spot.X, spot.Y));
         }
 
-        return Put(objectId, roomId, plan, Entrance(from, roomId, plan));
+        return PutAtDoor(objectId, roomId, plan, Entrance(from, roomId, plan));
+    }
+
+    // Whoever comes in by a door has their back to it, also when others stand there and they end up beside it
+    private Position PutAtDoor(string objectId, string roomId, ReadPlan plan, (int X, int Y) cell)
+    {
+        if (plan.Doors.FirstOrDefault(d => (d.X, d.Y) == cell) is { } door)
+            _facings[objectId] = plan.WayIn(door);
+        return Put(objectId, roomId, plan, cell);
     }
 
     private Position Put(string objectId, string roomId, ReadPlan plan, (int X, int Y) cell)
@@ -148,12 +169,11 @@ public sealed class PositionService
         return _positions[objectId] = new Position(roomId, at.X, at.Y);
     }
 
-    private static List<(int X, int Y)> SpotsFor(string objectId, ReadPlan plan)
+    private static List<PlanSpot> SpotsFor(string objectId, ReadPlan plan)
     {
         var blueprint = ObjectId.Parse(objectId).BlueprintPath;
         return plan.Spots
             .Where(s => Same(RoomKey(s.Blueprint), RoomKey(blueprint)))
-            .Select(s => (s.X, s.Y))
             .ToList();
     }
 
@@ -163,8 +183,8 @@ public sealed class PositionService
         var spots = SpotsFor(objectId, plan);
         if (spots.Count > 0)
         {
-            var free = spots.Where(s => !IsTaken(roomId, s, objectId)).ToList();
-            return free.Count > 0 ? free[0] : spots[0];
+            var spot = spots.Find(s => !IsTaken(roomId, (s.X, s.Y), objectId)) ?? spots[0];
+            return (spot.X, spot.Y);
         }
 
         var places = new List<(int X, int Y)>();

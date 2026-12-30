@@ -34,7 +34,8 @@ public interface IHasFloorPlan : IRoom
 
     /// <summary>
     /// The way things face, "n", "e", "s" or "w", by the tile and the upper left cell it covers. A
-    /// thing that is not listed faces the way its place on the plan implies.
+    /// thing that is not listed faces the way its place on the plan implies. An NPC's spot can be listed by
+    /// its blueprint; otherwise the NPC faces the door, or the middle of a room with several.
     /// </summary>
     IReadOnlyList<(string Tile, int X, int Y, string Facing)> Facings => [];
 }
