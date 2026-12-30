@@ -41,8 +41,8 @@
 		flat: [[7, 2, 3, 3, 3, 0]],
 		doors: [{ x: 7, y: 0, exit: 'north' }],
 		lights: [
-			{ x: 0, y: 4, color: hex(0xff9a3c), radius: 5, flicker: 0.05 },
-			{ x: 0, y: 0, color: hex(0xffb060), radius: 4, flicker: 0.05 }
+			{ x: 0, y: 4, color: hex(0xff9a3c), radius: 6.5, flicker: 0.05 },
+			{ x: 0, y: 0, color: hex(0xffb060), radius: 5.25, flicker: 0.05 }
 		],
 		outdoors: false,
 		ambient: 1,

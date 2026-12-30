@@ -124,8 +124,8 @@ function tree(g: Graphics, x: number, y: number, color: number): void {
 		.fill(shade(color, 1.25));
 }
 
-// A soft round spot, white in the middle and clear at the edge
-function spot(): Texture {
+// A soft round spot, white in the middle and clear at the edge. A strong one fades less near the middle
+function spot(strong = false): Texture {
 	const canvas = document.createElement('canvas');
 	canvas.width = canvas.height = 256;
 	const c = canvas.getContext('2d')!;
@@ -134,6 +134,10 @@ function spot(): Texture {
 	fade.addColorStop(1, 'transparent');
 	c.fillStyle = fade;
 	c.fillRect(0, 0, 256, 256);
+	if (strong) {
+		c.globalAlpha = 0.6;
+		c.fillRect(0, 0, 256, 256);
+	}
 	return Texture.from(canvas);
 }
 
@@ -203,6 +207,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 	const signs = new Container();
 	world.addChild(floors, ground, solids);
 	const soft = spot();
+	const flameLight = spot(true);
 
 	// The dark lies over the room; the lights are cut out of it
 	const darkRoot = new Container();
@@ -518,10 +523,10 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 			// The halo of a torch sits at its flame on the wall; what it lights stays round its cell
 			const torch = next.design && next.things.find(([index, x, y, , , facing]) => x === light.x && y === light.y && library?.object(next.tiles[index].sprite)?.mounted && !cutBehind(walls, x, y, facing));
 			const flame = torch ? mountOf(light.x, light.y, torch[5]) : at;
-			const cut = new Sprite(soft);
+			const cut = new Sprite(flameLight);
 			cut.anchor.set(0.5);
 			cut.blendMode = 'erase';
-			const glow = new Sprite(soft);
+			const glow = new Sprite(flameLight);
 			glow.anchor.set(0.5);
 			glow.blendMode = 'add';
 			glow.tint = Number.parseInt(light.color.slice(1), 16);
@@ -1069,6 +1074,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 			resize.disconnect();
 			dark.destroy(true);
 			soft.destroy(true);
+			flameLight.destroy(true);
 			// A room without a floor plan closes the scene and the next one opens a new one: nothing is left behind
 			app.destroy({ removeView: true, releaseGlobalResources: true }, { children: true });
 		}

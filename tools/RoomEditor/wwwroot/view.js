@@ -9,7 +9,7 @@ const LOW = 0.5 * SIDE;
 const MOUNT = 1.8 * SIDE; // where a torch hangs, above the heads, as in the game
 const THICK = 0.26; // of a cell
 const SPRITE = HW / 128; // the pictures of furniture are in the units of the game, twice these
-const LIGHTS = { torch_wall: [4, '255,170,80'], fireplace: [4.5, '255,150,60'], lantern_post: [3.5, '255,200,120'] };
+const LIGHTS = { torch_wall: [5.25, '255,170,80'], fireplace: [6, '255,150,60'], lantern_post: [4.5, '255,200,120'] };
 
 const paints = {
 	table: '#a97b45', bar: '#7d5430', chair: '#946a3d', bookshelf: '#5f3d22', wardrobe: '#684427', barrel: '#80562f',
@@ -364,8 +364,8 @@ export function createView(canvas, library) {
 			const at = mount ? project(...mount.at, MOUNT + SIDE * 0.2) : project(thing.x + 0.5, thing.y + 0.5, SIDE * 0.5);
 			const radius = reach * HW * 0.8;
 			const glow = ctx.createRadialGradient(at.x, at.y, 0, at.x, at.y, radius);
-			glow.addColorStop(0, `rgba(${colour},0.32)`);
-			glow.addColorStop(0.45, `rgba(${colour},0.1)`);
+			glow.addColorStop(0, `rgba(${colour},0.4)`);
+			glow.addColorStop(0.45, `rgba(${colour},0.17)`);
 			glow.addColorStop(1, `rgba(${colour},0)`);
 			ctx.fillStyle = glow;
 			ctx.fillRect(at.x - radius, at.y - radius, radius * 2, radius * 2);

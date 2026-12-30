@@ -25,9 +25,9 @@
     "wardrobe":      { "kind": "object", "material": "wood",    "sprite": "wardrobe",      "walkable": false, "height": 2 },
     "rug":           { "kind": "object", "material": "cloth",   "sprite": "rug",           "size": [3, 2], "walkable": true,  "height": 0 },
     "fireplace":     { "kind": "object", "material": "stone",   "sprite": "fireplace",     "facing": "e", "walkable": false, "height": 2,
-                       "light": { "color": "#ff9a3c", "radius": 5, "flicker": 0.08 } },
+                       "light": { "color": "#ff9a3c", "radius": 6.5, "flicker": 0.08 } },
     "torch_wall":    { "kind": "object", "material": "iron",    "sprite": "torch_wall",    "walkable": false, "height": 2,
-                       "light": { "color": "#ffb060", "radius": 4, "flicker": 0.08 } },
+                       "light": { "color": "#ffb060", "radius": 5.25, "flicker": 0.08 } },
     "tree":         { "kind": "object", "material": "wood",    "sprite": "tree",          "walkable": false, "height": 2 },
     "bed":          { "kind": "object", "material": "wood",    "sprite": "bed",           "size": [1, 2], "walkable": false, "height": 1 },
     "bench":        { "kind": "object", "material": "wood",    "sprite": "bench",         "size": [2, 1], "walkable": false, "height": 1, "seat": true },
@@ -36,6 +36,6 @@
     "armor":         { "kind": "object", "material": "iron",    "sprite": "armor",         "walkable": false, "height": 2 },
     "signpost":      { "kind": "object", "material": "wood",    "sprite": "signpost",      "walkable": false, "height": 2 },
     "lantern_post":  { "kind": "object", "material": "iron",    "sprite": "lantern_post",  "walkable": false, "height": 2,
-                       "light": { "color": "#ffc878", "radius": 4, "flicker": 0.05 } }
+                       "light": { "color": "#ffc878", "radius": 5.25, "flicker": 0.05 } }
   }
 }
