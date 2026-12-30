@@ -20,9 +20,12 @@ Surfaces that cover several cells have no painted shading, see
 model and costs money. The far side of the wall torch is put together from its
 front by `torch_back.py`, which `pack.py` calls.
 
+The door is painted lower than a wall is now. `tall_door.py`, also called by `pack.py`, puts a taller one
+together from it without stretching it: more stones, longer planks, a third hinge.
+
 The pictures in `source/` are generated with Google's Gemini image model through OpenRouter
 (2026-12-28). The terms were read 2026-12-29, see `web/static/assets/LICENSES.md`.
 
 Materials of the kind `wall` are what a wall is built of; `cover` (wallpapers, panelling) goes on its
-faces only. Both are panels of 128x256. The door and window pictures are see-through around the frame,
+faces only. Both are panels of 128x256. The door is 128x384, the full height of a wall. The door and window pictures are see-through around the frame,
 so that the face of the wall shows there.

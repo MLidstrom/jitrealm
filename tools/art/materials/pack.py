@@ -2,6 +2,7 @@
 import json, os, random
 import numpy as np
 from PIL import Image, ImageDraw
+from tall_door import tall_door
 from torch_back import torch_back
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -397,7 +398,11 @@ def panel(name, size, at):
     out.alpha_composite(im.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA"), at)
     return out
 
-pictures["door"] = panel("door", (108, 236), (10, 20))
+# The door is painted for the whole height of a wall, three times 128, and is drawn over all of it
+door = tall_door(Image.open(os.path.join(work, "door.png")))
+size = (124, round(door.height * 124 / door.width))
+pictures["door"] = Image.new("RGBA", (128, 384))
+pictures["door"].alpha_composite(door.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA"), (2, 384 - size[1]))
 pictures["window"] = panel("window", (104, 162), (12, 22))
 
 # what the things look like from behind, facing up and to the right
