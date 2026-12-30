@@ -31,7 +31,7 @@ test('a broken look loses only what is broken', () => {
 	assert.equal(layersOf(parseLook('giant')!, book), null);
 	assert.equal(layersOf(parseLook('constructor')!, book), null);
 	// Parts and colours that are not in the book
-	assert.deepEqual(parts('man_normal;skin=toString;face=9;hair=constructor/blue;top=cloak/red'), ['body_man_normal.webp', 'face_man_1.webp']);
+	assert.deepEqual(parts('man_normal;skin=toString;face=9;hair=constructor/blue;top=toga/red'), ['body_man_normal.webp', 'face_man_1.webp']);
 });
 
 test('clothes go in the order of the book, whatever order they are named in', () => {

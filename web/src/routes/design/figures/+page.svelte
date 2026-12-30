@@ -29,6 +29,10 @@
 		{ kind: 'top', part: 'shirt', main: 'linen', trim: 'linen' },
 		{ kind: 'belt', part: '', main: 'linen', trim: 'linen' },
 		{ kind: 'scarf', part: '', main: 'red', trim: 'linen' },
+		{ kind: 'glasses', part: '', main: 'linen', trim: 'linen' },
+		{ kind: 'apron', part: '', main: 'leather', trim: 'linen' },
+		{ kind: 'cloak', part: '', main: 'green', trim: 'linen' },
+		{ kind: 'visor', part: '', main: 'green', trim: 'linen' },
 		{ kind: 'hat', part: '', main: 'straw', trim: 'leather' }
 	]);
 	let turn = $state(0);
@@ -44,6 +48,8 @@
 	let pace = $state(75);
 	let dark = $state(0);
 	let failed = $state(false);
+	/** Others to show in place of the four copies: ?looks=<look>|<look> */
+	let others = $state.raw<string[]>([]);
 
 	const look = $derived(
 		[body, `skin=${skin}`, `face=${face}`, `hair=${hair || 'none'}/${hairDye}`, ...(beard ? [`beard=${beard}`] : []), ...wear.filter((w) => w.part).map((w) => `${w.kind}=${w.part}/${w.main}/${w.trim}`)].join(';')
@@ -72,13 +78,14 @@
 			const facing = ((bench ? (i < 2 ? 0 : 3) : i) + turned) % 4;
 			const seated = sitting && !(upAndDown && turn % 2);
 			const { x, y } = sitting && !seated ? cellBefore({ x: cx, y: cy }, facing) : { x: cx, y: cy };
-			return { id: `${i}`, kind: 'player', name: `Copy ${i + 1}`, sprite: 'player', look, x, y, posture: seated ? 'sitting' : undefined, facing: seated ? facing : undefined };
+			return { id: `${i}`, kind: 'player', name: `Copy ${i + 1}`, sprite: 'player', look: others.length ? others[i % others.length] : look, x, y, posture: seated ? 'sitting' : undefined, facing: seated ? facing : undefined };
 		})
 	});
 
 	const partsOf = (kind: string) => Object.entries(book?.parts ?? {}).filter(([, p]) => p.kind === kind).map(([id]) => id);
 
 	onMount(() => {
+		others = new URLSearchParams(location.search).get('looks')?.split('|') ?? [];
 		readBook().then(
 			(read) => (book = read),
 			() => (failed = true)
@@ -106,7 +113,7 @@
 		<div class="choices">
 			<label>Body <select bind:value={body}>{@render options(Object.keys(book.bodies))}</select></label>
 			<label>Skin <select bind:value={skin}>{@render options(Object.keys(book.dyes.skin))}</select></label>
-			<label>Face <select bind:value={face}>{@render options(['1', '2'])}</select></label>
+			<label>Face <select bind:value={face}>{@render options(['1', '2', '3', '4'])}</select></label>
 			<label>Hair <select bind:value={hair}><option value="">none</option>{@render options(partsOf('hair'))}</select></label>
 			<label>Hair colour <select bind:value={hairDye}>{@render options(Object.keys(book.dyes.hair))}</select></label>
 			<label>Beard <select bind:value={beard}><option value="">none</option>{@render options(partsOf('beard'))}</select></label>

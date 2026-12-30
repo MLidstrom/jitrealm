@@ -5,8 +5,11 @@ using JitRealm.Mud.AI;
 /// <summary>
 /// Maren the Hollow Keeper - a hermit who guards the old shrine in the hollow.
 /// </summary>
-public sealed class HollowKeeper : NPCBase, IHasDefaultGoal, IHasDefaultNeeds
+public sealed class HollowKeeper : NPCBase, IHasDefaultGoal, IHasDefaultNeeds, IHasAppearance, IHasOutfit
 {
+public string Appearance => "woman_slim;skin=fair;face=2;hair=braid/grey;top=shirt/grey;bottom=skirt/brown;feet=boots/leather";
+public IReadOnlyList<(string Blueprint, string Colour)> Outfit => new[] { ("Items/cloak.cs", "green"), ("Items/key_belt.cs", "") };
+
 public string? DefaultGoalType => "keep_shrine";
 public IReadOnlyList<(string NeedType, int Level)> DefaultNeeds => new[]
 {

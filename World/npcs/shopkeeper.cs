@@ -7,8 +7,11 @@ using JitRealm.Mud.AI;
 /// Barnaby Thimblewick - a friendly shopkeeper who greets visitors.
 /// Stock is stored in the shop_storage room; a sign in the shop lists prices.
 /// </summary>
-public sealed class Shopkeeper : NPCBase, IHasDefaultGoal, IHasDefaultNeeds
+public sealed class Shopkeeper : NPCBase, IHasDefaultGoal, IHasDefaultNeeds, IHasAppearance, IHasOutfit
 {
+    public string Appearance => "man_stout;skin=fair;face=3;hair=balding/grey;beard=mustache;glasses=round_glasses;top=shirt/blue;bottom=trousers/grey;feet=boots/leather";
+    public IReadOnlyList<(string Blueprint, string Colour)> Outfit => new[] { ("Items/apron.cs", "leather") };
+
     // What drives this character; the driver keeps the database in line with these
     public string? DefaultGoalType => "sell_items";
     public IReadOnlyList<(string NeedType, int Level)> DefaultNeeds => new[]

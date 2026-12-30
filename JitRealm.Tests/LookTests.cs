@@ -9,7 +9,7 @@ namespace JitRealm.Tests;
 /// <summary>How people look in the graphical client: the list of parts, the line that is sent and the command that changes it.</summary>
 public sealed class LookTests
 {
-    private const string Standard = "man_normal;skin=tan;face=1;hair=short/brown;beard=none;top=tunic/blue/linen;bottom=trousers/grey;feet=boots/leather";
+    private const string Standard = "man_normal;skin=tan;face=1;hair=short/brown;beard=none;glasses=none;top=tunic/blue/linen;bottom=trousers/grey;feet=boots/leather";
 
     private static LookCatalog Catalog()
     {
@@ -47,7 +47,8 @@ public sealed class LookTests
         Assert.Equal(Names(book.GetProperty("dyes").GetProperty("cloth")), catalog.Colours.Keys.Order());
         Assert.Equal(OfKind("hair"), catalog.Hair.Keys.Where(k => k != "none").Order());
         Assert.Equal(OfKind("beard"), catalog.Beards.Keys.Where(k => k != "none").Order());
-        Assert.Equal(OfKind("top", "bottom", "feet", "belt", "scarf", "hat"), catalog.Clothes.Keys.Order());
+        Assert.Equal(OfKind("glasses"), catalog.Glasses.Keys.Where(k => k != "none").Order());
+        Assert.Equal(OfKind("top", "bottom", "feet", "apron", "belt", "scarf", "cloak", "visor", "hat"), catalog.Clothes.Keys.Order());
         foreach (var sex in book.GetProperty("bodies").EnumerateObject().Select(b => b.Value.GetProperty("sex").GetString()))
             Assert.All(catalog.Faces.Keys, face => Assert.True(parts.TryGetProperty($"face_{sex}_{face}", out _), $"{sex} {face}"));
 
@@ -79,10 +80,10 @@ public sealed class LookTests
     [Theory]
     [InlineData(null, Standard)]
     [InlineData("", Standard)]
-    [InlineData("woman_normal;hair=braid/auburn", "woman_normal;skin=tan;face=1;hair=braid/auburn;beard=none;top=tunic/blue/linen;bottom=trousers/grey;feet=boots/leather")]
+    [InlineData("woman_normal;hair=braid/auburn", "woman_normal;skin=tan;face=1;hair=braid/auburn;beard=none;glasses=none;top=tunic/blue/linen;bottom=trousers/grey;feet=boots/leather")]
     // Unknown values, a colour too few, headgear, the body twice and things that are no part of a line at all
     [InlineData("giant;skin=green;top=tunic/red;head=straw_hat/straw/red;hair=braid/auburn/red;=;x=y;feet", Standard)]
-    [InlineData("skin=dark;man_normal", "man_normal;skin=dark;face=1;hair=short/brown;beard=none;top=tunic/blue/linen;bottom=trousers/grey;feet=boots/leather")]
+    [InlineData("skin=dark;man_normal", "man_normal;skin=dark;face=1;hair=short/brown;beard=none;glasses=none;top=tunic/blue/linen;bottom=trousers/grey;feet=boots/leather")]
     public void WhatIsNotInTheListIsAsInTheDefault(string? line, string expected)
     {
         var catalog = Catalog();
@@ -114,6 +115,11 @@ public sealed class LookTests
     [Theory]
     [InlineData("npcs/villager_tom.cs")]
     [InlineData("npcs/lily.cs")]
+    [InlineData("npcs/blacksmith.cs")]
+    [InlineData("npcs/innkeeper.cs")]
+    [InlineData("npcs/shopkeeper.cs")]
+    [InlineData("npcs/postmaster.cs")]
+    [InlineData("npcs/hollow_keeper.cs")]
     public async Task ThePeopleOfTheVillageAreMadeOfKnownParts(string blueprint)
     {
         using var world = await TestWorld.CreateAsync();
@@ -125,7 +131,7 @@ public sealed class LookTests
 
         Assert.Empty(faults);
         // The beard may be left out; the rest is said, so that a new default does not change anyone
-        Assert.Equal(LookCatalog.Keys.Where(k => k != "beard"), LookCatalog.Keys.Where(k => k != "beard" && person.ContainsKey(k)));
+        Assert.Equal(LookCatalog.Keys.Where(k => k is not ("beard" or "glasses")), LookCatalog.Keys.Where(k => k is not ("beard" or "glasses") && person.ContainsKey(k)));
         Assert.StartsWith(person["body"], Look(world, id));
     }
 
@@ -149,17 +155,17 @@ public sealed class LookTests
         // A colour that is not given stays
         await Say("appearance top shirt");
         await Say("appearance hair loose");
-        Assert.Equal("woman_normal;skin=tan;face=1;hair=loose/auburn;beard=full_beard;top=shirt/blue;bottom=trousers/grey;feet=boots/leather", Look(world, player));
+        Assert.Equal("woman_normal;skin=tan;face=1;hair=loose/auburn;beard=full_beard;glasses=none;top=shirt/blue;bottom=trousers/grey;feet=boots/leather", Look(world, player));
         // One that is new follows the first
         await Say("appearance top tunic red");
         Assert.Contains("top=tunic/red/red", Look(world, player));
 
         var before = Look(world, player);
         Assert.Contains("things to wear", await Say("appearance head straw_hat"));
-        Assert.Contains("To choose from: none, short, loose, braid", await Say("appearance hair straw_hat"));
+        Assert.Contains("To choose from: none, cropped, short, curly", await Say("appearance hair straw_hat"));
         Assert.Contains("Colours: green", await Say("appearance top shirt red;head=straw_hat"));
         Assert.Contains("Colours:", await Say("appearance top shirt red blue"));
-        Assert.Contains("man normal, woman normal", await Say("appearance body"));
+        Assert.Contains("man normal, man slim, man stout, woman normal", await Say("appearance body"));
         Assert.Contains("loose, auburn", await Say("appearance"));
         Assert.Equal(before, Look(world, player));
     }

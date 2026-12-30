@@ -38,7 +38,7 @@ test('a new player chooses their looks, sees them in the preview and is not aske
 	await box(page).getByRole('button', { name: 'Save' }).click();
 	await expect(box(page)).toBeHidden();
 	await expect(page.getByRole('log')).toContainText('Your appearance is saved.');
-	await expect.poll(() => looks.at(-1)).toBe('woman_normal;skin=tan;face=1;hair=braid/auburn;beard=none;top=tunic/blue/plum;bottom=trousers/grey;feet=boots/leather');
+	await expect.poll(() => looks.at(-1)).toBe('woman_normal;skin=tan;face=1;hair=braid/auburn;beard=none;glasses=none;top=tunic/blue/plum;bottom=trousers/grey;feet=boots/leather');
 
 	await page.reload();
 	await expect(page.getByRole('log')).toContainText('Welcome to JitRealm');
@@ -50,7 +50,7 @@ test('a new player chooses their looks, sees them in the preview and is not aske
 	await page.getByRole('button', { name: 'Got it' }).click();
 	await page.getByRole('menuitem', { name: 'Actions', exact: true }).click();
 	await page.getByRole('menuitem', { name: 'Change appearance' }).click();
-	await expect(box(page).getByRole('radio', { name: 'Woman' })).toBeChecked();
+	await expect(box(page).getByRole('radio', { name: 'Woman', exact: true })).toBeChecked();
 	await box(page).getByText('Man', { exact: true }).click();
 	await box(page).getByRole('button', { name: 'Cancel' }).click();
 	await command(page, 'appearance body');
@@ -81,7 +81,7 @@ test('the box can be used with the keyboard alone, and Escape is no', async ({ p
 	await register(page, playerName(), true);
 	await expect(box(page).getByRole('radio', { name: 'Man', exact: true })).toBeFocused();
 	await page.keyboard.press('ArrowRight');
-	await expect(box(page).getByRole('radio', { name: 'Woman' })).toBeChecked();
+	await expect(box(page).getByRole('radio', { name: 'Slim man' })).toBeChecked();
 	await page.keyboard.press('Tab');
 	await expect(box(page).getByRole('radio', { name: 'Tanned' })).toBeFocused();
 	await page.keyboard.press('Escape');

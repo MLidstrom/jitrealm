@@ -98,7 +98,8 @@ public sealed class Looks
             catalog.Faces[person["face"]],
             catalog.Skin[person["skin"]],
             catalog.Hair[hair[0]].Replace("{0}", hair.Length > 1 ? catalog.HairColours[hair[1]] : ""),
-            catalog.Beards[person["beard"]]
+            catalog.Beards[person["beard"]],
+            catalog.Glasses[person["glasses"]]
         }.Where(t => t.Length > 0).ToList();
         var body = Grammar.Indefinite(catalog.Bodies[person["body"]]);
         return traits.Count == 0 ? body : $"{body} with {Grammar.JoinList(traits)}";

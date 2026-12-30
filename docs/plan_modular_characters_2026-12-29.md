@@ -1,7 +1,7 @@
 # Plan: karaktärer som sätts ihop av delar
 
 **Datum:** 2026-12-29
-**Status (2026-12-29):** besluten B1 till B9 är tagna enligt förslagen, med tillägget att huvudbonader bara köps i affären (B10). K0 är klar. K1 är godkänd tills vidare. K2 är klar: klienten sätter ihop figurer, och de kan provas på `/design/figures`. K3 är klar: servern sparar och skickar utseenden, och spelarna, Tom och Lily syns som sammansatta figurer. K4 är klar: kläder är föremål som köps i affären, och de syns på den som bär dem. K5 är klar: utseendet står i `look`, och NPC:erna känner till det. Spelare och NPC:er kan sitta på stolar och bänkar (K5b). Näst på tur är K6.
+**Status (2026-12-30):** besluten B1 till B9 är tagna enligt förslagen, med tillägget att huvudbonader bara köps i affären (B10). K0 är klar. K1 är godkänd tills vidare. K2 är klar: klienten sätter ihop figurer, och de kan provas på `/design/figures`. K3 är klar: servern sparar och skickar utseenden, och spelarna, Tom och Lily syns som sammansatta figurer. K4 är klar: kläder är föremål som köps i affären, och de syns på den som bär dem. K5 är klar: utseendet står i `look`, och NPC:erna känner till det. Spelare och NPC:er kan sitta på stolar och bänkar (K5b). K6 är klar: spelaren väljer utseende i en ruta. K7 är klar: alla kroppar, delar och bybor är ritade och godkända. Kvar är K8 (porträtt), som är valfritt.
 **Målgrupp:** utvecklare, den som ritar och den som godkänner (Mats)
 **Mål:** varje spelare och bybo ska kunna ha eget kön, egen kroppsform, frisyr, ansikte och egna kläder. Byter någon kläder ska det synas i scenen, stå i `look` och kännas till av NPC:erna.
 **Hör ihop med:**
@@ -78,7 +78,7 @@ woman_normal;skin=tan;face=2;hair=braid/auburn;top=tunic/blue/linen;bottom=skirt
 ```
 
 - Namnen består bara av små bokstäver, siffror och understreck.
-- Ett plagg har upp till två färger: huvudfärgen och en andra, till exempel för ärmarna eller hattbandet. Den andra skickas bara när plagget har en, för att raden ska hålla sig kort. Längsta möjliga rad är 195 tecken, och gränsen är 200.
+- Ett plagg har upp till två färger: huvudfärgen och en andra, till exempel för ärmarna eller hattbandet. Den andra skickas bara när plagget har en, för att raden ska hålla sig kort. Längsta möjliga rad är 265 tecken, och gränsen är 270.
 - Ett rum skickar högst 18 000 tecken utseenden, ungefär 140 vanliga personer. De som kommer därefter ritas i enkel form.
 - En okänd del eller färg utelämnas eller får en vanlig färg. En okänd kropp ger den enkla formen.
 - Servern bygger raden från grundutseendet och det som är påtaget. Klienten får aldrig själv påstå hur någon ser ut.
@@ -291,11 +291,11 @@ Kvar: den som sitter på golvet (`sit` utan möbel) ritas stående. NPC:er som �
 
 ### K7. Alla kroppar, delar och bybor
 
-- [ ] K7.1 [R] Smal och kraftig kropp för man och kvinna. Alla plagg ritas om av skriptet.
-- [ ] K7.2 [R] Resten av delarna i avsnitt 8 och tabellen i 4.1.
-- [ ] K7.3 [C] Alla sju i avsnitt 8 får sina utseenden. Text och bild ska säga samma sak.
-- [ ] K7.4 [C] Uppdatera jämförelsebilderna och stilguidens avsnitt 11.6.
-- [ ] K7.5 [M] Godkänn byborna i spelet.
+- [x] K7.1 [R] Smal och kraftig kropp för man och kvinna. Alla plagg ritas om av skriptet. (2026-12-30: 100 filer, 5,2 MB. Bara det som syns i rummet hämtas.)
+- [x] K7.2 [R] Resten av delarna i avsnitt 8 och tabellen i 4.1. (2026-12-30: fyra ansikten, åtta frisyrer, åtta hårfärger, sex hudfärger, fyra skägg, runda glasögon, skjorta med uppkavlade ärmar, förkläde, mantel, väska, bälte med nycklar och ögonskärm. De fem sista är föremål. Förkläde, mantel och väska säljs i affären.)
+- [x] K7.3 [C] Alla sju i avsnitt 8 får sina utseenden. Text och bild ska säga samma sak. (2026-12-30: kvar i text men inte i bild: posttjänstemannens krumma rygg och de små amuletterna i Marens fläta.)
+- [x] K7.4 [C] Uppdatera jämförelsebilderna och stilguidens avsnitt 11.6. (2026-12-30: rumsbilderna visar bara spelaren, så byborna fick fyra egna bilder, stående och sittande. Testet läser utseende och kläder från filerna i `World/`.)
+- [x] K7.5 [M] Godkänn byborna i spelet. (2026-12-30: godkända.)
 
 ### K8. Porträtt (valfritt)
 

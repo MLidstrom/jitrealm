@@ -32,7 +32,8 @@ test('everything that can be chosen has its words in both languages', () => {
 		skin: Object.keys(looks.skin),
 		face: Object.keys(looks.faces),
 		hair: Object.keys(looks.hair),
-		beard: Object.keys(looks.beards)
+		beard: Object.keys(looks.beards),
+		glasses: Object.keys(looks.glasses)
 	};
 	for (const slot of ['top', 'bottom', 'feet']) choices[slot] = Object.keys(looks.clothes).filter((name) => looks.clothes[name].slot === slot);
 

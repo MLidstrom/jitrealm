@@ -17,18 +17,22 @@ LEATHER, LEATHER_D = "#573018", "#160a0a"
 
 # From the back to the front, as each view is laid
 ORDER = {
-    "front": ["cape", "hair_behind", "leg_far", "leg_near", "arm_far", "hips", "torso", "belt", "neck", "collar", "throat",
+    "front": ["cape", "hair_behind", "leg_far", "leg_near", "arm_far", "hips", "torso", "apron", "belt", "neck", "collar", "throat",
               "head", "beard", "features", "ear", "braid", "hair", "hat", "arm_near"],
-    "back": ["leg_far", "leg_near", "arm_far", "hips", "torso", "belt", "neck", "head", "beard", "collar", "hair", "ear",
+    "back": ["leg_far", "leg_near", "arm_far", "hips", "torso", "apron", "belt", "neck", "head", "beard", "collar", "hair", "ear",
              "cape", "hair_behind", "hat", "arm_near"],
 }
 # In one slot, what is worn over what
-KINDS = ["body", "face", "beard", "bottom", "feet", "top", "belt", "scarf", "hair", "hat"]
+KINDS = ["body", "face", "beard", "glasses", "bottom", "feet", "top", "apron", "belt", "scarf", "cloak", "hair", "visor", "hat"]
 
-# up: height; sh: shoulders to the side; each ring (sideways, forward); arm and leg: thickness; hl: hips to the side
+# up: height; sh: shoulders to the side; each ring (sideways, forward); arm and leg: thickness; hl: hips to the side; belly: how far it stands out
 BODIES = {
     "man_normal": dict(sex="man", up=1, sh=21, top=(21, 10), chest=(21.5, 15), waist=(17, 13.5), hip=(21.5, 17), hl=10, arm=1, leg=1, neck=1, bust=0),
     "woman_normal": dict(sex="woman", up=.955, sh=17.2, top=(17, 9), chest=(17.6, 13), waist=(13.6, 11.2), hip=(19.6, 16), hl=9.4, arm=.84, leg=.92, neck=.82, bust=4.6),
+    "man_slim": dict(sex="man", up=1.005, sh=17.6, top=(17.4, 8.6), chest=(17.4, 11.8), waist=(13.6, 10.6), hip=(17.4, 14), hl=8.8, arm=.8, leg=.84, neck=.84, bust=0),
+    "man_stout": dict(sex="man", up=.985, sh=26, top=(26, 13), chest=(28.6, 21.5), waist=(30, 24.5), hip=(29.4, 23), hl=13.4, arm=1.36, leg=1.26, neck=1.32, bust=0, belly=5),
+    "woman_slim": dict(sex="woman", up=.965, sh=15, top=(14.8, 7.8), chest=(15, 11), waist=(11.4, 9.4), hip=(16.4, 13.6), hl=8.2, arm=.7, leg=.8, neck=.74, bust=3.4),
+    "woman_stout": dict(sex="woman", up=.955, sh=23.6, top=(23.4, 12), chest=(25, 18.4), waist=(24.6, 19.6), hip=(28.6, 22.4), hl=13, arm=1.28, leg=1.2, neck=1.1, bust=6, belly=2.5),
 }
 
 class Tall(Cam):
@@ -90,6 +94,8 @@ class Fig:
             Wr = (E[0]+27*math.sin(a2), s*(sh+2+out), E[2]-27*math.cos(a2))
             Hd = (Wr[0]+9*math.sin(a2+.1), s*(sh+out), Wr[2]-9*math.cos(a2+.1))
             self.arms[s] = tuple(self.P(*p) for p in (S, E, Wr, Hd))
+        # How much further out the front of the waist is than that of the normal man
+        self.belly = max(0, b["waist"][1]-13.5)+b.get("belly", 0)
     def bent(self, u): return self.lean*max(0, u-113)
     def u(self, f, r, u): return self.P(f+self.bent(u), r, u+self.dz)
     def ring(self, u, ab, f=0, r=0, grow=0, **k): return self.P.ring(f+self.bent(u), r, u+self.dz, ab[0]+grow, ab[1]+grow, **k)
@@ -106,6 +112,7 @@ class Fig:
         return [p for s in (1, -1) for p in self.thigh(s, t, r)]
     def torso(self, grow=0):
         b = self.b; p = self.ring(120, b["waist"], grow=grow)+self.ring(160, b["chest"], f=1, grow=grow)+self.ring(180, b["top"], grow=grow*.6)
+        if b.get("belly"): p += self.ring(134, b["waist"], f=b["belly"], grow=grow)
         if b["bust"]: p += self.ring(158, (b["chest"][0]*.8, b["chest"][1]*.62), f=1+b["bust"], grow=grow)
         return hull(p)
 
@@ -178,7 +185,7 @@ def torso_marks(F):
     b = F.b; k = b["chest"][0]/21.5; det = ""
     if F.front:
         for a in ([(8, 16, 132), (12, 9, 138), (14, 3, 136)], [(6, 20, 146), (11, 13, 150)], [(14, -6, 134), (9, -14, 142)]):
-            det += line(smooth([F.u(f, r*k, u) for f, r, u in a]), G_D, 1.4, .45)
+            det += line(smooth([F.u(f+F.belly, r*k, u) for f, r, u in a]), G_D, 1.4, .45)
         if b["bust"]: det += line(smooth([F.u(12, 13*k, 153), F.u(17, 7*k, 149.5), F.u(16.5, 0, 152), F.u(16, -7*k, 149.5), F.u(9, -14*k, 153)]), G_D, 1.6, .42)
     else:
         a, c = F.u(-14, 0, 176), F.u(-14, 0, 126); det += line(smooth([a, lerp(a, c, .5), c]), G_D, 1.2, .5)
@@ -195,14 +202,14 @@ def tunic(F):
     skirt = grey(D, poly(hl), det+hem_line(hem, 4.4), d=10, hi=.42)
     det = torso_marks(F)
     if F.front:
-        a, c = F.u(15+b["bust"]*.5, -1, 178), F.u(14, -1, 124); det += line(smooth([a, lerp(a, c, .5), c]), G_D, 1.5, .75)
+        a, c = F.u(15+b["bust"]*.5, -1, 178), F.u(14+F.belly, -1, 124); det += line(smooth([a, lerp(a, c, .5), c]), G_D, 1.5, .75)
         for t in (.42, .6, .78):
             m = lerp(a, c, t); det += f'<circle cx="{m[0]+.3}" cy="{m[1]}" r="1.7" fill="{G_L}" stroke="{G_D}" stroke-width=".8"/>'
     return {"hips": skirt, "torso": grey(D, poly(F.torso()), det, d=11, hi=.42)}
 
 def tunic_sleeves(F): return {"arm_far": sleeve(F, -1), "arm_near": sleeve(F, 1)}
 
-def shirt(F):
+def shirt(F, to=.78, puff=1.4):
     D, b = F.D, F.b; det = torso_marks(F); o = {}
     if F.front:
         a, c = F.u(14+b["bust"]*.4, -1, 181), F.u(16+b["bust"], -1, 158); det += line(smooth([a, lerp(a, c, .5), c]), G_D, 1.8, .8)
@@ -211,7 +218,15 @@ def shirt(F):
     ring = F.ring(179, (b["top"][0]*.62, 10.5), f=1)+F.ring(186, (9.6*b["neck"], 9.4*b["neck"]), f=1.5)
     inner = path(poly(F.ring(186, (8.6*b["neck"], 8.2*b["neck"]), f=1.5)), "#303030") if F.front else ""
     o["collar"] = grey(D, poly(hull(ring)), inner, d=4, hi=.5, ao=.35)
-    for slot, s in (("arm_far", -1), ("arm_near", 1)): o[slot] = sleeve(F, s, to=.78, puff=1.4)
+    for slot, s in (("arm_far", -1), ("arm_near", 1)): o[slot] = sleeve(F, s, to=to, puff=puff)
+    return o
+
+def rolled_shirt(F):
+    """The sleeves are rolled up over the elbows."""
+    o = shirt(F, .06, .8)
+    for slot, s in (("arm_far", -1), ("arm_near", 1)):
+        s_, e, w, h = F.arms[s]; g = F.b["arm"]; a, c = lerp(s_, e, .86), lerp(e, w, .1)
+        o[slot] += grey(F.D, tube([(*a, 9.4*g), (*c, 9.2*g)]), line(smooth([(a[0]-9*g, a[1]+3), (a[0], a[1]+6), (a[0]+9*g, a[1]+3)]), G_D, 1.4, .6), d=4, hi=.55, ao=.35)
     return o
 
 def trousers(F):
@@ -222,7 +237,7 @@ def trousers(F):
                        line(smooth([(k[0]-7, k[1]+1), (k[0], k[1]+4), (k[0]+8, k[1]+2)]), G_D, 1.3, .6)+line(smooth([(k[0]-6, k[1]-8), (k[0]+2, k[1]-5)]), G_D, 1.1, .45), d=8, hi=.35)
         seat += F.thigh(s, .3, 12) if F.sits else F.ring(93, (12.2*g, 14*g), f=F.leg_at(s, 93+F.dz)*.85, r=s*b["hl"])
     hl = hull(F.ring(122, b["waist"], grow=.6)+F.ring(106, b["hip"], grow=-.4)+seat)
-    fly = line(smooth([F.u(15, 0, 119), F.u(17, 0, 108), F.u(13, 0, 95)]), G_D, 1.3, .6) if F.front else line(smooth([F.u(-14, 0, 118), F.u(-17, 0, 106), F.u(-12, 0, 93)]), G_D, 1.4, .6)
+    fly = line(smooth([F.u(15+F.belly, 0, 119), F.u(17+F.belly, 0, 108), F.u(13+F.belly*.6, 0, 95)]), G_D, 1.3, .6) if F.front else line(smooth([F.u(-14, 0, 118), F.u(-17, 0, 106), F.u(-12, 0, 93)]), G_D, 1.4, .6)
     o["hips"] = grey(D, poly(hl), fly, d=9, hi=.35)
     return o
 
@@ -258,7 +273,7 @@ def boots(F):
         o[slot] = x+grey(D, smooth([loc(*p) for p in ((-11, -6), (-6, -9.4), (0, -10.4), (6, -9.4), (11, -6), (10.8, -2.4), (5.5, .8), (0, 1.8), (-5.5, .8), (-10.8, -2.4))], True), d=4, fill="#a8a8a8", ao=.35)
     return o
 
-def belt(F):
+def belt(F, keys=False):
     D, b = F.D, F.b; t0, t1 = (-45, 135) if F.front else (-135, 45); k = dict(grow=1.6, t0=t0, t1=t1)
     o = D.part(poly(F.ring(125, b["waist"], **k)+F.ring(117, b["waist"], **k)[::-1]), LEATHER, line(poly(F.ring(123.6, b["waist"], grow=1.6), False), "#c08a52", .8, .55), d=4.5, dark=LEATHER_D, light="#e0a468")
     if F.front:
@@ -266,11 +281,79 @@ def belt(F):
         o += D.part(poly([(c[0]-5, c[1]-4.2), (c[0]+3.6, c[1]-6.2), (c[0]+3.6, c[1]+3.4), (c[0]-5, c[1]+5.2)]), "#b08d4d", path(poly([(c[0]-2.6, c[1]-1.8), (c[0]+1.4, c[1]-2.8), (c[0]+1.4, c[1]+1.4), (c[0]-2.6, c[1]+2.3)]), "#2a160e"), d=3, dark="#3a2412", light="#ffe7a4", hi=.8, ao=.3)
         t = [F.u(x+.5, -6, 117), F.u(x+2.5, -6.5, 106), F.u(x+2.5, -7, 98)]
         o += D.part(tube([(*t[0], 2.6), (*t[1], 2.8), (*t[2], 2.2)]), LEATHER, d=3, dark=LEATHER_D, light="#e0a468", ao=.35)
+    if keys:
+        c = F.u(9 if F.front else -7, b["waist"][0]+1, 107); iron = "#8d8a88"
+        ring = f'<circle cx="{c[0]:.2f}" cy="{c[1]:.2f}" r="5.4" fill="none" stroke="#1a1310" stroke-width="3.4"/><circle cx="{c[0]:.2f}" cy="{c[1]:.2f}" r="5.4" fill="none" stroke="{iron}" stroke-width="1.7"/>'
+        for x, n in ((-4, 13), (0, 16), (4.2, 12)):
+            k = [(c[0]+x*.8, c[1]+4.4), (c[0]+x*1.3, c[1]+4+n)]; bit = [(k[1][0], k[1][1]-1.4), (k[1][0]+3.2, k[1][1]-1.4)]
+            ring += line(poly(k, False), "#1a1310", 3.6)+line(poly(bit, False), "#1a1310", 4)+line(poly(k, False), "#a29d98", 1.7)+line(poly(bit, False), "#a29d98", 2)
+        return {"belt": o+ring}
     c = F.u(8 if F.front else -7, b["waist"][0], 109)          # pouch on the right hip, seen in both views
     o += D.part(smooth([(c[0]-7.5, c[1]-7), (c[0]+7, c[1]-7), (c[0]+8.5, c[1]+4), (c[0]+3, c[1]+9), (c[0]-5, c[1]+8.6), (c[0]-9, c[1]+3)], True), "#7a4a28",
                 path(smooth([(c[0]-9, c[1]-8), (c[0]+9, c[1]-8), (c[0]+8, c[1]-1), (c[0], c[1]+3), (c[0]-8.5, c[1]-1)], True), "#8d5932", stroke="#1f0f0c", stroke_width="1")
                 + f'<circle cx="{c[0]}" cy="{c[1]+.6}" r="1.6" fill="#d2ab63" stroke="#1f0f0c" stroke-width=".7"/>', d=5, dark="#1f0f0c", light="#f0b67c", hi=.45)
     return {"belt": o}
+
+def key_belt(F): return belt(F, True)
+
+def satchel(F):
+    """A bag on the right hip, with its strap over the left shoulder."""
+    D, b = F.D, F.b; w = b["waist"]; k = dict(dark=LEATHER_D, light="#e0a468")
+    on = lambda u, ab, t, f=0: F.ring(u, ab, f=f, grow=1.2, n=1, t0=t, t1=t)[0]
+    d = b["bust"]*.6; mid = b.get("belly", 0)*.8
+    strap = [on(182, (b["top"][0]*.7, 7), 165), on(172, b["top"], 128), on(152, b["chest"], 96, 1+d), on(134, w, 66, mid), on(116, w, 28)] if F.front \
+        else [on(182, (b["top"][0]*.7, 7), 195), on(172, b["top"], 232), on(152, b["chest"], 264), on(134, w, 296), on(116, w, 330)]
+    o = D.part(tube([(*p, 2.3) for p in strap]), LEATHER, line(smooth([(x-.6, y-.8) for x, y in strap]), "#c08a52", .8, .6), d=3, ao=.4, **k)
+    c = F.u(6 if F.front else -5, w[0]+2, 100)
+    bag = [(-11, -10), (0, -11), (11, -10), (12.6, 4), (10.4, 11), (0, 12.6), (-10.6, 11), (-12.6, 3)]; flap = [(-11.8, -11), (0, -12.4), (11.8, -11), (12, -1), (7, 4), (0, 5.4), (-7, 4), (-12, -1)]
+    at = lambda ps: smooth([(c[0]+x, c[1]+y) for x, y in ps], True)
+    o += D.part(at(bag), "#6a3f22", d=5, hi=.4, **k)+D.part(at(flap), "#8a5832", line(at([(x*.86, y*.84) for x, y in flap]), "#d9a566", .7, .5, stroke_dasharray="1.6 1.6"), d=4.5, hi=.5, ao=.4, **k)
+    return {"belt": o+D.part(poly([(c[0]-2, c[1]+1), (c[0]+2, c[1]+1), (c[0]+2, c[1]+8), (c[0]-2, c[1]+8)]), "#b08d4d", d=2, dark="#3a2412", light="#ffe7a4", ao=.2)}
+
+def apron(F):
+    """With a bib: over the front, and tied behind."""
+    D, b = F.D, F.b; w = b["waist"]; belly = b.get("belly", 0)
+    arc = lambda u, ab, t, f=0, grow=1.4: F.ring(u, ab, f=f, grow=grow, t0=t, t1=180-t)
+    if not F.front:
+        o = "".join(grey(D, tube([(*F.ring(179, b["top"], grow=.6, n=1, t0=a, t1=a)[0], 2.4), (*F.ring(150, b["chest"], grow=.8, n=1, t0=m, t1=m)[0], 2.4), (*F.ring(123, w, grow=1, n=1, t0=z, t1=z)[0], 2.4)]), d=3, ao=.35) for a, m, z in ((228, 262, 292), (312, 278, 248)))
+        o += grey(D, poly(F.ring(124.5, w, grow=1.4, t0=180, t1=360)+F.ring(119, w, grow=1.8, t0=180, t1=360)[::-1]), d=3.4, ao=.3)
+        c = F.ring(121, w, grow=1.6, n=1, t0=270, t1=270)[0]; at = lambda ps: smooth([(c[0]+x, c[1]+y) for x, y in ps], True)
+        for ps in ([(-1, 0), (-5, 10), (-7, 19), (-3, 20), (-.4, 10)], [(1, 0), (3, 9), (3, 21), (7, 20), (6, 9)], [(0, 0), (-6, -5), (-11, -3), (-10, 3), (-5, 3)], [(0, 0), (6, -4), (11, -1), (10, 5), (5, 4)]): o += grey(D, at(ps), d=2.6, ao=.3)
+        return {"apron": o+grey(D, poly(circ(c, 2.6)), d=2, ao=.2)}
+    bib = arc(169, b["chest"], 60, 1)+arc(150, b["chest"], 42, 1+b["bust"]*.7, 1.6)[::-1]+arc(134, w, 34, belly)[::-1]+arc(121, w, 20)[::-1]
+    straps = "".join(grey(D, tube([(*F.ring(168, b["chest"], f=1, grow=1.2, n=1, t0=t, t1=t)[0], 2.3), (*F.ring(178, b["top"], grow=1, n=1, t0=a, t1=a)[0], 2.3), (*F.ring(186, (8.6*b["neck"], 8*b["neck"]), f=1, n=1, t0=z, t1=z)[0], 2.2)]), d=3, ao=.3) for t, a, z in ((66, 52, 20), (114, 128, 160)))
+    marks = "".join(line(smooth([F.u(f+F.belly, r, u) for f, r, u in q]), G_D, 1.3, .4) for q in ([(12, 9, 150), (15, 3, 144)], [(14, -8, 138), (15, -2, 133)]))
+    low = [p for s in (1, -1) for p in F.thigh(s, .84, 12.6)] if F.sits else [p for s in (1, -1) for p in F.ring(56, (13.4*b["leg"], 16.6*b["leg"]), f=F.leg_at(s, 56+F.dz)*.8, r=s*b["hl"], t0=8, t1=172)]
+    hl = hull(arc(122, w, 8)+arc(106, b["hip"], 6, grow=1.8)+low)
+    o = grey(D, poly(hl), folds(hl, F.u(8, 0, 118), 9, [(-.5, .4, 1.5), (0, .45, 1.8), (.5, .4, 1.5)])+hem_line(low, 3.4, 1.4, op=.5), d=9, hi=.4)
+    p = F.u(b["hip"][1]+3, b["hip"][0]*.42, 97)
+    if not F.sits: o += line(smooth([(p[0]-7, p[1]-3), (p[0]-6, p[1]+8), (p[0]+5, p[1]+11), (p[0]+6, p[1]+1)]), G_D, 1.3, .65)+line(smooth([(p[0]-7, p[1]-3), (p[0]+6, p[1]+1)]), G_L, 1.3, .5)
+    o += straps
+    o += grey(D, poly(hull(bib)), marks+line(poly(arc(166.6, b["chest"], 62, 1), False), G_L, 1.2, .55), d=7, hi=.4)
+    return {"apron": o+grey(D, poly(arc(124.6, w, 4, grow=2)+arc(119, w, 4, grow=2.4)[::-1]), d=3.4, ao=.3)}
+
+def cloak(F):
+    """Over the shoulders and down to the calves, with the hood down."""
+    D, b = F.D, F.b; sh = b["sh"]; k = sh/21; o = {}
+    far = min(F.leg_at(s, 30+F.dz) for s in (1, -1)); low = 66 if F.sits else 27
+    hem = F.ring(low, (sh+7, 15), f=-7 if F.sits else -5+far*.42)
+    side = F.ring(150, (sh+5, b["chest"][1]+2), f=-2)+F.ring(110, (max(sh+5, b["hip"][0]+4), b["hip"][1]), f=-4)
+    neck, over = F.ring(187, (10.4*b["neck"], 9.6*b["neck"]), f=1), F.ring(172, (sh+4.5, b["top"][1]+5))
+    hl = hull(over+side+hem)
+    if F.front:
+        o["cape"] = grey(D, poly(hl), folds(hl, F.u(-8, 0, 168), 16, [(-.86, .6, 2), (-.6, .4, 1.5), (.62, .45, 1.6), (.88, .6, 2)]), d=9, fill="#6c6c6c", hi=.3)
+        L = lambda q, w, op: line(smooth([F.u(f*k, r*k, u) for f, r, u in q]), G_D, w, op)
+        c = F.u(b["top"][1]+3+b["bust"]*.3, -1, 177)
+        o["collar"] = grey(D, poly(hull(neck+over)), L([(6, 7, 186), (13, 10, 172)], 1.5, .5)+L([(2, 10, 186), (6, 19, 172)], 1.4, .45)+L([(9, -7, 186), (13, -12, 172)], 1.5, .5)+L([(11, 0, 186), (17, -1, 170)], 2, .7)+path(poly(F.ring(187, (8.6*b["neck"], 8*b["neck"]), f=1)), "#303030"), d=6, hi=.45) \
+            + f'<circle cx="{c[0]:.2f}" cy="{c[1]:.2f}" r="3" fill="{G_L}" stroke="{G_D}" stroke-width="1.1"/>'
+    else:
+        hood = [F.u(f*k, r*k, u) for f, r, u in ((-7, 14, 191), (-10, 0, 195), (-6, -14, 192), (-15, -13, 174), (-21, -1, 160), (-16, 12, 171))]
+        o["cape"] = grey(D, poly(hull(neck+over+side+hem)), folds(hl, F.u(-12, 0, 166), 15, [(-.78, .5, 1.8), (-.45, .45, 1.6), (-.1, .6, 2.3), (.24, .45, 1.6), (.52, .55, 2), (.8, .45, 1.6)])+hem_line(hem, 4), d=11, hi=.42) \
+            + grey(D, smooth(hood, True), line(smooth([F.u(-12*k, 11*k, 184), F.u(-18*k, 0, 177), F.u(-12*k, -12*k, 185)]), G_D, 2, .6)+line(smooth([F.u(-15*k, 9*k, 175), F.u(-19*k, 0, 168), F.u(-14*k, -10*k, 176)]), G_D, 1.4, .5), d=7, hi=.5)
+    for slot, s in (("arm_far", -1), ("arm_near", 1)):
+        s_, e, w, h = F.arms[s]; g = b["arm"]; c = lerp(e, w, .12)
+        o[slot] = grey(D, tube([(*s_, 11*g), (*lerp(s_, e, .5), 12*g), (*c, 12.6*g)]), line(smooth([(s_[0]-2, s_[1]+4), (lerp(s_, c, .6)[0]-3, lerp(s_, c, .6)[1]), (c[0]-4, c[1]+8)]), G_D, 1.6, .5)+line(smooth([(s_[0]+4, s_[1]+6), (c[0]+4, c[1]+9)]), G_D, 1.4, .45), d=7, hi=.42)
+    return o
 
 def scarf(F):
     D, u, k = F.D, F.u, F.b["top"][0]/21
@@ -288,8 +371,9 @@ def scarf(F):
 def T(pts, close=True): return smooth([(HX+x, HY+y) for x, y in pts], close)
 def strands(ps, col, w, o, dx=0, dy=0): return "".join(line(T([(x+dx, y+dy) for x, y in p], False), col, w, o) for p in ps)
 
-def face(D, front, woman, old):
-    o = {}
+def face(D, front, woman, kind):
+    """1 smooth, 2 lined, 3 broad with a round nose and red cheeks, 4 narrow with a sharp nose."""
+    o = {}; old = kind == 2
     ear = [(-13.6, -2), (-10.6, -3), (-9.4, 1), (-10.8, 6), (-13.4, 5)] if front else [(9.4, -2), (12.6, -3.2), (14, .6), (12.6, 5.4), (10, 5.6), (8.8, 2)]
     o["ear"] = grey(D, T(ear), line(T([(-12, 0), (-10.8, 2), (-12, 4)] if front else [(11, 0), (12.4, 1), (11.2, 3.8)], False), G_D, 1, .7), d=2.5, ink=.5, ao=.3)
     if not front:
@@ -300,14 +384,19 @@ def face(D, front, woman, old):
         return o
     shape = [(-12.4, -8), (-12.6, 2), (-9.4, 9.6), (-2, 15.6), (6, 18.6), (10.4, 16.4), (13.9, 9), (15.3, 0), (14, -10), (4, -17), (-8, -15)] if woman \
         else [(-13, -8), (-13, 3), (-9, 11), (-1, 17), (7, 20), (12, 17), (15.5, 9), (16.5, 0), (15, -10), (4, -17), (-8, -15)]
+    if kind == 3: shape = [(x*1.04+(.5 if y > 4 else 0), y*(1.03 if y > 0 else 1)) if y > 12 or y < 0 else (x*1.11, y+1.4) for x, y in shape]
+    if kind == 4: shape = [(x*.9+.8, y*1.05) if y > 4 else (x*.96, y) for x, y in shape]
     k = .32 if woman else .45
     d = path(T([(-3, -4), (3, -5.5), (5.5, -1), (4, 3), (-2, 2.5)]), "#484848", opacity=k)+path(T([(9, -4.5), (14, -4), (15.5, 0), (13, 3), (9.5, 1)]), "#484848", opacity=k)
-    if woman: d += path(T([(7.4, -1), (9.2, 3.4), (10, 5), (8.2, 6), (6.2, 5.2), (6.8, 2)]), "#a0a0a0")+line(T([(9.9, 4.2), (8.4, 6.2), (6.4, 5.4)], False), "#3a3a3a", 1, .75)
+    if kind == 3: d += path(T([(7, -.6), (10, 2.4), (11.4, 5), (9.4, 7.6), (6, 7.2), (4.8, 4.4)]), "#a8a8a8")+line(T([(11, 3.6), (11.2, 6), (8.8, 7.8), (5.6, 7)], False), "#303030", 1.1, .8)+f'<ellipse cx="{HX+8.6}" cy="{HY+4.2}" rx="1.5" ry="1.1" fill="#e4e4e4" opacity=".7"/>'
+    elif kind == 4: d += path(T([(7.4, -3), (10.4, .6), (13.4, 6.6), (10, 7.4), (7, 6.2)]), "#a2a2a2")+line(T([(8.8, -2.4), (11.4, 1.2), (13.6, 6.6), (10.4, 7.6), (7.4, 6.6)], False), "#2c2c2c", 1.2, .9)+line(T([(7.6, -1), (8.8, 4)], False), "#e4e4e4", 1.1, .7)+strands([[(4, 8), (2.6, 12)], [(-4, 3.6), (-1, 4.6), (2, 4)]], "#3c3c3c", .9, .45)
+    elif woman: d += path(T([(7.4, -1), (9.2, 3.4), (10, 5), (8.2, 6), (6.2, 5.2), (6.8, 2)]), "#a0a0a0")+line(T([(9.9, 4.2), (8.4, 6.2), (6.4, 5.4)], False), "#3a3a3a", 1, .75)
     else: d += path(T([(7.2, -2), (9.6, 3.6), (10.6, 5.6), (8.4, 7), (5.6, 6), (6.4, 2)]), "#9c9c9c")+line(T([(9, 0), (10.9, 5.4), (8.6, 7.2), (5.6, 6.2)], False), "#303030", 1.1, .85)+line(T([(7, .5), (7.4, 4)], False), "#e0e0e0", 1.2, .8)
     if old: d += strands([[(-4.6, 4), (-1, 5.2), (3, 4.4)], [(4.6, 7), (2.4, 10.4), (2.6, 13)], [(12, 6.6), (13.2, 9.6)], [(-3, -9.4), (4, -11), (12, -9.8)], [(-1, -12.4), (5, -13.8), (11, -12.6)], [(-8, 2), (-5.6, 1.2)]], "#3c3c3c", .9, .6)
     o["head"] = grey(D, T(shape), d, d=8, hi=.5, grain=.18)
     m = line(T([(3.6, 11.4), (7.3, 12.7), (11.3, 11.1)], False), "#3a120f", 1.5 if woman else 1.7)
     m += path(T([(4.2, 11.4), (7.4, 11), (10.8, 11), (9, 14), (6, 14.2)]), "#a8433a", opacity=".75")+line(T([(3.9, 11.4), (7.4, 12.6), (11, 11)], False), "#4a1613", .9) if woman else line(T([(5.8, 14.5), (9.4, 14.1)], False), "#9c4a38", 1.2, .55)
+    if kind == 3: m = "".join(f'<ellipse cx="{HX+x}" cy="{HY+6}" rx="{rx}" ry="3" fill="#c8402c" opacity=".3"/>' for x, rx in ((-3.4, 4.2), (14, 2)))+m
     for x, w in ((1.2, 2.9 if woman else 2.7), (12, 2.4 if woman else 2.2)):
         m += path(T([(x-w, .2), (x, -1.9 if woman else -1.4), (x+w, 0), (x, 1.6)]), "#dccbb0", stroke="#4a261c", stroke_width=".7")
         m += f'<ellipse cx="{HX+x+.6:.2f}" cy="{HY-.1:.2f}" rx="1.5" ry="{1.8 if woman else 1.6}" fill="#23140f"/><circle cx="{HX+x:.2f}" cy="{HY-.8:.2f}" r=".55" fill="#fff4dc"/>'
@@ -316,7 +405,7 @@ def face(D, front, woman, old):
     o["features"] = m
     return o
 
-def brows(D, front, woman, old):
+def brows(D, front, woman, kind):
     if not front: return {}
     w = 1.2 if woman else 1.8; y = -.8 if woman else 0
     return {"features": line(T([(-3.4, -3.9+y), (1, -5.4+y), (4.8, -4.6+y)], False), "#3c3c3c", w)+line(T([(9.6, -4.6+y), (12.6, -5.2+y), (15.2, -3.6+y)], False), "#3c3c3c", w)}
@@ -326,6 +415,31 @@ def beard_full(D, front):
     d = strands(([(-8, 7), (-5, 14)], [(-3, 12), (0, 18)], [(3, 14), (5, 20)], [(12, 12), (10.5, 19)]), G_D, 1, .55)+strands(([(-10, 5), (-7, 11)], [(-1, 12), (2.5, 18)], [(8, 15), (8, 20)]), G_H, .9, .6)
     return {"beard": grey(D, T([(-12.5, 0), (-9.5, 1), (-7, 7), (-2, 10.5), (3, 8.6), (7.6, 7.6), (11.5, 8), (14.2, 6), (16.2, 3), (16, 10), (13.4, 17.5), (9, 22.5), (4, 21.5), (-4, 17.5), (-10, 11)]), d, d=5, ink=.35, hi=.4, ao=.3)}
 
+def mustache(D, front):
+    """Waxed to curls at the tips."""
+    if not front: return {}
+    o = "".join(grey(D, T(ps), strands(st, G_H, .8, .6), d=2.6, ink=.5, hi=.55, ao=.3) for ps, st in (
+        ([(8, 7.4), (3.6, 7.6), (-1, 9.8), (-5, 9.6), (-7.4, 6.6), (-6, 5), (-5, 7), (-2.6, 7.2), (1, 5.8), (5, 5.6)], [[(6, 7), (1, 7.8), (-3, 8.8)]]),
+        ([(8, 7.4), (11, 7.6), (14, 9.4), (17, 8.6), (18.4, 5.6), (17, 4.4), (16.2, 6.4), (14, 6.6), (11, 5.6), (9, 5.8)], [[(9.6, 7), (13, 8), (16, 7.8)]])))
+    return {"beard": o}
+
+def stubble(D, front):
+    shape = T([(-11.6, 3), (-8.6, 9.6), (-1, 16), (7, 18.8), (11.6, 16), (15, 9), (15.4, 5.4), (11.4, 7.6), (7.6, 7), (3, 8), (-3, 9), (-7.4, 5)] if front else [(10, 6), (14.6, 5), (13.4, 10.4), (9, 14.2), (5, 14)])
+    return {"beard": path(shape, "#5a5a5a", opacity=".42")}
+
+def beard_braided(D, front):
+    o = beard_full(D, front)
+    if front: o["beard"] = plait(D, [(1, 18), (-.6, 26), (-1.4, 36), (-1, 45)], 4.6, 3.2)+plait(D, [(10, 18), (11, 26), (11.6, 36), (10.6, 44)], 4.4, 3.1)+o["beard"]
+    return o
+
+def glasses(D, front):
+    if not front: return {}
+    o = line(T([(-3.4, -.6), (-8, -1.6), (-12, -2)], False), "#1c1210", 2.2)+line(T([(-3.4, -.6), (-8, -1.6), (-12, -2)], False), "#d8b062", 1.1)
+    for x, rx in ((1.2, 4.7), (12, 3.8)):
+        e = f'<ellipse cx="{HX+x}" cy="{HY}" rx="{rx}" ry="4.5"'
+        o += f'{e} fill="#dff0f4" fill-opacity=".2" stroke="#1c1210" stroke-width="2.3"/>{e} fill="none" stroke="#d8b062" stroke-width="1.15"/>'+line(T([(x-2, -2.4), (x+.4, -3)], False), "#ffffff", .8, .8)
+    return {"features": o+line(T([(5.8, -.6), (7, -1.6), (8.3, -.6)], False), "#1c1210", 2.2)+line(T([(5.8, -.6), (7, -1.6), (8.3, -.6)], False), "#d8b062", 1.1)}
+
 def locks(D, shape, ps, d, dx=-2, n=9): return grey(D, T(shape), strands(ps, G_D, 1.4, .6)+strands(ps[:n], G_H, 1.2, .55, dx, 1), d=d, hi=.5)
 
 def hair_short(D, front):
@@ -334,6 +448,38 @@ def hair_short(D, front):
                       [[(-3, -20), (-10, -14), (-14, -4)], [(0, -21), (-5, -14), (-8, -5)], [(3, -21), (1, -14), (2, -8)], [(5, -21), (9, -15), (9.6, -8)], [(8, -20), (14, -14), (16.4, -5)]], 7, n=3)}
     return {"hair": locks(D, [(-17.4, 6), (-16, 0), (-19.4, -5), (-16.6, -11), (-15.6, -18), (-8.6, -20.6), (-3, -25.4), (4, -23.2), (11, -23), (13.4, -17.4), (18, -12), (16.8, -5), (15.4, -1), (12.6, -4), (10.6, 1), (8.6, 8), (7.4, 14.5), (4.5, 12.5), (2, 17.5), (-1.6, 14.6), (-5, 18), (-7.6, 13.6), (-11.4, 14.4), (-12.6, 9.6)],
                   [[(0, -17), (-8, -17), (-13.6, -10), (-16, -3)], [(1, -15), (-6, -11), (-10, -3), (-15, 3)], [(2, -14), (-2, -6), (-3, 3), (-8.6, 9)], [(4, -14), (4, -4), (2.4, 5), (-1.6, 11)], [(5, -15), (9, -9), (7.6, 1), (4.6, 9)], [(5, -17), (12, -15), (14.6, -8)]], 9, -2.4, 5)}
+
+def hair_cropped(D, front):
+    """Cut close to the skull, and uneven at the edge."""
+    if front:
+        return {"hair": locks(D, [(-13.4, 3), (-14.2, 0), (-15, -6), (-14, -12), (-11, -16.4), (-6, -19), (0, -20), (7, -19.4), (12, -16.8), (15.2, -12), (16, -7), (14.8, -8.4), (14, -11), (12, -10.4), (10.4, -13), (8, -11.8), (6, -14), (3, -12), (.6, -13.6), (-2, -10.8), (-4.6, -11.6), (-6.4, -8), (-8.6, -7.6), (-9, -3.6), (-10.8, -3), (-11.2, .6)],
+                      [[(-12.6, -1), (-13, -4)], [(-11, -7), (-11.6, -10)], [(-7.6, -11), (-7.4, -14)], [(-3.4, -14), (-2.4, -17)], [(1.6, -15), (2.4, -17.6)], [(6.6, -15.4), (7, -17.6)], [(11, -13.6), (11, -15.6)]], 3.4, -1, 7)}
+    return {"hair": locks(D, [(-13.4, 4), (-14.8, 0), (-15, -7), (-12.6, -14), (-7, -18.4), (1, -19.6), (9, -17.4), (14.4, -11.6), (16, -6), (14, -6.4), (13.4, -3), (11.6, -2.6), (11, 2), (9.4, 4), (9, 8), (6.4, 8.4), (4, 11), (1, 9.8), (-2, 11.6), (-5, 9.8), (-8, 10), (-10, 7), (-12, 7)],
+                  [[(-11, 2), (-11.6, -2)], [(-6.6, 6), (-7, 2)], [(-2, 7), (-2, 3)], [(3, 6), (3.4, 2)], [(7, 2), (7.6, -2)], [(-10, -7), (-9, -11)], [(-4, -4), (-3.6, -8)], [(1.6, -4), (2.2, -8)], [(7, -7), (7.6, -11)], [(-4, -13), (-2.6, -16)], [(4, -13), (5, -16)], [(11.4, -8), (11.6, -11)]], 4, -1, 12)}
+
+def hair_curly(D, front):
+    curls = [(-15, 5, 5), (-18, -2, 5.6), (-18, -10, 5.8), (-13.6, -17.4, 6), (-6, -21.6, 6.2), (2.6, -22.6, 6.2), (10.8, -19.6, 6), (16.4, -13, 5.6), (18, -5.6, 4.6), (-10.6, -9, 5.4), (-4, -14, 6), (4.6, -15.4, 6), (11.6, -12.6, 5)] if front \
+        else [(-15, 7, 5.4), (-18, -1, 5.8), (-18, -9.6, 5.8), (-13, -17.4, 6), (-5, -21.6, 6.2), (3.6, -21.8, 6.2), (11.6, -18, 6), (16.8, -10.6, 5.6), (15.6, -4, 4.4), (-9, 12, 5.6), (-1.6, 14, 5.6), (5, 11, 5), (-10, 3, 7), (-1, 5, 7.4), (6.4, 1, 6), (-10, -8, 7), (0, -6, 8), (9, -8, 6.4), (-3, -14, 7), (6, -14, 6.4)]
+    det = "".join(line(T([(x-r*.6, y+r*.1), (x-r*.2, y-r*.55), (x+r*.5, y-r*.3), (x+r*.45, y+r*.4), (x-.4, y+r*.45)], False), G_D, 1.3, .6)+line(T([(x-r*.7, y-r*.3), (x-r*.1, y-r*.85), (x+r*.5, y-r*.7)], False), G_H, 1.1, .55) for x, y, r in curls)
+    return {"hair": grey(D, [poly(circ((HX+x, HY+y), r)) for x, y, r in curls], det, d=7, hi=.5)}
+
+def hair_balding(D, front):
+    """Only round the back and the sides."""
+    if front:
+        return {"hair": locks(D, [(-9.2, -4), (-8.4, -7.6), (-10.6, -11), (-14.6, -10), (-17.4, -4), (-17, 4), (-14.6, 8), (-13.4, 2), (-12.6, -3)], [[(-11, -8), (-14.6, -3), (-15, 4)]], 3.6, -1.4, 1)
+                        + grey(D, T([(14.4, -8.6), (16.8, -7), (17, -2.6), (15.4, -2)]), d=2, ink=.5)}
+    return {"hair": locks(D, [(-13.4, -7), (-17, -3), (-16.6, 5), (-12, 11.4), (-5, 15), (3, 15.4), (8, 11), (10.4, 3), (13, -3), (16.6, -5), (14.6, -9), (9, -5.4), (2, -3), (-5, -3), (-10, -4.4)],
+                  [[(-13, -3), (-13, 4), (-9, 10)], [(-7, -1), (-7, 6), (-4, 12)], [(-1, 0), (-1, 7), (1, 13)], [(5, -1), (5, 6), (5, 11)]], 5, -2, 4)}
+
+def hair_bun(D, front):
+    knot = lambda x, y, r: grey(D, poly(circ((HX+x, HY+y), r)), strands([[(x-r*.7, y+r*.3), (x-r*.2, y-r*.6), (x+r*.7, y-r*.4)], [(x-r*.4, y+r*.7), (x+r*.3, y+r*.1), (x+r*.8, y+r*.3)], [(x-r*.2, y+r*.2), (x+r*.2, y-r*.2)]], G_D, 1.3, .6)+strands([[(x-r*.8, y-r*.1), (x-r*.2, y-r*.85), (x+r*.5, y-r*.75)]], G_H, 1.2, .6), d=5, hi=.5)
+    if front:
+        return {"hair_behind": knot(-11, -19, 7.8),
+                "hair": locks(D, [(-11.4, 3), (-15.6, 4), (-17, -3), (-16.4, -11), (-12.4, -17.6), (-5, -21.6), (3, -22.4), (10.4, -20), (15.6, -14.4), (17, -7), (16, -2), (14.4, -7), (10, -12.8), (4, -14.8), (-2, -12.4), (-7, -7.6), (-9.6, -2)],
+                              [[(6, -19), (-4, -18), (-12, -12), (-14, -2)], [(6, -17), (-2, -15), (-8, -9), (-11.4, -1)], [(7, -20), (12.6, -14), (15.4, -7)]], 7)}
+    top = locks(D, [(-14.4, -14), (-7, -20.4), (2, -22), (10.4, -19.6), (15.6, -12.6), (16.6, -4.6), (13, -2.4), (11, 4), (7, 10.6), (1, 13.4), (-5, 13.4), (-11, 10), (-15.6, 3), (-17, -6)],
+                [[(8, 7), (2, 0), (-1, -6)], [(0, 11), (-2, 3), (-3, -4)], [(-9, 8), (-7, 0), (-5, -5)], [(-14, 0), (-10, -5), (-6, -8)], [(13, -5), (6, -7), (0, -9)], [(9, -16), (4, -14), (0, -11)]], 8)
+    return {"hair": top+knot(-3, -11, 9)}
 
 def hair_loose(D, front):
     """Past the shoulders, parted at the side."""
@@ -383,24 +529,39 @@ def hat_band(D, front):
     at = lambda ps: smooth([(c[0]+x, c[1]+y) for x, y in ps])
     return {"hat": grey(D, at(lo)+at(hi).replace("M", "L", 1)+"Z", d=3, ao=.2)}
 
+def eyeshade(D, front):
+    """A band round the head and a peak over the eyes; the hair stands up over it."""
+    if not front: return {"hat": grey(D, T([(-17.4, -5), (-9, -2.6), (2, -3.4), (10, -6), (16.6, -9.4), (16.4, -13), (9, -9.8), (1, -7.4), (-9, -6.6), (-17.4, -9)]), d=3, ao=.35)}
+    band = grey(D, T([(-17, -4), (-10, -6), (-2, -8.6), (7, -10), (16.6, -8.4), (16.8, -12), (7, -14), (-3, -12.8), (-11, -10), (-17.4, -8)]), d=3, ao=.3)
+    peak = grey(D, T([(-5, -8), (4, -10), (13, -10.4), (18, -8.6), (23.6, -2.6), (20.4, -1.4), (12, -4), (3, -3.6), (-2.4, -2.6), (-5.6, -4.4)]), line(T([(-3, -5.4), (5, -7), (14, -7), (21, -3)], False), G_L, 1.2, .5), d=4, hi=.6, ao=.5)
+    return {"hat": band+peak}
+
 # ---------------------------------------------------------------- the list
 # name: kind, how it is drawn, and its layers as (function, dye). Dyes: skin, hair, main and trim colour, and linen, which is always that; None keeps its colours
 ON_BODY = {
     "body": ("body", [(body, "skin"), (linen, "linen")]),
     "tunic": ("top", [(tunic, "main"), (tunic_sleeves, "trim")]),
     "shirt": ("top", [(shirt, "main")]),
+    "rolled_shirt": ("top", [(rolled_shirt, "main")]),
     "trousers": ("bottom", [(trousers, "main")]),
     "skirt": ("bottom", [(skirt, "main")]),
     "boots": ("feet", [(boots, "main")]),
     "belt": ("belt", [(belt, None)]),
+    "key_belt": ("belt", [(key_belt, None)]),
+    "satchel": ("belt", [(satchel, None)]),
+    "apron": ("apron", [(apron, "main")]),
+    "cloak": ("cloak", [(cloak, "main")]),
     "scarf": ("scarf", [(scarf, "main")]),
 }
-def _face(woman, old): return ("face", [(lambda D, f: {k: v for k, v in face(D, f, woman, old).items() if k != "features"}, "skin"),
-                                        (lambda D, f: {k: v for k, v in face(D, f, woman, old).items() if k == "features"}, None),
-                                        (lambda D, f: brows(D, f, woman, old), "hair")])
+def _face(woman, kind): return ("face", [(lambda D, f: {k: v for k, v in face(D, f, woman, kind).items() if k != "features"}, "skin"),
+                                        (lambda D, f: {k: v for k, v in face(D, f, woman, kind).items() if k == "features"}, None),
+                                        (lambda D, f: brows(D, f, woman, kind), "hair")])
 ON_HEAD = {
-    "face_man_1": _face(False, False), "face_man_2": _face(False, True), "face_woman_1": _face(True, False), "face_woman_2": _face(True, True),
-    "full_beard": ("beard", [(beard_full, "hair")]),
+    **{f"face_{sex}_{n}": _face(sex == "woman", n) for sex in ("man", "woman") for n in (1, 2, 3, 4)},
+    "full_beard": ("beard", [(beard_full, "hair")]), "mustache": ("beard", [(mustache, "hair")]), "stubble": ("beard", [(stubble, "hair")]), "braided_beard": ("beard", [(beard_braided, "hair")]),
+    "round_glasses": ("glasses", [(glasses, None)]),
+    "cropped": ("hair", [(hair_cropped, "hair")]), "curly": ("hair", [(hair_curly, "hair")]), "balding": ("hair", [(hair_balding, "hair")]), "bun": ("hair", [(hair_bun, "hair")]),
     "short": ("hair", [(hair_short, "hair")]), "loose": ("hair", [(hair_loose, "hair")]), "braid": ("hair", [(hair_braid, "hair")]),
+    "eyeshade": ("visor", [(eyeshade, "main")]),
     "straw_hat": ("hat", [(hat_straw, "main"), (hat_band, "trim")]),
 }

@@ -53,6 +53,14 @@ PEOPLE = {
     "farmer in parts": dict(body="man_normal", skin="tan", hair=("short", "brown"), beard="full_beard", wear=[("trousers", "brown"), ("boots", "leather"), ("tunic", "green"), ("belt",None), ("scarf", "red")]),
     "man, shirt, no beard": dict(body="man_normal", skin="fair", hair=("short", "blond"), wear=[("trousers", "grey"), ("boots", "leather"), ("shirt", "linen"), ("belt", None)]),
     "hat from the shop, man": dict(body="man_normal", skin="tan", face=2, hair=("short", "brown"), beard="full_beard", wear=[("trousers", "brown"), ("boots", "leather"), ("tunic", "green"), ("belt", None), ("straw_hat", "straw", "leather")]),
+    "Greta": dict(body="woman_stout", skin="tan", face=2, hair=('cropped', 'grey'), beard=None, wear=[("trousers","brown"),("boots","leather"),("rolled_shirt","grey"),("apron","leather")]),
+    "Bertram": dict(body="man_stout", skin="fair", face=3, hair=('short', 'red'), beard='braided_beard', wear=[("trousers","brown"),("boots","leather"),("rolled_shirt","linen"),("apron","leather")]),
+    "Barnaby": dict(body="man_stout", skin="fair", face=3, hair=('balding', 'grey'), beard='mustache', wear=[("trousers","grey"),("boots","leather"),("shirt","blue"),("apron","leather"),("round_glasses",None)]),
+    "Cornelius": dict(body="man_slim", skin="pale", face=4, hair=('balding', 'white'), beard=None, wear=[("trousers","grey"),("boots","brown"),("shirt","linen"),("round_glasses",None),("eyeshade","green")]),
+    "Maren": dict(body="woman_slim", skin="fair", face=2, hair=('braid', 'grey'), beard=None, wear=[("skirt","brown"),("boots","leather"),("shirt","grey"),("key_belt",None),("cloak","green")]),
+    "woman, satchel, curly hair": dict(body="woman_normal", skin="olive", face=3, hair=('curly', 'black'), beard=None, wear=[("skirt","plum"),("boots","leather"),("shirt","linen"),("satchel",None)]),
+    "woman, stout, bun": dict(body="woman_stout", skin="dark", face=4, hair=('bun', 'sandy'), beard=None, wear=[("skirt","red"),("boots","leather"),("shirt","yellow"),("belt",None)]),
+    "man, slim, stubble": dict(body="man_slim", skin="brown", face=1, hair=('curly', 'brown'), beard='stubble', wear=[("trousers","blue"),("boots","leather"),("tunic","plum"),("satchel",None)]),
     "man, bald": dict(body="man_normal", skin="brown", wear=[("trousers", "grey"), ("boots", "leather"), ("shirt", "blue")]),
     "woman, loose hair": dict(body="woman_normal", skin="fair", hair=("loose", "auburn"), wear=[("skirt", "blue"), ("boots", "leather"), ("shirt", "linen")]),
     "woman, braid": dict(body="woman_normal", skin="brown", hair=("braid", "black"), wear=[("skirt", "red"), ("boots", "brown"), ("shirt", "yellow")]),
@@ -71,7 +79,7 @@ if __name__ == "__main__":
     # every combination, standing, from the front and from behind
     font = ImageFont.truetype("C:/Windows/Fonts/segoeui.ttf", 13); from itertools import product
     im = Image.new("RGBA", (6*200, 4*250), "#4b4744"); d = ImageDraw.Draw(im); hues = ["auburn", "blond", "black"]
-    for n, (body, top, low, hair) in enumerate(product(F["bodies"], ("shirt", "tunic"), ("trousers", "skirt"), ("short", "loose", "braid"))):
+    for n, (body, top, low, hair) in enumerate(product(("man_normal", "woman_normal"), ("shirt", "tunic"), ("trousers", "skirt"), ("short", "loose", "braid"))):
         i, j = n % 6, n//6; l = dict(body=body, skin=["fair", "tan", "brown", "dark"][n % 4], hair=(hair, hues[n % 3]), face=1+n//3 % 2, beard="full_beard" if n % 5 == 0 else None,
             wear=[(low, "grey" if top == "tunic" else "blue"), ("boots", "leather"), (top, "red" if top == "tunic" else "linen")])
         s = compose(l); d.text((i*200+6, j*250), f"{body[:-7]} {top} {low} {hair}", font=font, fill="white")

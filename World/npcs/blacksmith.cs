@@ -7,8 +7,11 @@ using JitRealm.Mud.AI;
 /// Greta Ironhand - a powerfully built master blacksmith.
 /// Gruff, no-nonsense, takes immense pride in her craft.
 /// </summary>
-public sealed class BlacksmithNpc : NPCBase, IHasDefaultGoal, IHasDefaultNeeds
+public sealed class BlacksmithNpc : NPCBase, IHasDefaultGoal, IHasDefaultNeeds, IHasAppearance, IHasOutfit
 {
+    public string Appearance => "woman_stout;skin=tan;face=2;hair=cropped/grey;top=rolled_shirt/grey;bottom=trousers/brown;feet=boots/leather";
+    public IReadOnlyList<(string Blueprint, string Colour)> Outfit => new[] { ("Items/apron.cs", "leather") };
+
     // What drives this character; the driver keeps the database in line with these
     public string? DefaultGoalType => "forge_items";
     public IReadOnlyList<(string NeedType, int Level)> DefaultNeeds => new[]

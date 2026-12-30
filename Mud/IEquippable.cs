@@ -17,7 +17,9 @@ public enum EquipmentSlot
     MainHand,
     OffHand,
     Ring1,
-    Ring2
+    Ring2,
+    /// <summary>Over the other clothes in front: an apron. Last, so that saved equipment keeps its meaning.</summary>
+    Front
 }
 
 /// <summary>

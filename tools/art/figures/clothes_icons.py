@@ -10,7 +10,8 @@ from dyes import DYES
 here = os.path.dirname(os.path.abspath(__file__)); J = os.path.join
 assets = J(here, "..", "..", "..", "web", "static", "assets"); game = J(assets, "figures")
 F = json.load(open(J(game, "figures.json"), encoding="utf-8"))
-ICONS = dict(shirt=("blue",), skirt=("plum",), trousers=("brown",), boots=("leather",), scarf=("red",), belt=(), straw_hat=("straw", "red"))
+ICONS = dict(shirt=("blue",), skirt=("plum",), trousers=("brown",), boots=("leather",), scarf=("red",), belt=(), straw_hat=("straw", "red"),
+             apron=("leather",), cloak=("green",), satchel=(), key_belt=(), eyeshade=("green",))
 SIZE, EDGE = 64, 3
 
 def icon(name, colours):

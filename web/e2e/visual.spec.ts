@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { command, register } from './helpers.ts';
 
@@ -91,3 +92,35 @@ test('one who comes in through a door towards the camera is seen through it', as
 	}
 	await expect(page.getByRole('img', { name: 'Scene: Millbrook Village Square' })).toHaveScreenshot('behind-a-door.png', tolerance);
 });
+
+// The others are hidden in the rooms above, for they walk about. Here they stand still, as their own files say they look
+const world = (file: string) => readFileSync(new URL(`../../World/${file}`, import.meta.url), 'utf8');
+const { clothes } = JSON.parse(world('data/looks.json'));
+
+function villager(file: string): string {
+	const code = world(`npcs/${file}.cs`);
+	const outfit = [...code.matchAll(/\("(Items\/\w+\.cs)", "([^"]*)"\)/g)].map(([, item, colour]) => {
+		const garment = /Garment => "(\w+)"/.exec(world(item))![1];
+		return `${clothes[garment].slot}=${[garment, ...(colour ? [colour] : [])].join('/')}`;
+	});
+	return [/Appearance => "([^"]+)"/.exec(code)![1], ...outfit].join(';');
+}
+
+for (const [name, files] of [
+	['villagers-inside', ['blacksmith', 'innkeeper', 'shopkeeper', 'postmaster']],
+	['villagers-outside', ['hollow_keeper', 'villager_tom', 'lily']]
+] as const)
+	test(`the villagers look as saved, ${name}`, async ({ page }) => {
+		const looks = files.map(villager);
+		await page.goto(`/design/figures?looks=${encodeURIComponent(looks.join('|'))}`);
+		const scene = page.getByRole('img', { name: 'Scene: Figures' });
+		await page.getByLabel('Walk').uncheck();
+		await page.getByLabel('Sit').check();
+		await expect(scene).toHaveAttribute('data-ready', 'true');
+		await expect(scene).toHaveScreenshot(`${name}-sitting.png`, tolerance);
+		await page.getByLabel('Sit').uncheck();
+		await expect(scene).toHaveAttribute('data-ready', 'true');
+		// Until they have got up and walked to their places
+		await page.waitForTimeout(3000);
+		await expect(scene).toHaveScreenshot(`${name}.png`, tolerance);
+	});

@@ -7,8 +7,11 @@ using JitRealm.Mud.AI;
 /// Cornelius Inksworth - a fussy, bureaucratic postmaster.
 /// Thin, stooped, with ink-stained fingers and wire-rimmed spectacles.
 /// </summary>
-public sealed class Postmaster : NPCBase, IHasDefaultGoal, IHasDefaultNeeds
+public sealed class Postmaster : NPCBase, IHasDefaultGoal, IHasDefaultNeeds, IHasAppearance, IHasOutfit
 {
+    public string Appearance => "man_slim;skin=pale;face=4;hair=balding/white;glasses=round_glasses;top=shirt/linen;bottom=trousers/grey;feet=boots/brown";
+    public IReadOnlyList<(string Blueprint, string Colour)> Outfit => new[] { ("Items/eyeshade.cs", "green") };
+
     // What drives this character; the driver keeps the database in line with these
     public string? DefaultGoalType => "manage_mail";
     public IReadOnlyList<(string NeedType, int Level)> DefaultNeeds => new[]

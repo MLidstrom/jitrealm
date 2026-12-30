@@ -151,20 +151,21 @@ export const sv: typeof en = {
 		secondColour: 'Andra färg',
 		colourOf: (part: string) => `${part}, färg`,
 		secondColourOf: (part: string) => `${part}, andra färg`,
-		parts: { body: 'Kropp', skin: 'Hud', face: 'Ansikte', hair: 'Hår', beard: 'Skägg', top: 'Överdel', bottom: 'Byxor eller kjol', feet: 'Skor' },
+		parts: { body: 'Kropp', skin: 'Hud', face: 'Ansikte', hair: 'Hår', beard: 'Skägg', glasses: 'Glasögon', top: 'Överdel', bottom: 'Byxor eller kjol', feet: 'Skor' },
 		options: {
-			body: { man_normal: 'Man', woman_normal: 'Kvinna' },
-			skin: { fair: 'Ljus', tan: 'Solbränd', brown: 'Brun', dark: 'Mörk' },
-			face: { '1': 'Slätt', '2': 'Fårat' },
-			hair: { none: 'Flint', short: 'Kort', loose: 'Långt och utsläppt', braid: 'Fläta' },
-			beard: { none: 'Inget', full_beard: 'Helskägg' },
-			top: { shirt: 'Skjorta', tunic: 'Tunika' },
+			body: { man_normal: 'Man', man_slim: 'Smal man', man_stout: 'Kraftig man', woman_normal: 'Kvinna', woman_slim: 'Smal kvinna', woman_stout: 'Kraftig kvinna' },
+			skin: { pale: 'Blek', fair: 'Ljus', tan: 'Solbränd', olive: 'Oliv', brown: 'Brun', dark: 'Mörk' },
+			face: { '1': 'Slätt', '2': 'Fårat', '3': 'Brett', '4': 'Smalt' },
+			hair: { none: 'Flint', cropped: 'Snaggat', short: 'Kort', curly: 'Lockigt', balding: 'Tunnhårig', bun: 'Knut', loose: 'Långt och utsläppt', braid: 'Fläta' },
+			beard: { none: 'Inget', stubble: 'Stubb', mustache: 'Mustasch', full_beard: 'Helskägg', braided_beard: 'Flätat' },
+			glasses: { none: 'Inga', round_glasses: 'Runda glasögon' },
+			top: { shirt: 'Skjorta', rolled_shirt: 'Uppkavlad skjorta', tunic: 'Tunika' },
 			bottom: { trousers: 'Byxor', skirt: 'Kjol' },
 			feet: { boots: 'Stövlar' }
 		},
 		colours: {
-			brown: 'Brun', black: 'Svart', auburn: 'Rödbrun', blond: 'Blond', grey: 'Grå',
-			green: 'Grön', blue: 'Blå', red: 'Röd', yellow: 'Gul', linen: 'Linne', leather: 'Läder', straw: 'Halm', plum: 'Plommon'
+			brown: 'Brun', black: 'Svart', auburn: 'Rödbrun', blond: 'Blond', grey: 'Grå', red: 'Röd', sandy: 'Sandfärgad', white: 'Vit',
+			green: 'Grön', blue: 'Blå', yellow: 'Gul', linen: 'Linne', leather: 'Läder', straw: 'Halm', plum: 'Plommon'
 		}
 	},
 	theme: 'Tema',

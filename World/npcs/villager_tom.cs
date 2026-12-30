@@ -12,7 +12,7 @@ public sealed class VillagerTom : LivingBase, IPeaceful, ILlmNpc, IHasDefaultGoa
 {
     public override string Name => "farmer";
     public string Appearance => "man_normal;skin=tan;face=2;hair=short/brown;beard=full_beard;top=tunic/green/linen;bottom=trousers/brown;feet=boots/leather";
-    public IReadOnlyList<(string Blueprint, string Colour)> Outfit => new[] { ("Items/straw_hat.cs", "straw/brown") };
+    public IReadOnlyList<(string Blueprint, string Colour)> Outfit => new[] { ("Items/straw_hat.cs", "straw/brown"), ("Items/satchel.cs", "") };
     public override string? ProperName => "Tom";
     // Lily is his daughter: when he says "daughter" it is she he means
     public IReadOnlyList<(string Blueprint, string Role)> Relations => new[] { ("npcs/lily.cs", "daughter") };

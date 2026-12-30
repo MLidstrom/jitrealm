@@ -149,20 +149,21 @@ export const en = {
 		secondColour: 'Second colour',
 		colourOf: (part: string) => `${part}, colour`,
 		secondColourOf: (part: string) => `${part}, second colour`,
-		parts: { body: 'Body', skin: 'Skin', face: 'Face', hair: 'Hair', beard: 'Beard', top: 'Top', bottom: 'Trousers or skirt', feet: 'Shoes' } as Record<string, string>,
+		parts: { body: 'Body', skin: 'Skin', face: 'Face', hair: 'Hair', beard: 'Beard', glasses: 'Glasses', top: 'Top', bottom: 'Trousers or skirt', feet: 'Shoes' } as Record<string, string>,
 		options: {
-			body: { man_normal: 'Man', woman_normal: 'Woman' },
-			skin: { fair: 'Fair', tan: 'Tanned', brown: 'Brown', dark: 'Dark' },
-			face: { '1': 'Smooth', '2': 'Lined' },
-			hair: { none: 'Bald', short: 'Short', loose: 'Long and loose', braid: 'Braid' },
-			beard: { none: 'None', full_beard: 'Full beard' },
-			top: { shirt: 'Shirt', tunic: 'Tunic' },
+			body: { man_normal: 'Man', man_slim: 'Slim man', man_stout: 'Stout man', woman_normal: 'Woman', woman_slim: 'Slim woman', woman_stout: 'Stout woman' },
+			skin: { pale: 'Pale', fair: 'Fair', tan: 'Tanned', olive: 'Olive', brown: 'Brown', dark: 'Dark' },
+			face: { '1': 'Smooth', '2': 'Lined', '3': 'Broad', '4': 'Narrow' },
+			hair: { none: 'Bald', cropped: 'Cropped', short: 'Short', curly: 'Curly', balding: 'Thinning', bun: 'Bun', loose: 'Long and loose', braid: 'Braid' },
+			beard: { none: 'None', stubble: 'Stubble', mustache: 'Mustache', full_beard: 'Full beard', braided_beard: 'Braided' },
+			glasses: { none: 'None', round_glasses: 'Round glasses' },
+			top: { shirt: 'Shirt', rolled_shirt: 'Rolled sleeves', tunic: 'Tunic' },
 			bottom: { trousers: 'Trousers', skirt: 'Skirt' },
 			feet: { boots: 'Boots' }
 		} as Record<string, Record<string, string>>,
 		colours: {
-			brown: 'Brown', black: 'Black', auburn: 'Auburn', blond: 'Blond', grey: 'Grey',
-			green: 'Green', blue: 'Blue', red: 'Red', yellow: 'Yellow', linen: 'Linen', leather: 'Leather', straw: 'Straw', plum: 'Plum'
+			brown: 'Brown', black: 'Black', auburn: 'Auburn', blond: 'Blond', grey: 'Grey', red: 'Red', sandy: 'Sandy', white: 'White',
+			green: 'Green', blue: 'Blue', yellow: 'Yellow', linen: 'Linen', leather: 'Leather', straw: 'Straw', plum: 'Plum'
 		} as Record<string, string>
 	},
 	theme: 'Theme',

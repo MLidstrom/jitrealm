@@ -157,6 +157,9 @@ public sealed class ShopStorage : IndoorRoomBase, ISpawner, IQuietRoom, IHasRoom
         ["Items/boots.cs"] = 4,
         ["Items/scarf.cs"] = 3,
         ["Items/belt.cs"] = 2,
+        ["Items/apron.cs"] = 5,
+        ["Items/cloak.cs"] = 5,
+        ["Items/satchel.cs"] = 4,
     };
 
     public void Respawn(IMudContext ctx)

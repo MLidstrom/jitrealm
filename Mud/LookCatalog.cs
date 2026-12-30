@@ -18,17 +18,18 @@ public sealed partial record LookCatalog(
     IReadOnlyDictionary<string, string> Hair,
     IReadOnlyDictionary<string, string> HairColours,
     IReadOnlyDictionary<string, string> Beards,
+    IReadOnlyDictionary<string, string> Glasses,
     IReadOnlyDictionary<string, GarmentInfo> Clothes,
     IReadOnlyDictionary<string, string> Colours)
 {
     /// <summary>What a person is made of, in the order of the line. Other clothes are items.</summary>
-    public static readonly string[] Keys = ["body", "skin", "face", "hair", "beard", "top", "bottom", "feet"];
+    public static readonly string[] Keys = ["body", "skin", "face", "hair", "beard", "glasses", "top", "bottom", "feet"];
 
     /// <summary>Where only items are worn; they stand last in the line.</summary>
-    public static readonly string[] ItemKeys = ["waist", "neck", "head"];
+    public static readonly string[] ItemKeys = ["front", "back", "waist", "neck", "head"];
 
     /// <summary>The longest line there can be, with something worn in every place. Keeps a full room within one message.</summary>
-    public const int MaxLine = 200;
+    public const int MaxLine = 270;
 
     private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true, AllowTrailingCommas = true };
 
@@ -43,6 +44,7 @@ public sealed partial record LookCatalog(
         "face" => Faces.Keys,
         "hair" => Hair.Keys,
         "beard" => Beards.Keys,
+        "glasses" => Glasses.Keys,
         _ => Clothes.Where(c => c.Value.Slot == key).Select(c => c.Key)
     };
 
@@ -50,7 +52,7 @@ public sealed partial record LookCatalog(
     public (IEnumerable<string> Names, int Count) ColoursOf(string key, string choice) => key switch
     {
         "hair" => (HairColours.Keys, 1),
-        "body" or "skin" or "face" or "beard" => ([], 0),
+        "body" or "skin" or "face" or "beard" or "glasses" => ([], 0),
         _ => (Colours.Keys, Clothes.GetValueOrDefault(choice)?.Colours ?? 0)
     };
 
@@ -109,9 +111,9 @@ public sealed partial record LookCatalog(
         }
 
         IReadOnlyDictionary<string, string>?[] lists =
-            [read?.Bodies, read?.Skin, read?.Faces, read?.Hair, read?.HairColours, read?.Beards, read?.Colours];
+            [read?.Bodies, read?.Skin, read?.Faces, read?.Hair, read?.HairColours, read?.Beards, read?.Glasses, read?.Colours];
         if (read?.Default is null || read.Clothes is null || lists.Any(l => l is null))
-            return (null, "looks.json must have default, bodies, skin, faces, hair, hairColours, beards, clothes and colours.");
+            return (null, "looks.json must have default, bodies, skin, faces, hair, hairColours, beards, glasses, clothes and colours.");
         if (lists.SelectMany(l => l!.Keys).Concat(read.Clothes.Keys).FirstOrDefault(n => !NameForm().IsMatch(n)) is { } name)
             return (null, $"looks.json: \"{name}\" must be at most 20 small letters, digits and underscores.");
         if (read.Clothes.FirstOrDefault(c => c.Value is not { Slot: not null, Text: not null, Colours: >= 0 and <= 2 }) is { Key: { } garment })

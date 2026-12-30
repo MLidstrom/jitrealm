@@ -250,7 +250,12 @@ bredvid varandra. Mattan har samma ljusriktning som golvet och inga inbakade sku
   alla fyra riktningarna har samma storlek och form.
 - Stillbild (`_idle`) och gång (`_walk`, 4 bildrutor). I gången får fötterna inte flytta
   duken (±3 px) och höjden får variera högst 6 %.
-- Gångcykelns JSON: `{"frames": 4, "w": 128, "h": 240, "fps": 8, "loop": true}`.
+- Människor sätts ihop av delar (`tools/art/figures/people.py`): sex kroppar med samma skelett, och
+  huvuden, frisyrer och skägg som är gemensamma för alla. 16 rutor per kroppsdel: stilla, gång,
+  sittande och på väg ner, framifrån och bakifrån. Det som kan färgas ritas i gråskala.
+- Ett plagg ritas som en funktion av kroppens mått, aldrig för en viss kropp. Kontrollera nya
+  delar i `contact.png` på både smal och kraftig kropp, i gång och sittande.
+- För katten och monstren gäller gångcykelns JSON: `{"frames": 4, "w": 128, "h": 240, "fps": 8, "loop": true}`.
 
 ### 11.7 Ikoner (G1.7)
 

@@ -8,8 +8,11 @@ using JitRealm.Mud.AI;
 /// Bertram Stoutbarrel - a barrel-chested innkeeper with a magnificent red beard.
 /// Jovial and welcoming, proud of his dragon-slaying grandfather.
 /// </summary>
-public sealed class Innkeeper : NPCBase, ILlmNpc, IHasDefaultGoal, IHasDefaultNeeds
+public sealed class Innkeeper : NPCBase, ILlmNpc, IHasDefaultGoal, IHasDefaultNeeds, IHasAppearance, IHasOutfit
 {
+    public string Appearance => "man_stout;skin=fair;face=3;hair=short/red;beard=braided_beard;top=rolled_shirt/linen;bottom=trousers/brown;feet=boots/leather";
+    public IReadOnlyList<(string Blueprint, string Colour)> Outfit => new[] { ("Items/apron.cs", "leather") };
+
     // What drives this character; the driver keeps the database in line with these
     public string? DefaultGoalType => "serve_customers";
     public IReadOnlyList<(string NeedType, int Level)> DefaultNeeds => new[]

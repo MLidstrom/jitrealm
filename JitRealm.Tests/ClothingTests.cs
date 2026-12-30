@@ -16,7 +16,8 @@ public sealed class ClothingTests : IAsyncLifetime
     private const string Storage = "Rooms/shop_storage.cs";
     private const string Hat = "Items/straw_hat.cs";
     private static readonly string[] Clothes =
-        [Hat, "Items/shirt.cs", "Items/skirt.cs", "Items/trousers.cs", "Items/boots.cs", "Items/scarf.cs", "Items/belt.cs"];
+        [Hat, "Items/shirt.cs", "Items/skirt.cs", "Items/trousers.cs", "Items/boots.cs", "Items/scarf.cs", "Items/belt.cs",
+            "Items/apron.cs", "Items/cloak.cs", "Items/satchel.cs"];
 
     private TestWorld _world = null!;
     private string _alice = null!;
@@ -185,9 +186,14 @@ public sealed class ClothingTests : IAsyncLifetime
         var keys = new Dictionary<EquipmentSlot, string>
         {
             [EquipmentSlot.Head] = "head", [EquipmentSlot.Neck] = "neck", [EquipmentSlot.Body] = "top",
-            [EquipmentSlot.Waist] = "waist", [EquipmentSlot.Legs] = "bottom", [EquipmentSlot.Feet] = "feet"
+            [EquipmentSlot.Waist] = "waist", [EquipmentSlot.Legs] = "bottom", [EquipmentSlot.Feet] = "feet",
+            [EquipmentSlot.Front] = "front", [EquipmentSlot.Back] = "back"
         };
-        foreach (var file in Clothes)
+        // The last two are worn in the village and not sold
+        string[] own = ["Items/key_belt.cs", "Items/eyeshade.cs"];
+        foreach (var file in own)
+            _world.CopyFromRepo(file);
+        foreach (var file in Clothes.Concat(own))
             for (var i = 0; i < 4; i++)
             {
                 var item = _world.State.Objects!.Get<IWornLook>(await _world.SpawnAsync(file, TestWorld.Hub))!;

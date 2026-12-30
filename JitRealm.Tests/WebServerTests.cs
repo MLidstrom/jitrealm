@@ -202,7 +202,7 @@ public sealed class WebServerTests : IAsyncLifetime
     [Fact]
     public async Task ABrowserIsAskedForALookUntilOneIsChosenOrSkipped()
     {
-        const string chosen = "woman_normal;skin=dark;face=2;hair=braid/black;beard=none;top=shirt/plum;bottom=skirt/grey;feet=boots/brown";
+        const string chosen = "woman_normal;skin=dark;face=2;hair=braid/black;beard=none;glasses=none;top=shirt/plum;bottom=skirt/grey;feet=boots/brown";
         _world.CopyFromRepo("data/looks.json");
         using var browser = Browser();
         await browser.PostAsync("/api/auth/register", "Tester");
@@ -239,7 +239,7 @@ public sealed class WebServerTests : IAsyncLifetime
                 await socket.SendTextAsync(JsonSerializer.Serialize(new { type = "appearance", look = refused }));
                 Assert.Equal("appearance_refused", (await socket.ExpectAsync("error")).GetProperty("code").GetString());
             }
-            await socket.SendTextAsync(JsonSerializer.Serialize(new { type = "appearance", look = new string('a', 201) }));
+            await socket.SendTextAsync(JsonSerializer.Serialize(new { type = "appearance", look = new string('a', LookCatalog.MaxLine + 1) }));
             Assert.Equal("invalid_message", (await socket.ExpectAsync("error")).GetProperty("code").GetString());
 
             await socket.SendTextAsync(JsonSerializer.Serialize(new { type = "appearance", look = chosen }));
