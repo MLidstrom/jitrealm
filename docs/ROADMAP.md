@@ -397,12 +397,14 @@
 
 - **Village Map** ✅
   ```
-              [Farmhouse] ←── [Meadow]
+                          [Whisperwood]
                                  |
-                              [Start]
+              [Farmhouse] ─── [Meadow] ─── [Hollow Gate]
                                  |
-  [Post Office] ←── [Village Square] ──→ [General Store]
-                        /     \
+                              [Start]    [Library]
+                                 |      /
+  [Post Office] ─── [Village Square] ─── [General Store]
+                        /        |
                [Blacksmith]  [Tavern]
   ```
 
@@ -531,7 +533,9 @@ An isometric scene above the text ([plan_graphical_client_2026-12-23.md](plan_gr
 - ✅ Scene drawn with PixiJS: light and darkness, speech bubbles, a menu on what you click, title bar, menu bar and three columns
 - ✅ Floor plans for every room, new ones from `create` and `dig` included; placeholder tiles, weather in the scene
 - ✅ Painted floors, walls, furniture and people, icons, and the library from the mockup
-- Not yet: painted animals and monsters (except the cat), trials on a real phone
+- ✅ Sitting on chairs and benches, turning, and fading what hides the player
+- ✅ Room editor (`tools/RoomEditor`), and looks that each player chooses
+- Not yet: painted animals and monsters (except the cat), trials on a real phone, walking with the keyboard
 
 ## Not built yet
 
@@ -548,5 +552,4 @@ Editing tools for wizards in the web client (phase 4 of the web plan).
 - Rest, bank, achievements
 - Darkness and light sources (`DarkRoomBase`/`IsLit` exist but nothing uses them)
 - A map of visited rooms
-- Visual room/map editor
 - GraphRAG for NPC memory (knowledge graph + vector search)

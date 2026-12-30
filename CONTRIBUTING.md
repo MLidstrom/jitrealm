@@ -15,4 +15,6 @@ PRs are welcome.
 
 World objects live under `World/` and are compiled at runtime.
 They should implement `IMudObject` (or `IRoom` for rooms).
-A room that should be drawn in the graphical client also implements `IHasFloorPlan`.
+A room that should be drawn in the graphical client also implements `IHasFloorPlan`, or `IHasRoomDesign`
+when it is built with the room editor (see the README). Every room must fit on the map: a test fails when two
+rooms share a place or an exit leads somewhere else than its direction says.

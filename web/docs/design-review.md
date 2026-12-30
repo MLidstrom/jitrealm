@@ -19,6 +19,8 @@ sign before phase 2 is called done and before a release.
 | Play, any size | High contrast | | | |
 | Play with scene, desktop | Dark Blue | | | |
 | Play with scene, mobile | Dark Blue | | | |
+| Change appearance, desktop | Dark Blue | | | |
+| Change appearance, mobile | Dark Blue | | | |
 
 The play screen was rebuilt after the mockup on 2026-12-26 (three columns, scene, title and menu
 bar; the interface was Swedish until 2026-12-27 and is English since). Dark Blue is the default theme and has a written exception from the rule
@@ -26,6 +28,10 @@ against a dark dashboard (G5.19 in `docs/plan_graphical_client_2026-12-23.md`).
 
 Since 2026-12-28 an outdoor scene draws rain and fog; `/design/scene` has a Weather control to look at
 them. They move, and stand still with reduced motion. Include them when the scene screens are reviewed.
+
+Since 2026-12-30 walls, furniture and people are painted, and players choose their looks in a box of
+its own (Actions, "Change appearance"; it also opens for a new player). `/design/figures` shows every body, face
+and garment. The room to hold against the mockup is the library: go northeast from the village square.
 
 ## Questions for every screen
 
