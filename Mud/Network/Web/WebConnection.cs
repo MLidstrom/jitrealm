@@ -25,10 +25,12 @@ public sealed class WebConnection
     private const double WalksPerSecond = 10;
     private const double WalkBurst = 10;
     private const int MaxQueuedWalks = 10;
+    private const int MaxQueuedLooks = 4;
 
     private readonly WebSocket _socket;
     private readonly Channel<string> _input = Channel.CreateBounded<string>(MaxQueuedInput);
     private readonly Channel<WalkRequest> _walks = Channel.CreateBounded<WalkRequest>(MaxQueuedWalks);
+    private readonly Channel<AppearanceRequest> _looks = Channel.CreateBounded<AppearanceRequest>(MaxQueuedLooks);
     private double _walkTokens = WalkBurst;
     private long _lastWalkRefill = Environment.TickCount64;
     private readonly Channel<byte[]> _output = Channel.CreateBounded<byte[]>(MaxQueuedOutput);
@@ -54,6 +56,8 @@ public sealed class WebConnection
     public bool TryReadLine(out string? line) => _input.Reader.TryRead(out line);
 
     public bool TryReadWalk(out WalkRequest? walk) => _walks.Reader.TryRead(out walk);
+
+    public bool TryReadAppearance(out AppearanceRequest? request) => _looks.Reader.TryRead(out request);
 
     /// <summary>Queue a message. Returns at once; a client that has fallen too far behind is dropped.</summary>
     public void Send<T>(T message)
@@ -193,6 +197,9 @@ public sealed class WebConnection
                 case "turn" when Text(message, "way") is "left" or "right":
                     Walk(new WalkRequest(0, 0, null, null, Turn: Text(message, "way")));
                     return;
+                case "appearance" when Text(message, "look") is var look && look is not { Length: > LookCatalog.MaxLine }:
+                    TakeCommand(_looks.Writer, new AppearanceRequest(look, message.TryGetProperty("skip", out var skip) && skip.ValueKind == JsonValueKind.True));
+                    return;
                 case "ping":
                     Send(new PongMessage(message.TryGetProperty("t", out var t) && t.ValueKind == JsonValueKind.Number ? t.Clone() : null));
                     return;
@@ -223,11 +230,17 @@ public sealed class WebConnection
             return;
         }
 
+        TakeCommand(_input.Writer, text);
+    }
+
+    // What a browser asks for in other ways than by typing counts as a command too
+    private void TakeCommand<T>(ChannelWriter<T> queue, T request)
+    {
         var now = Environment.TickCount64;
         _tokens = Math.Min(CommandBurst, _tokens + (now - _lastRefill) / 1000.0 * CommandsPerSecond);
         _lastRefill = now;
 
-        if (_tokens < 1 || !_input.Writer.TryWrite(text))
+        if (_tokens < 1 || !queue.TryWrite(request))
         {
             Fault("rate_limited", "Too many commands. Slow down.");
             return;

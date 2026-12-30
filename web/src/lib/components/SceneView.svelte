@@ -14,6 +14,7 @@
 		walk,
 		sit,
 		turn,
+		appearance,
 		send,
 		fill
 	}: {
@@ -23,6 +24,8 @@
 		walk: (at: Click) => void;
 		sit: (x: number, y: number) => void;
 		turn: (way: Turn) => void;
+		/** Opens the box where one chooses one's looks */
+		appearance?: () => void;
 		send: (line: string) => void;
 		fill: (text: string, cursor?: number) => void;
 	} = $props();
@@ -203,6 +206,9 @@
 			{/if}
 			{#if menu.on.target === 'me' && resting}
 				<button role="menuitem" onclick={() => choose(() => send('stand'))}>{t.standUp}</button>
+			{/if}
+			{#if menu.on.target === 'me' && appearance}
+				<button role="menuitem" onclick={() => choose(() => appearance())}>{t.appearance.change}</button>
 			{/if}
 			{#if menu.on.person}
 				<button role="menuitem" onclick={() => choose((at) => fill(`tell ${at.on!.target} `))}>{t.actions.talk}</button>

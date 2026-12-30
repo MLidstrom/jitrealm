@@ -31,7 +31,9 @@ for (const name of themes) {
 
 	test(`the play page has no accessibility violations, ${name}`, async ({ page }) => {
 		await theme(page, name);
-		await register(page, playerName());
+		await register(page, playerName(), true);
+		expect(await violations(page), 'appearance').toEqual([]);
+		await page.getByRole('button', { name: 'Not now' }).click();
 		expect(await violations(page)).toEqual([]);
 		await page.getByRole('button', { name: 'Got it' }).click();
 		for (const button of ['Open the map', 'Settings']) {

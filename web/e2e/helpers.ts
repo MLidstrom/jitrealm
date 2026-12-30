@@ -9,7 +9,8 @@ export function playerName(): string {
 
 export const password = 'correct horse 42';
 
-export async function register(page: Page, name: string): Promise<void> {
+/** A new player, who has said no to choosing their looks unless `choosing`. */
+export async function register(page: Page, name: string, choosing = false): Promise<void> {
 	await page.goto('/');
 	await page.getByRole('button', { name: 'Create an account' }).first().click();
 	await page.getByLabel('Name', { exact: true }).fill(name);
@@ -17,6 +18,11 @@ export async function register(page: Page, name: string): Promise<void> {
 	await page.locator('form').getByRole('button', { name: 'Create an account' }).click();
 	await expect(page).toHaveURL(/\/play$/);
 	await expect(page.getByRole('log')).toContainText('Welcome to Millbrook');
+	const looks = page.getByRole('dialog', { name: 'Your appearance' });
+	await expect(looks).toBeVisible();
+	if (choosing) return;
+	await looks.getByRole('button', { name: 'Not now' }).click();
+	await expect(looks).toBeHidden();
 }
 
 export async function command(page: Page, line: string): Promise<void> {

@@ -79,12 +79,81 @@ public sealed partial class GameServer
             session.Send(new AuthMessage(account.Name, account.IsWizard, WebFeatures));
             // Claims the name before it awaits anything
             await CompleteLoginAsync(session, account.Name);
+            if (session is { IsConnected: true, PlayerId: { } playerId } && ChosenLook.IsOpen(_state, playerId))
+                SendAppearance(session, playerId, first: true);
         }
         catch (Exception ex)
         {
             Log.For("Web").LogError(ex, "[{SessionId}] Login error", session.SessionId);
             await session.CloseAsync();
         }
+    }
+
+    /// <summary>Take what browsers have asked about how their players look.</summary>
+    private void ProcessAppearances()
+    {
+        foreach (var session in _state.Sessions.GetAll().ToList())
+        {
+            // Also what was sent just before the page was closed or loaded again
+            if (session is not WebSession { PlayerId: { } playerId } web)
+                continue;
+
+            while (web.TryReadAppearance(out var request))
+            {
+                try
+                {
+                    HandleAppearance(web, playerId, request!);
+                }
+                catch (Exception ex)
+                {
+                    Log.For("Web").LogError(ex, "[{SessionId}] Could not change the appearance", web.SessionId);
+                }
+            }
+        }
+    }
+
+    private void HandleAppearance(WebSession session, string playerId, AppearanceRequest request)
+    {
+        _state.Activity.Touch(playerId, _clock.Now);
+        if (request.Skip)
+        {
+            ChosenLook.Skip(_state, playerId);
+            return;
+        }
+
+        if (request.Look is not { } look)
+        {
+            if (!SendAppearance(session, playerId, first: false))
+                session.Send(new ErrorMessage("appearance_refused", "Your appearance cannot be changed."));
+            return;
+        }
+
+        // Every part must be there and be one that can be chosen; hats and the like are not
+        var (person, faults) = _state.Looks.Catalog is { } catalog ? Appearance.Read(look, null, catalog) : (new Dictionary<string, string>(), []);
+        if (faults.Count > 0 || person.Count != LookCatalog.Keys.Length)
+        {
+            session.Send(new ErrorMessage("appearance_refused", "You can't look like that."));
+            return;
+        }
+
+        var hidden = ChosenLook.Save(_state, playerId, person);
+        _ = session.WriteLineAsync("Your appearance is saved.");
+        foreach (var line in hidden)
+            _ = session.WriteLineAsync(line);
+    }
+
+    /// <summary>Tell a browser how its player looks and what there is to choose from. False when there is nothing.</summary>
+    private bool SendAppearance(WebSession session, string playerId, bool first)
+    {
+        if (_state.Looks.Catalog is not { } catalog || _state.Looks.PersonOf(_state.Objects!.Get<IMudObject>(playerId)) is not { } person)
+            return false;
+
+        session.Send(new AppearanceMessage(Appearance.Write(person), first, LookCatalog.Keys.Select(key =>
+        {
+            var options = catalog.Choices(key).Select(name => new AppearanceOption(name, catalog.ColoursOf(key, name).Count)).ToList();
+            return new AppearancePart(key, options, catalog.ColoursOf(key, options[0].Name).Names.ToList());
+        }).ToList()));
+        return true;
     }
 
     private static readonly string[] WebFeatures = ["state", "map", "scene"];

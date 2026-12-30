@@ -190,6 +190,7 @@ public sealed partial class GameServer
                 ProcessCombat();
                 var combatTicks = Stopwatch.GetTimestamp() - combatStart;
 
+                ProcessAppearances();
                 await ProcessWalksAsync();
 
                 Stage = "session input";

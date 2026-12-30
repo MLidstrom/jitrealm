@@ -135,6 +135,36 @@ export const en = {
 	welcomeBody: 'Type look to see where you are, or use the exit buttons below the text. Talk to the people you meet: they remember you.',
 	welcomeGo: 'Look around',
 	welcomeClose: 'Got it',
+	appearance: {
+		title: 'Your appearance',
+		change: 'Change appearance',
+		first: 'Choose how others see you. You can change it whenever you like, from the Actions menu or by clicking on yourself.',
+		hats: 'Hats and other extras are things you buy and wear.',
+		preview: 'Your figure from the front and from behind',
+		noPreview: 'The preview cannot be shown.',
+		save: 'Save',
+		skip: 'Not now',
+		cancel: 'Cancel',
+		colour: 'Colour',
+		secondColour: 'Second colour',
+		colourOf: (part: string) => `${part}, colour`,
+		secondColourOf: (part: string) => `${part}, second colour`,
+		parts: { body: 'Body', skin: 'Skin', face: 'Face', hair: 'Hair', beard: 'Beard', top: 'Top', bottom: 'Trousers or skirt', feet: 'Shoes' } as Record<string, string>,
+		options: {
+			body: { man_normal: 'Man', woman_normal: 'Woman' },
+			skin: { fair: 'Fair', tan: 'Tanned', brown: 'Brown', dark: 'Dark' },
+			face: { '1': 'Smooth', '2': 'Lined' },
+			hair: { none: 'Bald', short: 'Short', loose: 'Long and loose', braid: 'Braid' },
+			beard: { none: 'None', full_beard: 'Full beard' },
+			top: { shirt: 'Shirt', tunic: 'Tunic' },
+			bottom: { trousers: 'Trousers', skirt: 'Skirt' },
+			feet: { boots: 'Boots' }
+		} as Record<string, Record<string, string>>,
+		colours: {
+			brown: 'Brown', black: 'Black', auburn: 'Auburn', blond: 'Blond', grey: 'Grey',
+			green: 'Green', blue: 'Blue', red: 'Red', yellow: 'Yellow', linen: 'Linen', leather: 'Leather', straw: 'Straw', plum: 'Plum'
+		} as Record<string, string>
+	},
 	theme: 'Theme',
 	themes: { darkblue: 'Dark Blue', system: 'System', daylight: 'Daylight', dusk: 'Dusk', contrast: 'High contrast' }
 };

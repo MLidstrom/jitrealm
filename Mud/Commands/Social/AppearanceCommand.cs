@@ -1,3 +1,5 @@
+using JitRealm.Mud.Social;
+
 namespace JitRealm.Mud.Commands.Social;
 
 /// <summary>Show or change what the player's own figure is made of. Headgear and the like are items, and not chosen here.</summary>
@@ -61,10 +63,10 @@ public sealed class AppearanceCommand : CommandBase
         }
 
         var changed = new Dictionary<string, string>(person) { [key] = value };
-        context.CreateContext(context.PlayerId).State.Set(Appearance.StateKey, Appearance.Write(changed));
+        var hidden = ChosenLook.Save(context.State, context.PlayerId, changed);
         context.Output($"Your {key} is now: {Words(value)}.");
-        if (context.State.Looks.WornBy(context.PlayerId).FirstOrDefault(w => w.Key == key).Item is { } over)
-            context.Output($"It shows when you take off {Names.For(over, NameStyle.Definite)}.");
+        foreach (var line in hidden)
+            context.Output(line);
         return Task.CompletedTask;
 
         void ShowChoices()

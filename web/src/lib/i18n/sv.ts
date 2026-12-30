@@ -137,6 +137,36 @@ export const sv: typeof en = {
 	welcomeBody: 'Skriv look för att se var du är, eller använd utgångarna. Prata med dem du möter: de kommer ihåg dig. Kommandona skrivs på engelska.',
 	welcomeGo: 'Se dig omkring',
 	welcomeClose: 'Jag förstår',
+	appearance: {
+		title: 'Ditt utseende',
+		change: 'Ändra utseende',
+		first: 'Välj hur andra ser dig. Du kan ändra dig när du vill, i menyn Handlingar eller genom att klicka på dig själv.',
+		hats: 'Hattar och andra tillbehör är saker som du köper och tar på dig.',
+		preview: 'Din figur framifrån och bakifrån',
+		noPreview: 'Förhandsbilden kan inte visas.',
+		save: 'Spara',
+		skip: 'Inte nu',
+		cancel: 'Avbryt',
+		colour: 'Färg',
+		secondColour: 'Andra färg',
+		colourOf: (part: string) => `${part}, färg`,
+		secondColourOf: (part: string) => `${part}, andra färg`,
+		parts: { body: 'Kropp', skin: 'Hud', face: 'Ansikte', hair: 'Hår', beard: 'Skägg', top: 'Överdel', bottom: 'Byxor eller kjol', feet: 'Skor' },
+		options: {
+			body: { man_normal: 'Man', woman_normal: 'Kvinna' },
+			skin: { fair: 'Ljus', tan: 'Solbränd', brown: 'Brun', dark: 'Mörk' },
+			face: { '1': 'Slätt', '2': 'Fårat' },
+			hair: { none: 'Flint', short: 'Kort', loose: 'Långt och utsläppt', braid: 'Fläta' },
+			beard: { none: 'Inget', full_beard: 'Helskägg' },
+			top: { shirt: 'Skjorta', tunic: 'Tunika' },
+			bottom: { trousers: 'Byxor', skirt: 'Kjol' },
+			feet: { boots: 'Stövlar' }
+		},
+		colours: {
+			brown: 'Brun', black: 'Svart', auburn: 'Rödbrun', blond: 'Blond', grey: 'Grå',
+			green: 'Grön', blue: 'Blå', red: 'Röd', yellow: 'Gul', linen: 'Linne', leather: 'Läder', straw: 'Halm', plum: 'Plommon'
+		}
+	},
 	theme: 'Tema',
 	themes: { darkblue: 'Mörkblå', system: 'Enhetens', daylight: 'Dagsljus', dusk: 'Skymning', contrast: 'Hög kontrast' }
 };

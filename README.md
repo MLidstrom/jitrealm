@@ -244,6 +244,7 @@ Talking:
 Presence:
 - `who` — list online players, where they are and who is away
 - `sit [on <chair|bench>]`, `sleep`, `stand` — postures
+- `appearance [<part> [<choice> [<colour>]]]` — show or change what your figure looks like (in the web client: "Change appearance" in the Actions menu or the menu on yourself)
 - `turn <left|right|around|north|...>`, `turn to <someone>` / `face` — turn your figure in the scene (Q and E in the web client, and ↺ ↻ in the menu on yourself)
 - `afk [text]` — show that you are away (set by itself after 10 minutes without input)
 - `pose [text|clear]` — a short line next to your name in the room

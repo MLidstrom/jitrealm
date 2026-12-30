@@ -145,6 +145,21 @@ export interface SceneUpdate {
 	leaving?: SceneLeave[];
 }
 
+/** How the player's own figure looks without what they wear, and all that can be chosen for it. */
+export interface AppearanceChoices {
+	look: string;
+	/** Nothing is chosen yet, and the player did not ask */
+	first: boolean;
+	parts: AppearancePart[];
+}
+
+export interface AppearancePart {
+	key: string;
+	/** `colours` is how many colours it takes */
+	options: { name: string; colours: number }[];
+	colours: string[];
+}
+
 export type ServerMessage =
 	| { type: 'auth'; protocol: number; playerName: string; isWizard: boolean; features: string[] }
 	| { type: 'output'; text: string }
@@ -153,6 +168,7 @@ export type ServerMessage =
 	| ({ type: 'scene_update' } & SceneUpdate)
 	| { type: 'bubble'; actorId: string; text: string }
 	| { type: 'input_mode'; secret: boolean }
+	| ({ type: 'appearance' } & AppearanceChoices)
 	| { type: 'error'; code: string; message: string }
 	| { type: 'pong'; t?: number }
 	| { type: 'close'; code: number; reason: string };

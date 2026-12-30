@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { getCommands, getSession, logOut } from '#lib/api.ts';
+	import AppearanceSheet from '#lib/components/AppearanceSheet.svelte';
 	import CombatBanner from '#lib/components/CombatBanner.svelte';
 	import CharacterPanel from '#lib/components/CharacterPanel.svelte';
 	import Composer from '#lib/components/Composer.svelte';
@@ -41,6 +42,7 @@
 	let palette: CommandPalette;
 	let mapDialog: HTMLDialogElement;
 	let settingsSheet: SettingsSheet;
+	let appearanceSheet: AppearanceSheet;
 	let middle: HTMLElement;
 	// Known before the first paint, so that the card does not push the text down when it appears
 	let welcome = $state(!localStorage.getItem('millbrook.welcomed'));
@@ -93,6 +95,7 @@
 				label: t.menu.actions,
 				groups: [
 					{ items: [command(t.lookAround, 'look'), command(t.quickActions.inventory, 'inventory'), command(t.quickActions.score, 'score')] },
+					{ items: [{ label: t.appearance.change, disabled: !open, run: () => game.askAppearance() }] },
 					{
 						items: (['who', 'friends', 'group', 'reputation'] as const).map((key) => command(t.socialCommands[key], key))
 					}
@@ -163,6 +166,11 @@
 	// Quit, or a login that is no longer valid
 	$effect(() => {
 		if (game.status === 'ended' || game.status === 'signedOut') void goto(resolve('/'));
+	});
+
+	// The server has told what there is to choose from: because one asked, or because one has not chosen yet
+	$effect(() => {
+		if (game.appearance) appearanceSheet.show(game.appearance);
 	});
 
 	// Characters that fit on a line of the text: it is 72 wide at most and has 1 rem of padding on each side
@@ -260,7 +268,7 @@
 			{#if game.scene !== null}
 				<div class={['stage', { folded: sceneHidden || keyboard }]}>
 					{#if game.scene && !sceneHidden && !keyboard}
-						<SceneView scene={game.scene} bubbles={game.bubbles} walk={(at) => game.walk(at.x, at.y, at.exit)} sit={(x, y) => game.sit(x, y)} turn={(way) => game.turn(way)} send={act} {fill} />
+						<SceneView scene={game.scene} bubbles={game.bubbles} walk={(at) => game.walk(at.x, at.y, at.exit)} sit={(x, y) => game.sit(x, y)} turn={(way) => game.turn(way)} appearance={() => game.askAppearance()} send={act} {fill} />
 					{/if}
 					<button class="fold" aria-expanded={!sceneHidden && !keyboard} onclick={toggleScene}>{sceneHidden ? t.showScene : t.hideScene}</button>
 				</div>
@@ -285,6 +293,7 @@
 </div>
 
 <SettingsSheet bind:this={settingsSheet} {signOut} />
+<AppearanceSheet bind:this={appearanceSheet} disabled={!open} save={(look) => game.setAppearance(look)} skip={() => game.skipAppearance()} />
 <CommandPalette bind:this={palette} {commands} choose={(text) => fill(text)} />
 
 <dialog bind:this={mapDialog} aria-label={t.map} onclick={(e) => e.target === mapDialog && mapDialog.close()}>

@@ -1,7 +1,7 @@
 import { getSession } from './api';
 import type { Span } from './ansi';
 import type { Turn } from './controls';
-import { closeAction, retryDelay, type GameState, type Scene, type ServerMessage } from './protocol';
+import { closeAction, retryDelay, type AppearanceChoices, type GameState, type Scene, type ServerMessage } from './protocol';
 import { addBubble, applySceneUpdate, type Bubble } from './scene';
 import { Transcript, type Entry } from './transcript';
 
@@ -18,6 +18,8 @@ export class Game {
 	/** The room as a scene, null when it has none, and undefined until that is known. */
 	scene = $state.raw<Scene | null | undefined>(undefined);
 	bubbles = $state.raw<Bubble[]>([]);
+	/** What the player can choose to look like, when the server has just told us. */
+	appearance = $state.raw<AppearanceChoices | null>(null);
 	private noScene?: ReturnType<typeof setTimeout>;
 	/** A question from the game that has not ended its line. */
 	pending = $state.raw<Span[]>([]);
@@ -93,6 +95,20 @@ export class Game {
 		if (this.status === 'open') this.sendMessage({ type: 'turn', way });
 	}
 
+	/** Ask what there is to choose from; the answer comes in `appearance`. */
+	askAppearance(): void {
+		if (this.status === 'open') this.sendMessage({ type: 'appearance' });
+	}
+
+	setAppearance(look: string): void {
+		if (this.status === 'open') this.sendMessage({ type: 'appearance', look });
+	}
+
+	/** Not to be asked again. */
+	skipAppearance(): void {
+		if (this.status === 'open') this.sendMessage({ type: 'appearance', skip: true });
+	}
+
 	resize(width: number, height: number): void {
 		this.size = { width, height };
 		this.sendMessage({ type: 'resize', width, height });
@@ -151,6 +167,9 @@ export class Game {
 				}
 				break;
 			}
+			case 'appearance':
+				this.appearance = message;
+				break;
 			case 'input_mode':
 				this.secret = message.secret;
 				break;

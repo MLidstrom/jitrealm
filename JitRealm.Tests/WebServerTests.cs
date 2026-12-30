@@ -200,6 +200,56 @@ public sealed class WebServerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ABrowserIsAskedForALookUntilOneIsChosenOrSkipped()
+    {
+        const string chosen = "woman_normal;skin=dark;face=2;hair=braid/black;beard=none;top=shirt/plum;bottom=skirt/grey;feet=boots/brown";
+        _world.CopyFromRepo("data/looks.json");
+        using var browser = Browser();
+        await browser.PostAsync("/api/auth/register", "Tester");
+
+        using (var socket = await browser.ConnectAsync())
+        {
+            var first = await socket.ExpectAsync("appearance");
+            Assert.True(first.GetProperty("first").GetBoolean());
+            Assert.StartsWith("man_normal;", first.GetProperty("look").GetString());
+            var parts = first.GetProperty("parts").EnumerateArray().ToDictionary(p => p.GetProperty("key").GetString()!);
+            Assert.Equal(LookCatalog.Keys, parts.Keys);
+            Assert.Equal(2, parts["top"].GetProperty("options").EnumerateArray()
+                .Single(o => o.GetProperty("name").GetString() == "tunic").GetProperty("colours").GetInt32());
+            Assert.Contains("auburn", parts["hair"].GetProperty("colours").EnumerateArray().Select(c => c.GetString()));
+        }
+
+        // Nothing was answered, so the question comes again; no means no from then on
+        using (var socket = await browser.ConnectAsync())
+        {
+            Assert.True((await socket.ExpectAsync("appearance")).GetProperty("first").GetBoolean());
+            await socket.SendTextAsync("""{"type":"appearance","skip":true}""");
+            await socket.SendTextAsync("""{"type":"appearance"}""");
+            Assert.False((await socket.ExpectAsync("appearance")).GetProperty("first").GetBoolean());
+        }
+
+        using (var socket = await browser.ConnectAsync())
+        {
+            await socket.SendTextAsync("""{"type":"appearance"}""");
+            Assert.False((await socket.ExpectAsync("appearance")).GetProperty("first").GetBoolean());
+
+            // A hat, a part that is missing, one that does not exist, and too long a line
+            foreach (var refused in new[] { chosen + ";head=straw_hat/straw/red", chosen.Replace(";face=2", ""), chosen.Replace("plum", "gold") })
+            {
+                await socket.SendTextAsync(JsonSerializer.Serialize(new { type = "appearance", look = refused }));
+                Assert.Equal("appearance_refused", (await socket.ExpectAsync("error")).GetProperty("code").GetString());
+            }
+            await socket.SendTextAsync(JsonSerializer.Serialize(new { type = "appearance", look = new string('a', 201) }));
+            Assert.Equal("invalid_message", (await socket.ExpectAsync("error")).GetProperty("code").GetString());
+
+            await socket.SendTextAsync(JsonSerializer.Serialize(new { type = "appearance", look = chosen }));
+            await socket.ExpectOutputAsync("Your appearance is saved.");
+            await socket.SendTextAsync("""{"type":"appearance"}""");
+            Assert.Equal(chosen, (await socket.ExpectAsync("appearance")).GetProperty("look").GetString());
+        }
+    }
+
+    [Fact]
     public async Task TwoBrowsersInOneRoomAreToldTheSamePlaces()
     {
         _world.Write("data/tiles.json", File.ReadAllText(Path.Combine(Repository.Root, "World", "data", "tiles.json")));

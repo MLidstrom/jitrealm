@@ -89,8 +89,8 @@ public sealed class ClothingTests : IAsyncLifetime
         await Do(new EquipCommand(), "wear shirt");
         await Do(new EquipCommand(), "wear hat");
 
-        Assert.Contains("It shows when you take off the red shirt.", await Do(new AppearanceCommand(), "appearance top tunic plum linen"));
-        Assert.DoesNotContain("It shows", await Do(new AppearanceCommand(), "appearance hair braid"));
+        Assert.Contains("Your top shows when you take off the red shirt.", await Do(new AppearanceCommand(), "appearance top tunic plum linen"));
+        Assert.DoesNotContain("take off", await Do(new AppearanceCommand(), "appearance hair braid"));
         Assert.Contains("top=shirt/red;", Look(_alice));
 
         await Do(new UnequipCommand(), "remove shirt");

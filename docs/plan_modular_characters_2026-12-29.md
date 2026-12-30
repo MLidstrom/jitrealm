@@ -94,7 +94,7 @@ woman_normal;skin=tan;face=2;hair=braid/auburn;top=tunic/blue/linen;bottom=skirt
 
 ### 5.1 En bildfil per del
 
-- Varje fil har **12 rutor** i bredd (två sittande rutor sist, se K5b): stilla framifrån, gång 1 till 4 framifrån, stilla bakifrån, gång 1 till 4 bakifrån. Rutan är 128 × 240, som i stilguiden.
+- Varje fil har **16 rutor** i bredd: stilla framifrån, gång 1 till 4 framifrån, stilla bakifrån, gång 1 till 4 bakifrån, sittande framifrån och bakifrån, och två rutor åt varje håll på väg ner (se K5b). Rutan är 128 × 240, som i stilguiden.
 - Filerna är WebP. Bara den yta som en del täcker sparas, och `figures.json` säger var i rutan den hör hemma.
 - En del som måste ligga både bakom och framför kroppen får flera **rader** i samma fil. En skjorta har tre: bortre ärm, överkropp och närmaste ärm.
 - Vänstervyerna speglas i klienten, som i dag.
@@ -159,12 +159,12 @@ När någon byter kläder ändras raden, och `Diff` skickar figuren i `Changed`.
 ## 7. Klienten
 
 1. `needsOf` samlar figurernas rader. Biblioteket räknar ut vilka filer de behöver och hämtar bara dem, med samma `load` och `keep` som för möblerna.
-2. En ny modul, `web/src/lib/scene/figures.ts`, tolkar raden, väljer ordning, färgar och ritar allt på en duk med 10 rutor. Tolkning och ordning är ren logik som går att testa utan webbläsare.
+2. En ny modul, `web/src/lib/scene/figures.ts`, tolkar raden, väljer ordning, färgar och ritar allt på en duk med 16 rutor. Tolkning och ordning är ren logik som går att testa utan webbläsare.
 3. Resultatet lämnas som `FigurePictures`. `dress()` i `renderer.ts` arbetar vidare som i dag.
 4. Saknas en fil ritas figuren utan den delen. Saknas kroppen används den enkla formen.
 5. Vid klädbyte visas den gamla bilden tills den nya är klar, så att figuren inte blinkar.
 
-**Minne:** en färdig figur är 128 × 240 × 12 rutor × 4 byte, cirka 1,5 MB. Tjugo olika figurer i ett rum blir cirka 25 MB. Högst 40 sammansatta figurer hålls åt gången. Därutöver får resten den enkla formen.
+**Minne:** en färdig figur är 128 × 240 × 16 rutor × 4 byte, cirka 2 MB. Tjugo olika figurer i ett rum blir cirka 40 MB. Högst 40 sammansatta figurer hålls åt gången. Därutöver får resten den enkla formen.
 
 **Hämtning:** en hel provfigur väger i dag cirka 230 KB. Många delar kan bli mer, så storleken mäts i K2 med ett tak på 400 KB för den första figuren.
 
@@ -284,10 +284,10 @@ Kvar: den som sitter på golvet (`sit` utan möbel) ritas stående. NPC:er som �
 
 ### K6. Välj utseende
 
-- [ ] K6.1 [C] En ruta i webbklienten med förhandsbild, som använder samma ihopsättning som scenen. Den ska gå att använda med tangentbord och på 360 px bredd.
+- [x] K6.1 [C] En ruta i webbklienten med förhandsbild, som använder samma ihopsättning som scenen. Den ska gå att använda med tangentbord och på 360 px bredd. (2026-12-29: `AppearanceSheet.svelte`. Figuren visas framifrån och bakifrån. Valen kommer från servern, som läser dem ur `looks.json`.)
 - [x] K6.2 [C] (gjort redan i K3, eftersom inget annat sätt fanns att välja) Kommandot `appearance` för telnet och SSH, med samma val. Servern kontrollerar alltid värdena och nekar huvudbonader.
-- [ ] K6.3 [C] Visa rutan för nya spelare och för gamla som inte har valt. Den går att hoppa över.
-- [ ] K6.4 [C] Texter i `en.ts` och `sv.ts`.
+- [x] K6.3 [C] Visa rutan för nya spelare och för gamla som inte har valt. Den går att hoppa över. (2026-12-29: servern minns att man hoppat över, så frågan kommer inte igen på en annan enhet. Rutan öppnas sedan från menyn Handlingar eller menyn på en själv.)
+- [x] K6.4 [C] Texter i `en.ts` och `sv.ts`. (2026-12-29: ett test ser till att allt i `looks.json` har ord på båda språken, så K7 måste lägga till sina.)
 
 ### K7. Alla kroppar, delar och bybor
 

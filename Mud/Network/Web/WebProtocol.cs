@@ -81,6 +81,24 @@ public sealed record BubbleMessage(string ActorId, string Text)
 // Client to server: walk to a cell (and through the exit of that door), or one step on the grid; or sit down there; or turn "left" or "right"
 public sealed record WalkRequest(int X, int Y, string? Exit, string? Direction, bool Sit = false, string? Turn = null);
 
+/// <summary>
+/// How the player's own figure looks without what they wear, and all that can be chosen for it.
+/// <c>First</c> is true when they have not chosen yet and were not the ones to ask.
+/// </summary>
+public sealed record AppearanceMessage(string Look, bool First, IReadOnlyList<AppearancePart> Parts)
+{
+    public string Type => "appearance";
+}
+
+/// <summary>One key of the look, such as "hair": what there is, and the colours it can have.</summary>
+public sealed record AppearancePart(string Key, IReadOnlyList<AppearanceOption> Options, IReadOnlyList<string> Colours);
+
+/// <param name="Colours">How many colours it takes.</param>
+public sealed record AppearanceOption(string Name, int Colours);
+
+// Client to server: a look to have; or not wanting to choose one; or neither, to be told what there is
+public sealed record AppearanceRequest(string? Look, bool Skip);
+
 /// <summary>The next line typed is a password (or no longer is): the client hides it.</summary>
 public sealed record InputModeMessage(bool Secret)
 {

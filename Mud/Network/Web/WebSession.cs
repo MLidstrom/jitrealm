@@ -95,6 +95,8 @@ public sealed class WebSession : ISession, ISceneViewer
 
     public bool TryReadWalk(out WalkRequest? walk) => _connection.TryReadWalk(out walk);
 
+    public bool TryReadAppearance(out AppearanceRequest? request) => _connection.TryReadAppearance(out request);
+
     /// <summary>The scene the client has, or null when it has none, and when it may be told again.</summary>
     internal SceneSnapshot? Scene { get; set; }
     internal long NextSceneAt { get; set; }

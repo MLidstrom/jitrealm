@@ -53,6 +53,7 @@ PEOPLE = {
     "farmer in parts": dict(body="man_normal", skin="tan", hair=("short", "brown"), beard="full_beard", wear=[("trousers", "brown"), ("boots", "leather"), ("tunic", "green"), ("belt",None), ("scarf", "red")]),
     "man, shirt, no beard": dict(body="man_normal", skin="fair", hair=("short", "blond"), wear=[("trousers", "grey"), ("boots", "leather"), ("shirt", "linen"), ("belt", None)]),
     "hat from the shop, man": dict(body="man_normal", skin="tan", face=2, hair=("short", "brown"), beard="full_beard", wear=[("trousers", "brown"), ("boots", "leather"), ("tunic", "green"), ("belt", None), ("straw_hat", "straw", "leather")]),
+    "man, bald": dict(body="man_normal", skin="brown", wear=[("trousers", "grey"), ("boots", "leather"), ("shirt", "blue")]),
     "woman, loose hair": dict(body="woman_normal", skin="fair", hair=("loose", "auburn"), wear=[("skirt", "blue"), ("boots", "leather"), ("shirt", "linen")]),
     "woman, braid": dict(body="woman_normal", skin="brown", hair=("braid", "black"), wear=[("skirt", "red"), ("boots", "brown"), ("shirt", "yellow")]),
     "woman, trousers, tunic": dict(body="woman_normal", skin="tan", face=2, hair=("short", "grey"), wear=[("trousers", "grey"), ("boots", "leather"), ("tunic", "plum"), ("belt", None)]),
