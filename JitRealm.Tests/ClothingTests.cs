@@ -185,9 +185,14 @@ public sealed class ClothingTests : IAsyncLifetime
     {
         var keys = new Dictionary<EquipmentSlot, string>
         {
-            [EquipmentSlot.Head] = "head", [EquipmentSlot.Neck] = "neck", [EquipmentSlot.Body] = "top",
-            [EquipmentSlot.Waist] = "waist", [EquipmentSlot.Legs] = "bottom", [EquipmentSlot.Feet] = "feet",
-            [EquipmentSlot.Front] = "front", [EquipmentSlot.Back] = "back"
+            [EquipmentSlot.Head] = "head",
+            [EquipmentSlot.Neck] = "neck",
+            [EquipmentSlot.Body] = "top",
+            [EquipmentSlot.Waist] = "waist",
+            [EquipmentSlot.Legs] = "bottom",
+            [EquipmentSlot.Feet] = "feet",
+            [EquipmentSlot.Front] = "front",
+            [EquipmentSlot.Back] = "back"
         };
         // The last two are worn in the village and not sold
         string[] own = ["Items/key_belt.cs", "Items/eyeshade.cs"];

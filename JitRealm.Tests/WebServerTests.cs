@@ -150,13 +150,14 @@ public sealed class WebServerTests : IAsyncLifetime
         var auth = await socket.ExpectAsync("auth");
         Assert.Contains("scene", auth.GetProperty("features").EnumerateArray().Select(f => f.GetString()));
 
-        var scene = (await socket.ExpectAsync("scene")).GetProperty("scene");
-        var you = scene.GetProperty("you").GetString();
-        var self = scene.GetProperty("entities").EnumerateArray().Single(e => e.GetProperty("id").GetString() == you);
-        Assert.Equal((2, 3), (self.GetProperty("x").GetInt32(), self.GetProperty("y").GetInt32()));
+        // Told by an update, or by a whole scene when the world files above are read again meanwhile
+        var view = new SceneView(socket);
+        await view.UntilAsync(() => view.You is not null);
+        var you = view.You!;
+        Assert.Equal((2, 3), view.Places[you]);
 
         await socket.SendTextAsync("""{"type":"step","direction":"west"}""");
-        await socket.ExpectAsync("scene_update", m => At(m, 1, 3));
+        await view.UntilAsync(() => view.Places[you] == (1, 3));
 
         await socket.SendTextAsync("""{"type":"walk","x":0,"y":0}""");
         Assert.Equal("walk_invalid", (await socket.ExpectAsync("error")).GetProperty("code").GetString());
@@ -167,22 +168,22 @@ public sealed class WebServerTests : IAsyncLifetime
         // Two quarter turns to the left, from west
         await socket.SendTextAsync("""{"type":"turn","way":"left"}""");
         await socket.SendTextAsync("""{"type":"turn","way":"left"}""");
-        await socket.ExpectAsync("scene_update", m => At(m, 1, 3) && m.GetProperty("moved")[0].GetProperty("facing").GetInt32() == 3);
+        await view.UntilAsync(() => view.Places[you] == (1, 3) && view.Facings[you] == 3);
         await socket.SendTextAsync("""{"type":"turn","way":"up"}""");
         Assert.Equal("invalid_message", (await socket.ExpectAsync("error")).GetProperty("code").GetString());
 
         // Whoever sits is asked for nothing: a click on the floor gets them up, and then they walk
         await socket.SendTextAsync("""{"type":"sit","x":3,"y":1}""");
-        await socket.ExpectAsync("scene_update", m => At(m, 3, 1));
+        await view.UntilAsync(() => view.Places[you] == (3, 1));
         await socket.SendTextAsync("""{"type":"walk","x":0,"y":0}""");
         Assert.Equal("walk_invalid", (await socket.ExpectAsync("error")).GetProperty("code").GetString());
         await socket.SendTextAsync("""{"type":"walk","x":1,"y":3}""");
         await socket.ExpectOutputAsync("You stand up.");
-        await socket.ExpectAsync("scene_update", m => At(m, 1, 3));
+        await view.UntilAsync(() => view.Places[you] == (1, 3));
 
         // A step towards the wall only turns one that way
         await socket.SendTextAsync("""{"type":"step","direction":"west"}""");
-        await socket.ExpectAsync("scene_update", m => At(m, 1, 3) && m.GetProperty("moved")[0].GetProperty("facing").GetInt32() == 1);
+        await view.UntilAsync(() => view.Places[you] == (1, 3) && view.Facings[you] == 1);
 
         for (var i = 0; i < 20; i++)
             await socket.SendTextAsync("""{"type":"step","direction":"west"}""");
@@ -197,10 +198,6 @@ public sealed class WebServerTests : IAsyncLifetime
         await socket.SendTextAsync("""{"type":"walk","x":2,"y":0,"exit":"north"}""");
         await socket.ExpectOutputAsync("The Cellar");
         await socket.ExpectAsync("scene", m => m.GetProperty("scene").ValueKind == JsonValueKind.Null);
-
-        static bool At(JsonElement update, int x, int y) =>
-            update.TryGetProperty("moved", out var moved)
-            && moved.EnumerateArray().Any(m => m.GetProperty("x").GetInt32() == x && m.GetProperty("y").GetInt32() == y);
     }
 
     [Fact]
