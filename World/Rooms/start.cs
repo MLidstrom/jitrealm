@@ -15,7 +15,7 @@ public sealed class StartRoom : OutdoorRoomBase, ISpawner, IHasRoomDesign
         ".p....,,,......",
         "......,,,.s..p.",
         "......,,,......",
-        "......,,,,,,,,E",
+        "......,,,......",
         "......,,,......",
         "......,,,@.....",
         "......,,,......",
@@ -36,7 +36,6 @@ public sealed class StartRoom : OutdoorRoomBase, ISpawner, IHasRoomDesign
     public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>
     {
         ['D'] = "down",
-        ['E'] = "east",
         ['N'] = "north",
         ['S'] = "south",
     };
@@ -62,7 +61,7 @@ public sealed class StartRoom : OutdoorRoomBase, ISpawner, IHasRoomDesign
         "bbbbbbaaabbbbbb",
         "bbbbbbaaabbbbbb",
         "bbbbbbaaabbbbbb",
-        "bbbbbbaaaaaaaab",
+        "bbbbbbaaabbbbbb",
         "bbbbbbaaabbbbbb",
         "bbbbbbaaabbbbbb",
         "bbbbbbaaabbbbbb",
@@ -103,8 +102,7 @@ public sealed class StartRoom : OutdoorRoomBase, ISpawner, IHasRoomDesign
     {
         ["north"] = "Rooms/meadow.cs",
         ["south"] = "Rooms/village_square.cs",
-        ["down"] = "Rooms/sandy_path.cs",
-        ["east"] = "Rooms/hollow_gate.cs"
+        ["down"] = "Rooms/sandy_path.cs"
     };
 
     // ISpawner implementation - spawn the rusty sword

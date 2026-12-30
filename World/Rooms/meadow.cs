@@ -15,7 +15,7 @@ public sealed class Meadow : OutdoorRoomBase, ISpawner, IHasRoomDesign
         ".......,...g...",
         ".......,.......",
         ".......,.......",
-        "W,,,,,,,@......",
+        "W,,,,,,,@,,,,,E",
         ".......,.......",
         ".......,.......",
         ".......,.......",
@@ -35,6 +35,7 @@ public sealed class Meadow : OutdoorRoomBase, ISpawner, IHasRoomDesign
 
     public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>
     {
+        ['E'] = "east",
         ['N'] = "north",
         ['S'] = "south",
         ['W'] = "west",
@@ -61,7 +62,7 @@ public sealed class Meadow : OutdoorRoomBase, ISpawner, IHasRoomDesign
         "bbbbbbbabbbbbbb",
         "bbbbbbbabbbbbbb",
         "bbbbbbbabbbbbbb",
-        "baaaaaaabbbbbbb",
+        "baaaaaaaaaaaaab",
         "bbbbbbbabbbbbbb",
         "bbbbbbbabbbbbbb",
         "bbbbbbbabbbbbbb",
@@ -82,10 +83,13 @@ public sealed class Meadow : OutdoorRoomBase, ISpawner, IHasRoomDesign
 
     protected override string GetDefaultDescription() => "Soft grass sways in a gentle breeze. The sky is a perfect ASCII-blue. " +
                                   "Wildflowers dot the meadow in patches of color. A modest farmhouse with a thatched roof " +
-                                  "sits at the western edge of the meadow. To the north the dark line of Whisperwood begins.";
+                                  "sits at the western edge of the meadow. To the north the dark line of Whisperwood begins, and " +
+                                  "a track runs east toward two leaning stones.";
 
     public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
     {
+        ["track"] = "A narrow dirt track through the grass. It does not look as if many go that way, or come back in a hurry.",
+        ["stones"] = "Two grey standing stones, leaning together at the end of the track.",
         ["tree"] = "The first trees of Whisperwood, standing close and dark along the northern edge of the meadow.",
         // What the scene calls the things in the room
         ["plant"] = "A tuft of tough grass, taller than what grows around it.",
@@ -110,7 +114,8 @@ public sealed class Meadow : OutdoorRoomBase, ISpawner, IHasRoomDesign
     {
         ["south"] = "Rooms/start.cs",
         ["west"] = "Rooms/farmhouse.cs",
-        ["north"] = "Rooms/whisperwood_edge.cs"
+        ["north"] = "Rooms/whisperwood_edge.cs",
+        ["east"] = "Rooms/hollow_gate.cs"
     };
 
     // ISpawner implementation - spawn one goblin in this room

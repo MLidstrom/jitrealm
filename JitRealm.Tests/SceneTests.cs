@@ -303,14 +303,15 @@ public sealed class SceneTests
         Assert.Equal(expected, SceneBuilder.Ambient(hour, minute), 1);
 
     [Theory]
-    [InlineData("Rooms/village_square.cs", 5)]
+    [InlineData("Rooms/village_square.cs", 6)]
+    [InlineData("Rooms/library.cs", 1)]
     [InlineData("Rooms/tavern.cs", 1)]
     [InlineData("Rooms/shop.cs", 1)]
     [InlineData("Rooms/farmhouse.cs", 1)]
     [InlineData("Rooms/post_office.cs", 1)]
     [InlineData("Rooms/blacksmith.cs", 1)]
-    [InlineData("Rooms/start.cs", 4)]
-    [InlineData("Rooms/meadow.cs", 3)]
+    [InlineData("Rooms/start.cs", 3)]
+    [InlineData("Rooms/meadow.cs", 4)]
     [InlineData("Rooms/sandy_path.cs", 2)]
     [InlineData("Rooms/sandy_beach.cs", 1)]
     [InlineData("Rooms/whisperwood_edge.cs", 2)]

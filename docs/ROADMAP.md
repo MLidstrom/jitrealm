@@ -378,6 +378,7 @@
   - `tavern.cs` — The Sleepy Dragon Inn with buy/sell food/drinks
   - `tavern_storage.cs` — Hidden cellar storing tavern inventory
   - `post_office.cs` — Millbrook Post Office
+  - `library.cs` — Millbrook Library, northeast of the square (2026-12-30)
   - `blacksmith.cs` — Millbrook Smithy with buy/sell weapons/armor
   - `blacksmith_storage.cs` — Hidden stockroom for smithy inventory
   - `farmhouse.cs` — Tom Greenfield's farmhouse (west of meadow)
@@ -529,7 +530,8 @@ An isometric scene above the text ([plan_graphical_client_2026-12-23.md](plan_gr
 - ✅ Floor plans in the room's source file (`IHasFloorPlan`, `World/data/tiles.json`), server-held positions, path finding and walking, the same scene for everyone in a room
 - ✅ Scene drawn with PixiJS: light and darkness, speech bubbles, a menu on what you click, title bar, menu bar and three columns
 - ✅ Floor plans for every room, new ones from `create` and `dig` included; placeholder tiles, weather in the scene
-- Not yet: painted tiles and figures (placeholder shapes today), icons, the library room from the mockup
+- ✅ Painted floors, walls, furniture and people, icons, and the library from the mockup
+- Not yet: painted animals and monsters (except the cat), trials on a real phone
 
 ## Not built yet
 

@@ -95,7 +95,7 @@ public override IReadOnlyDictionary<string, string> Details => new Dictionary<st
 };
 public override IReadOnlyDictionary<string, string> Exits => new Dictionary<string, string>
 {
-["west"] = "Rooms/start.cs",
+["west"] = "Rooms/meadow.cs",
 ["north"] = "Rooms/keeper_hut.cs",
 ["east"] = "Rooms/hollow_shrine.cs",
 };

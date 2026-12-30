@@ -129,6 +129,22 @@ public sealed class RoomMapTests : IDisposable
         Assert.Empty(RoomMap.Build(id => _world.State.Objects!.Get<IRoom>(id), "Rooms/mapa.cs").Conflicts);
     }
 
+    /// <summary>The rooms of the real world, from the start room: each has a place of its own and every exit leads where it says.</summary>
+    [Fact]
+    public async Task TheRealWorldFitsOnTheMap()
+    {
+        var world = Path.Combine(Repository.Root, "World");
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(world, "Rooms"), "*.cs", SearchOption.AllDirectories))
+            _world.CopyFromRepo(Path.GetRelativePath(world, file).Replace('\\', '/'));
+        await _world.State.LoadReachableRoomsAsync("Rooms/start.cs");
+
+        var map = RoomMap.Build(id => _world.State.Objects!.Get<IRoom>(id), "Rooms/start.cs");
+
+        Assert.Empty(map.Conflicts);
+        Assert.Equal(new RoomPlace(1, 0, 0), map.Places["Rooms/library.cs"]);
+        Assert.Equal(new RoomPlace(1, 1, 0), map.Places["Rooms/hollow_gate.cs"]);
+    }
+
     [Theory]
     [InlineData("north", 0, 1, 0)]
     [InlineData("southwest", -1, -1, 0)]

@@ -54,6 +54,18 @@ test('the tavern looks as saved', async ({ page }) => {
 	await expect(page.getByRole('img', { name: 'Scene: The Sleepy Dragon Inn' })).toHaveScreenshot('tavern.png', tolerance);
 });
 
+test('the library looks as saved', async ({ page }) => {
+	await holdStill(page);
+	await register(page, 'Reader');
+	await page.getByRole('button', { name: 'Got it' }).click();
+	await command(page, 'south');
+	await expect(page.getByRole('img', { name: 'Scene: Millbrook Village Square' })).toHaveAttribute('data-ready', 'true');
+	await command(page, 'northeast');
+	const scene = page.getByRole('img', { name: 'Scene: Millbrook Library' });
+	await expect(scene).toHaveAttribute('data-ready', 'true');
+	await expect(scene).toHaveScreenshot('library.png', tolerance);
+});
+
 test('people sit on chairs and benches as saved', async ({ page }) => {
 	await page.goto('/design/figures');
 	const scene = page.getByRole('img', { name: 'Scene: Figures' });

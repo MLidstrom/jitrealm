@@ -65,7 +65,7 @@ public static class Bounties
             "Something walks the old barrow at night. The reward is generous. So is the risk."),
         new Bounty("gnawer", "The Thing Below the Hollow", "hollow gnawer", 1, 120, 600,
             "The gnawer in the den north of the shrine must die before it reaches the reliquary. Do it, and the hollow will thank you.",
-            Place: "Rooms/keeper_hut.cs", Where: "Maren, the keeper in the hollow's hut (east of the start room)", From: "Maren"),
+            Place: "Rooms/keeper_hut.cs", Where: "Maren, the keeper in the hollow's hut (north of the Hollow Gate, east of the meadow)", From: "Maren"),
     };
 
     public static Bounty? Find(string id) =>

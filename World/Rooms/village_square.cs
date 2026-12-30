@@ -12,7 +12,7 @@ public sealed class VillageSquare : OutdoorRoomBase, ISpawner, IHasCommands, IHa
     // The room as drawn in the room editor (tools/RoomEditor). North is up
     public IReadOnlyList<string> FloorPlan => new[]
     {
-        "....,,,N,,,.`..",
+        "....,,,N,,,L`..",
         "....,,,,,,,.`..",
         "..p,,,,,,,..`..",
         ",,,,,l,,,,,p`,,",
@@ -46,6 +46,7 @@ public sealed class VillageSquare : OutdoorRoomBase, ISpawner, IHasCommands, IHa
     public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string>
     {
         ['E'] = "east",
+        ['L'] = "northeast",
         ['N'] = "north",
         ['S'] = "southwest",
         ['U'] = "south",
@@ -100,7 +101,7 @@ public sealed class VillageSquare : OutdoorRoomBase, ISpawner, IHasCommands, IHa
         (8, 0, "n", "wall_stone", "wall_stone", ""),
         (9, 0, "n", "wall_stone", "wall_stone", ""),
         (10, 0, "n", "wall_stone", "wall_stone", ""),
-        (11, 0, "n", "wall_stone", "wall_stone", ""),
+        (11, 0, "n", "wall_stone", "wall_stone", "door"),
         (12, 0, "n", "wall_stone", "wall_stone", ""),
         (13, 0, "n", "wall_stone", "wall_stone", ""),
         (14, 0, "n", "wall_stone", "wall_stone", ""),
@@ -173,6 +174,7 @@ public sealed class VillageSquare : OutdoorRoomBase, ISpawner, IHasCommands, IHa
         ["south"] = "Rooms/tavern.cs",
         ["west"] = "Rooms/post_office.cs",
         ["southwest"] = "Rooms/blacksmith.cs",
+        ["northeast"] = "Rooms/library.cs",
     };
 
     public override IReadOnlyDictionary<string, string> Details => new Dictionary<string, string>
@@ -200,8 +202,8 @@ public sealed class VillageSquare : OutdoorRoomBase, ISpawner, IHasCommands, IHa
         ["millstream"] = "A gentle brook that flows through the village, providing water for the " +
                          "mill and a soothing backdrop of burbling water.",
         ["signs"] = "Colorful signs point to the various establishments: a sleepy dragon for the " +
-                    "tavern, an anvil for the smithy, a quill for the post office, and a coin purse " +
-                    "for the general store.",
+                    "tavern, an anvil for the smithy, a quill for the post office, a coin purse " +
+                    "for the general store, and an open book for the library.",
         ["cobblestones"] = "Worn cobblestones, polished smooth by countless feet over the years. " +
                            "Some are cracked with age, and grass grows between them in places.",
     };

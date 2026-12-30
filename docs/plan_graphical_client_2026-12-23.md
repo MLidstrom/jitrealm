@@ -1,7 +1,7 @@
 # Plan: grafisk klient enligt mockupen
 
 **Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5); status uppdaterad 2026-12-27; D4 ändrad 2026-12-27; detaljerad grafik uppskjuten 2026-12-27; status avstämd mot koden 2026-12-29; status avstämd 2026-12-30
-**Status (2026-12-30):** Besluten D1 till D6 är tagna. G4 är gjord. Figurerna (G6) är gjorda enligt [plan_modular_characters_2026-12-29.md](plan_modular_characters_2026-12-29.md), och föremålens ikoner (G5.8) syns i ryggsäcken. Vandringen genom byn med musen är testad från början till slut (G7.2). **Kvar för utvecklaren:** G1.16 (ljusband i bildkontrollen), G7.0 (biblioteket, väntar på G0.9), G8.10 och G8.12. **Kvar för Mats:** G0.9 och G0.10, G1.20, prov på telefon (G3.16, G5.11), jämförelsen med mockupen (G5.17), godkänna rummen (G7.x.7) och signera granskningen (G8.11). G2 gjordes på en annan väg (se under G2). Utgångsläget i avsnitt 1 beskriver 2026-12-23.
+**Status (2026-12-30):** Besluten D1 till D6 är tagna. G4 är gjord. Figurerna (G6) är gjorda enligt [plan_modular_characters_2026-12-29.md](plan_modular_characters_2026-12-29.md), och föremålens ikoner (G5.8) syns i ryggsäcken. Biblioteket från mockupen finns, nordöst om torget (G7.0). Vandringen genom byn med musen är testad från början till slut (G7.2). **Kvar för utvecklaren:** G1.16 (ljusband i bildkontrollen), G8.10 och G8.12. **Kvar för Mats:** G0.10, G1.20, prov på telefon (G3.16, G5.11), jämförelsen med mockupen (G5.17), godkänna rummen (G7.x.7) och signera granskningen (G8.11). G2 gjordes på en annan väg (se under G2). Utgångsläget i avsnitt 1 beskriver 2026-12-23.
 
 **Senaste hela testkörningen (2026-12-30 08:39 till 09:21):** .NET 1299 godkända och 31 överhoppade, webb 69 av 69, typkontroll utan fel, e2e 56 av 56. Lighthouse kördes separat (G8.8).
 
@@ -208,14 +208,13 @@ Läget 2026-12-30.
 
 **Du (Mats):**
 
-1. Säg var biblioteket ska ligga (G0.9), eller att det utgår.
+1. Titta på biblioteket: gå åt nordöst från torget.
 2. Prova på en riktig telefon: provsidan (G3.16) och att scenen fälls ihop när tangentbordet är uppe (G5.11).
 3. Jämför skärmbilden med mockupen (G5.17), godkänn rummen (G7.x.7) och signera granskningen (G8.11).
 
 **Jag:**
 
-1. Biblioteket (G7.0), när platsen är bestämd.
-2. Dokumentationen en sista gång (G8.10) och slutkontrollen (G8.12).
+1. Dokumentationen en sista gång (G8.10) och slutkontrollen (G8.12).
 
 ## 11. Detaljerad arbetsplan i punktform
 
@@ -231,7 +230,7 @@ Så här används listan: en punkt bockas av först när dess test går igenom o
 - [x] G0.6 [C] Uppdatera klient 2.0-planen: grafikbeslutet (avsnitt 2) och "ingår inte" (avsnitt 2.1), med hänvisning hit.
 - [x] G0.7 [C] Uppdatera planen med besluten. Klart när avsnitt 4 saknar obesvarade rader. (Gjort 2026-12-23. G0.5 återstår och blockerar G2.)
 - [x] G0.8 [M] Avgör om förbudet mot AI-genererad konst i 1.0, avsnitt 2.12, gäller spelscenens grafik (avsnitt 3). Skriv svaret i båda planerna. Blockerar G2. (Avgjort 2026-12-26: AI-ritad grafik är tillåten.)
-- [ ] G0.9 [M] Var ska biblioteket ligga i världen (vilket rum leder dit)? Blockerar G7 för biblioteket. Byn har inget slott, så beskrivningen behöver passa platsen.
+- [x] G0.9 [M] Var ska biblioteket ligga i världen (vilket rum leder dit)? Blockerar G7 för biblioteket. Byn har inget slott, så beskrivningen behöver passa platsen. (Beslut 2026-12-30: genom en ny dörr från torget. Den ligger i nordöst. Sänkans port låg på den platsen och nås därför nu österut från ängen i stället för från stigen.)
 - [ ] G0.10 [M] Titelradens namn: "Millbrook" (nuvarande) eller "GothicMUD Client" (bilden)? Tills du säger annat: "Millbrook".
 
 ### G1. Stilguide och kontroll klara
@@ -403,14 +402,14 @@ För varje rum (biblioteket, stigen, torget, krogen, affären, sedan smeden, pos
 
 Utöver det:
 
-- [ ] G7.0 [C] Biblioteket: nytt rum i `World/Rooms/` med engelsk beskrivning, utgång från den plats som G0.9 anger, möblerna från bilden som detaljer att titta på, och golvplan. Korridoren öster om biblioteket i bilden ingår inte.
+- [x] G7.0 [C] Biblioteket: nytt rum i `World/Rooms/` med engelsk beskrivning, utgång från den plats som G0.9 anger, möblerna från bilden som detaljer att titta på, och golvplan. Korridoren öster om biblioteket i bilden ingår inte. (Klart 2026-12-30: `World/Rooms/library.cs`, 11 gånger 10 rutor, stengolv och tegelväggar. Alla möbler i mockupen finns med och har text för Undersök. Ingen bybo arbetar där. Sparad bild `library` i `visual.spec.ts`. Väntar på att Mats tittar.)
 - [x] G7.1 [C] Bokför vilka rum som är klara i en tabell i planen.
 
 Läget 2026-12-29. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget rum än: inget rum är godkänt. "Målad" betyder att rummet har en design som ritas med de målade golven, väggarna och möblerna. G7.x.1 till G7.x.6 bockas inte av rum för rum här.
 
 | Rum | Fil i `World/Rooms/` | Golvplan | Grafik | Godkänt av Mats |
 |---|---|---|---|---|
-| Biblioteket | finns inte (väntar på G0.9) | nej | nej | nej |
+| Biblioteket | `library.cs` | ja | målad | nej |
 | Stigen | `start.cs` | ja | målad | nej |
 | Torget | `village_square.cs` | ja | målad | nej |
 | Krogen | `tavern.cs` | ja | målad | nej |
