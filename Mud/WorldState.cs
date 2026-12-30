@@ -27,6 +27,7 @@ public sealed class WorldState
         Positions = new Spatial.PositionService(this);
         Walks = new Spatial.WalkService(this, _clock);
         Seats = new Spatial.SeatService(this);
+        Gestures = new Social.Gestures(this);
     }
 
     /// <summary>Where the things in rooms with a floor plan are.</summary>
@@ -37,6 +38,9 @@ public sealed class WorldState
 
     /// <summary>Who sits on which chair or bench.</summary>
     public Spatial.SeatService Seats { get; }
+
+    /// <summary>Those who look or go somewhere because their words say so.</summary>
+    public Social.Gestures Gestures { get; }
 
     /// <summary>The floor plans of the rooms that have one, and the tiles they use.</summary>
     public Spatial.FloorPlans FloorPlans { get; }

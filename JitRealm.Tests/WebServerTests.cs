@@ -297,6 +297,12 @@ public sealed class WebServerTests : IAsyncLifetime
         await StepsWestAsync(alpha, alphaId);
         await StepsWestAsync(bravo, bravoId);
 
+        // Whoever looks at something has turned to it when the text comes, also right after another scene
+        Assert.Equal(1, two.Facings[alphaId]);
+        await alpha.SendInputAsync("emote waves toward the door");
+        await two.UntilAsync(() => two.Text.Contains("waves toward the door"));
+        Assert.Equal(2, two.Facings[alphaId]);
+
         // Out through the door: the one who stays sees the other go, the one who left has no scene
         await bravo.SendTextAsync("""{"type":"walk","x":2,"y":0,"exit":"north"}""");
         await one.UntilAsync(() => !one.Places.ContainsKey(bravoId));
@@ -319,6 +325,8 @@ public sealed class WebServerTests : IAsyncLifetime
     {
         public string? You { get; private set; }
         public Dictionary<string, (int X, int Y)> Places { get; } = new();
+        public Dictionary<string, int> Facings { get; } = new();
+        public string Text { get; private set; } = "";
 
         public async Task UntilAsync(Func<bool> done)
         {
@@ -330,6 +338,9 @@ public sealed class WebServerTests : IAsyncLifetime
         {
             switch (message.GetProperty("type").GetString())
             {
+                case "output":
+                    Text += message.GetProperty("text").GetString();
+                    break;
                 case "scene":
                     var scene = message.GetProperty("scene");
                     Places.Clear();
@@ -354,8 +365,12 @@ public sealed class WebServerTests : IAsyncLifetime
                 return;
 
             foreach (var item in items.EnumerateArray())
-                Places[item.GetProperty("id").GetString()!] =
-                    (item.GetProperty("x").GetInt32(), item.GetProperty("y").GetInt32());
+            {
+                var id = item.GetProperty("id").GetString()!;
+                Places[id] = (item.GetProperty("x").GetInt32(), item.GetProperty("y").GetInt32());
+                if (item.TryGetProperty("facing", out var facing))
+                    Facings[id] = facing.GetInt32();
+            }
         }
     }
 

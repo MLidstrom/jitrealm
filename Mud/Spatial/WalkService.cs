@@ -114,6 +114,25 @@ public sealed class WalkService
         void Turn() => Social.Turning.Toward(_state, objectId, targetId);
     }
 
+    /// <summary>Walk up to something in the room, to the free cell beside it that is the shortest walk away, and turn to it.</summary>
+    public bool ApproachThing(string objectId, IReadOnlyList<(int X, int Y)> cells)
+    {
+        if (cells.Count == 0 || _state.Positions.Get(objectId) is not { } at || _state.Positions.PlanOf(at.RoomId) is not { } plan)
+            return false;
+
+        (int X, int Y)? best = null;
+        var length = int.MaxValue;
+        foreach (var cell in cells.SelectMany(c => Facing.All.Select(f => (Of: c, At: Facing.Beside(c, f))))
+                     .Where(c => !cells.Contains(c.At) && !plan.HasWallBetween(c.Of, c.At)).Select(c => c.At).Distinct())
+        {
+            if (cell != (at.X, at.Y) && _state.Positions.IsTaken(at.RoomId, cell, objectId))
+                continue;
+            if (PathFinder.Find(plan, (at.X, at.Y), cell) is { } path && path.Count < length)
+                (best, length) = (cell, path.Count);
+        }
+        return best is { } goal && Start(objectId, goal.X, goal.Y, () => Social.Turning.Toward(_state, objectId, cells));
+    }
+
     private static bool Beside((int X, int Y) cell, Position other) =>
         Math.Abs(cell.X - other.X) + Math.Abs(cell.Y - other.Y) == 1;
 

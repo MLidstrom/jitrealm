@@ -77,7 +77,10 @@ public static class Mentions
         WorldState state, string roomId, string actorId, string predicate, string? text, string? ownTemplate = null,
         RoomEvent? heard = null, Func<Dictionary<string, string>, Dictionary<string, RoomEvent>>? heardByNamed = null)
     {
-        var mentioned = Find(state, roomId, actorId, MessageTemplate.Predicate(predicate, text));
+        var action = MessageTemplate.Predicate(predicate, text);
+        var mentioned = Find(state, roomId, actorId, action);
+        // The figure does it first, and then the room reads it
+        state.Gestures.Do(actorId, action);
 
         state.Notifier.Publish(new Happening
         {
@@ -125,6 +128,7 @@ public static class Mentions
         if (context.State.Objects?.Get<IMudObject>(targetId) is not { } target)
             return;
 
+        context.State.Gestures.TurnTo(context.PlayerId, targetId);
         var name = Names.ForId(context.State, targetId, NameStyle.Definite);
         var targetName = context.State.Sessions.GetByPlayerId(targetId)?.PlayerName ?? target.Name;
         context.State.Notifier.Publish(new Happening

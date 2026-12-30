@@ -87,6 +87,7 @@ public sealed partial class GameServer
                 if (targetSession is not null && !IgnoreList.Blocks(_state, msg.ToId, msg.FromId))
                 {
                     var formatted = MessageText.Render(_state, msg, msg.ToId);
+                    PublishSceneBeforeText(targetSession);
                     _ = targetSession.WriteLineAsync(formatted);
                     delivered = true;
                 }
@@ -105,6 +106,7 @@ public sealed partial class GameServer
                         // Don't echo room messages back to the sender
                         if (session.PlayerId == msg.FromId) continue;
                         if (IgnoreList.Blocks(_state, session.PlayerId, msg.FromId)) continue;
+                        PublishSceneBeforeText(session);
                         _ = session.WriteLineAsync(formatted);
                         delivered = true;
                     }

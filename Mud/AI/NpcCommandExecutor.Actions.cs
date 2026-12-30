@@ -42,7 +42,7 @@ public sealed partial class NpcCommandExecutor
     private void TurnToInteractor(string npcId)
     {
         if (_currentInteractorId is { } other && other != npcId)
-            Turning.Toward(_state, npcId, other);
+            _state.Gestures.TurnTo(npcId, other);
     }
 
     private static string TruncateForLog(string text, int maxLen)

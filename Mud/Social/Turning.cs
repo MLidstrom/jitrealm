@@ -44,6 +44,17 @@ public static class Turning
     {
         if (state.Positions.Get(id) is not { } at || state.Positions.Get(targetId) is not { } target || at.RoomId != target.RoomId)
             return NoPlan;
+        return Toward(state, id, at, (target.X, target.Y));
+    }
+
+    /// <summary>Turns to the nearest of the cells of something in the room.</summary>
+    public static string? Toward(WorldState state, string id, IReadOnlyList<(int X, int Y)> cells) =>
+        cells.Count == 0 || state.Positions.Get(id) is not { } at
+            ? NoPlan
+            : Toward(state, id, at, cells.MinBy(c => Math.Abs(c.X - at.X) + Math.Abs(c.Y - at.Y)));
+
+    private static string? Toward(WorldState state, string id, Position at, (int X, int Y) target)
+    {
         var (dx, dy) = (target.X - at.X, target.Y - at.Y);
         if (Facing.Toward(dx, dy) is not { } facing)
             return null;

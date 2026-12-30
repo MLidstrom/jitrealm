@@ -186,6 +186,7 @@ public sealed partial class GameServer
         }
 
         _state.Walks.Tick();
+        _state.Gestures.Tick();
 
         foreach (var (session, playerId, roomId, exit) in _atDoor.ToList())
         {
@@ -285,6 +286,31 @@ public sealed partial class GameServer
 
         if (!started)
             session.Send(new ErrorMessage("walk_invalid", "You can't walk there."));
+    }
+
+    /// <summary>
+    /// Called just before a player gets text: the figures around have turned when it is read, whenever the last
+    /// scene was sent. A new room, and whoever comes or goes, waits for <see cref="PublishWebScenes"/>, as they
+    /// may not have been given their place yet.
+    /// </summary>
+    private void PublishSceneBeforeText(ISession session)
+    {
+        if (session is not WebSession { IsConnected: true, PlayerId: { } playerId, Scene: { } known } web)
+            return;
+
+        try
+        {
+            if (SceneBuilder.Capture(_state, playerId) is not { } scene || !scene.SameRoomAs(known)
+                || !scene.Entities.Select(e => e.Id).ToHashSet().SetEquals(known.Entities.Select(e => e.Id))
+                || SceneBuilder.Diff(known, scene) is not { } update)
+                return;
+            web.Send(update);
+            web.Scene = scene;
+        }
+        catch (Exception ex)
+        {
+            Log.For("Web").LogError(ex, "[{SessionId}] Could not build the scene", web.SessionId);
+        }
     }
 
     /// <summary>Send each browser what has changed in the scene around its player.</summary>
