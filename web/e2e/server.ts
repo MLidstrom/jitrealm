@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 export const webPort = 8180;
-const gamePort = 4180;
+export const gamePort = 4180;
 
 export interface Running {
 	process: ChildProcess;

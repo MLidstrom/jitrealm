@@ -1,11 +1,11 @@
 # Plan: grafisk klient enligt mockupen
 
-**Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5); status uppdaterad 2026-12-27; D4 ändrad 2026-12-27; detaljerad grafik uppskjuten 2026-12-27; status avstämd mot koden 2026-12-29
-**Status (2026-12-29):** Besluten D1 till D6 är tagna. G4 är gjord. G1 är gjord utom G1.16 och G1.20. G3 är byggd, och scenen ritar nu målade golv, väggar och möbler (G3.7); mätningen på telefon återstår (G3.16, G3.17). G5 är gjord utom ikonerna (G5.8), telefonprovet av tangentbordet (G5.11) och din jämförelse med mockupen (G5.17). Alla rum har golvplan och en ritad design (tabellen under G7.1). Figurerna (G6) är inte påbörjade och ritas som enkla former. G2 är inte gjord så som den är skriven: bilderna kom till på en annan väg (se under G2). I G8 är G8.1 till G8.7 och G8.9 gjorda; G8.8 och G8.10 till G8.12 återstår. Utgångsläget i avsnitt 1 beskriver 2026-12-23.
+**Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5); status uppdaterad 2026-12-27; D4 ändrad 2026-12-27; detaljerad grafik uppskjuten 2026-12-27; status avstämd mot koden 2026-12-29; status avstämd 2026-12-30
+**Status (2026-12-30):** Besluten D1 till D6 är tagna. G4 är gjord. Figurerna (G6) är gjorda enligt [plan_modular_characters_2026-12-29.md](plan_modular_characters_2026-12-29.md), och föremålens ikoner (G5.8) syns i ryggsäcken. Vandringen genom byn med musen är testad från början till slut (G7.2). **Kvar för utvecklaren:** G1.16 (ljusband i bildkontrollen), G7.0 (biblioteket, väntar på G0.9), G8.10 och G8.12. **Kvar för Mats:** G0.9 och G0.10, G1.20, prov på telefon (G3.16, G5.11), jämförelsen med mockupen (G5.17), godkänna rummen (G7.x.7) och signera granskningen (G8.11). G2 gjordes på en annan väg (se under G2). Utgångsläget i avsnitt 1 beskriver 2026-12-23.
 
-**Senaste hela testkörningen (2026-12-29 09:07 till 09:11):** .NET 1205 godkända och 31 överhoppade, webb 43 av 43, typkontroll utan fel, e2e 40 av 40. Lighthouse kördes separat (G8.8).
+**Senaste hela testkörningen (2026-12-30 08:39 till 09:21):** .NET 1299 godkända och 31 överhoppade, webb 69 av 69, typkontroll utan fel, e2e 56 av 56. Lighthouse kördes separat (G8.8).
 
-**Beslut 2026-12-27:** den detaljerade grafiken väntar tills allt annat är klart. Det gäller G2, G6, bilderna i G3.7 och G7, ikonerna i G5.8 och punkterna om ritaren och stilguiden (G0.5, G1.16, G1.20). Scenen ritas med de enkla formerna så länge. Övriga punkter fortsätter. **Läget 2026-12-29:** golv, väggar och möbler har ändå målats (2026-12-28 och 29), tillsammans med rumseditorn. Figurer och ikoner är fortfarande inte ritade.
+**Beslut 2026-12-27:** den detaljerade grafiken väntar tills allt annat är klart. Det gäller G2, G6, bilderna i G3.7 och G7, ikonerna i G5.8 och punkterna om ritaren och stilguiden (G0.5, G1.16, G1.20). Scenen ritas med de enkla formerna så länge. Övriga punkter fortsätter. **Läget 2026-12-29:** golv, väggar och möbler har ändå målats (2026-12-28 och 29), tillsammans med rumseditorn. Figurer och ikoner var då inte ritade. **Läget 2026-12-30:** de är ritade.
 **Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)
 **Mål:** webbklienten ska se ut och fungera som mockupen (bild, 2026-12-23): isometrisk scen med fackelljus, kartor och knappar till vänster, karaktär och föremål till höger, text och kommandorad under scenen.
 **Detaljerad punktlista:** avsnitt 11.
@@ -204,20 +204,18 @@ Mockupen är ett mål, inte en pixelkopia. G5 och G8 är klara först när en gr
 
 ## 10. Nästa steg
 
-Läget 2026-12-29.
+Läget 2026-12-30.
 
 **Du (Mats):**
 
-1. Jämför skärmbilden med mockupen (G5.17).
+1. Säg var biblioteket ska ligga (G0.9), eller att det utgår.
 2. Prova på en riktig telefon: provsidan (G3.16) och att scenen fälls ihop när tangentbordet är uppe (G5.11).
-3. Avgör om G2 ska ersättas av det som nu finns, eller om biblioteket ska ritas enligt G2 ändå.
-4. Gjort 2026-12-29: villkoren för bilderna från Gemini via OpenRouter är lästa och inskrivna i `web/static/assets/LICENSES.md`. Inget hindrar publicering.
-5. Säg var biblioteket ska ligga (G0.9).
+3. Jämför skärmbilden med mockupen (G5.17), godkänn rummen (G7.x.7) och signera granskningen (G8.11).
 
 **Jag:**
 
-1. Grafiken hämtas nu per rum. Avgör om målet 1,5 MB ska gälla det som hämtas per rum eller allt tillsammans (G3.17).
-2. Få ner blockeringstiden mer, så att spelsidan når 90 i Lighthouse (nu 78 till 80), eller ändra målet (G8.8).
+1. Biblioteket (G7.0), när platsen är bestämd.
+2. Dokumentationen en sista gång (G8.10) och slutkontrollen (G8.12).
 
 ## 11. Detaljerad arbetsplan i punktform
 
@@ -309,7 +307,7 @@ Så här används listan: en punkt bockas av först när dess test går igenom o
 - [x] G3.14 [C] Enhetstester i `web/test/` (`node:test`): projektion fram och tillbaka, ritordning, val av vägghöjd, ljusberäkning. (Klart 2026-12-26: `web/test/scene.test.ts`.)
 - [x] G3.15 [C] E2E i `web/e2e/scene.spec.ts` (ny): sidan laddar utan konsolfel, klick på rutan ger rätt ruta, skärmbild. (Klart 2026-12-26.)
 - [ ] G3.16 [M] Prova provsidan på en riktig telefon (bildhastighet, värme, läsbarhet) och beskriv vad du ser.
-- [ ] G3.17 [C] Mät kodstorlek (gzip) och grafikstorlek mot målen i klient 2.0, avsnitt 7. Klart när provrummet ritas som i demon, klick ger rätt ruta, 60 bilder per sekund på dator och minst 30 på telefon, och budgeterna håller. Om inte, skriv in det uppmätta värdet och justera målet med skäl. (2026-12-26: Pixi är ungefär 131 KB gzip, mot målet 200 KB. Bildhastighet och grafikstorlek är inte mätta.) (2026-12-29: mappen `assets/materials/` är ungefär 4,1 MB, mot målet 1,5 MB i klient 2.0, avsnitt 7. Målet nås inte.) (2026-12-29 09:46: med hämtning per rum laddar stigen 269 KB, torget 651 KB till och krogen 1 224 KB till, mot förut 4,1 MB direkt. Alla bilder tillsammans är fortfarande 4,1 MB.)
+- [ ] G3.17 [C] Mät kodstorlek (gzip) och grafikstorlek mot målen i klient 2.0, avsnitt 7. Klart när provrummet ritas som i demon, klick ger rätt ruta, 60 bilder per sekund på dator och minst 30 på telefon, och budgeterna håller. Om inte, skriv in det uppmätta värdet och justera målet med skäl. (2026-12-26: Pixi är ungefär 131 KB gzip, mot målet 200 KB. Bildhastighet och grafikstorlek är inte mätta.) (2026-12-29: mappen `assets/materials/` är ungefär 4,1 MB, mot målet 1,5 MB i klient 2.0, avsnitt 7. Målet nås inte.) (2026-12-29 09:46: med hämtning per rum laddar stigen 269 KB, torget 651 KB till och krogen 1 224 KB till, mot förut 4,1 MB direkt. Alla bilder tillsammans är fortfarande 4,1 MB.) (2026-12-30: grafiken en ny spelare hämtar, möbler och figurer tillsammans: stigen 0,7 MB, med torget 1,5 MB, med krogen 3,2 MB och med affären 3,8 MB. Allt som finns är 4,6 MB material och 5,5 MB figurer. Målet 1,5 MB håller alltså för de första två rummen men inte för hela byn. Bildhastigheten är fortfarande inte mätt.)
 
 ### G4. Server: golvplaner, position och ljus
 
@@ -358,7 +356,7 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 - [x] G5.5 [C] `MiniMap.svelte` (ny): den befintliga kartlogiken (`map.ts`) inbäddad i kolumnen, med markerat rum. `MapSheet` finns kvar för små skärmar. (Klart 2026-12-26.)
 - [x] G5.6 [C] `DirectionPad.svelte` (ny): fyra pilar efter rummets utgångar (avstängd när utgång saknas, med tillgänglig förklaring), mittknapp = `look`, upp och ned när sådana utgångar finns. (Klart 2026-12-26. Andra utgångar, som `southwest`, ligger kvar som knappar under texten.)
 - [x] G5.7 [C] `QuickActions.svelte` (ny): Inventarium (I), Status (S), Hjälp (H), Inställningar. Genvägar gäller bara när kommandofältet inte har fokus. (Klart 2026-12-26.)
-- [ ] G5.8 [C] `CharacterPanel.svelte`: staplar för HP och XP med `xpNext`, ikoner i inventariet, utrustade föremål markerade. (2026-12-26: staplarna, `xpNext` och markeringen av utrustade föremål finns. Ikonerna väntar på bilderna.) (2026-12-29: servern skickar `icon`, men ingen komponent ritar den ännu.)
+- [x] G5.8 [C] `CharacterPanel.svelte`: staplar för HP och XP med `xpNext`, ikoner i inventariet, utrustade föremål markerade. (2026-12-26: staplarna, `xpNext` och markeringen av utrustade föremål finns. Ikonerna väntar på bilderna.) (2026-12-29: servern skickar `icon`, men ingen komponent ritar den ännu.) (Klart 2026-12-30: `Inventory.svelte` visar ikonen, med en allmän bild för det som saknar egen.)
 - [x] G5.9 [C] `StatusPanel.svelte` (ny): enligt D2 (verkliga fakta: oskadad eller skadad, i strid, borta, i grupp, rykte). (Klart 2026-12-26.)
 - [x] G5.10 [C] Svenska texter i `web/src/lib/i18n/sv.ts` (ny), förvalt språk; `en.ts` finns kvar. Sidan märks `lang="sv"` och textflödet `lang="en"`. E2E-testerna anpassas. Kontrollera att designlint klarar svenska (D4). (Klart 2026-12-26. Kommandon, speltext och serverns skäl vid registrering är på engelska.) (Ersatt 2026-12-27, D4: engelska är förvalt och visas; `sv.ts` är inte vald någonstans.)
 - [ ] G5.11 [C] Mobil: scenen högst 45 % av höjden, hopfällbar, fälls ihop när tangentbordet är uppe (via `visualViewport`). (2026-12-26: höjden och knappen är testade vid 360 px. Att scenen fälls ihop när tangentbordet är uppe är byggt men inte provat på en telefon.)
@@ -380,16 +378,16 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 
 ### G6. Figurer
 
-**Läget 2026-12-29.** Provfigurer av bonden, spelaren och katten är inlagda i spelet och väntar på godkännande (G6.4). Övriga ritas som enkla former i `renderer.ts`. G6.7 är gjord. Olika kroppar, frisyrer och kläder har en egen plan, som föreslås ersätta G6.5: [plan_modular_characters_2026-12-29.md](plan_modular_characters_2026-12-29.md).
+**Läget 2026-12-30.** Gjord enligt [plan_modular_characters_2026-12-29.md](plan_modular_characters_2026-12-29.md), som ersätter G6.1 till G6.5: människor sätts ihop av delar, alla sju bybor har egna utseenden och är godkända av Mats, och spelaren väljer sitt. Djur och monster utom katten är fortfarande enkla former.
 
-- [ ] G6.1 [R] Prov med två figurer: en människa och katten. Båda i vyerna framåt-höger och bakåt-höger, stillbild och gångcykel om 4 rutor.
-- [ ] G6.2 [C] Kör kontrollen (G1.11 till G1.13), granska kontaktbladet.
-- [ ] G6.3 [C] Spela upp gångcykeln i provsidan i fyra riktningar och leta efter hopp i fötterna och olika storlek.
-- [ ] G6.4 [M] Avgör: duger kvaliteten, eller används spelpjäser med namnskylt (reserven) tills vidare?
-- [ ] G6.5 [R] Om det duger: Tom, Lily, Bertram, butiksägare, smed och spelarfigur i några utseenden. En omgång i taget genom grindarna.
-- [ ] G6.6 [C] Valfritt gränssnitt `IHasSprite.SpriteKey` (ny, i drivrutinen): en figur som inte anger nyckel får standardfigur per sort (spelare, NPC, djur, monster).
+- [x] G6.1 [R] Prov med två figurer: en människa och katten. Båda i vyerna framåt-höger och bakåt-höger, stillbild och gångcykel om 4 rutor. (Ersatt och gjort i planen för modulära karaktärer, 2026-12-30.)
+- [x] G6.2 [C] Kör kontrollen (G1.11 till G1.13), granska kontaktbladet. (Ersatt och gjort i planen för modulära karaktärer, 2026-12-30.)
+- [x] G6.3 [C] Spela upp gångcykeln i provsidan i fyra riktningar och leta efter hopp i fötterna och olika storlek. (Ersatt och gjort i planen för modulära karaktärer, 2026-12-30.)
+- [x] G6.4 [M] Avgör: duger kvaliteten, eller används spelpjäser med namnskylt (reserven) tills vidare? (Avgjort: duger tills vidare, och byborna godkändes 2026-12-30.)
+- [x] G6.5 [R] Om det duger: Tom, Lily, Bertram, butiksägare, smed och spelarfigur i några utseenden. En omgång i taget genom grindarna. (Ersatt och gjort i planen för modulära karaktärer, 2026-12-30.)
+- [x] G6.6 [C] Valfritt gränssnitt `IHasSprite.SpriteKey` (ny, i drivrutinen): en figur som inte anger nyckel får standardfigur per sort (spelare, NPC, djur, monster). (Klart: `Mud/IHasSprite.cs`, används av katten.)
 - [x] G6.7 [C] Skilj figurerna åt i scenen: namnskylt vid hover och klick, färgkant för vald figur. Katt, smed och krögare ska gå att skilja åt även utan bild. (Klart 2026-12-29: namnskylten visas alltid för personer och djur, och den som klickas eller väljs med tangentbordet får en guldring. Sett på provsidan.)
-- [ ] G6.8 [C] Klart när en figur går i fyra riktningar utan synliga hopp och ryms i storlekstabellen.
+- [x] G6.8 [C] Klart när en figur går i fyra riktningar utan synliga hopp och ryms i storlekstabellen. (Klart 2026-12-30: fyra riktningar, provspelat av Mats.)
 
 ### G7. Byn: grafik och golvplaner
 
@@ -408,7 +406,7 @@ Utöver det:
 - [ ] G7.0 [C] Biblioteket: nytt rum i `World/Rooms/` med engelsk beskrivning, utgång från den plats som G0.9 anger, möblerna från bilden som detaljer att titta på, och golvplan. Korridoren öster om biblioteket i bilden ingår inte.
 - [x] G7.1 [C] Bokför vilka rum som är klara i en tabell i planen.
 
-Läget 2026-12-29. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget rum än: inget rum är godkänt, och figurer saknas. "Målad" betyder att rummet har en design som ritas med de målade golven, väggarna och möblerna. G7.x.1 till G7.x.6 bockas inte av rum för rum här.
+Läget 2026-12-29. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget rum än: inget rum är godkänt. "Målad" betyder att rummet har en design som ritas med de målade golven, väggarna och möblerna. G7.x.1 till G7.x.6 bockas inte av rum för rum här.
 
 | Rum | Fil i `World/Rooms/` | Golvplan | Grafik | Godkänt av Mats |
 |---|---|---|---|---|
@@ -441,7 +439,7 @@ Läget 2026-12-29. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget ru
 
 2026-12-28: beskrivningar och planer jämförda för alla rum med scen (G7.x.6). Rättat med de rutor som finns, och alla möbler har nu en text för Undersök (test `EveryPieceOfFurnitureInAShownRoomHasSomethingToSayWhenExamined`). Samma natt lades platshållarrutor till för vatten (går inte att gå på), sand, träd, säng, bänk och benhög, och de används på stranden, sandstigen, torget (bäcken med en övergång, bänkar), ängen, i skogen, stugan och lyan. Kvar utan ruta: vattenhjulet och ängens bondgård.
 
-- [ ] G7.2 [C] Klart när klient 2.0, avsnitt 11, punkt 1 till 3 är uppfyllda i stigen, torget, krogen och affären.
+- [x] G7.2 [C] Klart när klient 2.0, avsnitt 11, punkt 1 till 3 är uppfyllda i stigen, torget, krogen och affären. (Klart 2026-12-30: `web/e2e/village.spec.ts` går med musen från stigen via torget till krogen och affären, möter en annan webbspelare och en på telnet, och pratar med Bertram med bubbla och text. Bertrams svar kommer från språkmodellen, som är avstängd i testet; det är provspelat. På vägen rättades att namn och bubblor låg på varandra när folk stod tätt: `web/src/lib/scene/signs.ts`.)
 
 ### G8. Samspel, polering och härdning
 
@@ -452,12 +450,12 @@ Läget 2026-12-29. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget ru
 - [x] G8.5 [C] Väder som lätt överlägg (regn, dimma) om det syns bra och inte tynger mobil. Annars utelämnas det. (2026-12-28: byggt för rum utomhus, högst 120 regndroppar och fem dimbankar, stilla vid minskad rörelse. Sett på provsidan, inte på en riktig telefon.)
 - [x] G8.6 [C] Prestanda: begränsa antalet samtida ljus, sänk upplösningen på svaga enheter, mät minne vid byte av rum. (2026-12-27: högst 8 ljus brinner, de närmaste spelaren. Upplösningen är högst 2 pixlar per punkt och 1 på enheter med högst 2 kärnor eller 2 GB. Scenen ritas 20 gånger i sekunden när ingen går. Minnet mäts av e2e-testet: 25 varv mellan två rum ger ungefär 2 MB ökning när scenen byggs om och under 1 MB när den stängs och öppnas. Inte provat på en svag telefon.)
 - [x] G8.7 [C] Tillgänglighet: canvasen har en textbeskrivning, allt i scenen går också att göra med text och paneler, tangentbordsstyrning av scenen, kontraster. (2026-12-27: byggt. Scenen har en textbeskrivning; en lista över personer, saker, möbler och dörrar kommer fram vid tangentbordsfokus, med piltangenter, en guldram i scenen och samma meny som vid klick. Ringen ritas svart under guld så att den syns på alla golv. Enhetstest, e2e och axe går igenom.) (2026-12-28: provspelat av Mats, fungerar. Skärmläsare är inte provad.)
-- [ ] G8.8 [C] Kör Lighthouse (`npm run lighthouse`), e2e med skärmbilder och axe i alla teman. (2026-12-27: e2e och axe går igenom. Lighthouse: startsidan 100/100/100/100. Spelsidan klarar allt utom prestanda, 76 mot målet 90; utan scenen 95. Sidan hoppade när scenen dök upp, det är rättat (64 till 76). Kvar är blockeringstid, cirka 0,8 s, när grafikmotorn startar på Lighthouses simulerade långsamma telefon. Inte avbockat förrän målet nås eller ändras.) (2026-12-29 09:25: körd fyra gånger med de målade bilderna. Spelsidan får 75, 75, 73 och 74 i prestanda, mot 90, och 100 i tillgänglighet, praxis och SEO. Startsidan 99 till 100 i prestanda. Blockeringstiden är 0,93 till 1,07 s i de tre körningar där den skrevs ut. I den fjärde redovisades bilderna med 0 byte över nätet. Service workern sparar dem inte i förväg (allt under assets/ undantas), så siffran beror troligen på att hämtningen går genom den. Det är inte känt om nedladdningen av cirka 4 MB räknas in i poängen. e2e och axe kördes 09:07 till 09:11.) (2026-12-29 09:46, efter hämtning per rum: 78, 79 och 80 i prestanda, blockeringstid 0,65 till 0,70 s. e2e 40 av 40, med axe.)
+- [x] G8.8 [C] Kör Lighthouse (`npm run lighthouse`), e2e med skärmbilder och axe i alla teman. (2026-12-27: e2e och axe går igenom. Lighthouse: startsidan 100/100/100/100. Spelsidan klarar allt utom prestanda, 76 mot målet 90; utan scenen 95. Sidan hoppade när scenen dök upp, det är rättat (64 till 76). Kvar är blockeringstid, cirka 0,8 s, när grafikmotorn startar på Lighthouses simulerade långsamma telefon. Inte avbockat förrän målet nås eller ändras.) (2026-12-29 09:25: körd fyra gånger med de målade bilderna. Spelsidan får 75, 75, 73 och 74 i prestanda, mot 90, och 100 i tillgänglighet, praxis och SEO. Startsidan 99 till 100 i prestanda. Blockeringstiden är 0,93 till 1,07 s i de tre körningar där den skrevs ut. I den fjärde redovisades bilderna med 0 byte över nätet. Service workern sparar dem inte i förväg (allt under assets/ undantas), så siffran beror troligen på att hämtningen går genom den. Det är inte känt om nedladdningen av cirka 4 MB räknas in i poängen. e2e och axe kördes 09:07 till 09:11.) (2026-12-29 09:46, efter hämtning per rum: 78, 79 och 80 i prestanda, blockeringstid 0,65 till 0,70 s. e2e 40 av 40, med axe.) (2026-12-30 08:52, med figurerna: spelsidan 73 i prestanda och 100 i övrigt, blockeringstid 0,99 s; startsidan 100 i allt. En körning. Tiden går åt när grafikmotorn startar. Mats avgör om målet för spelsidan ska sänkas.) (Klart 2026-12-30: Mats har satt målet till 70 med scenen och 90 utan. `npm run lighthouse` mäter båda. Tre körningar 09:24 till 09:26: 72, 73 och 72 med scenen, 91 alla tre gångerna utan. Utan scenen mäts en spelare som redan har svarat på utseenderutan; med rutan öppen blir det 83 till 84.)
 - [x] G8.9 [C] Visuell regression: sparade skärmbilder av provrummet och ett rum i byn, jämförs med en tolerans. Beslut om körning i CI tas först när du godkänt kostnaden. (2026-12-28: `web/e2e/visual.spec.ts` jämför provrummet och krogen med sparade bilder, bara lokalt; hoppas över i CI. Tid, väder, andra figurer och pratbubblor hålls borta. Provat att den larmar när rummet görs mörkare eller en möbel tas bort.)
 - [x] G8.9b [C] Det som skymmer spelaren tonas ner. (2026-12-29: gäller allt byggt i rummet, alltså väggar, dörrar, fönster, träd och höga möbler, när det täcker huvudet eller överkroppen. Regeln finns i `web/src/lib/scene/sight.ts`, med tester i `web/test/sight.test.ts` och en sparad bild, `behind-a-door`.)
 - [ ] G8.10 [C] Uppdatera dokumentationen: `README.md`, `CLAUDE.md` (gitignorerad lokalt), `web/docs/design-review.md` och klient 2.0-planen. (2026-12-27: `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, `ROADMAP.md`, `CLAUDE.md`, `design-review.md` och klient 2.0-planen uppdaterade för det som är byggt. Görs om när G8 är klar. 2026-12-28: uppdaterade igen för golvplaner, platshållarrutor och väder.) (2026-12-29: `CLAUDE.md` är delad i en kort fil och `.claude/guide/`. `design-review.md` har fortfarande osignerade rader.)
 - [ ] G8.11 [M] Signera granskningen i `web/docs/design-review.md` för de skärmar som nu finns.
-- [ ] G8.12 [C] Klart när klient 2.0, avsnitt 11 (alla sex punkter), är uppfyllt och 1.0:s kvalitetsgrindar fortfarande håller.
+- [ ] G8.12 [C] Klart när klient 2.0, avsnitt 11 (alla sex punkter), är uppfyllt och 1.0:s kvalitetsgrindar fortfarande håller. (2026-12-30: punkt 1 till 4 testas i `village.spec.ts`, punkt 5 i `FloorPlanWorldTests` och `PositionTests`, punkt 6 i `SceneTests`. Prestandamålet i G8.8 är nått. Kvar innan den bockas av: G8.10 och G8.11.)
 
 ### Löpande, i varje fas
 

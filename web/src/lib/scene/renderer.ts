@@ -13,6 +13,7 @@ import { drawOrder, type Footprint } from './order.ts';
 import { pickEntity, pickOpening, pickTile, type Picked } from './pick.ts';
 import { halfWidth, roomBounds, side, toCell, toScreen } from './projection.ts';
 import { fadeStep, inTheWay, sightPoints } from './sight.ts';
+import { glide, liftsOf } from './signs.ts';
 import { course, wallHeight } from './walls.ts';
 import { fogBanks, rainDrops } from './weather.ts';
 
@@ -753,6 +754,11 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		return side * (f.entity.kind === 'thing' ? 0.6 : 1.5);
 	};
 
+	/** The size of a sign on the screen */
+	const sizes = new WeakMap<Container, { width: number; height: number }>();
+	/** How far names (by id) and speech (by its sign) are lifted off those they would lie on */
+	const lifts = new Map<string | Container, number>();
+
 	function label(text: string, size: number): Container {
 		const words = new Text({
 			text,
@@ -762,6 +768,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		const back = new Graphics().roundRect(-words.width / 2 - 8, -words.height - 4, words.width + 16, words.height + 8, 6).fill({ color: 0x000000, alpha: 0.65 });
 		const view = new Container();
 		view.addChild(back, words);
+		sizes.set(view, { width: words.width + 16, height: words.height + 8 });
 		return view;
 	}
 
@@ -770,19 +777,30 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 	// Names and speech keep their size on the screen however small the room is drawn
 	function placeSigns(): void {
 		const inverse = 1 / world.scale.x;
+		const placed: { key: string | Container; sign: Container; x: number; bottom: number; width: number; height: number }[] = [];
+		const place = (key: string | Container, sign: Container, at: Figure, up: number) =>
+			placed.push({ key, sign, x: at.view.x / inverse, bottom: (at.view.y - tallness(at)) / inverse - up, ...sizes.get(sign)! });
 		for (const [id, sign] of names) {
 			const at = figuresById.get(id);
-			if (!at) continue;
-			sign.scale.set(inverse);
-			sign.position.set(at.view.x, at.view.y - tallness(at));
+			if (at) place(id, sign, at, 0);
 		}
-		for (const [id, sign] of said) {
+		// The one in front keeps its name where it is
+		placed.sort((a, b) => b.bottom - a.bottom);
+		// The last thing said is lowest, and what was said before goes up, as in a chat
+		for (const [id, sign] of [...said].reverse()) {
 			const at = figuresById.get(id);
 			sign.visible = !!at;
-			if (!at) continue;
-			sign.scale.set(inverse);
-			sign.position.set(at.view.x, at.view.y - tallness(at) - 24 * inverse);
+			if (at) place(sign, sign, at, 24);
 		}
+		const goals = liftsOf(placed);
+		const before = new Map(lifts);
+		lifts.clear();
+		placed.forEach(({ key, sign, x, bottom }, i) => {
+			const lift = still.matches ? goals[i] : glide(before.get(key) ?? goals[i], goals[i], app.ticker.deltaMS);
+			lifts.set(key, lift);
+			sign.scale.set(inverse);
+			sign.position.set(x * inverse, (bottom - lift) * inverse);
+		});
 	}
 
 	function sort(): void {

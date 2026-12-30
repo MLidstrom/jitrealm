@@ -1233,7 +1233,7 @@ undviker fullskärmssekvenser, men klienten ska vara robust:
 | Wizard-chunk (CodeMirror m.m.) | lazy, ≤ 400 KB gzip |
 | Kommando → synlig rad (lokalt nät) | < 150 ms p95 (server + WS) |
 | State-snapshot | < 16 KB typiskt, hård gräns 64 KB |
-| Lighthouse (mobil) | Performance ≥ 90, Accessibility ≥ 95, Best Practices ≥ 95, SEO ≥ 90 (landning) |
+| Lighthouse (mobil) | Performance ≥ 90 (spelsidan med scenen ≥ 70, beslut 2026-12-30), Accessibility ≥ 95, Best Practices ≥ 95, SEO ≥ 90 (landning) |
 | Lång session (2 h, 2 000 rader) | stabilt minne; DOM-rader ≤ 400 |
 
 **Tekniker:**
