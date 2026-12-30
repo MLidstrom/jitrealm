@@ -25,6 +25,7 @@
 	import Transcript from '#lib/components/Transcript.svelte';
 	import type { Command } from '#lib/completion.ts';
 	import { shortcutFor, turnFor } from '#lib/controls.ts';
+	import { Walking } from '#lib/walking.ts';
 	import { Game } from '#lib/game.svelte.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { install } from '#lib/install.svelte.ts';
@@ -200,6 +201,18 @@
 		localStorage.setItem('millbrook.welcomed', '1');
 	}
 
+	const walking = new Walking((way) => game.step(way));
+	// Lists, menus and the text have the arrows for themselves
+	const arrowsTaken = '[role="menu"], [role="toolbar"], [role="listbox"], [role="radiogroup"], [role="tablist"], [role="log"]';
+	const sceneShown = $derived(!!game.scene && !sceneHidden && !keyboard && open);
+	const sceneRoom = $derived(game.scene?.room);
+	// Whoever comes into a room stops at the door, or a held key could lead straight back out
+	$effect(() => {
+		void sceneRoom;
+		void sceneShown;
+		return () => walking.stop();
+	});
+
 	function onKey(e: KeyboardEvent) {
 		if (e.key === 'Escape') drawer = null;
 		else if (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) {
@@ -213,6 +226,7 @@
 				e.preventDefault();
 				game.turn(way);
 			}
+			if (sceneShown && walking.press(e, typing || e.defaultPrevented || !!target.closest(arrowsTaken))) e.preventDefault();
 			const line = shortcutFor(e, typing);
 			if (line) {
 				e.preventDefault();
@@ -229,7 +243,7 @@
 </script>
 
 <svelte:head><title>{game.world.room?.name ?? t.name}</title></svelte:head>
-<svelte:window onkeydown={onKey} />
+<svelte:window onkeydown={onKey} onkeyup={(e) => walking.release(e.key)} onblur={() => walking.stop()} />
 
 <div class="shell">
 	<header>

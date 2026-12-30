@@ -209,14 +209,14 @@ Läget 2026-12-30.
 **Du (Mats):**
 
 1. Titta på biblioteket: gå åt nordöst från torget.
-2. Bestäm om man ska kunna gå med piltangenterna (G8.13).
+2. Prova att gå med piltangenterna (G8.13).
 3. Prova på en riktig telefon: provsidan (G3.16) och att scenen fälls ihop när tangentbordet är uppe (G5.11).
 4. Jämför skärmbilden med mockupen (G5.17), godkänn rummen (G7.x.7) och signera granskningen (G8.11).
+5. Läs och godkänn stilguiden (G1.20).
 
 **Jag:**
 
 1. Slutkontrollen (G8.12) när granskningen är signerad.
-2. Ljusbanden i bildkontrollen (G1.16).
 
 ## 11. Detaljerad arbetsplan i punktform
 
@@ -257,9 +257,9 @@ Så här används listan: en punkt bockas av först när dess test går igenom o
 - [x] G1.13 [C] Kamerakravet från G1.9 som automatisk kontroll (så långt det går att mäta).
 - [x] G1.14 [C] Negativa prov för varje nytt slag: minst en medvetet felaktig fil per kontroll som måste underkännas. Spara dem som test, inte bara som engångskörning.
 - [x] G1.15 [C] Kontrollens egna tester: `tools/art/test_check_assets.py` (ny), körs med `python -I tools/art/test_check_assets.py`. 35 tester, alla gröna 2026-12-23.
-- [ ] G1.16 [C] Lägg in justerade ljus- och mättnadsband efter att G2 gett fler prover. Gör det aldrig för att få en fil att passera.
+- [x] G1.16 [C] Lägg in justerade ljus- och mättnadsband efter att G2 gett fler prover. Gör det aldrig för att få en fil att passera. (2026-12-30: Mats beslutade att bilderna i spelet är måttet. Banden är satta efter dem, med negativa prov, och ett test håller spelets bilder inom dem. Guidens avsnitt 11.11.)
 
-**Gjort 2026-12-23 (utom G1.16 och G1.20).** Måtten är i guidens avsnitt 11.
+**Gjort 2026-12-23 (utom G1.20, och G1.16 som blev klar 2026-12-30).** Måtten är i guidens avsnitt 11.
 
 **Struktur och dokument**
 
@@ -457,7 +457,7 @@ Läget 2026-12-29. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget ru
 - [x] G8.10 [C] Uppdatera dokumentationen: `README.md`, `CLAUDE.md` (gitignorerad lokalt), `web/docs/design-review.md` och klient 2.0-planen. (2026-12-27: `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, `ROADMAP.md`, `CLAUDE.md`, `design-review.md` och klient 2.0-planen uppdaterade för det som är byggt. Görs om när G8 är klar. 2026-12-28: uppdaterade igen för golvplaner, platshållarrutor och väder.) (2026-12-29: `CLAUDE.md` är delad i en kort fil och `.claude/guide/`. `design-review.md` har fortfarande osignerade rader.) (Klart 2026-12-30: `README.md`, `CONTRIBUTING.md`, `ROADMAP.md`, `design-review.md`, `.claude/guide/` och klient 2.0-planen stämmer med det som är byggt.)
 - [ ] G8.11 [M] Signera granskningen i `web/docs/design-review.md` för de skärmar som nu finns.
 - [ ] G8.12 [C] Klart när klient 2.0, avsnitt 11 (alla sex punkter), är uppfyllt och 1.0:s kvalitetsgrindar fortfarande håller. (2026-12-30: punkt 1 till 4 testas i `village.spec.ts`, punkt 5 i `FloorPlanWorldTests` och `PositionTests`, punkt 6 i `SceneTests`. Prestandamålet i G8.8 är nått. Kvar innan den bockas av: G8.10 och G8.11.) (2026-12-30 11:28: en publicerad kopia av servern startar ur sin egen mapp, lägger ut alla 19 rum på kartan och lämnar ut klienten med scenens bilder. Kvar: G8.11.)
-- [ ] G8.13 [M] Ska man kunna gå med tangenter? Klient 2.0, avsnitt 2, säger WASD och piltangenter, men det är inte byggt och fanns inte med i den här listan. S, Q och E är redan upptagna (status och vändning), så förslaget är bara piltangenterna, när man inte skriver och ingen lista eller meny är öppen.
+- [x] G8.13 [M] Ska man kunna gå med tangenter? (2026-12-30: ja, med piltangenterna. Mats beslut. WASD utgår, för S och E används redan. Ett tryck är ett steg, en nedhållen tangent fortsätter. Uppåtpilen är norr, som på kartan. Mot en vägg vänder man sig bara, och i en dörr går man ut genom den. Pilarna gäller inte när man skriver eller när fokus är i en lista, en meny eller texten. Testat i `walking.test.ts`, `WebServerTests`, `PositionTests` och `scene.spec.ts`.)
 
 ### Löpande, i varje fas
 

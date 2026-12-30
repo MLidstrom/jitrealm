@@ -133,6 +133,7 @@ A room with a floor plan is drawn as an isometric scene above the text. Walls, f
 - Click a person or a thing for a menu: **Examine** sends `look at ...`. A thing also has **Walk here**, which walks there. Someone else has **Talk** and **Give**, which fill in `tell` and `give` for you to finish, and **Attack** where the game's rules allow an attack. Every piece of furniture in the shipped rooms has a description.
 - Chairs and benches have **Sit down**. You sit facing the way you came from, and get up by yourself when you walk on.
 - Every player and villager has a look of their own: build, face, hair and clothes. Choose yours with **Change appearance** in the Actions menu. Clothes bought in the General Store show on whoever wears them; hats exist only as things to buy.
+- The arrow keys walk one step at a time, or on for as long as they are held: up is north. From a door they take you out through it. While you write or go through a list the arrows do what they usually do.
 - `Q` and `E` turn your figure when you are not writing. Whoever comes in through a door faces away from it.
 - What stands in front of you, such as a wall, a door or a tree, fades so that you can be seen.
 - What is said in the room shows as a speech bubble and stays in the text.

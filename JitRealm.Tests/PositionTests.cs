@@ -365,6 +365,33 @@ public sealed class PositionTests
     }
 
     [Fact]
+    public async Task TheStepsOfAKeyHeldDownAreAsEvenAsThoseOfALongWalk()
+    {
+        using var scene = await SceneAsync();
+        var id = await scene.World.SpawnLivingAsync(Hall);
+        Assert.True(scene.State.Walks.Start(id, 2, 3));
+        scene.Walk(1);
+        Assert.Equal((2, 3), scene.At(id));
+
+        // The next step is asked for a little after the last was taken, and comes when that one was due to end
+        scene.Clock.Advance(WalkService.StepTime * 0.4);
+        Assert.True(scene.State.Walks.Start(id, 3, 3));
+        scene.State.Walks.Tick();
+        Assert.Equal((2, 3), scene.At(id));
+        scene.Clock.Advance(WalkService.StepTime * 0.6);
+        scene.State.Walks.Tick();
+        Assert.Equal((3, 3), scene.At(id));
+
+        // After a rest a step takes its time again
+        scene.Clock.Advance(WalkService.StepTime * 8);
+        Assert.True(scene.State.Walks.Start(id, 2, 3));
+        scene.State.Walks.Tick();
+        Assert.Equal((3, 3), scene.At(id));
+        scene.Walk(1);
+        Assert.Equal((2, 3), scene.At(id));
+    }
+
+    [Fact]
     public async Task ANewGoalReplacesTheOldOne()
     {
         using var scene = await SceneAsync();

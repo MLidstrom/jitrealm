@@ -180,6 +180,10 @@ public sealed class WebServerTests : IAsyncLifetime
         await socket.ExpectOutputAsync("You stand up.");
         await socket.ExpectAsync("scene_update", m => At(m, 1, 3));
 
+        // A step towards the wall only turns one that way
+        await socket.SendTextAsync("""{"type":"step","direction":"west"}""");
+        await socket.ExpectAsync("scene_update", m => At(m, 1, 3) && m.GetProperty("moved")[0].GetProperty("facing").GetInt32() == 1);
+
         for (var i = 0; i < 20; i++)
             await socket.SendTextAsync("""{"type":"step","direction":"west"}""");
         await socket.ExpectAsync("error", m => m.GetProperty("code").GetString() == "walk_rate_limited");
@@ -246,6 +250,54 @@ public sealed class WebServerTests : IAsyncLifetime
             await socket.ExpectOutputAsync("Your appearance is saved.");
             await socket.SendTextAsync("""{"type":"appearance"}""");
             Assert.Equal(chosen, (await socket.ExpectAsync("appearance")).GetProperty("look").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task StepsLeadToADoorAndOutThroughIt()
+    {
+        _world.Write("data/tiles.json", File.ReadAllText(Path.Combine(Repository.Root, "World", "data", "tiles.json")));
+        _world.Write("Rooms/loft.cs", """
+            using System.Collections.Generic;
+            using JitRealm.Mud;
+
+            public sealed class Loft : IndoorRoomBase, IHasFloorPlan
+            {
+                protected override string GetDefaultName() => "The Loft";
+                protected override string GetDefaultDescription() => "Dusty.";
+                public override IReadOnlyDictionary<string, string> Exits => new Dictionary<string, string>
+                    { ["north"] = "Rooms/cellar.cs", ["west"] = "Rooms/hub.cs" };
+                public override IReadOnlySet<string> HiddenExits => new HashSet<string> { "west" };
+                public IReadOnlyList<string> FloorPlan => new[] { "##N##", "#...#", "W.@.#", "#####" };
+                public IReadOnlyDictionary<char, string> Legend => new Dictionary<char, string>
+                    { ['#'] = "wall_wood", ['.'] = "floor_wood" };
+                public IReadOnlyDictionary<char, string> Doors => new Dictionary<char, string> { ['N'] = "north", ['W'] = "west" };
+                public IReadOnlyDictionary<char, string> Spots => new Dictionary<char, string> { ['@'] = "start" };
+            }
+            """);
+        _settings.Paths.StartRoom = "Rooms/loft.cs";
+        using var browser = Browser();
+        await browser.PostAsync("/api/auth/register", "Tester");
+        using var socket = await browser.ConnectAsync();
+        var view = new SceneView(socket);
+        await view.UntilAsync(() => view.You is not null);
+        var you = view.You!;
+
+        // The secret door is a wall to whoever steps against it
+        await StepAsync("west", (1, 2));
+        await socket.SendTextAsync("""{"type":"step","direction":"west"}""");
+        await StepAsync("east", (2, 2));
+
+        await StepAsync("north", (2, 1));
+        await StepAsync("north", (2, 0));
+        Assert.DoesNotContain("The Cellar", view.Text);
+        await socket.SendTextAsync("""{"type":"step","direction":"north"}""");
+        await view.UntilAsync(() => view.Text.Contains("The Cellar"));
+
+        async Task StepAsync(string way, (int, int) to)
+        {
+            await socket.SendTextAsync($$"""{"type":"step","direction":"{{way}}"}""");
+            await view.UntilAsync(() => view.Places[you] == to);
         }
     }
 

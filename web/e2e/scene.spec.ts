@@ -110,6 +110,65 @@ test('sitting down on a chair and getting up again from the menus of the scene',
 	await expect(page.getByRole('img', { name: 'Scene: Millbrook Village Square' })).toBeVisible();
 });
 
+test('walking with the arrow keys, and out through a door', async ({ page }) => {
+	let you = '';
+	const own = { x: 0, y: 0 };
+	page.on('websocket', (socket) =>
+		socket.on('framereceived', ({ payload }) => {
+			const m = JSON.parse(String(payload));
+			if (m.scene) you = m.scene.you;
+			for (const e of [...(m.scene?.entities ?? []), ...(m.changed ?? []), ...(m.moved ?? [])]) if (e.id === you) Object.assign(own, { x: e.x, y: e.y });
+		})
+	);
+	await page.setViewportSize({ width: 1200, height: 900 });
+	await register(page, playerName());
+	await page.getByRole('button', { name: 'Got it' }).click();
+	const scene = (room: string) => page.getByRole('img', { name: `Scene: ${room}` });
+	for (const room of ['Millbrook Village Square', 'The Sleepy Dragon Inn']) {
+		await command(page, 'south');
+		await expect(scene(room)).toHaveAttribute('data-ready', 'true');
+	}
+	const at = () => `${own.x},${own.y}`;
+	await expect.poll(at).toBe('7,0');
+
+	// On the command line the arrows go through what was written before
+	const box = page.getByRole('combobox', { name: 'Command' });
+	await box.press('ArrowUp');
+	await expect(box).toHaveValue('south');
+	await box.fill('');
+	await box.blur();
+	expect(at()).toBe('7,0');
+
+	// A tap is one step
+	await page.keyboard.press('ArrowDown');
+	await expect.poll(at).toBe('7,1');
+	await page.waitForTimeout(600);
+	expect(at()).toBe('7,1');
+
+	// Held down one goes on, and stops when it is let go
+	await page.keyboard.down('ArrowRight');
+	await expect.poll(() => own.x).toBeGreaterThan(8);
+	await page.keyboard.up('ArrowRight');
+	await page.waitForTimeout(400);
+	const stopped = at();
+	await page.waitForTimeout(600);
+	expect(at()).toBe(stopped);
+
+	// Back to the door and out; the key is still down, but one stops inside the next room
+	for (let left = own.x - 7; left > 0; left--) {
+		const x = own.x;
+		await page.keyboard.press('ArrowLeft');
+		await expect.poll(() => own.x).toBe(x - 1);
+	}
+	await page.keyboard.down('ArrowUp');
+	await expect(scene('Millbrook Village Square')).toHaveAttribute('data-ready', 'true');
+	await page.waitForTimeout(500);
+	const inside = at();
+	await page.waitForTimeout(800);
+	expect(at()).toBe(inside);
+	await page.keyboard.up('ArrowUp');
+});
+
 test('turning with the keys and from the menu on oneself', async ({ page }) => {
 	let you = '';
 	let facing: number | undefined;

@@ -25,11 +25,18 @@ public sealed class WalkService
     private readonly IClock _clock;
     private readonly Dictionary<string, Walk> _walks = new(StringComparer.OrdinalIgnoreCase);
 
+    // When those who have just arrived may take a step again
+    private readonly Dictionary<string, DateTimeOffset> _rested = new(StringComparer.OrdinalIgnoreCase);
+
     public WalkService(WorldState state, IClock clock)
     {
         _state = state;
         _clock = clock;
-        state.Containers.Left += (objectId, _) => _walks.Remove(objectId);
+        state.Containers.Left += (objectId, _) =>
+        {
+            _walks.Remove(objectId);
+            _rested.Remove(objectId);
+        };
     }
 
     public bool IsWalking(string objectId) => _walks.ContainsKey(objectId);
@@ -58,9 +65,7 @@ public sealed class WalkService
         }
         else
         {
-            // A new goal does not put off the next step, or a held key would keep one standing still
-            var next = _walks.TryGetValue(objectId, out var old) ? old.Next : _clock.Now + StepTime;
-            _walks[objectId] = new Walk(at.RoomId, goal, next, arrived, exact);
+            _walks[objectId] = new Walk(at.RoomId, goal, NextStep(objectId), arrived, exact);
         }
         return true;
     }
@@ -70,8 +75,17 @@ public sealed class WalkService
     {
         if (_state.Positions.Get(objectId) is not { } at)
             return;
-        var next = _walks.TryGetValue(objectId, out var old) ? old.Next : _clock.Now + StepTime;
-        _walks[objectId] = new Walk(at.RoomId, beside, next, null, exact: true, seat);
+        _walks[objectId] = new Walk(at.RoomId, beside, NextStep(objectId), null, exact: true, seat);
+    }
+
+    // A new goal does not put off the next step, or a held key would keep one standing still. Nor does one that
+    // comes just after the last was reached: the steps of a held key are as even as those of a long walk
+    private DateTimeOffset NextStep(string objectId)
+    {
+        if (_walks.TryGetValue(objectId, out var old))
+            return old.Next;
+        var now = _clock.Now;
+        return _rested.TryGetValue(objectId, out var rested) && rested > now ? rested : now + StepTime;
     }
 
     internal void Stop(string objectId) => _walks.Remove(objectId);
@@ -172,7 +186,7 @@ public sealed class WalkService
                     next = _state.Positions.NearestFree(objectId, at.RoomId, plan, next);
             }
 
-            walk.Next = now + StepTime;
+            walk.Next = _rested[objectId] = now + StepTime;
             _state.Positions.Set(objectId, new Position(at.RoomId, next.X, next.Y));
             if (path.Count == 1)
                 walk.Arrived?.Invoke();

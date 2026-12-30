@@ -2,6 +2,7 @@ using System.Text.Json;
 using JitRealm.Mud.Diagnostics;
 using JitRealm.Mud.Network.Web;
 using JitRealm.Mud.Social;
+using JitRealm.Mud.Spatial;
 using Microsoft.Extensions.Logging;
 
 namespace JitRealm.Mud.Network;
@@ -261,17 +262,8 @@ public sealed partial class GameServer
         }
         else if (request.Direction is { } direction)
         {
-            var (x, y) = direction switch
-            {
-                "north" => (at.X, at.Y - 1),
-                "south" => (at.X, at.Y + 1),
-                "east" => (at.X + 1, at.Y),
-                _ => (at.X - 1, at.Y)
-            };
-            // An arrow key towards a wall still got one to one's feet
-            started = gotUp;
-            if (plan.IsWalkable(x, y) && !_state.Positions.IsTaken(at.RoomId, (x, y), playerId))
-                started |= _state.Walks.Start(playerId, x, y);
+            started = true;
+            HandleStep(session, playerId, at, room, plan, direction[..1]);
         }
         else if (request.Exit is { } exit)
         {
@@ -286,6 +278,32 @@ public sealed partial class GameServer
 
         if (!started)
             session.Send(new ErrorMessage("walk_invalid", "You can't walk there."));
+    }
+
+    // One step with an arrow key, "s", "w", "n" or "e". From a door on through it; towards what is in the way one only turns
+    private void HandleStep(WebSession session, string playerId, Position at, IRoom room, ReadPlan plan, string way)
+    {
+        var from = (at.X, at.Y);
+        var to = Facing.Beside(from, way);
+        var free = plan.CanStep(from, to);
+        if (free && !_state.Positions.IsTaken(at.RoomId, to, playerId))
+        {
+            _state.Walks.Start(playerId, to.X, to.Y);
+            return;
+        }
+        if (_state.Walks.IsWalking(playerId))
+            return;
+
+        Turning.To(_state, playerId, way);
+        // A key held down asks many times a second; a way out that is refused says so once a second
+        var now = Environment.TickCount64;
+        if (!free && now >= session.NextDoorAt
+            && plan.Doors.FirstOrDefault(d => (d.X, d.Y) == from && Facing.Opposite(plan.WayIn(d)) == way) is { } door
+            && room.Exits.ContainsKey(door.Exit) && !room.HiddenExits.Contains(door.Exit))
+        {
+            session.NextDoorAt = now + 1000;
+            _atDoor.Add((session, playerId, at.RoomId, door.Exit));
+        }
     }
 
     /// <summary>

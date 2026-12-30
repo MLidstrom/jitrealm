@@ -45,6 +45,7 @@ export interface KeyPress {
 	ctrlKey?: boolean;
 	metaKey?: boolean;
 	altKey?: boolean;
+	shiftKey?: boolean;
 	repeat?: boolean;
 }
 

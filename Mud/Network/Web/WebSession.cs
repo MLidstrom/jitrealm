@@ -101,6 +101,9 @@ public sealed class WebSession : ISession, ISceneViewer
     internal SceneSnapshot? Scene { get; set; }
     internal long NextSceneAt { get; set; }
 
+    /// <summary>When a step may next take a door.</summary>
+    internal long NextDoorAt { get; set; }
+
     /// <summary>Close, telling the client why.</summary>
     public void Close(int code, string reason)
     {
