@@ -1,0 +1,117 @@
+name: Deploy
+
+# Puts what is pushed to main on the staging site, once its checks are green. CI and Web each look at their own part of
+# the repository, so both of them have to be green, whichever of them ran for this push.
+# Uses the environment "staging": secrets DEPLOY_HOST, DEPLOY_KNOWN_HOSTS and DEPLOY_SSH_KEY. The key can only hand over
+# a package; the server decides the rest, and puts the old release back if the new one does not answer.
+# The log is public.
+
+on:
+  workflow_run:
+    workflows: [CI, Web]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  choose:
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      commit: ${{ steps.choose.outputs.commit }}
+    steps:
+      # The latest run of each on main. When one of them is not green, or not done, nothing is deployed;
+      # the one that is still running starts this again when it is done.
+      - id: choose
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for workflow in ci.yml web.yml; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?branch=main&event=push&per_page=1" \
+              --jq '.workflow_runs[0] | [.created_at, .head_sha, .status, .conclusion // "-", .name] | join(" ")'
+          done | sort | tee runs.txt
+          if [ "$(grep -c ' completed success ' runs.txt)" != 2 ]; then
+            echo "Not deployed: both have to be green." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "commit=$(tail -1 runs.txt | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+
+  # Has no secrets: this job runs code from npm and NuGet
+  build:
+    needs: choose
+    if: needs.choose.outputs.commit != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.choose.outputs.commit }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Web client
+        working-directory: web
+        run: npm ci && npm run build
+
+      - name: Server
+        run: dotnet publish JitRealm.csproj -c Release -r linux-x64 --self-contained -o "$RUNNER_TEMP/release"
+
+      - name: Package
+        run: tar -C "$RUNNER_TEMP/release" --zstd -cf "$RUNNER_TEMP/release.tar.zst" .
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release
+          path: ${{ runner.temp }}/release.tar.zst
+          retention-days: 1
+          compression-level: 0
+
+  deploy:
+    needs: [choose, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: staging
+      url: https://jitrealmtest.gothiaai.se
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release
+
+      - name: Hand over to the server
+        env:
+          COMMIT: ${{ needs.choose.outputs.commit }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 -o ServerAliveInterval=15 "$DEPLOY_HOST" "$COMMIT" < release.tar.zst
+
+      - name: Answers from the outside
+        run: curl -fsS --retry 5 --retry-delay 5 --retry-all-errors https://jitrealmtest.gothiaai.se/api/health
