@@ -45,11 +45,11 @@ public sealed class WalkService
     /// Start walking to a cell; to the nearest free one if somebody stands on it. False when the room
     /// has no plan or there is no way there. <paramref name="arrived"/> is called on the game loop when
     /// the goal is reached, unless another goal or a change of room comes first. An
-    /// <paramref name="exact"/> goal is the cell itself, whoever stands there (a door). Whoever has a seat stays on it.
+    /// <paramref name="exact"/> goal is the cell itself, whoever stands there (a door). Whoever sits stays there.
     /// </summary>
     public bool Start(string objectId, int x, int y, Action? arrived = null, bool exact = false)
     {
-        if (_state.Seats.Of(objectId) is not null ||
+        if (Sits(objectId) ||
             _state.Positions.Get(objectId) is not { } at || _state.Positions.PlanOf(at.RoomId) is not { } plan ||
             !plan.IsWalkable(x, y))
             return false;
@@ -88,6 +88,10 @@ public sealed class WalkService
         return _rested.TryGetValue(objectId, out var rested) && rested > now ? rested : now + StepTime;
     }
 
+    // On a seat, or on the way to it, or on the ground
+    private bool Sits(string objectId) =>
+        _state.Seats.Of(objectId) is not null || Social.Posture.PostureOf(_state, objectId) == Social.BodyPosture.Sitting;
+
     internal void Stop(string objectId) => _walks.Remove(objectId);
 
     /// <summary>Walk up to another in the same room, to a free cell beside it, and turn to it. Standing beside it already, or sitting, only turn.</summary>
@@ -105,7 +109,7 @@ public sealed class WalkService
             Turn();
             return true;
         }
-        if (_state.Seats.Of(objectId) is not null)
+        if (Sits(objectId))
         {
             Turn();
             return false;

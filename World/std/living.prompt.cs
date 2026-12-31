@@ -209,7 +209,7 @@ public abstract partial class LivingBase
             sb.AppendLine("  [cmd:equip <item>] - put on clothes you carry, or wield a weapon");
             sb.AppendLine("  [cmd:unequip <item or slot>] - remove equipped item");
             sb.AppendLine("  [cmd:use <item>] - use/consume an item");
-            sb.AppendLine("  [cmd:sit on <seat>] - sit down on a chair or a bench; [cmd:stand] - get up again");
+            sb.AppendLine("  [cmd:sit on <seat>] - sit down on a chair or a bench, or on the ground; [cmd:stand] - get up again");
         }
         if (canWander)
         {

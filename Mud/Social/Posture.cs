@@ -23,7 +23,7 @@ public enum PostureNeeds
 /// <summary>
 /// <c>sit</c>, <c>sleep</c> and <c>stand</c>. The posture is kept in the player's own state, for the
 /// room it was taken in (as a pose is). It ends when the player stands up, is hit, or logs in. A living that
-/// is not a player has one only while it sits on a chair or a bench (<see cref="Sitting"/>).
+/// is not a player can only sit (<see cref="Sitting"/>).
 /// </summary>
 public static class Posture
 {

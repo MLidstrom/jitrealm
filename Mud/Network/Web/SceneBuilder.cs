@@ -18,7 +18,7 @@ public sealed record SceneLight(double X, double Y, string Color, double Radius,
 /// is put together from (<see cref="Looks"/>); it is text, so that two of the same are equal.
 /// <see cref="Facing"/> is the way a player or a living faces (0 south, 1 west, 2 north, 3 east).
 /// </summary>
-public sealed record SceneEntity(string Id, string Kind, string Name, string Sprite, int X, int Y, string? Posture, bool? Attackable = null, string? Look = null, int? Facing = null);
+public sealed record SceneEntity(string Id, string Kind, string Name, string Sprite, int X, int Y, string? Posture, bool? Attackable = null, string? Look = null, int? Facing = null, bool? OnGround = null);
 
 public sealed record SceneMove(string Id, int X, int Y, int? Facing = null);
 
@@ -135,7 +135,8 @@ public static class SceneBuilder
             if (look is not null && (lookText += look.Length) > MaxLookText)
                 look = null;
             entities.Add(new SceneEntity(id, kind, Short(name), Short(sprite), at.X, at.Y, posture, attackable, look,
-                obj is ILiving && state.Positions.FacingOf(id) is { } facing ? Spatial.Facing.Index(facing) : null));
+                obj is ILiving && state.Positions.FacingOf(id) is { } facing ? Spatial.Facing.Index(facing) : null,
+                posture is not null && state.Seats.Of(id) is null ? true : null));
         }
     }
 

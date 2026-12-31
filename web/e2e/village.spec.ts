@@ -48,7 +48,10 @@ async function leave(page: Page, seen: { scene?: Scene }, exit: string, to: stri
 	if (walled) {
 		await click(page, scene, x + dx, y + dy, 120);
 		await page.getByRole('menuitem', { name: 'Go through' }).click();
-	} else await click(page, scene, x, y);
+	} else {
+		await click(page, scene, x, y);
+		await page.getByRole('menuitem', { name: 'Go through' }).click();
+	}
 	await expect(page.getByRole('img', { name: `Scene: ${to}` })).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
 }
 
@@ -126,4 +129,34 @@ test('one walks through the village with the mouse, meets the others and talks t
 	await expect(page.getByRole('img', { name: /^Scene: / })).toBeHidden();
 	await page.getByRole('complementary', { name: 'Navigation' }).getByRole('button', { name: 'Go west' }).click();
 	await expect(page.getByRole('heading', { name: 'Village Square' }).first()).toBeVisible();
+});
+
+test('a click on the ground opens a menu, and only what is chosen there moves one', async ({ page }) => {
+	const name = playerName();
+	await page.setViewportSize({ width: 1536, height: 1024 });
+	const seen = watch(page);
+	await register(page, name);
+	await page.getByRole('button', { name: 'Got it' }).click();
+	await command(page, 'south');
+	await expect(page.getByRole('img', { name: 'Scene: Millbrook Village Square' })).toHaveAttribute('data-ready', 'true');
+	const me = () => seen.scene!.entities.find((e) => e.name === name)!;
+	// Bare ground two steps from the player
+	const { cells, tiles, things, flat, doors, entities, width, height } = seen.scene!;
+	const covered = (x: number, y: number) => [...things, ...flat].some(([, tx, ty, w, d]) => x >= tx - 1 && x < tx + w + 1 && y >= ty - 1 && y < ty + d + 1)
+		|| doors.some((d) => d.x === x && d.y === y) || entities.some((e) => Math.abs(e.x - x) + Math.abs(e.y - y) < 2);
+	const bare = cells.flatMap((row, y) => row.map((tile, x) => ({ x, y, tile }))).filter(({ x, y, tile }) => x > 1 && y > 1 && x < width - 2 && y < height - 2 && tiles[tile]?.walkable && !covered(x, y));
+	const spot = bare.sort((a, b) => Math.abs(a.x - me().x) + Math.abs(a.y - me().y) - Math.abs(b.x - me().x) - Math.abs(b.y - me().y))[0];
+
+	const start = where(seen, name);
+	await click(page, seen.scene!, spot.x, spot.y);
+	await expect(page.getByRole('menu', { name: 'Ground' }).getByRole('menuitem')).toHaveText(['Walk here', 'Sit down']);
+	await page.waitForTimeout(700);
+	expect(where(seen, name)).toBe(start);
+	await page.screenshot({ path: 'test-results/screens/ground-menu.png' });
+	await page.getByRole('menuitem', { name: 'Sit down' }).click();
+	await expect.poll(() => me().onGround, { timeout: 20_000 }).toBe(true);
+	expect(where(seen, name)).toBe(`${spot.x},${spot.y}`);
+	await expect(page.getByRole('log')).toContainText('You sit down on the ground.');
+	await page.waitForTimeout(800);
+	await page.screenshot({ path: 'test-results/screens/ground-sat.png' });
 });

@@ -33,7 +33,7 @@ def compose(look):
             todo.append((part, i, r["slot"], dye))
     out = np.zeros((h, w*len(b["head"]), 4))        # premultiplied
     for k in range(len(b["head"])):
-        view = "front" if k < 5 or k in (10, 12, 13) else "back"; order = F["order"][view]
+        view = "front" if k < 5 or k in (10, 12, 13, 16, 17, 18) else "back"; order = F["order"][view]
         for part, i, slot, dye in sorted((t for t in todo if t[2] in order), key=lambda t: (order.index(t[2]), F["kinds"].index(t[0]["kind"]))):
             head = part["on"] == "head"; bx, by, bw, bh = part["rows"][i]["box"]; n = k if not head else int(view == "back")
             src = picture(part["file"] if head else part["files"][look["body"]])[part["rows"][i]["at"]:][:bh, n*part["wide"]:n*part["wide"]+bw]

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { Scene } from '../src/lib/protocol.ts';
 import { burning, darkness, flicker, phaseOf, sceneResolution } from '../src/lib/scene/lighting.ts';
 import { drawOrder } from '../src/lib/scene/order.ts';
-import { pickEntity, pickTile, sceneTargets } from '../src/lib/scene/pick.ts';
+import { pickEntity, pickGround, pickTile, sceneTargets } from '../src/lib/scene/pick.ts';
 import { roomBounds, toCell, toScreen } from '../src/lib/scene/projection.ts';
 import { lowWall, wallHeight } from '../src/lib/scene/walls.ts';
 
@@ -80,4 +81,13 @@ test('only the nearest lights burn, and a weak device draws fewer pixels', () =>
 	assert.equal(sceneResolution(1.5), 1.5);
 	assert.equal(sceneResolution(3, 2, 8), 1);
 	assert.equal(sceneResolution(3, 8, 2), 1);
+});
+
+test('the bare ground can be walked to and sat on, but not where one cannot walk', () => {
+	const tiles = [true, false].map((walkable) => ({ name: 'floor', kind: 'floor', sprite: 'floor', height: 0, walkable }));
+	const scene = { tiles, cells: [[0, 1]] } as unknown as Scene;
+	assert.deepEqual(pickGround(scene, 0, 0), { name: '', target: '', reachable: true, ground: true });
+	assert.deepEqual(pickGround(scene, 0, 0, 'north')!.through, { x: 0, y: 0, exit: 'north' });
+	assert.equal(pickGround(scene, 1, 0), null);
+	assert.equal(pickGround(scene, 0, 5), null);
 });

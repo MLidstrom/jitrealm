@@ -39,6 +39,7 @@
 	let walking = $state(true);
 	let sitting = $state(false);
 	let bench = $state(false);
+	let ground = $state(false);
 	/** Those who sit get up and sit down again, in turn with the walk */
 	let upAndDown = $state(false);
 	/** How far down they are held, from 0 to 2 (seating.ts) */
@@ -66,7 +67,7 @@
 		cells: span.map(() => span.map(() => 0)),
 		design: { materials: [floor, 'wall_wood'], floor: span.map(() => span.map(() => 0)), walls },
 		// Four chairs, one facing each way, or two to a bench
-		things: !sitting ? [] : bench ? [[2, 2, 2, 2, 1, 0], [2, 5, 4, 1, 2, 3]] : corners.map(([x, y], i): ScenePlaced => [1, x, y, 1, 1, i]),
+		things: !sitting || ground ? [] : bench ? [[2, 2, 2, 2, 1, 0], [2, 5, 4, 1, 2, 3]] : corners.map(([x, y], i): ScenePlaced => [1, x, y, 1, 1, i]),
 		flat: [],
 		doors: [{ x: 4, y: 0, exit: 'north' }],
 		lights: [],
@@ -74,11 +75,11 @@
 		ambient: 1,
 		you: '0',
 		entities: corners.map((_, i) => {
-			const [cx, cy] = sitting ? (bench ? [[2, 2], [3, 2], [5, 4], [5, 5]][i] : corners[i]) : corners[(i + turn) % 4];
-			const facing = ((bench ? (i < 2 ? 0 : 3) : i) + turned) % 4;
+			const [cx, cy] = sitting ? (bench && !ground ? [[2, 2], [3, 2], [5, 4], [5, 5]][i] : corners[i]) : corners[(i + turn) % 4];
+			const facing = ((bench && !ground ? (i < 2 ? 0 : 3) : i) + turned) % 4;
 			const seated = sitting && !(upAndDown && turn % 2);
-			const { x, y } = sitting && !seated ? cellBefore({ x: cx, y: cy }, facing) : { x: cx, y: cy };
-			return { id: `${i}`, kind: 'player', name: `Copy ${i + 1}`, sprite: 'player', look: others.length ? others[i % others.length] : look, x, y, posture: seated ? 'sitting' : undefined, facing: seated ? facing : undefined };
+			const { x, y } = sitting && !seated && !ground ? cellBefore({ x: cx, y: cy }, facing) : { x: cx, y: cy };
+			return { id: `${i}`, kind: 'player', name: `Copy ${i + 1}`, sprite: 'player', look: others.length ? others[i % others.length] : look, x, y, posture: seated ? 'sitting' : undefined, onGround: (seated && ground) || undefined, facing: seated ? facing : undefined };
 		})
 	});
 
@@ -130,6 +131,7 @@
 			<label><input type="checkbox" bind:checked={walking} /> Walk</label>
 			<label><input type="checkbox" bind:checked={sitting} /> Sit</label>
 			<label><input type="checkbox" bind:checked={bench} /> On benches</label>
+			<label><input type="checkbox" bind:checked={ground} /> On the ground</label>
 			<label><input type="checkbox" bind:checked={upAndDown} /> Up and down</label>
 			<label>How far down <input type="range" min="0" max="2" step="0.25" bind:value={down} /></label>
 			<label>Turned <select bind:value={turned}>{#each [0, 1, 2, 3] as n (n)}<option value={n}>{n}</option>{/each}</select></label>

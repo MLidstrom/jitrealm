@@ -30,6 +30,9 @@ public static class PostureEmote
     private const string Self = @"(?:(?:her|him|it|them)sel(?:f|ves)\s+)?";
     private const string OnASeat = @"(?:the|an?|her|his|its|their|one of the)\s+(?:[\w'-]+\s+){0,2}?" + SeatWord + @"s?\b";
 
+    private const string GroundWord = @"(?:ground|floorboards|floor|grass|earth|dirt|sand|snow|moss|cobblestones|cobbles|flagstones|rug|carpet)";
+    private const string OnTheGround = @"\b(on|onto|upon|to|in)\s+(the|an?|her|his|its|their)\s+((?:[\w'-]+\s+){0,2}?)(" + GroundWord + @")\b";
+
     private static readonly Regex Separator = new(@"(\s*[,;.]\s+(?:and\s+then\s+|and\s+|then\s+)?|\s+and\s+(?:then\s+)?|\s+then\s+)", Options);
 
     private static readonly Regex DownPattern = new(
@@ -50,6 +53,7 @@ public static class PostureEmote
         @"sits(?=$|\s+(?:back|on|upon|in|at|by|beside|near|next|with|there|opposite|across|under|for|still|alone|\w+ly)\b)" +
         @"|(?:settles|sinks|drops|plops|flops|slumps|lowers|perches|eases|rests|leans|shifts|sways|turns|rocks|relaxes|lounges|reclines|stays|remains|fidgets|wriggles|swivels|stretches|scoots)\s+" + Self +
             @"(?:(?:back|forward|around|over|sitting|seated|\w+ly)\s+)*(?:on|in)\s+" + OnASeat +
+        @"|(?:sits|settles|sinks|plops|flops|slumps|lowers|eases)\s+" + Self + @"(?:(?:back|down|cross-legged|\w+ly)\s+)*" + OnTheGround +
         @")", Options);
 
     private static readonly Regex UpPattern = new(
@@ -63,7 +67,7 @@ public static class PostureEmote
         @"|leaves\s+" + OnASeat +
         @")", Options);
 
-    private static readonly Regex MovesPattern = new(@"\b(?:down|onto|into|joins|pulls)\b|^\W*(?:\w+ly\s+)*(?:takes|finds|has|claims)\b", Options);
+    private static readonly Regex MovesPattern = new(@"\b(?:down|onto|into|joins|pulls)\b|\bto\s+the\s+(?:[\w'-]+\s+)?" + GroundWord + @"\b|^\W*(?:\w+ly\s+)*(?:takes|finds|has|claims)\b", Options);
 
     // What can follow by itself when the part before it is taken out: a verb in the third person
     private static readonly Regex VerbFirst = new(
@@ -72,6 +76,10 @@ public static class PostureEmote
     private static readonly Regex SeatPattern = new(@"\b(an?\s+)?((?:[\w'-]+\s+)?)(" + SeatWord + @")(s?)\b", Options);
     private static readonly Regex OtherPlace = new(@"\b(on|onto|upon)\s+(?!" + OnASeat + @").+?(?=$|\s+(?:by|near|beside|next|with|at|in|opposite)\b)", Options);
     private static readonly Regex Beside = new(@"\b(?:by|near|beside|next to|at|opposite|against|close to|closest to|in front of)\s+(?:the\s+|an?\s+|her\s+|his\s+)?([\w'-]+(?:\s+[\w'-]+)?)", Options);
+
+    private static readonly Regex GroundPattern = new(OnTheGround, Options);
+    private static readonly Regex Place = new(@"\b(?:on|onto|upon|in|into|at)\b", Options);
+    private static readonly Regex IndoorsOnly = new("^(?:floor|floorboards|flagstones|rug|carpet)$", Options);
 
     /// <summary>The emote in its parts, each with the words that join it to the one before.</summary>
     public static List<(string Joint, string Text, PosturePart Part)> Read(string emote)
@@ -94,6 +102,18 @@ public static class PostureEmote
         SeatPattern.Match(text) is { Success: true } m && !m.Groups[3].Value.Equals("seat", StringComparison.OrdinalIgnoreCase)
             ? m.Groups[3].Value.ToLowerInvariant()
             : null;
+
+    /// <summary>Whether the words put it on the ground: "on the grass", "to the floor".</summary>
+    public static bool NamesGround(string text) => GroundPattern.IsMatch(text);
+
+    /// <summary>Whether the words leave open what it sits on: "sits down", "takes a seat by the well".</summary>
+    public static bool NamesNoPlace(string text) => SeatNamed(text) is null && !Place.IsMatch(text);
+
+    /// <summary>The same words with the ground that is really there: indoors "the grass" becomes "the floor", and outdoors "a rug" the ground.</summary>
+    public static string WithGround(string text, bool outdoors) => GroundPattern.Replace(text, m =>
+        IndoorsOnly.IsMatch(m.Groups[4].Value) != outdoors
+            ? m.Value
+            : $"{m.Groups[1].Value} the {m.Groups[3].Value}{(outdoors ? "ground" : "floor")}", 1);
 
     /// <summary>What it sits beside ("by the well" gives "well"), one or two words, or null.</summary>
     public static string? BesideWhat(string text) =>

@@ -15,7 +15,7 @@ public enum RoomViewKind
 public sealed record RoomViewEntry(string Id, RoomViewKind Kind, string Name, bool IsProperName = false, string? Pose = null, bool Away = false, string? Posture = null, string? Seat = null)
 {
     /// <summary>
-    /// What is shown in brackets after a player's name: the pose (or else "sitting", "sitting on a chair" or "asleep"), and
+    /// What is shown in brackets after a player's name: the pose (or else "sitting on a chair", "sitting on the ground" or "asleep"), and
     /// "away" for someone at an <c>afk</c>.
     /// </summary>
     public string? Note

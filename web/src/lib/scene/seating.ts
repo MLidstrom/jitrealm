@@ -36,6 +36,16 @@ export function sitting(down: number, staying: boolean, ms: number): number {
 	return now;
 }
 
+/** Milliseconds from one's feet to the ground, and up again */
+const toGround = 480;
+
+/** How far down to the ground one is `ms` later, from 0 on one's feet to 1 sitting. */
+export const lowering = (low: number, staying: boolean, ms: number): number =>
+	staying ? Math.min(1, low + ms / toGround) : Math.max(0, low - ms / toGround);
+
+/** Which picture shows that: on one's feet, the two on the way down (0 and 1), or sitting (2). */
+export const groundPoseOf = (low: number): 'stands' | 0 | 1 | 2 => (low <= 0.15 ? 'stands' : low < 0.55 ? 0 : low < 1 ? 1 : 2);
+
 /** Where the hips are, that far down. */
 export function hipsAt(at: Place, facing: number, down: number): Place {
 	const away = down <= 1 ? 1 - (1 - before) * down : before * (2 - down);

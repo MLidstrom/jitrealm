@@ -9,7 +9,8 @@ from lib import *
 W, H, AX, AY = 128, 240, 64, 221        # canvas of a body frame, and the ground point between the feet
 HW, HH, HX, HY = 128, 160, 64, 60       # canvas of a head frame, and the middle of the head in it
 FRAMES = [("front", None)] + [("front", k) for k in range(4)] + [("back", None)] + [("back", k) for k in range(4)] + [("front", "sit"), ("back", "sit")] \
-    + [(v, k) for v in ("front", "back") for k in ("bend", "crouch")]          # on the way down to the seat, and up from it
+    + [(v, k) for v in ("front", "back") for k in ("bend", "crouch")] \
+    + [(v, k) for v in ("front", "back") for k in ("squat", "drop", "ground")]   # bend and crouch are on the way down to a seat, squat and drop to the ground
 STEP = 31                               # how far a planted foot moves back per frame
 
 G, G_D, G_L, G_H = "#8c8c8c", "#262626", "#e8e8e8", "#bdbdbd"     # grey: middle, dark, light, light lines
@@ -52,9 +53,18 @@ SEAT = 63                               # how high the seat of a chair is
 # On the way down to it the feet stay where they are. ahead: how far before the middle of the seat the hips are; lean: of the back;
 # back, up: how far back and up (from the front, from behind) on the canvas one is drawn, to leave room for hat, knees and feet
 DOWN = {"bend": dict(ahead=31, hip=101, lean=.3, back=5, up=(6, -9), arm=(4, 26)), "crouch": dict(ahead=13, hip=86, lean=.34, back=9, up=(12, 3), arm=(12, 36)),
-        "sit": dict(ahead=0, hip=SEAT+11, lean=0, back=12, up=(14, 14), arm=(20, 42))}
+        "sit": dict(ahead=0, hip=SEAT+11, lean=0, back=12, up=(14, 14), arm=(20, 42)),
+        # On the ground, with the knees drawn up and the hands on them, and on the way there, the last bit with the hands
+        # behind. heel: how far before the hips the feet are; mid: the same for the middle of the cell
+        "squat": dict(ahead=0, hip=68, lean=.34, back=10, up=(12, 3), arm=(24, 34), heel=22, mid=17),
+        "drop": dict(ahead=0, hip=33, lean=.1, back=18, up=(20, 3), arm=(-24, 8), heel=42, mid=26),
+        "ground": dict(ahead=0, hip=11, lean=.06, back=22, up=(24, 3), arm=(42, 34), heel=56, mid=30)}
+GROUND = ("squat", "drop", "ground")
 
 def pose(frame):
+    if frame in GROUND:
+        d = DOWN[frame]; a, c = d["arm"]
+        return dict(feet={1: foot(d["heel"], 0), -1: foot(d["heel"]-5, 0)}, hip=d["hip"], arm={1: (a, c), -1: (a+3, c-3)}, twist=0, lat=10.5)
     if frame in DOWN:
         d = DOWN[frame]; a, c = d["arm"]; h = -d["ahead"]
         return dict(feet={1: foot(43+h, 4, 8), -1: foot(40+h, 4, 9)}, hip=d["hip"], arm={1: (a, c), -1: (a+4, c-2)}, twist=0, lat=10.5)
@@ -76,9 +86,9 @@ class Fig:
     """One body in one frame: where everything is, for the parts to draw on."""
     def __init__(self, D, b, view, frame):
         self.D, self.b, self.P, self.ps, self.front = D, b, Tall(view, b["up"]), pose(frame), view == "front"
-        self.hu = self.ps["hip"]; self.dz = self.hu-113; self.sits = frame in ("sit", "crouch"); down = DOWN.get(frame); self.lean = down["lean"] if down else 0
+        self.hu = self.ps["hip"]; self.dz = self.hu-113; self.sits = frame in ("sit", "crouch", *GROUND); down = DOWN.get(frame); self.lean = down["lean"] if down else 0
         # The seat is at the same point of the canvas whoever sits, tall or short
-        if down: self.P.ox -= down["back"]; self.P.oy -= down["up"][view == "back"]-SEAT*.866*(b["up"]-1)
+        if down: self.P.ox -= down["back"]; self.P.oy -= down["up"][view == "back"]-(0 if frame in GROUND else SEAT)*.866*(b["up"]-1)
         self.legs = {}
         for s in (1, -1):
             lat = self.ps["lat"]*b["hl"]/10; ft = self.ps["feet"][s]; hp = (0, self.hu); kn = knee(hp, ft["ankle"])
@@ -122,6 +132,11 @@ def grey(D, shapes, det="", d=6, fill=G, **k):
 def seat_at(view, frame):
     """The point of the canvas that is over the middle of the seat."""
     d = DOWN[frame]; x, y = Cam(view, AX-d["back"], AY-d["up"][view == "back"])(-d["ahead"], 0, SEAT)
+    return round(x), round(y)
+
+def ground_at(view, frame):
+    """The point of the canvas that is over the middle of the cell, sitting on the ground and on the way there."""
+    d = DOWN[frame]; x, y = Cam(view, AX-d["back"], AY-d["up"][view == "back"])(d["mid"], 0, 0)
     return round(x), round(y)
 
 # ---------------------------------------------------------------- the body, and the linen under the clothes
@@ -282,7 +297,7 @@ def belt(F, keys=False):
         t = [F.u(x+.5, -6, 117), F.u(x+2.5, -6.5, 106), F.u(x+2.5, -7, 98)]
         o += D.part(tube([(*t[0], 2.6), (*t[1], 2.8), (*t[2], 2.2)]), LEATHER, d=3, dark=LEATHER_D, light="#e0a468", ao=.35)
     if keys:
-        c = F.u(9 if F.front else -7, b["waist"][0]+1, 107); iron = "#8d8a88"
+        c = F.u(9 if F.front else -7, b["waist"][0]+1, 107 if F.hu > 40 else 124); iron = "#8d8a88"
         ring = f'<circle cx="{c[0]:.2f}" cy="{c[1]:.2f}" r="5.4" fill="none" stroke="#1a1310" stroke-width="3.4"/><circle cx="{c[0]:.2f}" cy="{c[1]:.2f}" r="5.4" fill="none" stroke="{iron}" stroke-width="1.7"/>'
         for x, n in ((-4, 13), (0, 16), (4.2, 12)):
             k = [(c[0]+x*.8, c[1]+4.4), (c[0]+x*1.3, c[1]+4+n)]; bit = [(k[1][0], k[1][1]-1.4), (k[1][0]+3.2, k[1][1]-1.4)]
@@ -335,7 +350,7 @@ def apron(F):
 def cloak(F):
     """Over the shoulders and down to the calves, with the hood down."""
     D, b = F.D, F.b; sh = b["sh"]; k = sh/21; o = {}
-    far = min(F.leg_at(s, 30+F.dz) for s in (1, -1)); low = 66 if F.sits else 27
+    far = min(F.leg_at(s, 30+F.dz) for s in (1, -1)); low = 66 if F.sits else 27; low = max(low, 115-F.hu)       # never below the ground
     hem = F.ring(low, (sh+7, 15), f=-7 if F.sits else -5+far*.42)
     side = F.ring(150, (sh+5, b["chest"][1]+2), f=-2)+F.ring(110, (max(sh+5, b["hip"][0]+4), b["hip"][1]), f=-4)
     neck, over = F.ring(187, (10.4*b["neck"], 9.6*b["neck"]), f=1), F.ring(172, (sh+4.5, b["top"][1]+5))

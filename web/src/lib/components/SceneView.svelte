@@ -48,7 +48,7 @@
 	const stop = $derived(targets.some((target) => target.key === current) ? current : targets[0]?.key);
 	const label = (target: Picked & { exit?: string }) => {
 		const exit = target.through?.exit ?? target.exit;
-		return exit ? t.sceneDoor(exit) : target.name;
+		return target.ground && target.through ? target.through.exit : exit ? t.sceneDoor(exit) : target.name || (scene.outdoors ? t.ground : t.floor);
 	};
 
 	function arrows(e: KeyboardEvent, within: HTMLElement) {
@@ -78,11 +78,7 @@
 
 	function clicked(at: Click) {
 		opener = null;
-		if (at.on) menu = at;
-		else {
-			menu = null;
-			walk(at);
-		}
+		menu = at;
 	}
 
 	function choose(run: (at: Click) => void) {
@@ -196,7 +192,9 @@
 					{/each}
 				</div>
 			{/if}
-			<button role="menuitem" onclick={() => choose((at) => send(`look at ${at.on!.target}`))}>{t.examine}</button>
+			{#if menu.on.target}
+				<button role="menuitem" onclick={() => choose((at) => send(`look at ${at.on!.target}`))}>{t.examine}</button>
+			{/if}
 			{#if menu.on.through}
 				<button role="menuitem" onclick={() => choose((at) => walk(at.on!.through!))}>{t.goThrough}</button>
 			{/if}
@@ -204,8 +202,8 @@
 				<!-- The list has one chair for all of them: the nearest that is free is taken -->
 				<button role="menuitem" onclick={() => choose((at) => (opener ? send(`sit on ${at.on!.target}`) : sit(at.x, at.y)))}>{t.sitDown}</button>
 			{/if}
-			{#if menu.on.target === 'me' && resting}
-				<button role="menuitem" onclick={() => choose(() => send('stand'))}>{t.standUp}</button>
+			{#if menu.on.target === 'me'}
+				<button role="menuitem" onclick={() => choose(() => send(resting ? 'stand' : 'sit'))}>{resting ? t.standUp : t.sitHere}</button>
 			{/if}
 			{#if menu.on.target === 'me' && appearance}
 				<button role="menuitem" onclick={() => choose(() => appearance())}>{t.appearance.change}</button>
@@ -220,6 +218,9 @@
 			{/if}
 			{#if menu.on.reachable}
 				<button role="menuitem" onclick={() => choose((at) => walk({ x: at.x, y: at.y }))}>{t.walkHere}</button>
+			{/if}
+			{#if menu.on.ground}
+				<button role="menuitem" onclick={() => choose((at) => sit(at.x, at.y))}>{t.sitDown}</button>
 			{/if}
 		</div>
 	{/if}

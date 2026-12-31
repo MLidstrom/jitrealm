@@ -19,10 +19,19 @@ test('the sample scene is drawn under the content security policy and a click gi
 		x: box.width / 2 + (x - y) * 128 * scale,
 		y: (box.height - 2304 * scale) / 2 + (384 + (x + y + 1) * 64) * scale
 	});
+	// The ground has a menu, and nobody walks before something is chosen
 	await scene.click({ position: middle(10, 8) });
+	await expect(page.getByRole('menuitem')).toHaveText(['Walk here', 'Sit down']);
+	await expect(page.getByRole('status')).not.toHaveText('10, 8');
+	await page.getByRole('menuitem', { name: 'Sit down' }).click();
+	await expect(page.locator('code')).toHaveText('sit 10, 8');
+	await scene.click({ position: middle(10, 8) });
+	await page.getByRole('menuitem', { name: 'Walk here' }).click();
 	await expect(page.getByRole('status')).toHaveText('10, 8');
 	// The floor before a door is only floor; the door itself has a menu with the way through
 	await scene.click({ position: middle(7, 0) });
+	await expect(page.getByRole('menuitem')).toHaveText(['Walk here', 'Sit down']);
+	await page.getByRole('menuitem', { name: 'Walk here' }).click();
 	await expect(page.getByRole('status')).toHaveText('7, 0');
 	const edge = middle(7, -0.5);
 	await scene.click({ position: { x: edge.x, y: edge.y - 120 * scale } });
@@ -61,13 +70,13 @@ test('the sample scene is drawn under the content security policy and a click gi
 test('sitting down on a chair and getting up again from the menus of the scene', async ({ page }) => {
 	// What the server says of the player's own figure
 	let you = '';
-	const own = { x: 0, y: 0, posture: '' };
+	const own = { x: 0, y: 0, posture: '', onGround: false };
 	page.on('websocket', (socket) =>
 		socket.on('framereceived', ({ payload }) => {
 			const m = JSON.parse(String(payload));
 			if (m.scene) you = m.scene.you;
 			for (const e of [...(m.scene?.entities ?? []), ...(m.changed ?? []), ...(m.moved ?? [])])
-				if (e.id === you) Object.assign(own, 'name' in e ? { posture: '' } : {}, e);
+				if (e.id === you) Object.assign(own, 'name' in e ? { posture: '', onGround: false } : {}, e);
 		})
 	);
 	await page.setViewportSize({ width: 1200, height: 900 });
@@ -97,6 +106,15 @@ test('sitting down on a chair and getting up again from the menus of the scene',
 	await expect(log).toContainText('You stand up.');
 	await expect.poll(() => own.posture).toBeFalsy();
 	await expect(page.getByRole('menu')).toBeHidden();
+
+	// On the ground, where one stands
+	const spot = `${own.x},${own.y}`;
+	await choose(name!, 'Sit down here');
+	await expect(log).toContainText('You sit down.');
+	await expect.poll(() => own.onGround).toBe(true);
+	expect(`${own.x},${own.y}`).toBe(spot);
+	await page.waitForTimeout(500);
+	await page.screenshot({ path: 'test-results/screens/scene-on-ground.png' });
 
 	// Walking gets one up by itself
 	await choose('chair', 'Sit down');

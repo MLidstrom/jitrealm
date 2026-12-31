@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Scene } from '../src/lib/protocol.ts';
 import { maxLooks, needsOf, personArt } from '../src/lib/scene/design.ts';
-import { compose, composedFrames, filesOf, frameAt, loweringAt, sittingAt, layersOf, parseLook, ramp, type Book, type Pixels } from '../src/lib/scene/figures.ts';
+import { compose, composedFrames, filesOf, frameAt, loweringAt, onGroundAt, sittingAt, layersOf, parseLook, ramp, type Book, type Pixels } from '../src/lib/scene/figures.ts';
 
 const assets = new URL('../static/assets/figures/', import.meta.url);
 const book = JSON.parse(readFileSync(new URL('figures.json', assets), 'utf8')) as Book;
@@ -70,7 +70,7 @@ test('grey turns into the dark, the middle and the light of a dye', () => {
 test('parts are laid on each other, dyed, moved with the head and ringed in', () => {
 	const dye = { x: ['#000000', '#c80000', '#ffffff'] };
 	const small: Book = {
-		frame: { w: 8, h: 8, foot: 0, seat: [4, 4], lowering: { front: [], back: [] } },
+		frame: { w: 8, h: 8, foot: 0, seat: [4, 4], lowering: { front: [], back: [] }, ground: { front: [], back: [] } },
 		head: { w: 4, h: 4, x: 1, y: 1 },
 		order: { front: ['torso', 'head'], back: ['torso', 'head'] },
 		kinds: ['body', 'face'],
@@ -98,6 +98,7 @@ test('the frames: standing, walking and sitting, from the front and from behind'
 	assert.deepEqual([frameAt(false, null), frameAt(false, 3), frameAt(true, null), frameAt(true, 0)], [0, 4, 5, 6]);
 	assert.deepEqual([sittingAt(false), sittingAt(true)], [10, 11]);
 	assert.deepEqual([loweringAt(false, 0), loweringAt(false, 1), loweringAt(true, 0), loweringAt(true, 1)], [12, 13, 14, 15]);
+	assert.deepEqual([onGroundAt(false, 0), onGroundAt(false, 2), onGroundAt(true, 0), onGroundAt(true, 2)], [16, 18, 19, 21]);
 });
 
 test('a room asks for each look once, its own player first, and for no more than there is space for', () => {

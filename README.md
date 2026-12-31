@@ -129,7 +129,7 @@ The adventure layer (combat, monsters, weapons and armor, levels, bounties and s
 
 A room with a floor plan is drawn as an isometric scene above the text. Walls, floors, furniture and people are painted pictures; a tile without one is drawn as a plain shape. The light of torches, fireplaces and lanterns flickers, unless the browser asks for reduced motion.
 
-- Click or tap the floor to walk there. Click a door in a wall for a menu with **Examine** and **Go through**, which walks to it and leaves through it; a window has **Examine**. A way out with no door, such as a path outdoors, is a marked square: click it to walk there and leave.
+- Click or tap the floor for a menu with **Walk here** and **Sit down**, which walks there and sits down on the ground. Click a door in a wall for a menu with **Examine** and **Go through**, which walks to it and leaves through it; a window has **Examine**. A way out with no door, such as a path outdoors, is a marked square: its menu has **Go through** as well.
 - Click a person or a thing for a menu: **Examine** sends `look at ...`. A thing also has **Walk here**, which walks there. Someone else has **Talk** and **Give**, which fill in `tell` and `give` for you to finish, and **Attack** where the game's rules allow an attack. Every piece of furniture in the shipped rooms has a description.
 - Chairs and benches have **Sit down**. You sit facing the way you came from, and get up by yourself when you walk on.
 - Every player and villager has a look of their own: build, face, hair and clothes. Choose yours with **Change appearance** in the Actions menu. Clothes bought in the General Store show on whoever wears them; hats exist only as things to buy.
@@ -248,7 +248,7 @@ Talking:
 
 Presence:
 - `who` — list online players, where they are and who is away
-- `sit [on <chair|bench>]`, `sleep`, `stand` — postures
+- `sit [on <chair|bench|ground>]`, `sleep`, `stand` — postures
 - `appearance [<part> [<choice> [<colour>]]]` — show or change what your figure looks like (in the web client: "Change appearance" in the Actions menu or the menu on yourself)
 - `turn <left|right|around|north|...>`, `turn to <someone>` / `face` — turn your figure in the scene (Q and E in the web client, and ↺ ↻ in the menu on yourself)
 - `afk [text]` — show that you are away (set by itself after 10 minutes without input)

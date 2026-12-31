@@ -99,11 +99,13 @@ public sealed class NpcContext
     public IReadOnlyList<string> Wearing { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> Holding { get; init; } = Array.Empty<string>();
 
-    /// <summary>What the NPC sits on, as "a chair", and the kinds of seat that are free in the room.</summary>
+    /// <summary>What the NPC sits on, as "a chair" or "the ground", and the kinds of seat that are free in the room.</summary>
     public string? SittingOn { get; init; }
     /// <summary>It sat down or stood up a short while ago, and stays so unless someone asks.</summary>
     public bool JustSatOrStood { get; init; }
     public IReadOnlyList<string> FreeSeats { get; init; } = Array.Empty<string>();
+    /// <summary>"ground", or "floor" indoors.</summary>
+    public string Ground { get; init; } = "ground";
 
     // Room information
     public required string RoomId { get; init; }
@@ -381,8 +383,13 @@ public sealed class NpcContext
                 lines.Add("- [cmd:use <item>] - use/consume item");
                 if (SittingOn is not null)
                     lines.Add($"- [cmd:stand] - get up from where you sit{(JustSatOrStood ? ", only if someone asks you to: you have just sat down" : "")}. Use this rather than an emote about getting up");
-                else if (FreeSeats.Count > 0)
-                    lines.Add($"- [cmd:sit on <seat>] - sit down, {(JustSatOrStood ? "only if someone asks you to: you have just stood up" : "when you want to rest or are asked to")} (free here: {string.Join(", ", FreeSeats)}). Use this rather than an emote about sitting down");
+                else
+                {
+                    var when = JustSatOrStood ? "only if someone asks you to: you have just stood up" : "when you want to rest or are asked to";
+                    if (FreeSeats.Count > 0)
+                        lines.Add($"- [cmd:sit on <seat>] - sit down, {when} (free here: {string.Join(", ", FreeSeats)}). Use this rather than an emote about sitting down");
+                    lines.Add($"- [cmd:sit on {Ground}] - sit down on the {Ground}, {(FreeSeats.Count > 0 ? "when you would rather sit there than on a seat, or are asked to" : when)}");
+                }
                 lines.Add("  IMPORTANT: Use EXACT names only. No extra words.");
             }
 
@@ -440,7 +447,7 @@ public sealed class EntityInfo
     /// <summary>The body and clothes of a player in words from the game, never the player's own.</summary>
     public string? Looks { get; set; }
 
-    /// <summary>What they sit on, as "a chair".</summary>
+    /// <summary>What they sit on, as "a chair" or "the ground".</summary>
     public string? SittingOn { get; init; }
 }
 

@@ -76,7 +76,6 @@ public sealed class PostureEmoteTests : IAsyncLifetime
     [InlineData("leans back in his chair and laughs softly", "Tom leans back in his chair and laughs softly")]
     [InlineData("grins and leans forward on his stool", "Tom grins and leans forward on his chair")]
     [InlineData("sits down heavily, rubbing his knees", "Tom sits down heavily, rubbing his knees")]
-    [InlineData("slowly sits down on the grass", "Tom slowly sits down on a chair")]
     [InlineData("takes a seat near the fire", "Tom takes a seat near the fire")]
     [InlineData("lowers himself into an old armchair", "Tom lowers himself into an old chair")]
     public async Task WhoeverWritesThatItSitsDoesSit(string emote, string seen)
@@ -88,8 +87,56 @@ public sealed class PostureEmoteTests : IAsyncLifetime
         Assert.True(Sits(tom));
     }
 
+    // Indoors there is no grass, and the chairs stay empty
+    [Theory]
+    [InlineData("slowly sits down on the grass", "Tom slowly sits down on the floor")]
+    [InlineData("sits cross-legged on the floor and hums", "Tom sits cross-legged on the floor and hums")]
+    [InlineData("lowers himself to the cold ground with a sigh", "Tom lowers himself to the cold floor with a sigh")]
+    [InlineData("settles down on a rug by the fire", "Tom settles down on a rug by the fire")]
+    public async Task WhoeverWritesThatItSitsOnTheGroundDoes(string emote, string seen)
+    {
+        var tom = await _world.SpawnAsync(Tom, Inn);
+        State.Messages.Drain();
+        await AnswersAsync(tom, $"*{emote}*");
+        Assert.Equal(seen, Assert.Single(Seen()));
+        Assert.Equal((BodyPosture.Sitting, "the floor"), (Posture.PostureOf(State, tom), Sitting.SeatOf(State, tom)));
+
+        // Not once more, but up again, or over to a chair
+        await AnswersAsync(tom, "*sits down on the floor and yawns*");
+        Assert.Equal("Tom yawns", Assert.Single(Seen()));
+        await AnswersAsync(tom, "*settles onto a chair*");
+        Assert.True(Sits(tom));
+        await AnswersAsync(tom, "*eases himself back down to the floor, humming a tune*");
+        Assert.Equal("the floor", Sitting.SeatOf(State, tom));
+        await AnswersAsync(tom, "*rises from the floor and waves*");
+        Assert.Equal("Tom rises from the floor and waves", Seen().Last());
+        Assert.Equal(BodyPosture.Standing, Posture.PostureOf(State, tom));
+    }
+
+    [Fact]
+    public async Task WhereThereIsNoFurnitureItSitsOnTheGround()
+    {
+        var tom = await _world.SpawnAsync(Tom, TestWorld.Hub);
+        await AnswersAsync(tom, "*settles onto a stool*");
+        Assert.Equal(BodyPosture.Standing, Posture.PostureOf(State, tom));
+        await AnswersAsync(tom, "*sits down and looks around*");
+        Assert.Equal(BodyPosture.Sitting, Posture.PostureOf(State, tom));
+        Assert.Null(State.Seats.Of(tom));
+    }
+
+    [Theory]
+    [InlineData("sits down on the rug", true, "sits down on the ground")]
+    [InlineData("sits down on a rug", true, "sits down on the ground")]
+    [InlineData("sits down on the soft grass", true, "sits down on the soft grass")]
+    [InlineData("sits down on the soft grass", false, "sits down on the soft floor")]
+    public void TheGroundIsTheOneThatIsThere(string text, bool outdoors, string expected) =>
+        Assert.Equal(expected, PostureEmote.WithGround(text, outdoors));
+
     [Theory]
     [InlineData("settles his hat and steps toward the door")]
+    [InlineData("lowers the crate to the floor")]
+    [InlineData("sets his pack on the ground")]
+    [InlineData("sinks to one knee")]
     [InlineData("settles the lute on her knee and plucks a bright opening chord")]
     [InlineData("settles back against the bar with a broad grin")]
     [InlineData("gestures grandly toward the chair by the hearth")]

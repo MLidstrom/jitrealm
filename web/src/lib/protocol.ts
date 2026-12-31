@@ -83,6 +83,8 @@ export interface SceneEntity {
 	x: number;
 	y: number;
 	posture?: string;
+	/** Sitting, or asleep, on the ground: not on a seat, nor on the way to one */
+	onGround?: boolean;
 	/** The way a player or a living faces: 0 south, 1 west, 2 north, 3 east */
 	facing?: number;
 	/** A living the player may attack */

@@ -303,7 +303,7 @@ public sealed class PostureTests : IAsyncLifetime
 
         await _world.RunAsync(new LookCommand(), bob, "look");
         await _world.RunAsync(new WhoCommand(), bob, "who");
-        Assert.Contains(_world.Output, line => line.Contains("Alice (sitting)"));
+        Assert.Contains(_world.Output, line => line.Contains("Alice (sitting on the "));
         Assert.Contains(_world.Output, line => line.Contains("Alice") && line.Contains("[sitting]"));
 
         await _world.RunAsync(new SleepCommand(), alice, "sleep");

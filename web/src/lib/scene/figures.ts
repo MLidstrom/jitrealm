@@ -31,8 +31,9 @@ export interface Part {
 
 export interface Book {
 	/** `seat` is the point of the frame that rests on the seat when one sits */
+	/** `ground` is the point over the middle of the cell, in the two frames on the way down to the ground and sitting there */
 	/** `lowering` is where the middle of the seat is in the two frames on the way down to it */
-	frame: { w: number; h: number; foot: number; seat: [number, number]; lowering: { front: [number, number][]; back: [number, number][] } };
+	frame: { w: number; h: number; foot: number; seat: [number, number]; lowering: { front: [number, number][]; back: [number, number][] }; ground: { front: [number, number][]; back: [number, number][] } };
 	head: { w: number; h: number; x: number; y: number };
 	/** The slots of each view, from the back to the front */
 	order: { front: string[]; back: string[] };
@@ -53,13 +54,15 @@ export interface Look {
 	wear: { part: string; main?: string; trim?: string }[];
 }
 
-/** Five frames from the front, standing and four of walking, the same from behind, sitting from the front and from behind, and two of each on the way down. */
-export const composedFrames = 16;
+/** Five frames from the front, standing and four of walking, the same from behind, sitting from the front and from behind, two of each on the way down, and two on the way to the ground and one sitting there, from the front and from behind. */
+export const composedFrames = 22;
 /** Which frame shows a figure: `step` is one of the four of walking, or null when it stands. */
 export const frameAt = (back: boolean, step: number | null): number => (back ? 5 : 0) + (step === null ? 0 : 1 + step);
 export const sittingAt = (back: boolean): number => (back ? 11 : 10);
 export const loweringAt = (back: boolean, step: 0 | 1): number => (back ? 14 : 12) + step;
-const fromBehind = (frame: number) => (frame >= 5 && frame < 10) || frame === sittingAt(true) || frame >= loweringAt(true, 0);
+/** `step` is 0 or 1 on the way down, and 2 on the ground. */
+export const onGroundAt = (back: boolean, step: 0 | 1 | 2): number => (back ? 19 : 16) + step;
+const fromBehind = (frame: number) => (frame >= 5 && frame < 10) || [sittingAt(true), loweringAt(true, 0), loweringAt(true, 1)].includes(frame) || frame >= onGroundAt(true, 0);
 
 const name = /^[a-z0-9_]+$/;
 

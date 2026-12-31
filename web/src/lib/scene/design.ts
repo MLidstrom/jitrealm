@@ -212,7 +212,7 @@ export const figureArt: Record<string, { art: string; w: number; h: number; foot
 	cat: { art: 'cat', w: 128, h: 112, foot: 20 }
 };
 /** The frame of a person, as in the book of parts */
-export const personArt = { w: 128, h: 240, foot: 19, seat: [52, 152], lowering: { front: [[37, 149], [46, 150]], back: [[37, 186], [46, 168]] } };
+export const personArt = { w: 128, h: 240, foot: 19, seat: [52, 152], lowering: { front: [[37, 149], [46, 150]], back: [[37, 186], [46, 168]] }, ground: { front: [[66, 215], [64, 210], [63, 208]], back: [[66, 212], [64, 209], [63, 207]] } };
 /** How high one sits on something that has no picture, or none that says */
 export const plainSeat = 72;
 /** The pictures were drawn to the style guide, and beside the painted furniture that is too small */

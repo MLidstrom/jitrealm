@@ -4,7 +4,7 @@ import { target } from '../completion.ts';
 import type { Scene, SceneEntity, ScenePlaced, SceneTile } from '../protocol.ts';
 import { exitBy, wallsOf, type Wall } from './design.ts';
 
-/** What was clicked, when it was something and not the bare floor. */
+/** What was clicked: something, or the bare ground, which has no name and no target. */
 export interface Picked {
 	/** The name shown in the menu */
 	name: string;
@@ -17,6 +17,8 @@ export interface Picked {
 	attackable?: boolean;
 	/** One can sit on it */
 	seat?: boolean;
+	/** One can sit down on the ground there */
+	ground?: boolean;
 	/** The door one can go through: the cell to walk to and the exit to take there */
 	through?: { x: number; y: number; exit: string };
 }
@@ -41,7 +43,13 @@ const called: Record<string, string> = { torch_wall: 'torch' };
 
 export function pickTile(tile: SceneTile): Picked {
 	const name = called[tile.name] ?? tile.name.replaceAll('_', ' ');
-	return { name, target: name, reachable: tile.walkable, ...(tile.seat && { seat: true }) };
+	return { name, target: name, reachable: tile.walkable, ...(tile.seat && { seat: true }), ...(tile.walkable && { ground: true }) };
+}
+
+/** The bare ground of a cell, or null where one cannot walk. A way out without a door in the wall can be gone through. */
+export function pickGround(scene: Scene, x: number, y: number, exit?: string): Picked | null {
+	if (!scene.tiles[scene.cells[y]?.[x]]?.walkable) return null;
+	return { name: '', target: '', reachable: true, ground: true, ...(exit && { through: { x, y, exit } }) };
 }
 
 /** Something the scene offers, with the cells it stands on; for those who use the keyboard. */

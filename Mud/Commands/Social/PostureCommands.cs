@@ -24,7 +24,12 @@ public abstract class PostureCommandBase : CommandBase
         if (to == BodyPosture.Standing)
             Posture.End(context.State, context.PlayerId);
         else
+        {
+            // Whoever was on the way somewhere stays here; on the way to a seat, one goes on to it
+            if (context.State.Seats.Of(context.PlayerId) is null)
+                context.State.Walks.Stop(context.PlayerId);
             Posture.Set(ctx.State, to, roomId);
+        }
         ctx.Act(context.PlayerId, from == BodyPosture.Asleep && fromAsleepTemplate is not null ? fromAsleepTemplate : template);
     }
 
@@ -35,8 +40,8 @@ public abstract class PostureCommandBase : CommandBase
 public sealed class SitCommand : PostureCommandBase
 {
     public override string Name => "sit";
-    public override string Usage => "sit [on <chair|bench>]";
-    public override string Description => "Sit down, where you are or on a chair or a bench; you stand up by yourself when you walk";
+    public override string Usage => "sit [on <chair|bench|ground>]";
+    public override string Description => "Sit down on the ground where you are, or on a chair or a bench; you stand up by yourself when you walk";
 
     public override Task ExecuteAsync(CommandContext context, string[] args)
     {
@@ -47,6 +52,8 @@ public sealed class SitCommand : PostureCommandBase
         }
         else if (Current(context) == BodyPosture.Sitting)
             context.Output("You are already sitting.");
+        else if (context.State.Combat.IsInCombat(context.PlayerId))
+            context.Output("Not while you are fighting.");
         else
             Change(context, BodyPosture.Sitting, "$N $vsit down.", "$N $vwake up and $vsit up.");
         return Task.CompletedTask;

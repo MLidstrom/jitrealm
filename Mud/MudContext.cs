@@ -740,6 +740,7 @@ public sealed class MudContext : IMudContext
             Holding = holding,
             SittingOn = Social.Sitting.SeatOf(_internalWorld, npcId),
             JustSatOrStood = _internalWorld.NpcCommands.HasJustSatOrStood(npcId),
+            Ground = roomId is not null && Social.Sitting.Ground(_internalWorld, roomId) == "the floor" ? "floor" : "ground",
             FreeSeats = roomId is null ? [] : _internalWorld.Seats.FreeIn(roomId).Select(s => s.Name).Distinct().ToList(),
             Peaceful = !_internalWorld.AdventureEnabled,
             NpcId = npcId,

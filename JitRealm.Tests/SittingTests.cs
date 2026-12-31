@@ -151,6 +151,113 @@ public sealed class SittingTests : IAsyncLifetime
         Assert.Equal(BodyPosture.Sitting, Posture.PostureOf(State, _bob));
     }
 
+    [Theory]
+    [InlineData("sit on the ground")]
+    [InlineData("sit down on the floor")]
+    [InlineData("sit on grass")]
+    public async Task OneSitsOnTheGroundWhereOneIs(string line)
+    {
+        State.Walks.Start(_alice, 4, 3);
+        Walk(1);
+        var at = At(_alice);
+        Assert.Equal("", await SitAsync(_alice, line));
+        Assert.Contains("Alice sits down on the floor.", LinesFor(_bob));
+        // The walk ends there, and nobody who sits is walked away
+        Walk();
+        Assert.Equal(at, At(_alice));
+        Assert.False(State.Walks.Start(_alice, 1, 2));
+        Assert.Equal("You are already sitting.", await SitAsync(_alice, line));
+        Assert.StartsWith("You turn", await TurnAsync(_alice, "turn around"));
+
+        _world.Output.Clear();
+        await _world.RunAsync(new LookCommand(), _bob, "look");
+        Assert.Contains("Alice (sitting on the floor)", string.Join("\n", _world.Output));
+        var seen = SceneBuilder.Capture(State, _bob)!.Entities.Single(e => e.Id == _alice);
+        Assert.Equal(("sitting", (bool?)true), (seen.Posture, seen.OnGround));
+
+        await _world.RunAsync(new StandCommand(), _alice, "stand");
+        Assert.Equal(at, At(_alice));
+        Assert.Null(SceneBuilder.Capture(State, _bob)!.Entities.Single(e => e.Id == _alice).OnGround);
+        Assert.True(State.Walks.Start(_alice, 1, 2));
+    }
+
+    [Fact]
+    public async Task OneWalksToAPlaceOnTheGroundAndSitsDownThere()
+    {
+        Assert.Null(Sitting.At(State, _alice, 4, 3));
+        Assert.Equal(BodyPosture.Standing, Posture.PostureOf(State, _alice));
+        Walk();
+        Assert.Equal(((4, 3), BodyPosture.Sitting), (At(_alice), Posture.PostureOf(State, _alice)));
+        Assert.Contains("Alice sits down on the floor.", LinesFor(_bob));
+        Assert.Equal("You are already sitting.", Sitting.At(State, _alice, 4, 3));
+
+        // To another place one gets up first, and one who goes elsewhere on the way does not sit down
+        Assert.Null(Sitting.At(State, _alice, 1, 2));
+        Assert.Contains("Alice stands up.", LinesFor(_bob));
+        Walk(1);
+        State.Walks.Start(_alice, 4, 2);
+        Walk();
+        Assert.Equal(((4, 2), BodyPosture.Standing), (At(_alice), Posture.PostureOf(State, _alice)));
+
+        await _world.RunAsync(new SleepCommand(), _alice, "sleep");
+        Assert.Contains("asleep", Sitting.At(State, _alice, 1, 2));
+    }
+
+    [Fact]
+    public async Task FromAChairToTheGroundAndBack()
+    {
+        await SitAsync(_alice, "sit on chair");
+        // On the way to the chair one does not sit on the ground
+        Assert.Null(SceneBuilder.Capture(State, _alice)!.Entities.Single(e => e.Id == _alice).OnGround);
+        Walk();
+        Assert.Equal("", await SitAsync(_alice, "sit on the floor"));
+        Assert.Null(State.Seats.Of(_alice));
+        Assert.True(State.Positions.PlanOf(Parlour)!.IsWalkable(At(_alice).Item1, At(_alice).Item2));
+        Assert.Equal(BodyPosture.Sitting, Posture.PostureOf(State, _alice));
+        Assert.Equal("", await SitAsync(_alice, "sit on chair"));
+        Walk();
+        Assert.Equal((3, 1), At(_alice));
+    }
+
+    [Fact]
+    public async Task AnNpcSitsOnTheGroundAndGetsUpToLeave()
+    {
+        var tom = await _world.SpawnAsync(Tom, Parlour);
+        var npc = State.Objects!.Get<ILiving>(tom)!;
+        async Task<NpcContext> Sees() => await State.CreateContext(tom).BuildNpcContextAsync(npc);
+        Assert.Contains("[cmd:sit on floor]", (await Sees()).BuildActionInstructions());
+
+        var executor = new NpcCommandExecutor(State, _clock);
+        Assert.True(await executor.ExecuteAsync(tom, "sit on floor"));
+        Assert.Contains("[You are sitting on the floor.]", (await Sees()).BuildEnvironmentDescription());
+        Assert.Contains("[cmd:stand]", (await Sees()).BuildActionInstructions());
+        _world.Output.Clear();
+        await _world.RunAsync(new LookCommand(), _alice, "look");
+        Assert.Contains("Tom (sitting on the floor)", string.Join("\n", _world.Output));
+        Assert.True(SceneBuilder.Capture(State, _alice)!.Entities.Single(e => e.Id == tom).OnGround);
+
+        State.Messages.Drain();
+        Assert.True(await executor.ExecuteAsync(tom, "go north"));
+        Assert.Contains("Tom stands up.", LinesFor(_alice));
+
+        // One who is moved away does not sit when it comes back
+        State.Containers.Move(tom, Parlour);
+        await executor.ExecuteAsync(tom, "sit on floor");
+        State.Containers.Move(tom, TestWorld.Hub);
+        State.Containers.Move(tom, Parlour);
+        Assert.Equal(BodyPosture.Standing, Posture.PostureOf(State, tom));
+    }
+
+    [Fact]
+    public async Task WhereNoSeatIsFreeOneSitsDownOnTheGround()
+    {
+        State.Containers.Move(_bob, TestWorld.Hub);
+        Assert.Equal("", await SitAsync(_bob, "sit down"));
+        Assert.Equal(BodyPosture.Sitting, Posture.PostureOf(State, _bob));
+        Assert.Equal("", await SitAsync(_alice, "sit down"));
+        Assert.NotNull(State.Seats.Of(_alice));
+    }
+
     [Fact]
     public async Task LeavingTheRoomOrAFightLetsGoOfTheSeat()
     {

@@ -29,6 +29,7 @@ public sealed partial class NpcCommandExecutor
         var may = !_state.Combat.IsInCombat(npcId) && Posture.PostureOf(_state, npcId) != BodyPosture.Asleep
             && (npc is IPlayer || interactorId is not null || !HasJustSatOrStood(npcId));
         var seat = _state.Seats.Of(npcId);
+        var sits = Posture.PostureOf(_state, npcId) == BodyPosture.Sitting;
         var changed = false;
         var result = new List<(string, string?)>();
         foreach (var (joint, text, part) in parts)
@@ -36,28 +37,30 @@ public sealed partial class NpcCommandExecutor
             var shown = text;
             if (part == PosturePart.GetsUp)
             {
-                if (seat is null || changed || !may)
+                if (!sits || changed || !may)
                     shown = null;
                 else
                 {
-                    shown = PostureEmote.WithSeat(text, seat.Name);
+                    shown = WithPlace(text);
                     Sitting.StandUp(_state, npcId, told: false);
                     changed = true;
+                    sits = false;
                     seat = null;
                 }
             }
             else if (part != PosturePart.None)
             {
-                if (seat is null && !changed && may && SeatFor(npcId, roomId, words, interactorId) is { } free
-                    && Sitting.On(_state, npcId, roomId, free, told: false) is null)
+                // From the ground one can take the chair one writes of, and the other way about
+                var elsewhere = seat is null ? PostureEmote.SeatNamed(text) is not null : PostureEmote.NamesGround(text);
+                if ((!sits || elsewhere) && !changed && may && SitsDown(npcId, roomId, text, words, interactorId))
                 {
-                    changed = true;
-                    seat = free;
-                    shown = PostureEmote.WithSeat(text, free.Name);
+                    changed = sits = true;
+                    seat = _state.Seats.Of(npcId);
+                    shown = WithPlace(text);
                 }
                 else
                     // One who sits can lean back, but not sit down once more
-                    shown = seat is null || part == PosturePart.SitsDown ? null : PostureEmote.WithSeat(text, seat.Name);
+                    shown = !sits || part == PosturePart.SitsDown || seat is null && elsewhere ? null : WithPlace(text);
             }
             result.Add((joint, shown));
         }
@@ -68,6 +71,19 @@ public sealed partial class NpcCommandExecutor
             RememberSatOrStood(npcId);
         var told = PostureEmote.Join(result);
         return told.Length == 0 ? "" : told + emote[words.Length..].TrimEnd();
+
+        string WithPlace(string text) => seat is not null
+            ? PostureEmote.WithSeat(text, seat.Name)
+            : PostureEmote.WithGround(text, _state.Objects.Get<IRoom>(roomId) is { IsOutdoors: true });
+    }
+
+    // On the ground when the words say so, or when they name no place and there is no furniture; else on a free seat
+    private bool SitsDown(string npcId, string roomId, string text, string words, string? interactorId)
+    {
+        if (PostureEmote.NamesGround(text) || PostureEmote.NamesNoPlace(text) && _state.Seats.In(roomId).Count == 0)
+            return Sitting.OnGround(_state, npcId, told: false) is null;
+        return SeatFor(npcId, roomId, words, interactorId) is { } free
+            && Sitting.On(_state, npcId, roomId, free, told: false) is null;
     }
 
     private static bool UsesFurniture(ILiving npc) =>
@@ -92,9 +108,9 @@ public sealed partial class NpcCommandExecutor
 
     private bool ExecuteSit(string npcId, string[] args, NpcCapabilities capabilities)
     {
-        // A cat has no use for chairs
+        // A cat has no use for chairs, and sits on the ground without a command
         if (!capabilities.HasFlag(NpcCapabilities.CanManipulateItems))
-            return Fail("cannot sit on furniture");
+            return Fail("cannot sit down by command");
         if (Sitting.On(_state, npcId, string.Join(" ", args)) is { } refusal)
             return Fail(refusal);
         RememberSatOrStood(npcId);

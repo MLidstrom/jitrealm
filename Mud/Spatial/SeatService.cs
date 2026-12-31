@@ -19,8 +19,9 @@ public sealed class SeatService
         _state = state;
         state.Containers.Left += (objectId, _) =>
         {
-            // Otherwise a living that comes back to the room would still count as sitting in it
-            if (_taken.Remove(objectId) && _state.Objects?.GetStateStore(objectId) is { } store)
+            _taken.Remove(objectId);
+            // Otherwise one who comes back to the room would still count as sitting in it, on a seat or on the ground
+            if (_state.Objects?.GetStateStore(objectId) is { } store && store.Get<string>(Social.Posture.StateKey) is not null)
                 Social.Posture.Clear(store);
         };
     }
