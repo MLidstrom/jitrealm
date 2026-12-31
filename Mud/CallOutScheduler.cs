@@ -10,6 +10,12 @@ public sealed class CallOutScheduler
     private readonly Dictionary<long, CallOutEntry> _entriesById = new();
     private readonly IClock _clock;
 
+    /// <summary>
+    /// The shortest time between two repeats. Without it, a repeat every zero seconds is due again as
+    /// soon as it has fired, and the game loop never gets past it.
+    /// </summary>
+    public static readonly TimeSpan MinInterval = TimeSpan.FromMilliseconds(100);
+
     public CallOutScheduler(IClock clock)
     {
         _clock = clock;
@@ -35,10 +41,13 @@ public sealed class CallOutScheduler
     }
 
     /// <summary>
-    /// Schedule a repeating callout.
+    /// Schedule a repeating callout, at most once every <see cref="MinInterval"/>.
     /// </summary>
     public long ScheduleEvery(string targetId, string methodName, TimeSpan interval, object?[]? args = null)
     {
+        if (interval < MinInterval)
+            interval = MinInterval;
+
         var entry = new CallOutEntry
         {
             TargetId = targetId,

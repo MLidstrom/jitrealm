@@ -150,6 +150,12 @@ public sealed class IgnoreCommand : CommandBase
             return Task.CompletedTask;
         }
 
+        if (target is null && !NameList.IsValidName(name))
+        {
+            context.Output("A player name has 3 to 20 letters and digits.");
+            return Task.CompletedTask;
+        }
+
         context.Output(IgnoreList.Add(state, target?.PlayerName ?? name)
             ? $"You no longer hear {target?.PlayerName ?? name}. Use unignore to hear them again."
             : $"You are already ignoring {name}, or the list is full.");

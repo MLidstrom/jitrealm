@@ -140,6 +140,7 @@ public sealed class RecallSettings
     /// Lowest cosine similarity an entry with an embedding needs. Measured with mxbai-embed-large:
     /// related text 0.68-0.77, loosely related 0.46-0.55, unrelated 0.32-0.51 (the higher values
     /// share a name with the question), so 0.45 drops the clearly unrelated.
+    /// Each model has its own scale: nomic-embed-text gives higher values and needs 0.50.
     /// </summary>
     public double MinSimilarity { get; set; } = 0.45;
 

@@ -198,6 +198,19 @@ public sealed class MailTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AParcelThatIsNotSentKeepsWhatCameToThePileMeanwhile()
+    {
+        var alice = await PlayerAsync("Alice");
+        await _world.SpawnCoinsAsync(alice, CoinMaterial.Gold, 10);
+        var parcel = MailParcels.Detach(State, alice, 4, "gold coins", _ => { })!;
+
+        await State.CreateContext(alice).AddCoinsAsync(alice, 5 * 10000);
+        parcel.Rollback();
+
+        Assert.Equal(15, _world.AmountIn(alice, "Items/coin.cs"));
+    }
+
+    [Fact]
     public async Task CoinsTravelWithALetterAndAreTakenAtThePostOffice()
     {
         var (alice, bob) = await BothAtPostAsync();

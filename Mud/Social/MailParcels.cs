@@ -67,7 +67,7 @@ public static class MailParcels
             {
                 saved.State["amount"] = JsonSerializer.SerializeToElement(amount);
                 store.Set("amount", have - amount);
-                return new Parcel { Item = saved, Text = text, Rollback = () => store.Set("amount", have), CommitAsync = () => Task.CompletedTask };
+                return new Parcel { Item = saved, Text = text, Rollback = () => store.Set("amount", store.Get<int>("amount") + amount), CommitAsync = () => Task.CompletedTask };
             }
 
             return Whole(state, playerId, itemId, saved, text);

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace JitRealm.Mud;
 
@@ -11,8 +12,6 @@ namespace JitRealm.Mud;
 /// </summary>
 public static class CallOutInvoker
 {
-    private readonly record struct CacheKey(RuntimeTypeHandle TypeHandle, string MethodName);
-
     private sealed class Cached
     {
         public required MethodInfo Method { get; init; }
@@ -24,7 +23,8 @@ public static class CallOutInvoker
         public Action<object, IMudContext>? CtxOnlyInvoker { get; init; }
     }
 
-    private static readonly ConcurrentDictionary<CacheKey, Cached?> Cache = new();
+    // Held by the type itself: world code that has been replaced by a reload can then be unloaded
+    private static readonly ConditionalWeakTable<Type, ConcurrentDictionary<string, Cached?>> Cache = new();
 
     public static bool TryInvoke(IMudObject target, CallOutEntry callout, MudContext ctx, Action<string>? logError = null)
     {
@@ -78,8 +78,8 @@ public static class CallOutInvoker
 
     private static Cached? GetCached(Type type, string methodName, Action<string>? logError)
     {
-        var key = new CacheKey(type.TypeHandle, methodName);
-        return Cache.GetOrAdd(key, _ =>
+        var methods = Cache.GetValue(type, _ => new ConcurrentDictionary<string, Cached?>());
+        return methods.GetOrAdd(methodName, _ =>
         {
             var method = type.GetMethod(methodName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             if (method is null)

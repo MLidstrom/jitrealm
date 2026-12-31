@@ -138,6 +138,17 @@ public sealed class ProfileAndIgnoreTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task OnlyANameAPlayerCouldHaveIsKeptOnTheIgnoreList()
+    {
+        var alice = await PlayerAsync("Alice");
+
+        await _world.RunAsync(new IgnoreCommand(), alice, "ignore " + new string('x', 1000));
+
+        Assert.Empty(IgnoreList.Get(StateOf(alice)));
+        Assert.Contains(_world.Output, line => line.Contains("3 to 20 letters"));
+    }
+
+    [Fact]
     public async Task NpcsAreNeverFiltered()
     {
         var alice = await PlayerAsync("Alice");
