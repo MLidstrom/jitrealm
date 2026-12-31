@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { playerName, register } from './helpers.ts';
+import { command, playerName, register } from './helpers.ts';
 
 const themes = ['darkblue', 'daylight', 'dusk', 'contrast'] as const;
 const sizes = [
@@ -62,8 +62,22 @@ for (const size of sizes)
 			await expect(page.getByRole('heading', { name: 'A world that remembers you.' })).toBeVisible();
 			await page.screenshot({ path: `test-results/screens/landing-${size.name}-${name}.png`, fullPage: true });
 			await register(page, playerName());
+			// Else it shows the plain shapes that stand in until the art is here
+			await expect(page.getByRole('img', { name: /^Scene: / })).toHaveAttribute('data-ready', 'true');
 			await page.screenshot({ path: `test-results/screens/play-${size.name}-${name}.png` });
 		});
+
+// The room in the mockup, at the mockup's size, to lay beside it (G5.17)
+test('screens, the library as in the mockup', async ({ page }) => {
+	await page.setViewportSize({ width: 1536, height: 1024 });
+	await register(page, playerName());
+	await page.getByRole('button', { name: 'Got it' }).click();
+	for (const [way, room] of [['south', 'Millbrook Village Square'], ['northeast', 'Millbrook Library']]) {
+		await command(page, way);
+		await expect(page.getByRole('img', { name: `Scene: ${room}` })).toHaveAttribute('data-ready', 'true');
+	}
+	await page.screenshot({ path: 'test-results/screens/play-mockup-library.png' });
+});
 
 test('the pages write nothing to the console', async ({ page }) => {
 	const problems: string[] = [];
