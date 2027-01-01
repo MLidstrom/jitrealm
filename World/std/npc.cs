@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using JitRealm.Mud;
 
 /// <summary>
@@ -54,6 +55,24 @@ public abstract class NPCBase : LivingBase, IOnEnter, IPeaceful
         var greeting = GetGreeting(entering);
         if (!string.IsNullOrEmpty(greeting))
             ctx.Say(greeting);
+    }
+
+    /// <summary>
+    /// What the signs and boards in this NPC's room say, for the prompt of one who works beside them
+    /// and has to know it (a price list). Empty when there are none.
+    /// </summary>
+    protected string WrittenInRoom()
+    {
+        if (Ctx is null || Ctx.World.GetObjectLocation(Id) is not { } roomId)
+            return "";
+
+        var texts = new List<string>();
+        foreach (var id in Ctx.World.GetRoomContents(roomId))
+        {
+            if (Ctx.World.GetObject<IReadable>(id) is { } readable)
+                texts.Add(readable.ReadableText);
+        }
+        return string.Join("\n", texts);
     }
 
     /// <summary>

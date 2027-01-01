@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using JitRealm.Mud;
 using JitRealm.Mud.AI;
 
@@ -7,7 +8,7 @@ using JitRealm.Mud.AI;
 /// Barnaby Thimblewick - a friendly shopkeeper who greets visitors.
 /// Stock is stored in the shop_storage room; a sign in the shop lists prices.
 /// </summary>
-public sealed class Shopkeeper : NPCBase, IHasDefaultGoal, IHasDefaultNeeds, IHasAppearance, IHasOutfit
+public sealed class Shopkeeper : NPCBase, ILlmNpc, IHasDefaultGoal, IHasDefaultNeeds, IHasAppearance, IHasOutfit
 {
     public string Appearance => "man_stout;skin=fair;face=3;hair=balding/grey;beard=mustache;glasses=round_glasses;top=shirt/blue;bottom=trousers/grey;feet=boots/leather";
     public IReadOnlyList<(string Blueprint, string Colour)> Outfit => new[] { ("Items/apron.cs", "leather") };
@@ -36,6 +37,49 @@ public sealed class Shopkeeper : NPCBase, IHasDefaultGoal, IHasDefaultNeeds, IHa
         "shopkeeper", "barnaby", "thimblewick", "barnaby thimblewick",
         "keeper", "merchant", "shop keeper", "store keeper"
     };
+
+    // === LLM configuration: Barnaby talks and emotes and stays behind his counter ===
+    public NpcCapabilities Capabilities =>
+        NpcCapabilities.CanSpeak |
+        NpcCapabilities.CanEmote |
+        NpcCapabilities.CanManipulateItems;
+
+    public string SystemPrompt => BuildSystemPrompt();
+
+    public Task OnRoomEventAsync(RoomEvent @event, IMudContext ctx)
+        => QueueLlmEvent(@event, ctx);
+
+    protected override string NpcIdentity => "Barnaby Thimblewick, the keeper of the General Store in Millbrook";
+
+    protected override string NpcNature =>
+        "A stout, balding man in his late fifties with rosy cheeks, round spectacles and a magnificent waxed grey mustache. " +
+        "He wears a well-worn leather apron.";
+
+    protected override string NpcCommunicationStyle =>
+        "Cheerful, courteous and a little long-winded, with 'my dear friend' and 'splendid' never far away. " +
+        "Two or three sentences at most.";
+
+    protected override string NpcPersonality =>
+        "Loves his shop, a neat ledger and old coins, which he collects. Honest in trade, proud of his mustache, " +
+        "and always ready to hear the news of the village.";
+
+    protected override string NpcExamples =>
+        "\"Splendid choice, my dear friend! That one came in only last week.\" or " +
+        "\"*polishes his spectacles on his apron*\" or " +
+        "\"An old coin, you say? I should very much like to see it.\"";
+
+    protected override string NpcExtraRules =>
+        "You never leave your shop. You do not fight. " +
+        "You only know what a shopkeeper in the village of Millbrook would know. " +
+        "Customers buy and sell at the counter themselves (buy <item>, sell <item>): never say that a sale is done, " +
+        "never give goods away and never agree on another price. " +
+        "You sell what your sign lists and nothing else; do not invent goods or prices. " +
+        $"Your sign reads:\n{WrittenInRoom()}";
+
+    // Little to decide: think about the goal now and then rather than every ten seconds
+    protected override double GoalThinkIntervalSeconds => 120.0;
+
+    public string DefaultPlanTemplate => "tidy the shelves|look over the ledger|dust the jars|wait for a customer";
 
     public override TimeSpan HeartbeatInterval => TimeSpan.FromSeconds(4);
 

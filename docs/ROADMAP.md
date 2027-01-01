@@ -389,6 +389,7 @@
   - `postmaster.cs` — Cornelius Inksworth, fussy bureaucrat
   - `blacksmith.cs` — Greta Ironhand, gruff craftsman
   - `villager_tom.cs` — Tom Greenfield, local farmer with key location wandering
+  - Barnaby, Greta, Cornelius and Maren are LLM controlled as well (2027-01-01); they know their own stock, price list and notice board
 
 - **New Items** ✅
   - Consumables: `ale_mug.cs` (5 HP), `bread_loaf.cs` (8 HP), `meat_pie.cs` (15 HP)

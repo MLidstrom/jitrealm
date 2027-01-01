@@ -142,6 +142,7 @@ public sealed class RoomNotifier(WorldState state)
     private RoomEvent? WhatAPlayerDid(Happening happening)
     {
         if (happening.Kind is not (HappeningKind.Action or HappeningKind.Item)
+            || happening.Template.Length == 0 // turning to someone without a word: nothing to react to
             || happening.ActorId is not { } actorId
             || state.Objects?.Get<IMudObject>(actorId) is not IPlayer)
             return null;
