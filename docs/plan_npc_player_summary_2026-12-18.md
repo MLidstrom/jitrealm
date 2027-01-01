@@ -1,7 +1,15 @@
 # Plan: NPC:er håller en sammanfattning per spelare
 
 **Skapad:** 2026-12-18
-**Status:** Förslag, vilande. Besluten i 6 är tagna 2026-12-18. Första provet (3.1) gav inget skäl att bygga än; planen tas upp igen när det finns ett par med minst en veckas historia. Ingen kod är ändrad.
+**Status:** Byggd 2027-01-01 (fas 1 och 2), på beställning och utan att provet i 3 upprepades. Koden finns i `Mud/AI/NpcPlayerSummaries.cs`. Den skiljer sig från planen så här:
+
+- Texterna är permanenta: varken `SummaryDays` eller `MaxSummariesPerNpc` finns.
+- En text skrivs när det har varit tyst om spelaren i 5 minuter, inte när spelaren lämnar rummet. Samtal med färre än 8 rader tas med efter ett dygn, innan historiken rensas.
+- Den skrivs också när ingen är inloggad, trots `PauseWithoutPlayers`, annars går kvällens sista samtal förlorat.
+- NPC:ns egna svar är med i underlaget, så att löften kommer ihåg.
+- `forgetplayer` raderar även andra spelares texter där namnet nämns.
+- `summary <npc> <player> [clear]` visar eller tömmer en text, men kan inte skriva en.
+- Modellen körs med egen profil (`LlmProfile.Summary`): `StoryModel` med temperatur 0,2.
 **Underlag:** Läsning av koden på `main` (`NpcMemorySystem`, `NpcHistory`, `PostgresMigrations`, `NpcContext.BuildEnvironmentDescription`, `ILlmService`, `ForgetPlayerCommand`). Nyttan är inte provad: vi har inte sett att en NPC tappar bort en långvarig spelare (se 1).
 
 ---

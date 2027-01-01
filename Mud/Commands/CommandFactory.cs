@@ -194,6 +194,7 @@ public static class CommandFactory
         registry.Register(new UsersCommand());
         registry.Register(new BanCommand());
         registry.Register(new ForgetPlayerCommand());
+        registry.Register(new SummaryCommand());
         registry.Register(new UnbanCommand());
         registry.Register(new ShutdownCommand());
 

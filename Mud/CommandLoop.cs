@@ -182,6 +182,7 @@ public sealed class CommandLoop
                 DisplayMessages();
 
                 _state.Usage?.Tick();
+                _state.Summaries.Tick();
 
                 if (_autoSave.TakeDue())
                     await AutoSaveAsync();

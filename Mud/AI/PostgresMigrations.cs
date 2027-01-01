@@ -17,7 +17,8 @@ internal static class PostgresMigrations
         new(3, ValueConstraints),
         new(4, DropVectorIndexes),
         new(5, NpcEvents),
-        new(6, DropWorkingMemory)
+        new(6, DropWorkingMemory),
+        new(7, NpcPlayerSummaries)
     ];
 
     /// <summary>
@@ -86,6 +87,18 @@ CREATE TABLE IF NOT EXISTS npc_events (
 );
 CREATE INDEX IF NOT EXISTS idx_npc_events_npc_occurred ON npc_events (npc_id, occurred_at);
 CREATE INDEX IF NOT EXISTS idx_npc_events_occurred ON npc_events (occurred_at);
+";
+
+    /// <summary>What each NPC knows and thinks of each player (NpcPlayerSummaries). Never purged.</summary>
+    private const string NpcPlayerSummaries = @"
+CREATE TABLE IF NOT EXISTS npc_player_summaries (
+  npc_id       text NOT NULL,
+  player_name  text NOT NULL,
+  summary      text NOT NULL CHECK (char_length(summary) <= 1000),
+  covers_until timestamptz NOT NULL,
+  updated_at   timestamptz NOT NULL,
+  PRIMARY KEY (npc_id, player_name)
+);
 ";
 
     /// <summary>The ten-minute working memory is replaced by npc_events.</summary>

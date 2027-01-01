@@ -529,11 +529,12 @@ public sealed class MudContext : IMudContext
             (entry.Kind == RoomViewKind.Player ? players : npcs).Add(info);
         }
 
-        // How the players look: of a few only, whom it is about first
+        // How the players look and what the NPC knows of them: of a few only, whom it is about first
         foreach (var info in players.OrderByDescending(p => p.Name == focalPlayerName).Take(MaxLooksInPrompt).ToList())
         {
             if (_internalWorld.Objects?.Get<IMudObject>(info.Id) is { } person)
                 info.Looks = LooksOf(person);
+            info.Known = _internalWorld.Summaries.TextFor(npcId, info.Name);
         }
 
         // Get NPC's inventory

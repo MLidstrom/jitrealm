@@ -23,7 +23,9 @@ public sealed class NpcMemorySystem : IAsyncDisposable
     public INpcGoalStore Goals { get; }
     public INpcNeedStore Needs { get; }
     public INpcEventStore Events { get; }
+    public INpcSummaryStore Summaries { get; }
 
+    internal MemorySettings Settings => _settings;
     public int DefaultMemoryTopK => _settings.DefaultMemoryTopK;
     public int DefaultKbTopK => _settings.DefaultKbTopK;
     public int CandidateLimit => _settings.CandidateLimit;
@@ -49,7 +51,8 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         IWorldKnowledgeBase worldKnowledge,
         INpcGoalStore goals,
         INpcNeedStore needs,
-        INpcEventStore events)
+        INpcEventStore events,
+        INpcSummaryStore summaries)
     {
         _settings = settings;
         _dataSource = dataSource;
@@ -60,6 +63,7 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         Goals = goals;
         Needs = needs;
         Events = events;
+        Summaries = summaries;
 
         _writeQueue = Channel.CreateBounded<NpcMemoryWrite>(new BoundedChannelOptions(Math.Max(100, _settings.MaxWriteQueue))
         {
@@ -89,8 +93,9 @@ public sealed class NpcMemorySystem : IAsyncDisposable
         INpcGoalStore goals,
         INpcNeedStore needs,
         INpcEventStore events,
+        INpcSummaryStore summaries,
         MemorySettings? settings = null) =>
-        new(settings ?? new MemorySettings(), null, null, npcMemory, worldKnowledge, goals, needs, events);
+        new(settings ?? new MemorySettings(), null, null, npcMemory, worldKnowledge, goals, needs, events, summaries);
 
     public static async Task<NpcMemorySystem> CreateAsync(MemorySettings settings, ILlmService? llmService = null, CancellationToken cancellationToken = default)
     {
@@ -140,7 +145,8 @@ public sealed class NpcMemorySystem : IAsyncDisposable
             new PostgresWorldKnowledgeBase(dataSource, pgvectorEnabled, embedder, settings.Recall),
             new PostgresNpcGoalStore(dataSource),
             new PostgresNpcNeedStore(dataSource),
-            new PostgresNpcEventStore(dataSource));
+            new PostgresNpcEventStore(dataSource),
+            new PostgresNpcSummaryStore(dataSource));
     }
 
     /// <summary>The connection string as it may be logged.</summary>

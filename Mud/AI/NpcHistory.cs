@@ -83,6 +83,13 @@ public sealed class NpcHistory(WorldState state)
         }
     }
 
+    /// <summary>The NPCs that have a history.</summary>
+    public IReadOnlyList<string> NpcIds()
+    {
+        lock (_lock)
+            return _events.Keys.ToList();
+    }
+
     /// <summary>The newest rows of an NPC that are not too old, oldest first.</summary>
     public IReadOnlyList<NpcEvent> Recent(string npcId, int max)
     {

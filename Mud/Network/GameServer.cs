@@ -219,6 +219,7 @@ public sealed partial class GameServer
                 }
 
                 _state.Usage?.Tick();
+                _state.Summaries.Tick();
 
                 Stage = "autosave";
                 if (_autoSave.TakeDue())

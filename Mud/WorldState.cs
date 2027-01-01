@@ -87,6 +87,10 @@ public sealed class WorldState
 
     public AI.LlmReplyLimiter LlmReplies { get; } = new();
 
+    /// <summary>What each NPC knows and thinks of each player.</summary>
+    public AI.NpcPlayerSummaries Summaries => _summaries ??= new AI.NpcPlayerSummaries(this);
+    private AI.NpcPlayerSummaries? _summaries;
+
     /// <summary>
     /// Optional persistent memory/goals system for NPCs and world knowledge.
     /// Set during server initialization if enabled.

@@ -119,6 +119,15 @@ public sealed class MemorySettings
 
     /// <summary>History rows kept per NPC in the database (0 = no limit).</summary>
     public int MaxEventsPerNpc { get; set; } = 2000;
+
+    /// <summary>Let the model keep a short text per NPC and player, which is never purged.</summary>
+    public bool PlayerSummaries { get; set; } = true;
+
+    /// <summary>History rows about the player before the text is rewritten; fewer are taken in after a day.</summary>
+    public int SummaryMinRows { get; set; } = 8;
+
+    /// <summary>Least time between two rewrites of the same text.</summary>
+    public int SummaryMinIntervalMinutes { get; set; } = 30;
 }
 
 /// <summary>

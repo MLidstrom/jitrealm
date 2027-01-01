@@ -515,6 +515,10 @@ NPCs take no initiative for someone who has shown no interest, know their kin an
 - **Kin** (`IHasRelations`, `Mud/AI/IHasRelations.cs`): a living lists its relatives as (blueprint, role); a relative who says "Father", "Dad", ... is taken to mean the one listed (Lily and Tom)
 - **Shelter** (`World/std/living.wander.cs`): at night or in rain, storms and fog, wandering NPCs walk to the nearest indoor key location (or an indoor neighbour), stay while it lasts and put their chores off (`SeeksShelter`, `ShelterChance`; `MonsterBase` stays out)
 
+## NPCs remember each player ✅
+
+- ✅ Each LLM NPC keeps a short, permanent text about every player it has talked with ([plan](plan_npc_player_summary_2026-12-18.md))
+
 ## Web client ✅
 
 A browser client over WebSocket with the same logins and limits as telnet and SSH, installable as an app ([plan_web_mobile_client_2026-12-21.md](plan_web_mobile_client_2026-12-21.md)).

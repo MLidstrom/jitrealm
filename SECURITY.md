@@ -139,6 +139,10 @@ untrusted:
   in the room and do, not whispers or the chat channel. A wizard erases a player from these
   histories with `forgetplayer <player>` (or `--forget-player <player>` with the server stopped).
   Long-term memories are separate and keep their own times.
+- Each NPC also keeps a short text about each player it has talked with (`npc_player_summaries`),
+  written by the model and never purged. The model is told to leave out passwords, addresses and the
+  like, but that is no guarantee. `forgetplayer` erases these too, and `summary <npc> <player>` shows
+  one. `Memory.PlayerSummaries=false` stops new ones from being written.
 - `cmd:`, `goal:`, `plan:` and `step:` are broken up in events, the NPC's history and
   recalled memories before the model sees them, so repeating a player's words gives no command.
   A player can still talk a model into writing a command of its own, so an NPC should have no

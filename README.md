@@ -327,7 +327,8 @@ These commands are visible in `help` and executable only for wizard users:
 - `ban <player> [reason]` / `unban <player>` — manage player bans
 - `shutdown [delay]` — initiate graceful server shutdown
 - `reports [count]` — read the players' reports
-- `forgetplayer <player>` — erase a player from the NPC histories
+- `forgetplayer <player>` — erase a player from the NPC histories and summaries
+- `summary <npc> <player> [clear]` — show or clear what an NPC remembers of a player
 - `usage` — show memory, disk and database use
 
 ### Wizard Filesystem

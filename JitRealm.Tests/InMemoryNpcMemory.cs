@@ -8,17 +8,18 @@ namespace JitRealm.Tests;
 /// Goals, needs and history rows kept in lists; the other memory stores are always empty.
 /// </summary>
 internal class InMemoryNpcMemory :
-    INpcMemoryStore, IWorldKnowledgeBase, INpcGoalStore, INpcNeedStore, INpcEventStore
+    INpcMemoryStore, IWorldKnowledgeBase, INpcGoalStore, INpcNeedStore, INpcEventStore, INpcSummaryStore
 {
     public List<NpcGoal> Goals { get; } = new();
     public List<NpcNeed> Needs { get; } = new();
     public List<NpcEvent> Events { get; } = new();
+    public List<NpcPlayerSummary> Summaries { get; } = new();
 
     /// <summary>Completes with the limit when the memory system trims.</summary>
     public TaskCompletionSource<int> Trimmed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public NpcMemorySystem CreateSystem(MemorySettings? settings = null) =>
-        NpcMemorySystem.WithStores(this, this, this, this, this, settings);
+        NpcMemorySystem.WithStores(this, this, this, this, this, this, settings);
 
     public Task<int> PurgeExpiredAsync(CancellationToken cancellationToken = default) => Task.FromResult(0);
 
@@ -116,6 +117,25 @@ internal class InMemoryNpcMemory :
         Task.FromResult<IReadOnlyList<WorldKbEntry>>(Array.Empty<WorldKbEntry>());
 
     public Task DeleteAsync(string key, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    // === summaries ===
+
+    public Task<IReadOnlyList<NpcPlayerSummary>> LoadSummariesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<NpcPlayerSummary>>(Summaries.ToList());
+
+    public Task UpsertAsync(NpcPlayerSummary summary, CancellationToken cancellationToken = default)
+    {
+        Summaries.RemoveAll(s => s.NpcId == summary.NpcId && s.PlayerName == summary.PlayerName);
+        Summaries.Add(summary);
+        return Task.CompletedTask;
+    }
+
+    public Task<int> EraseSummariesAsync(string playerName, CancellationToken cancellationToken = default)
+    {
+        var mention = NpcHistory.NameMention(playerName);
+        return Task.FromResult(Summaries.RemoveAll(s =>
+            s.PlayerName.Equals(playerName, StringComparison.OrdinalIgnoreCase) || mention.IsMatch(s.Text)));
+    }
 
     // === history ===
 

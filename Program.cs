@@ -226,7 +226,8 @@ if (forgetPlayer is not null)
     }
 
     var removed = await state.History.ErasePlayerAsync(forgetPlayer);
-    Console.WriteLine($"Erased {removed} rows about {forgetPlayer} from the NPC histories. Long-term memories are not touched.");
+    var summaries = await state.Summaries.ErasePlayerAsync(forgetPlayer);
+    Console.WriteLine($"Erased {removed} rows about {forgetPlayer} from the NPC histories and {summaries} summaries. Long-term memories are not touched.");
     await memorySystem.DisposeAsync();
     return;
 }
@@ -257,6 +258,8 @@ if (backfillEmbeddingsMode)
 
 memorySystem?.StartPurging();
 await state.History.LoadAsync();
+await state.Summaries.LoadAsync();
+state.Summaries.IsPlayerAsync = new JitRealm.Mud.Players.PlayerAccountService(settings).PlayerExistsAsync;
 state.Usage = new JitRealm.Mud.Diagnostics.UsageReport(state, settings, worldDir);
 
 if (serverMode)

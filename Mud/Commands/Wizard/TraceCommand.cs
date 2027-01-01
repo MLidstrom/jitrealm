@@ -89,7 +89,7 @@ public class TraceCommand : WizardCommandBase
     /// <summary>
     /// Resolve NPC by name, alias, or ID.
     /// </summary>
-    private string? ResolveNpc(CommandContext context, string nameOrId)
+    internal static string? ResolveNpc(CommandContext context, string nameOrId)
     {
         // First try direct ID match
         var obj = context.State.Objects?.Get<ILiving>(nameOrId);

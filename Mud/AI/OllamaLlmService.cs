@@ -185,12 +185,17 @@ public sealed class OllamaLlmService : ILlmService, IDisposable
                 _settings.StoryTemperature,
                 _settings.StoryMaxTokens,
                 _settings.StoryThink),
+            LlmProfile.Summary => (
+                string.IsNullOrWhiteSpace(_settings.StoryModel) ? _settings.Model : _settings.StoryModel,
+                0.2,
+                400,
+                _settings.StoryThink),
             _ => (_settings.Model, _settings.Temperature, _settings.MaxTokens, _settings.Think)
         };
 
         using var limit = WithTimeout(
             cancellationToken,
-            profile == LlmProfile.Story ? _settings.StoryTimeoutMs : _settings.TimeoutMs);
+            profile == LlmProfile.Npc ? _settings.TimeoutMs : _settings.StoryTimeoutMs);
         cancellationToken = limit.Token;
 
         try

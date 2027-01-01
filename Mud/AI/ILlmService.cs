@@ -7,7 +7,10 @@ namespace JitRealm.Mud.AI;
 public enum LlmProfile
 {
     Npc,
-    Story
+    Story,
+
+    /// <summary>The story model, told to keep to the facts. Does not wait in line with NPC replies.</summary>
+    Summary
 }
 
 /// <summary>
@@ -224,6 +227,10 @@ public sealed class NpcContext
                 lines.Add($"{p.Name} looks like: {p.Looks}");
             if (PlayersInRoom.Any(p => p.Looks is not null))
                 lines.Add("[You can see how they look. Bring it up only when it fits the talk, when they ask, or when something is new or odd - not in every reply, and not again once you have.]");
+            foreach (var p in PlayersInRoom.Where(p => p.Known is not null))
+                lines.Add($"What you know of {p.Name} from before: {p.Known}");
+            if (PlayersInRoom.Any(p => p.Known is not null))
+                lines.Add("[What you know of a player is your own memory. Use it when it fits, never recite it, and never speak of it as a text. Where something newer below says otherwise, the newer counts.]");
             if (PlayersInRoom.Any(p => p.Reputation is not null))
                 lines.Add("[What is said in brackets after a player is what the village thinks of them. Let it colour your tone a little (warmer to those who are liked, more careful with those who are distrusted), but never mention it or any score, and never refuse help only because of it.]");
         }
@@ -446,6 +453,9 @@ public sealed class EntityInfo
 
     /// <summary>The body and clothes of a player in words from the game, never the player's own.</summary>
     public string? Looks { get; set; }
+
+    /// <summary>What the NPC knows and thinks of this player from before.</summary>
+    public string? Known { get; set; }
 
     /// <summary>What they sit on, as "a chair" or "the ground".</summary>
     public string? SittingOn { get; init; }

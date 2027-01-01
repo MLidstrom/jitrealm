@@ -195,6 +195,26 @@ public sealed class PostgresStoreTests(PostgresFixture database) : IClassFixture
     }
 
     [PostgresFact]
+    public async Task ASummaryIsReplacedAndErasedWithThePlayer()
+    {
+        var npc = NewNpc();
+        var name = "Zed" + Guid.NewGuid().ToString("N")[..8];
+        var store = new PostgresNpcSummaryStore(database.DataSource);
+        var now = DateTimeOffset.UtcNow;
+        await store.UpsertAsync(new NpcPlayerSummary(npc, name, "first", now.AddHours(-1), now));
+        await store.UpsertAsync(new NpcPlayerSummary(npc, name.ToLowerInvariant(), "second", now, now));
+        await store.UpsertAsync(new NpcPlayerSummary(npc, "eve", $"Eve knows {name}.", now, now));
+        await store.UpsertAsync(new NpcPlayerSummary(npc, "bo", $"Bo knows {name}son.", now, now));
+
+        var kept = (await store.LoadSummariesAsync()).Single(s => s.NpcId == npc && s.PlayerName == name.ToLowerInvariant());
+        Assert.Equal("second", kept.Text);
+        Assert.Equal(now, kept.CoversUntil, TimeSpan.FromMilliseconds(1));
+
+        Assert.Equal(2, await store.EraseSummariesAsync(name));
+        Assert.Equal(1, await CountAsync("npc_player_summaries", npc));
+    }
+
+    [PostgresFact]
     public async Task GoalsComeInOrderOfImportanceAndCanBeChangedAndCleared()
     {
         var npc = NewNpc();
