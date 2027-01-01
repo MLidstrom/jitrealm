@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Scene } from '../src/lib/protocol.ts';
-import { burning, darkness, flicker, phaseOf, sceneResolution } from '../src/lib/scene/lighting.ts';
+import { burning, darkness, falloff, flicker, phaseOf, sceneResolution } from '../src/lib/scene/lighting.ts';
 import { drawOrder } from '../src/lib/scene/order.ts';
 import { pickEntity, pickGround, pickTile, sceneTargets } from '../src/lib/scene/pick.ts';
 import { roomBounds, toCell, toScreen } from '../src/lib/scene/projection.ts';
@@ -71,6 +71,13 @@ test('the keyboard finds people, things, furniture once, doors and oneself', () 
 	assert.deepEqual(targets.map((t) => t.target), ['Tom', 'coin', 'chair', 'torch', 'north', 'me']);
 	assert.equal(targets[4].exit, 'north');
 	assert.equal(targets[0].person, true);
+});
+
+test('a light thins out all the way and ends without an edge', () => {
+	assert.equal(falloff(0), 1);
+	assert.equal(falloff(1), 0);
+	for (let i = 1; i <= 20; i++) assert.ok(falloff(i / 20) < falloff((i - 1) / 20));
+	assert.ok(falloff(0.95) < 0.01);
 });
 
 test('only the nearest lights burn, and a weak device draws fewer pixels', () => {

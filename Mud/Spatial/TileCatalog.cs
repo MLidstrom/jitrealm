@@ -122,8 +122,8 @@ public sealed class TileCatalog
             var color = Text(l, "color");
             if (color is null || !IsColor(color))
                 return (null, "\"light.color\" must look like #rrggbb.");
-            if (!l.TryGetProperty("radius", out var r) || !r.TryGetDouble(out var radius) || radius is <= 0 or > 16)
-                return (null, "\"light.radius\" must be a number above 0 and at most 16.");
+            if (!l.TryGetProperty("radius", out var r) || !r.TryGetDouble(out var radius) || radius is <= 0 or > 24)
+                return (null, "\"light.radius\" must be a number above 0 and at most 24.");
             var flicker = 0.0;
             if (l.TryGetProperty("flicker", out var f) && !(f.TryGetDouble(out flicker) && flicker is >= 0 and <= 1))
                 return (null, "\"light.flicker\" must be a number from 0 to 1.");

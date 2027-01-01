@@ -10,7 +10,7 @@ import type { Person } from './figures.ts';
 import { setOff, sunk, toGround, toSeat, type Pose, type View } from './skeleton.ts';
 import { advance, stepMs } from './moving.ts';
 import { before as beforeSeat, cellBefore, hipsAt, lowering, poseOf, sitting } from './seating.ts';
-import { burning, darkness, flicker, phaseOf, sceneResolution } from './lighting.ts';
+import { burning, darkness, falloff, flicker, phaseOf, sceneResolution } from './lighting.ts';
 import { drawOrder, type Footprint } from './order.ts';
 import { pickEntity, pickGround, pickOpening, pickTile, type Picked } from './pick.ts';
 import { halfWidth, roomBounds, side, toCell, toScreen } from './projection.ts';
@@ -131,19 +131,17 @@ function tree(g: Graphics, x: number, y: number, color: number): void {
 }
 
 // A soft round spot, white in the middle and clear at the edge. A strong one fades less near the middle
-function spot(strong = false): Texture {
+function spot(strength = (far: number) => 1 - far): Texture {
 	const canvas = document.createElement('canvas');
 	canvas.width = canvas.height = 256;
 	const c = canvas.getContext('2d')!;
-	const fade = c.createRadialGradient(128, 128, 0, 128, 128, 128);
-	fade.addColorStop(0, 'white');
-	fade.addColorStop(1, 'transparent');
-	c.fillStyle = fade;
-	c.fillRect(0, 0, 256, 256);
-	if (strong) {
-		c.globalAlpha = 0.6;
-		c.fillRect(0, 0, 256, 256);
+	const picture = c.createImageData(256, 256);
+	for (let i = 0; i < 256 * 256; i++) {
+		const far = Math.hypot((i % 256) - 127.5, Math.floor(i / 256) - 127.5) / 128;
+		picture.data.fill(255, i * 4, i * 4 + 3);
+		picture.data[i * 4 + 3] = 255 * strength(Math.min(1, far));
 	}
+	c.putImageData(picture, 0, 0);
 	return Texture.from(canvas);
 }
 
@@ -232,7 +230,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 	const signs = new Container();
 	world.addChild(floors, ground, solids);
 	const soft = spot();
-	const flameLight = spot(true);
+	const flameLight = spot(falloff);
 
 	// The dark lies over the room; the lights are cut out of it
 	const darkRoot = new Container();
@@ -954,7 +952,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 			// The cut lives in screen space, the glow in the world
 			light.cut.position.copyFrom(world.toGlobal(light.at));
 			light.cut.scale.set(size * world.scale.x, size * world.scale.y * 0.7);
-			light.glow.scale.set(size * 0.6, size * 0.45);
+			light.glow.scale.set(size * 0.35, size * 0.26);
 		});
 		veil.clear().rect(0, 0, app.screen.width, app.screen.height).fill({ color: 0x05070f, alpha: tune.dark ?? darkness(scene.outdoors, scene.ambient) });
 		app.renderer.render({ container: darkRoot, target: dark, clear: true });

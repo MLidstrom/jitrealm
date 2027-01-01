@@ -6,6 +6,9 @@ export function flicker(t: number, phase: number, amplitude: number): number {
 	return 1 + wave * (amplitude / 0.05);
 }
 
+/** The strength of a light from its flame (0) to where it ends (1): it thins out slowly, and has no edge. */
+export const falloff = (far: number) => (1 - far) ** 2 * (1 + 2 * far);
+
 /** A phase of its own for each light, so that no two move together. */
 export const phaseOf = (index: number) => index * 2.399;
 
