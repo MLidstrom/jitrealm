@@ -190,7 +190,9 @@ public sealed class WalkService
                     next = _state.Positions.NearestFree(objectId, at.RoomId, plan, next);
             }
 
-            walk.Next = _rested[objectId] = now + StepTime;
+            // From when the step was due, not from when the loop came round to it, or every step would be a little late
+            var following = walk.Next + StepTime;
+            walk.Next = _rested[objectId] = following > now ? following : now + StepTime;
             _state.Positions.Set(objectId, new Position(at.RoomId, next.X, next.Y));
             if (path.Count == 1)
                 walk.Arrived?.Invoke();

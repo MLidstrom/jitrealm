@@ -392,6 +392,26 @@ public sealed class PositionTests
     }
 
     [Fact]
+    public async Task ALoopThatComesRoundLateDoesNotSlowAWalkDown()
+    {
+        using var scene = await SceneAsync();
+        var id = await scene.World.SpawnLivingAsync(Hall);
+        Assert.True(scene.State.Walks.Start(id, 5, 1));
+
+        var steps = 0;
+        var at = scene.At(id);
+        for (var time = TimeSpan.Zero; time < WalkService.StepTime * 5; time += TimeSpan.FromMilliseconds(60))
+        {
+            scene.Clock.Advance(TimeSpan.FromMilliseconds(60));
+            scene.State.Walks.Tick();
+            if (scene.At(id) != at)
+                steps++;
+            at = scene.At(id);
+        }
+        Assert.Equal(5, steps);
+    }
+
+    [Fact]
     public async Task ANewGoalReplacesTheOldOne()
     {
         using var scene = await SceneAsync();

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cellBefore, groundPoseOf, hipsAt, lowering, poseOf, sitting } from '../src/lib/scene/seating.ts';
+import { cellBefore, hipsAt, lowering, poseOf, sitting } from '../src/lib/scene/seating.ts';
 
 const seat = { x: 3, y: 2 };
 
@@ -38,15 +38,12 @@ test('one starts on the cell before the seat, ends on it, and never jumps', () =
 	assert.deepEqual([0, 1, 2, 3].map((facing) => cellBefore(seat, facing)), [{ x: 3, y: 3 }, { x: 2, y: 2 }, { x: 3, y: 1 }, { x: 4, y: 2 }]);
 });
 
-test('one sits down on the ground through every picture, and gets up through the same', () => {
+test('one sits down on the ground in half a second, and gets up as fast', () => {
 	const way = (from: number, staying: boolean) => {
 		const all = [from];
 		while (all.length < 200 && all.at(-1) !== Number(staying)) all.push(lowering(all.at(-1)!, staying, 16));
 		return all;
 	};
-	const seen = (all: number[]) => all.map(groundPoseOf).filter((p, i, list) => p !== list[i - 1]);
-	assert.deepEqual(seen(way(0, true)), ['stands', 0, 1, 2]);
-	assert.deepEqual(seen(way(1, false)), [2, 1, 0, 'stands']);
 	for (const all of [way(0, true), way(1, false)]) assert.ok(all.length * 16 > 300 && all.length * 16 < 700, `${all.length * 16} ms`);
 	// Changing one's mind half way
 	assert.ok(lowering(0.5, false, 100) < 0.5);

@@ -2,7 +2,7 @@
 // sprite map it wears. No drawing here; renderer.ts does that.
 
 import type { Scene, SceneDesign } from '../protocol.ts';
-import { figureMaker } from './figures.ts';
+import { figureMaker, type Person } from './figures.ts';
 import type { Footprint } from './order.ts';
 import { toScreen, type Point } from './projection.ts';
 import { lowWall, tallWall } from './walls.ts';
@@ -211,14 +211,14 @@ export interface Picture extends Frame {
 export const figureArt: Record<string, { art: string; w: number; h: number; foot: number }> = {
 	cat: { art: 'cat', w: 128, h: 112, foot: 20 }
 };
-/** The frame of a person, as in the book of parts */
-export const personArt = { w: 128, h: 240, foot: 19, seat: [52, 152], lowering: { front: [[37, 149], [46, 150]], back: [[37, 186], [46, 168]] }, ground: { front: [[66, 215], [64, 210], [63, 208]], back: [[66, 212], [64, 209], [63, 207]] } };
+/** The canvas of a person: how tall, and how high the point between the feet is */
+export const personArt = { w: 128, h: 240, foot: 19 };
 /** How high one sits on something that has no picture, or none that says */
 export const plainSeat = 72;
 /** The pictures were drawn to the style guide, and beside the painted furniture that is too small */
 export const figureScale = 1.36;
 export const walkFrames = 4;
-/** Every person made takes 2 MB; the rest of a crowd stands in plain shapes */
+/** Every person made takes 1 to 2 MB; the rest of a crowd stands in plain shapes */
 export const maxLooks = 40;
 
 export interface FigurePictures {
@@ -258,8 +258,8 @@ export interface Library {
 	object(name: string): Picture | null;
 	/** The pictures of a figure, once all of them are here */
 	figure(art: string): FigurePictures | null;
-	/** All the frames of a person put together from parts, once made */
-	look(text: string): ImageBitmap | null;
+	/** A person put together from parts, once made */
+	look(text: string): Person | null;
 	/** Fetches what is needed and not yet here. Nothing to wait for gives null */
 	load(needs: Needs): Promise<void> | null;
 	/** Lets go of every picture that none of the needs uses, and hands them back to be closed */
@@ -290,7 +290,7 @@ interface Sheet {
 /** A picture file, on its way or here, with the list of its pieces if it is a sprite map. */
 interface Held {
 	ready: Promise<void>;
-	got?: { image: ImageBitmap; sheet?: Sheet };
+	got?: { image: ImageBitmap; sheet?: Sheet; person?: Person };
 }
 
 const folder = '/assets/materials/';
@@ -330,7 +330,10 @@ export async function loadLibrary(): Promise<Library> {
 
 	async function get(key: string): Promise<NonNullable<Held['got']>> {
 		const name = key.slice(key.indexOf(':') + 1);
-		if (key.startsWith('look:')) return { image: await make(name) };
+		if (key.startsWith('look:')) {
+			const person = await make(name);
+			return { image: person.image, person };
+		}
 		if (key.startsWith('thing:')) return { image: await picture(name) };
 		const sheet = await read<Sheet>(`${name}.json`);
 		return { sheet, image: await picture(sheet.meta.image) };
@@ -385,7 +388,7 @@ export async function loadLibrary(): Promise<Library> {
 			const [a, b, c, d] = views.map((view) => held.get(`thing:../figures/char_${art}_${view}.png`)?.got?.image);
 			return a && b && c && d ? { front: { idle: a, walk: b }, back: { idle: c, walk: d } } : null;
 		},
-		look: (text) => held.get(`look:${text}`)?.got?.image ?? null,
+		look: (text) => held.get(`look:${text}`)?.got?.person ?? null,
 		load(needs) {
 			const waiting = keysOf(needs).flatMap((key) => want(key) ?? []);
 			return waiting.length ? Promise.all(waiting).then(() => {}) : null;

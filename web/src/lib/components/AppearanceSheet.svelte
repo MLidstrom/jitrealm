@@ -48,7 +48,7 @@
 	// The same composition as in the scene. While one picture is made only the last choice waits for its turn
 	const kit = async () => {
 		const figures = await import('#lib/scene/figures.ts');
-		return { make: figures.figureMaker(), frameAt: figures.frameAt, book: await figures.readBook() };
+		return { make: figures.figureMaker(), portrait: figures.portrait, book: await figures.readBook() };
 	};
 	let ready: ReturnType<typeof kit> | undefined;
 	let busy = false;
@@ -60,17 +60,19 @@
 		try {
 			while (look && look !== drawn) {
 				drawn = look;
-				const { make, frameAt, book: list } = await (ready ??= kit());
+				const { make, portrait, book: list } = await (ready ??= kit());
 				book = list;
-				const image = await make(drawn);
+				const person = await make(drawn);
 				const { w, h } = list.frame;
 				const c = canvas?.getContext('2d');
 				if (canvas && c) {
 					canvas.width = w * 2;
 					canvas.height = h;
-					for (const [i, back] of [false, true].entries()) c.drawImage(image, frameAt(back, null) * w, 0, w, h, i * w, 0, w, h);
+					const [x, y] = list.bodies[drawn.split(';')[0]].origin.front[0];
+					portrait(c, person, 'front', x, y);
+					portrait(c, person, 'back', w + x, y);
 				}
-				image.close();
+				person.image.close();
 				failed = false;
 			}
 		} catch (error) {

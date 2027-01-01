@@ -1,5 +1,5 @@
 """Puts people together from out/ as the game does, and lays them out to look at:
-contact.png (walk, front and back), combinations.png (what a new character can be made of: no hats, those are bought in the shop) and floors.png."""
+contact.png (standing, front and back; how they move is seen at /design/figures), combinations.png (what a new character can be made of: no hats, those are bought in the shop) and floors.png."""
 import json, os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -17,7 +17,7 @@ def picture(f):
     return pics[f]
 
 def compose(look):
-    """look: body, skin, face, hair (style, colour), and for each kind of garment (part, main, trim). Gives the frames in a row."""
+    """look: body, skin, face, hair (style, colour), and for each kind of garment (part, main, trim). Gives the front and the back, side by side."""
     b = F["bodies"][look["body"]]; w, h = F["frame"]["w"], F["frame"]["h"]; H = F["head"]
     worn = [("body", None, None), (f"face_{b['sex']}_{look.get('face', 1)}", None, None)]
     hair = look.get("hair"); worn += [(hair[0], None, None)] if hair else []
@@ -31,13 +31,13 @@ def compose(look):
             dye = {"skin": F["dyes"]["skin"][look["skin"]], "hair": F["dyes"]["hair"][hair[1] if hair else look.get("brows", "grey")],
                    "main": main and F["dyes"]["cloth"][main], "trim": trim and F["dyes"]["cloth"][trim], "linen": F["dyes"]["cloth"]["linen"], None: None}[r["dye"]]
             todo.append((part, i, r["slot"], dye))
-    out = np.zeros((h, w*len(b["head"]), 4))        # premultiplied
-    for k in range(len(b["head"])):
-        view = "front" if k < 5 or k in (10, 12, 13, 16, 17, 18) else "back"; order = F["order"][view]
+    out = np.zeros((h, w*2, 4))        # premultiplied
+    for k, view in enumerate(("front", "back")):
+        order = F["order"][view]
         for part, i, slot, dye in sorted((t for t in todo if t[2] in order), key=lambda t: (order.index(t[2]), F["kinds"].index(t[0]["kind"]))):
-            head = part["on"] == "head"; bx, by, bw, bh = part["rows"][i]["box"]; n = k if not head else int(view == "back")
-            src = picture(part["file"] if head else part["files"][look["body"]])[part["rows"][i]["at"]:][:bh, n*part["wide"]:n*part["wide"]+bw]
-            x, y = (b["head"][k][0]-H["x"]+bx, b["head"][k][1]-H["y"]+by) if head else (bx, by)
+            head = part["on"] == "head"; bx, by, bw, bh = part["rows"][i]["box"]
+            src = picture(part["file"] if head else part["files"][look["body"]])[part["rows"][i]["at"]:][:bh, k*bw:k*bw+bw]
+            x, y = (b["head"][view][0]-H["x"]+bx, b["head"][view][1]-H["y"]+by) if head else (bx, by)
             sx, sy = max(0, -x), max(0, -y); src = src[sy:h-y, sx:w-x]; ch, cw = src.shape[:2]
             c = ramp(dye)[src[..., 0].astype(int)] if dye else src[..., :3]; a = src[..., 3:]/255
             to = out[max(0, y):max(0, y)+ch, k*w+max(0, x):k*w+max(0, x)+cw]
@@ -69,10 +69,10 @@ PEOPLE = {
 }
 if __name__ == "__main__":
     font = ImageFont.truetype("C:/Windows/Fonts/segoeui.ttf", 15); rows = list(PEOPLE.items())
-    im = Image.new("RGBA", (1300, 266*(len(rows)+1)), "#4b4744"); d = ImageDraw.Draw(im)
-    old = [Image.open(J(here, "png", f"char_villager_{v}_right_{m}.png")).convert("RGBA") for v in ("front", "back") for m in ("idle", "walk")]
+    im = Image.new("RGBA", (300, 266*(len(rows)+1)), "#4b4744"); d = ImageDraw.Draw(im)
+    old = [Image.open(J(here, "png", f"char_villager_{v}_right_{m}.png")).convert("RGBA") for v in ("front", "back") for m in ("idle",)]
     d.text((8, 2), "the farmer before, drawn whole", font=font, fill="white")
-    for x, o in zip((0, 128, 640, 768), old): im.alpha_composite(o, (x+8, 22))
+    for x, o in zip((0, 128), old): im.alpha_composite(o, (x+8, 22))
     for i, (n, l) in enumerate(rows): d.text((8, 266*(i+1)+2), n, font=font, fill="white"); im.alpha_composite(compose(l), (8, 266*(i+1)+22))
     im.convert("RGB").save(J(here, "contact.png"), optimize=True)
 
@@ -83,7 +83,7 @@ if __name__ == "__main__":
         i, j = n % 6, n//6; l = dict(body=body, skin=["fair", "tan", "brown", "dark"][n % 4], hair=(hair, hues[n % 3]), face=1+n//3 % 2, beard="full_beard" if n % 5 == 0 else None,
             wear=[(low, "grey" if top == "tunic" else "blue"), ("boots", "leather"), (top, "red" if top == "tunic" else "linen")])
         s = compose(l); d.text((i*200+6, j*250), f"{body[:-7]} {top} {low} {hair}", font=font, fill="white")
-        for q, k in enumerate((0, 5)): im.alpha_composite(s.crop((k*128+14, 0, k*128+114, 240)), (i*200+q*98, j*250+10))
+        for q, k in enumerate((0, 1)): im.alpha_composite(s.crop((k*128+14, 0, k*128+114, 240)), (i*200+q*98, j*250+10))
     im.convert("RGB").save(J(here, "combinations.png"), optimize=True)
     # on cobbles and on planks, in all four directions, at the size of the game (1.36)
     mat = J(here, "..", "..", "..", "web", "static", "assets", "materials"); W, Hh = 1500, 860; im = Image.new("RGBA", (W, Hh))
@@ -94,7 +94,7 @@ if __name__ == "__main__":
                 t = sheet.crop((2+132*((x*3+y*5) % n), 2, 130+132*((x*3+y*5) % n), 130)).resize((512, 512), Image.LANCZOS); cx, cy = W//2+(x-y)*128, -260+(x+y)*64
                 if -300 < cx < W+300 and -200 < cy < Hh//2+50: half.alpha_composite(t.transform((W, Hh//2), Image.AFFINE, (2, 4, -2*cx-4*cy, -2, 4, 2*cx-4*cy), Image.BICUBIC))
         for i, l in enumerate(PEOPLE.values()):
-            k = (0, 5, 1, 6, 0, 3, 5)[(i+q) % 7]; f = compose(l).crop((k*128, 0, k*128+128, 240)); f = f.transpose(Image.FLIP_LEFT_RIGHT) if (i+q) % 2 else f
+            k = (i+q) % 2; f = compose(l).crop((k*128, 0, k*128+128, 240)); f = f.transpose(Image.FLIP_LEFT_RIGHT) if (i+q)//2 % 2 else f
             sh = Image.new("RGBA", half.size); ImageDraw.Draw(sh).ellipse((110+i*205-50, 350, 110+i*205+50, 398), fill=(0, 0, 0, 90)); half.alpha_composite(sh)
             half.alpha_composite(f.resize((174, 326), Image.LANCZOS), (110+i*205-87, 374-300))
         im.alpha_composite(half, (0, q*Hh//2))

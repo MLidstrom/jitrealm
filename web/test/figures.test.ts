@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Scene } from '../src/lib/protocol.ts';
 import { maxLooks, needsOf, personArt } from '../src/lib/scene/design.ts';
-import { compose, composedFrames, filesOf, frameAt, loweringAt, onGroundAt, sittingAt, layersOf, parseLook, ramp, type Book, type Pixels } from '../src/lib/scene/figures.ts';
+import { compose, filesOf, layersOf, parseLook, ramp, type Book, type Pixels } from '../src/lib/scene/figures.ts';
 
 const assets = new URL('../static/assets/figures/', import.meta.url);
 const book = JSON.parse(readFileSync(new URL('figures.json', assets), 'utf8')) as Book;
@@ -51,13 +51,18 @@ test('hair goes flat under a hat', () => {
 test('every picture in the book is there, and every slot has its place', () => {
 	for (const [name, part] of Object.entries(book.parts)) {
 		assert.ok(book.kinds.includes(part.kind), name);
-		for (const { slot } of part.rows) assert.ok(book.order.front.includes(slot) || book.order.back.includes(slot), `${name} ${slot}`);
+		for (const { slot, cloth, keys } of part.rows) {
+			assert.ok(book.order.front.includes(slot) || book.order.back.includes(slot), `${name} ${slot}`);
+			for (const body of Object.values(book.bodies)) assert.ok(!cloth || body.cloth[cloth], `${name} ${cloth}`);
+			assert.equal(keys?.[0] ?? 0, 0, `${name} ${slot} is drawn standing`);
+		}
 		if (part.on === 'body') assert.deepEqual(Object.keys(part.files!), Object.keys(book.bodies), name);
 		for (const file of part.file ? [part.file] : Object.values(part.files!)) assert.ok(existsSync(new URL(file, assets)), file);
 	}
-	for (const body of Object.values(book.bodies)) assert.equal(body.head.length, composedFrames);
-	// The renderer places a figure before the book is read, so it has the measures too
-	assert.deepEqual(personArt, book.frame);
+	// The renderer writes the name over a figure before the book is read, so it has the measures too
+	const { foot, ...frame } = personArt;
+	assert.deepEqual(frame, book.frame);
+	for (const body of Object.values(book.bodies)) for (const view of ['front', 'back'] as const) assert.equal(body.origin[view][0][1], frame.h - foot);
 });
 
 test('grey turns into the dark, the middle and the light of a dye', () => {
@@ -67,38 +72,57 @@ test('grey turns into the dark, the middle and the light of a dye', () => {
 	assert.ok(at(255)[0] > 160 && at(0)[0] < 16);
 });
 
-test('parts are laid on each other, dyed, moved with the head and ringed in', () => {
+const body = { up: 1, sh: 20, hl: 10, cloth: {} };
+const point = (at: [number, number]) => ({ front: at, back: at });
+
+test('parts that move together are laid on each other, dyed and ringed in, and each piece has its place in the sheet', () => {
 	const dye = { x: ['#000000', '#c80000', '#ffffff'] };
 	const small: Book = {
-		frame: { w: 8, h: 8, foot: 0, seat: [4, 4], lowering: { front: [], back: [] }, ground: { front: [], back: [] } },
+		frame: { w: 8, h: 8 },
 		head: { w: 4, h: 4, x: 1, y: 1 },
+		poses: book.poses,
 		order: { front: ['torso', 'head'], back: ['torso', 'head'] },
-		kinds: ['body', 'face'],
-		bodies: { b: { sex: 'm', head: Array.from({ length: composedFrames }, (_, k) => [k === 1 ? 5 : 3, 2] as [number, number]) } },
+		kinds: ['body', 'belly', 'face'],
+		bodies: { b: { ...body, sex: 'm', head: point([3, 2]), origin: { front: Array(4).fill([4, 8]), back: Array(4).fill([4, 8]) } } },
 		parts: {
-			body: { kind: 'body', on: 'body', files: { b: 'body' }, wide: 2, rows: [{ slot: 'torso', dye: 'skin', box: [3, 4, 2, 2], at: 0 }] },
-			face_m_1: { kind: 'face', on: 'head', file: 'face', wide: 1, rows: [{ slot: 'head', dye: null, box: [1, 1, 1, 1], at: 0 }] }
+			body: { kind: 'body', on: 'body', files: { b: 'body' }, rows: [{ slot: 'torso', dye: 'skin', box: [3, 4, 2, 2], at: 0 }] },
+			face_m_1: { kind: 'face', on: 'head', file: 'face', rows: [{ slot: 'head', dye: null, box: [1, 1, 1, 1], at: 0 }] },
+			button: { kind: 'belly', on: 'body', files: { b: 'button' }, rows: [{ slot: 'torso', dye: null, box: [4, 5, 1, 1], at: 0 }] }
 		},
 		dyes: { skin: dye, hair: dye, cloth: { linen: dye.x } }
 	};
 	const solid = (width: number, height: number, color: number[]): Pixels => ({ width, data: new Uint8ClampedArray(Array.from({ length: width * height }, () => color).flat()) });
-	const look = parseLook('b')!;
-	const out = compose(look, layersOf(look, small)!, small, new Map([['body', solid(2 * composedFrames, 2, [140, 140, 140, 255])], ['face', solid(2, 1, [0, 0, 250, 255])]]));
-	const at = (x: number, y: number) => [...out.slice((y * 8 * composedFrames + x) * 4, (y * 8 * composedFrames + x) * 4 + 4)];
-	assert.deepEqual(at(3, 4), [200, 0, 0, 255]);
-	assert.deepEqual(at(3, 2), [0, 0, 250, 255]);
-	assert.deepEqual(at(8 + 5, 2), [0, 0, 250, 255]);
-	assert.equal(at(8 + 3, 2)[3], Math.trunc(0.3 * 255 + 0.5));
-	assert.equal(at(2, 4)[3], 255);
-	assert.ok(at(2, 4)[0] < 30);
-	assert.equal(at(7, 7)[3], 0);
+	const look = parseLook('b;belly=button')!;
+	const doll = compose(look, layersOf(look, small)!, small, new Map([['body', solid(4, 2, [140, 140, 140, 255])], ['face', solid(2, 1, [0, 0, 250, 255])], ['button', solid(2, 1, [0, 250, 0, 255])]]));
+	assert.deepEqual(doll.pieces.front.map((p) => p.how), ['torso', 'head']);
+	const [torso, head] = doll.pieces.front.map((p) => p.drawings[0]);
+	/** The colour at a place seen from the point between the feet, in the piece or in its outline */
+	const at = (d: typeof torso, which: 'at' | 'line', x: number, y: number) => {
+		const i = ((d[which][1] + y - d.box[1]) * doll.width + d[which][0] + x - d.box[0]) * 4;
+		return [...doll.data.slice(i, i + 4)];
+	};
+	assert.deepEqual(at(torso, 'at', -1, -4), [200, 0, 0, 255]);
+	assert.deepEqual(at(torso, 'at', 0, -3), [0, 250, 0, 255]);
+	assert.deepEqual(at(head, 'at', -1, -6), [0, 0, 250, 255]);
+	assert.equal(at(torso, 'at', -2, -4)[3], 0);
+	assert.equal(at(torso, 'line', -2, -4)[3], 255);
+	assert.ok(at(torso, 'line', -2, -4)[0] < 30);
+	assert.equal(at(torso, 'line', -4, -4)[3], 0);
+	// No two pictures in the same place
+	const boxes = [...doll.pieces.front, ...doll.pieces.back].flatMap((p) => p.drawings).flatMap((d) => [d.at, d.line].map(([x, y]) => [x, y, x + d.box[2], y + d.box[3]]));
+	boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => assert.ok(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1])));
 });
 
-test('the frames: standing, walking and sitting, from the front and from behind', () => {
-	assert.deepEqual([frameAt(false, null), frameAt(false, 3), frameAt(true, null), frameAt(true, 0)], [0, 4, 5, 6]);
-	assert.deepEqual([sittingAt(false), sittingAt(true)], [10, 11]);
-	assert.deepEqual([loweringAt(false, 0), loweringAt(false, 1), loweringAt(true, 0), loweringAt(true, 1)], [12, 13, 14, 15]);
-	assert.deepEqual([onGroundAt(false, 0), onGroundAt(false, 2), onGroundAt(true, 0), onGroundAt(true, 2)], [16, 18, 19, 21]);
+test('every kind of piece has its place in whole pixels, also where a pose lies between two', () => {
+	// All of it painted: what is checked is where it goes
+	const look = parseLook('woman_slim;hair=braid/grey;bottom=skirt/brown;feet=boots/leather;top=shirt/grey;belt=key_belt;cloak=cloak/green;apron=apron/leather')!;
+	const own = layersOf(look, book)!;
+	const files = new Map(filesOf(own).map((name) => [name, { width: 2000, data: new Uint8ClampedArray(2000 * 900 * 4).fill(255) }]));
+	const doll = compose(look, own, book, files);
+	const pieces = [...doll.pieces.front, ...doll.pieces.back];
+	assert.deepEqual([...new Set(pieces.map((p) => p.how))].sort(), ['arm', 'belt', 'cloth', 'foot', 'head', 'leg', 'torso']);
+	for (const d of pieces.flatMap((p) => p.drawings)) for (const n of [...d.at, ...d.line, d.box[2], d.box[3]]) assert.ok(Number.isInteger(n));
+	assert.deepEqual(pieces.find((p) => p.cloth.includes('skirt'))!.drawings.map((d) => d.key), [0, 1, 2, 3]);
 });
 
 test('a room asks for each look once, its own player first, and for no more than there is space for', () => {

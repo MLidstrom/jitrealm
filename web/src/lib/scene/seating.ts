@@ -2,8 +2,8 @@
 // and sinks down; getting up is the same the other way. How far that has come is one number, `down`:
 // 0 on the cell before it, 1 with the legs against the seat, 2 seated.
 
-/** How far from the middle of the seat, in cells, the hips are when one stands before it. The feet of the pictures are drawn for this. */
-const before = 0.36;
+/** How far from the middle of the seat, in cells, the hips are when one stands before it. The feet of the poses are placed for this. */
+export const before = 0.36;
 /** Milliseconds for the step back and for sinking down. The step away is a walk, and as fast as one */
 const stepBack = 220;
 const sink = 300;
@@ -43,14 +43,11 @@ const toGround = 480;
 export const lowering = (low: number, staying: boolean, ms: number): number =>
 	staying ? Math.min(1, low + ms / toGround) : Math.max(0, low - ms / toGround);
 
-/** Which picture shows that: on one's feet, the two on the way down (0 and 1), or sitting (2). */
-export const groundPoseOf = (low: number): 'stands' | 0 | 1 | 2 => (low <= 0.15 ? 'stands' : low < 0.55 ? 0 : low < 1 ? 1 : 2);
-
 /** Where the hips are, that far down. */
 export function hipsAt(at: Place, facing: number, down: number): Place {
 	const away = down <= 1 ? 1 - (1 - before) * down : before * (2 - down);
 	return { x: at.x + ways[facing][0] * away, y: at.y + ways[facing][1] * away };
 }
 
-/** Which picture shows it: on one's feet, the two on the way down, or seated. */
+/** How far it has come, for what of the seat is in front: on one's feet, bending down, almost down, or seated. */
 export const poseOf = (down: number): 'stands' | 0 | 1 | 'sits' => (down <= 1 ? 'stands' : down < 1.5 ? 0 : down < 2 ? 1 : 'sits');

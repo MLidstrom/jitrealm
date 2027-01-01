@@ -2,25 +2,27 @@
 
 A part is a function that gives its pieces: {slot: svg}. The slots are laid over each other in the order of ORDER.
 What can be dyed is drawn in grey; the game turns grey into a ramp of dark, middle and light.
-Lengths are those of the skeleton: f forward, r to the figure's right, u up (lib.Cam)."""
+Lengths are those of the skeleton: f forward, r to the figure's right, u up (lib.Cam).
+Each part is drawn once, on the feet; the client bends it (web/src/lib/scene/skeleton.ts). Only what lies in other folds
+when one sits is drawn for that too (KEYED)."""
 import math
 from lib import *
 
 W, H, AX, AY = 128, 240, 64, 221        # canvas of a body frame, and the ground point between the feet
 HW, HH, HX, HY = 128, 160, 64, 60       # canvas of a head frame, and the middle of the head in it
-FRAMES = [("front", None)] + [("front", k) for k in range(4)] + [("back", None)] + [("back", k) for k in range(4)] + [("front", "sit"), ("back", "sit")] \
-    + [(v, k) for v in ("front", "back") for k in ("bend", "crouch")] \
-    + [(v, k) for v in ("front", "back") for k in ("squat", "drop", "ground")]   # bend and crouch are on the way down to a seat, squat and drop to the ground
-STEP = 31                               # how far a planted foot moves back per frame
+KEYS = [None, "sit", "squat", "ground"]  # the poses that something is drawn in: standing, on a seat, on the way to the ground and on it
+FRAMES = [(v, k) for k in KEYS for v in ("front", "back")]
+# What is drawn in more poses than standing, and in which. For the rest the client takes the nearest
+KEYED = {"hips": (0, 1, 2, 3), "apron": (0, 1, 2, 3), "cape": (0, 2, 3), "belt": (0, 3)}
 
 G, G_D, G_L, G_H = "#8c8c8c", "#262626", "#e8e8e8", "#bdbdbd"     # grey: middle, dark, light, light lines
 LEATHER, LEATHER_D = "#573018", "#160a0a"
 
 # From the back to the front, as each view is laid
 ORDER = {
-    "front": ["cape", "hair_behind", "leg_far", "leg_near", "arm_far", "hips", "torso", "apron", "belt", "neck", "collar", "throat",
+    "front": ["cape", "hair_behind", "foot_far", "leg_far", "foot_near", "leg_near", "arm_far", "hips", "torso", "apron", "bib", "belt", "neck", "collar", "throat",
               "head", "beard", "features", "ear", "braid", "hair", "hat", "arm_near"],
-    "back": ["leg_far", "leg_near", "arm_far", "hips", "torso", "apron", "belt", "neck", "head", "beard", "collar", "hair", "ear",
+    "back": ["foot_far", "leg_far", "foot_near", "leg_near", "arm_far", "hips", "torso", "apron", "bib", "belt", "neck", "head", "beard", "collar", "hair", "ear",
              "cape", "hair_behind", "hat", "arm_near"],
 }
 # In one slot, what is worn over what
@@ -36,18 +38,33 @@ BODIES = {
     "woman_stout": dict(sex="woman", up=.955, sh=23.6, top=(23.4, 12), chest=(25, 18.4), waist=(24.6, 19.6), hip=(28.6, 22.4), hl=13, arm=1.28, leg=1.2, neck=1.1, bust=6, belly=2.5),
 }
 
+def cloth(b):
+    """What the loose cloth goes round, by its name. rings: (height, sideways, forward, how far forward the middle is) round the
+    trunk; hang: what hangs round each leg at a height, how much of the leg's way it follows, and where on the leg it lies when
+    one sits; trail: the hem of a cloak, standing and sitting; points: what else is to be inside it.
+    The drawings below use it, and the client bends them by it."""
+    g = b["leg"]; w = lambda u, grow, **k: dict(at=[u, b["waist"][0]+grow, b["waist"][1]+grow, 0], **k); h = lambda grow, **k: dict(at=[106, b["hip"][0]+grow, b["hip"][1]+grow, 0], **k)
+    leg = lambda u, a, d, follow, bone, at, r, **k: dict(at=[u, a, d], follow=follow, bone=bone, to=at, r=r*g, **k); sh = b["sh"]; k = sh/21; half = lambda t: {"arc": [t, 180-t]}
+    return {"linen": dict(rings=[w(121, -1.5), h(-2)], hang=[leg(92, 11.5*g, 13*g, .8, "thigh", .4, 11)]),
+            "trousers": dict(rings=[w(122, .6), h(-.4)], hang=[leg(93, 12.2*g, 14*g, .85, "thigh", .3, 12)]),
+            "tunic": dict(rings=[w(121, 0), h(0)], hang=[leg(74, 14.5*g, 17*g, .72, "thigh", .72, 13)]),
+            "skirt": dict(rings=[w(123, .8), h(.6)], hang=[leg(66, 15.5, 17, .7, "thigh", 1, 13.5), leg(25, 17, 18.5, .62, "shin", .72, 14.5)]),
+            "apron": dict(rings=[w(122, 1.4, **half(8)), h(1.8, **half(6))], hang=[leg(56, 13.4*g, 16.6*g, .8, "thigh", .84, 12.6, **half(8))]),
+            "cloak": dict(rings=[dict(at=[172, sh+4.5, b["top"][1]+5, 0]), dict(at=[150, sh+5, b["chest"][1]+2, -2]), dict(at=[110, max(sh+5, b["hip"][0]+4), b["hip"][1], -4]), dict(at=[187, 10.4*b["neck"], 9.6*b["neck"], 1])], hang=[],
+                          trail=dict(size=[sh+7, 15], low=[27, 66], f=[-5, -7], follow=.42, ground=115),
+                          points=[[f*k, r*k, u] for f, r, u in ((-7, 14, 191), (-10, 0, 195), (-6, -14, 192), (-15, -13, 174), (-21, -1, 160), (-16, 12, 171))])}
+CLOTH_OF = {"body": "linen"}             # the cloth of a part has the name of the part, but for this
+
 class Tall(Cam):
     def __init__(self, view, up): super().__init__(view, AX, AY); self.up = up
     def __call__(self, f, r, u): return super().__call__(f, r, u*self.up)
 
-def foot(h, pitch, lift=0, pivot="heel"):
+def foot(h, pitch, lift=0):
     """Foot in the (f,u) plane. h: where the heel would be if flat. pitch>0 lifts the heel."""
-    a = math.radians(pitch); L = 19
-    if pivot == "heel": hf, hu = h, lift
-    else: hf, hu = h+L-L*math.cos(a), lift+L*math.sin(a)
+    a = math.radians(pitch); L = 19; hf, hu = h, lift
     fwd, up = (math.cos(a), -math.sin(a)), (math.sin(a), math.cos(a))
     at = lambda x, y: (hf+fwd[0]*x+up[0]*y, hu+fwd[1]*x+up[1]*y)
-    return dict(heel=at(1, 6), ball=at(L-3, 5), toe=at(L+2, 4), ankle=at(3, 15))
+    return dict(heel=at(1, 6), ball=at(L-3, 5), toe=at(L+2, 4), ankle=at(3, 15), put=[h, lift, pitch])
 
 SEAT = 63                               # how high the seat of a chair is
 # On the way down to it the feet stay where they are. ahead: how far before the middle of the seat the hips are; lean: of the back;
@@ -68,14 +85,16 @@ def pose(frame):
     if frame in DOWN:
         d = DOWN[frame]; a, c = d["arm"]; h = -d["ahead"]
         return dict(feet={1: foot(43+h, 4, 8), -1: foot(40+h, 4, 9)}, hip=d["hip"], arm={1: (a, c), -1: (a+4, c-2)}, twist=0, lat=10.5)
-    if frame is None:
-        return dict(feet={1: foot(-5, 0), -1: foot(-9, 0)}, hip=113, arm={1: (4, 14), -1: (-2, 16)}, twist=0, lat=11.5)
-    s, k = STEP, frame % 4
-    lead = 1 if k < 2 else -1
-    if k % 2 == 0:
-        return dict(feet={lead: foot(s-7, -16), -lead: foot(-s-7, 34, 0, "ball")}, hip=110-(s-23)*.3,
-                    arm={lead: (-26, 10), -lead: (21, 20)}, twist=-3*lead, lat=9.5)
-    return dict(feet={lead: foot(-7, 0), -lead: foot(-13, 30, 10)}, hip=113.5, arm={lead: (-3, 14), -lead: (3, 22)}, twist=0, lat=9.5)
+    return dict(feet={1: foot(-5, 0), -1: foot(-9, 0)}, hip=113, arm={1: (4, 14), -1: (-2, 16)}, twist=0, lat=11.5)
+
+def poses():
+    """The poses for the client: the foot as where its heel is and how far it is tipped, right and left; how far the middle of
+    the cell or the seat is before the hips."""
+    o = {}
+    for name in (None, *DOWN):
+        q = pose(name); d = DOWN.get(name, dict(lean=0, mid=0))
+        o[name or "stand"] = dict(foot=[q["feet"][s]["put"] for s in (1, -1)], arm=[list(q["arm"][s]) for s in (1, -1)], hip=q["hip"], lat=q["lat"], lean=d["lean"], mid=d.get("mid", -d.get("ahead", 0)))
+    return o
 
 def knee(hip, ank, a=51, b=49):
     dx, dy = ank[0]-hip[0], ank[1]-hip[1]; n = math.hypot(dx, dy); d = min(n, a+b-.05)
@@ -85,7 +104,7 @@ def knee(hip, ank, a=51, b=49):
 class Fig:
     """One body in one frame: where everything is, for the parts to draw on."""
     def __init__(self, D, b, view, frame):
-        self.D, self.b, self.P, self.ps, self.front = D, b, Tall(view, b["up"]), pose(frame), view == "front"
+        self.cloth = cloth(b); self.D, self.b, self.P, self.ps, self.front = D, b, Tall(view, b["up"]), pose(frame), view == "front"
         self.hu = self.ps["hip"]; self.dz = self.hu-113; self.sits = frame in ("sit", "crouch", *GROUND); down = DOWN.get(frame); self.lean = down["lean"] if down else 0
         # The seat is at the same point of the canvas whoever sits, tall or short
         if down: self.P.ox -= down["back"]; self.P.oy -= down["up"][view == "back"]-(0 if frame in GROUND else SEAT)*.866*(b["up"]-1)
@@ -115,11 +134,25 @@ class Fig:
         l = self.legs[s]; hp, kn, an = l["hp"], l["kn"], l["ft"]["ankle"]
         if u >= kn[1]: t = (hp[1]-u)/(hp[1]-kn[1]); return hp[0]+(kn[0]-hp[0])*t
         t = min(1, (kn[1]-u)/max(1, kn[1]-an[1])); return kn[0]+(an[0]-kn[0])*t
-    def thigh(self, s, t, r): l = self.legs[s]; return circ(lerp(l["hipP"], l["kneeP"], t), r*self.b["leg"])
-    def shin(self, s, t, r): l = self.legs[s]; return circ(lerp(l["kneeP"], l["ankP"], t), r*self.b["leg"])
-    def lap(self, t, r):
-        """How far cloth reaches over the thighs of one who sits."""
-        return [p for s in (1, -1) for p in self.thigh(s, t, r)]
+    def round(self, name):
+        """The points that a cloth goes round at the waist and the hips."""
+        return [p for r in self.cloth[name]["rings"] for p in self.loop(r["at"], *r.get("arc", (0, 360)))]
+    def loop(self, at, t0=0, t1=360, r=0): return self.P.ring(at[3]+self.bent(at[0]), r, at[0]+self.dz, at[1], at[2], t0=t0, t1=t1)
+    def hem(self, name, n=0):
+        """And round the legs: hanging, or lying on them when one sits."""
+        c = self.cloth[name]["hang"][n]; o = []; u, a, d = c["at"]
+        for s in (1, -1):
+            l = self.legs[s]; bone = (l["hipP"], l["kneeP"]) if c["bone"] == "thigh" else (l["kneeP"], l["ankP"])
+            o += circ(lerp(*bone, c["to"]), c["r"]) if self.sits else self.loop((u, a, d, self.leg_at(s, u+self.dz)*c["follow"]), *c.get("arc", (0, 360)), r=s*self.b["hl"])
+        return o
+    def trail(self, name):
+        """The hem of a cloak: behind the legs, and never below the ground."""
+        c = self.cloth[name]["trail"]; k = int(self.sits); far = min(self.leg_at(s, 30+self.dz) for s in (1, -1)); u = max(c["low"][k], c["ground"]-self.hu)
+        return self.loop((u, *c["size"], c["f"][k]+(0 if self.sits else far*c["follow"])))
+    def around(self, name):
+        """All that a cloth goes round."""
+        c = self.cloth[name]
+        return self.round(name)+[p for n in range(len(c["hang"])) for p in self.hem(name, n)]+(self.trail(name) if "trail" in c else [])+[self.u(*p) for p in c.get("points", [])]
     def torso(self, grow=0):
         b = self.b; p = self.ring(120, b["waist"], grow=grow)+self.ring(160, b["chest"], f=1, grow=grow)+self.ring(180, b["top"], grow=grow*.6)
         if b.get("belly"): p += self.ring(134, b["waist"], f=b["belly"], grow=grow)
@@ -129,24 +162,14 @@ class Fig:
 def grey(D, shapes, det="", d=6, fill=G, **k):
     return D.part(shapes, fill, det, d=d, dark=k.pop("dark", G_D), light=k.pop("light", G_L), **k)
 
-def seat_at(view, frame):
-    """The point of the canvas that is over the middle of the seat."""
-    d = DOWN[frame]; x, y = Cam(view, AX-d["back"], AY-d["up"][view == "back"])(-d["ahead"], 0, SEAT)
-    return round(x), round(y)
-
-def ground_at(view, frame):
-    """The point of the canvas that is over the middle of the cell, sitting on the ground and on the way there."""
-    d = DOWN[frame]; x, y = Cam(view, AX-d["back"], AY-d["up"][view == "back"])(d["mid"], 0, 0)
-    return round(x), round(y)
-
 # ---------------------------------------------------------------- the body, and the linen under the clothes
 
 def body(F):
     D, P, b = F.D, F.P, F.b; o = {}
     for slot, s in (("leg_far", F.far), ("leg_near", F.near)):
         l = F.legs[s]; g = b["leg"]
-        o[slot] = grey(D, [tube([(*lerp(l["hipP"], l["kneeP"], .16), 9.4*g), (*lerp(l["hipP"], l["kneeP"], .55), 9.6*g), (*l["kneeP"], 7.6*g), (*lerp(l["kneeP"], l["ankP"], .4), 7.4*g), (*l["ankP"], 5*g)]),
-                           poly(hull(circ(l["heel"], 5*g)+circ(l["ankP"], 5*g)+circ(l["ball"], 5.4*g)+circ(l["toe"], 4*g)))], d=6, grain=.2)
+        o[slot.replace("leg", "foot")] = grey(D, poly(hull(circ(l["heel"], 5*g)+circ(l["ankP"], 5*g)+circ(l["ball"], 5.4*g)+circ(l["toe"], 4*g))), d=6, grain=.2)
+        o[slot] = grey(D, tube([(*lerp(l["hipP"], l["kneeP"], .16), 9.4*g), (*lerp(l["hipP"], l["kneeP"], .55), 9.6*g), (*l["kneeP"], 7.6*g), (*lerp(l["kneeP"], l["ankP"], .4), 7.4*g), (*l["ankP"], 5*g)]), d=6, grain=.2)
     for slot, s in (("arm_far", -1), ("arm_near", 1)):
         s_, e, w, h = F.arms[s]; g = b["arm"]
         o[slot] = grey(D, [tube([(*s_, 7*g), (*lerp(s_, e, .5), 7*g), (*e, 6.2*g), (*lerp(e, w, .15), 6.4*g), (*w, 4.7*g)]),
@@ -161,10 +184,7 @@ def body(F):
 def linen(F):
     """What nobody is ever seen without."""
     D, b = F.D, F.b; c = dict(fill="#c4b594", dark="#4a3a34", light="#fff3d2")
-    hem = []
-    for s in (() if F.sits else (1, -1)): hem += F.ring(92, (11.5*b["leg"], 13*b["leg"]), f=F.leg_at(s, 92+F.dz)*.8, r=s*b["hl"])
-    if F.sits: hem = F.lap(.4, 11)
-    return {"hips": D.part(poly(hull(F.ring(121, b["waist"], grow=-1.5)+F.ring(106, b["hip"], grow=-2)+hem)), c["fill"], d=8, dark=c["dark"], light=c["light"]),
+    return {"hips": D.part(poly(hull(F.around("linen"))), c["fill"], d=8, dark=c["dark"], light=c["light"]),
             "torso": D.part(poly(F.torso(-1.5)), c["fill"], d=9, dark=c["dark"], light=c["light"])}
 
 # ---------------------------------------------------------------- clothes
@@ -209,10 +229,7 @@ def torso_marks(F):
     return det
 
 def tunic(F):
-    D, b = F.D, F.b; hem = []
-    for s in (() if F.sits else (1, -1)): hem += F.ring(74, (14.5*b["leg"], 17*b["leg"]), f=F.leg_at(s, 74+F.dz)*.72, r=s*b["hl"])
-    if F.sits: hem = F.lap(.72, 13)
-    hl = hull(F.ring(121, b["waist"])+F.ring(106, b["hip"])+hem)
+    D, b = F.D, F.b; hem = F.hem("tunic"); hl = hull(F.round("tunic")+hem)
     det = folds(hl, F.u(0, 0, 118), 13, [(-.62, .5, 1.6), (-.25, .35, 1.3), (.12, .55, 2.2), (.45, .5, 1.6), (.75, .45, 1.5)])
     skirt = grey(D, poly(hl), det+hem_line(hem, 4.4), d=10, hi=.42)
     det = torso_marks(F)
@@ -245,25 +262,19 @@ def rolled_shirt(F):
     return o
 
 def trousers(F):
-    D, b = F.D, F.b; o = {}; seat = []
+    D, b = F.D, F.b; o = {}
     for slot, s in (("leg_far", F.far), ("leg_near", F.near)):
         l = F.legs[s]; h, k, a = l["hipP"], l["kneeP"], l["ankP"]; g = b["leg"]
         o[slot] = grey(D, tube([(*lerp(h, k, .16), 11*g), (*lerp(h, k, .55), 11.8*g), (*k, 10*g), (*lerp(k, a, .6), 9.4*g), (*lerp(k, a, .8), 7.4*g)]),
                        line(smooth([(k[0]-7, k[1]+1), (k[0], k[1]+4), (k[0]+8, k[1]+2)]), G_D, 1.3, .6)+line(smooth([(k[0]-6, k[1]-8), (k[0]+2, k[1]-5)]), G_D, 1.1, .45), d=8, hi=.35)
-        seat += F.thigh(s, .3, 12) if F.sits else F.ring(93, (12.2*g, 14*g), f=F.leg_at(s, 93+F.dz)*.85, r=s*b["hl"])
-    hl = hull(F.ring(122, b["waist"], grow=.6)+F.ring(106, b["hip"], grow=-.4)+seat)
+    hl = hull(F.around("trousers"))
     fly = line(smooth([F.u(15+F.belly, 0, 119), F.u(17+F.belly, 0, 108), F.u(13+F.belly*.6, 0, 95)]), G_D, 1.3, .6) if F.front else line(smooth([F.u(-14, 0, 118), F.u(-17, 0, 106), F.u(-12, 0, 93)]), G_D, 1.4, .6)
     o["hips"] = grey(D, poly(hl), fly, d=9, hi=.35)
     return o
 
 def skirt(F):
-    D, b = F.D, F.b; hem, mid = [], []
-    for s in (() if F.sits else (1, -1)):
-        hem += F.ring(25, (17, 18.5), f=F.leg_at(s, 25+F.dz)*.62, r=s*b["hl"])
-        mid += F.ring(66, (15.5, 17), f=F.leg_at(s, 66+F.dz)*.7, r=s*b["hl"])
-    if F.lean and not F.sits: mid += F.lap(1, 12.5)
-    if F.sits: mid = F.lap(1, 13.5); hem = [p for s in (1, -1) for p in F.shin(s, .72, 14.5)]
-    hl = hull(F.ring(123, b["waist"], grow=.8)+F.ring(106, b["hip"], grow=.6)+mid+([] if F.sits else hem))
+    D, b = F.D, F.b; mid, hem = F.hem("skirt", 0), F.hem("skirt", 1)
+    hl = hull(F.round("skirt")+mid+([] if F.sits else hem))
     det = folds(hl, F.u(0, 0, 119), 11, [(-.72, .5, 1.6), (-.42, .4, 1.4), (-.14, .55, 2.2), (.16, .4, 1.5), (.42, .55, 2.1), (.74, .45, 1.5)])+hem_line(hem, 5)
     band = F.ring(124.5, b["waist"], grow=1)+F.ring(118, b["waist"], grow=1.6)
     if F.sits:
@@ -280,9 +291,8 @@ def boots(F):
         l = F.legs[s]; ank, heel, ball, toe = l["ankP"], l["heel"], l["ball"], l["toe"]; mid = lerp(l["kneeP"], ank, .46)
         shoe = poly(hull(circ(heel, 6.6*g)+circ(ank, 7.6*g)+circ(ball, 7*g)+circ(toe, 5.6*g)))
         sole = [(heel[0]-5, heel[1]+4.2), (ball[0], ball[1]+5), (toe[0]+5, toe[1]+2.6)]
-        x = grey(D, [tube([(*mid, 9.8*g), (*lerp(mid, ank, .55), 8.6*g), (*ank, 7.8*g)]), shoe],
-                 line(smooth([lerp(ank, heel, .3), (lerp(ank, ball, .55)[0]+2, lerp(ank, ball, .55)[1]-3)]), G_D, 1.4, .7)+line(smooth(sole), G_D, 3, .75)
-                 + line(smooth([(ank[0]-7, ank[1]-4), (ank[0]+1, ank[1]-1), (ank[0]+8, ank[1]-4)]), G_D, 1.6, .6), d=7)
+        o[slot.replace("leg", "foot")] = grey(D, shoe, line(smooth([lerp(ank, heel, .3), (lerp(ank, ball, .55)[0]+2, lerp(ank, ball, .55)[1]-3)]), G_D, 1.4, .7)+line(smooth(sole), G_D, 3, .75), d=7)
+        x = grey(D, tube([(*mid, 9.8*g), (*lerp(mid, ank, .55), 8.6*g), (*ank, 7.8*g)]), line(smooth([(ank[0]-7, ank[1]-4), (ank[0]+1, ank[1]-1), (ank[0]+8, ank[1]-4)]), G_D, 1.6, .6), d=7)
         a = math.atan2(ank[1]-mid[1], ank[0]-mid[0])-math.pi/2
         loc = lambda x, y: (mid[0]+g*x*math.cos(a)-y*math.sin(a), mid[1]+g*x*math.sin(a)+y*math.cos(a))
         o[slot] = x+grey(D, smooth([loc(*p) for p in ((-11, -6), (-6, -9.4), (0, -10.4), (6, -9.4), (11, -6), (10.8, -2.4), (5.5, .8), (0, 1.8), (-5.5, .8), (-10.8, -2.4))], True), d=4, fill="#a8a8a8", ao=.35)
@@ -334,26 +344,21 @@ def apron(F):
         o += grey(D, poly(F.ring(124.5, w, grow=1.4, t0=180, t1=360)+F.ring(119, w, grow=1.8, t0=180, t1=360)[::-1]), d=3.4, ao=.3)
         c = F.ring(121, w, grow=1.6, n=1, t0=270, t1=270)[0]; at = lambda ps: smooth([(c[0]+x, c[1]+y) for x, y in ps], True)
         for ps in ([(-1, 0), (-5, 10), (-7, 19), (-3, 20), (-.4, 10)], [(1, 0), (3, 9), (3, 21), (7, 20), (6, 9)], [(0, 0), (-6, -5), (-11, -3), (-10, 3), (-5, 3)], [(0, 0), (6, -4), (11, -1), (10, 5), (5, 4)]): o += grey(D, at(ps), d=2.6, ao=.3)
-        return {"apron": o+grey(D, poly(circ(c, 2.6)), d=2, ao=.2)}
+        return {"bib": o+grey(D, poly(circ(c, 2.6)), d=2, ao=.2)}
     bib = arc(169, b["chest"], 60, 1)+arc(150, b["chest"], 42, 1+b["bust"]*.7, 1.6)[::-1]+arc(134, w, 34, belly)[::-1]+arc(121, w, 20)[::-1]
     straps = "".join(grey(D, tube([(*F.ring(168, b["chest"], f=1, grow=1.2, n=1, t0=t, t1=t)[0], 2.3), (*F.ring(178, b["top"], grow=1, n=1, t0=a, t1=a)[0], 2.3), (*F.ring(186, (8.6*b["neck"], 8*b["neck"]), f=1, n=1, t0=z, t1=z)[0], 2.2)]), d=3, ao=.3) for t, a, z in ((66, 52, 20), (114, 128, 160)))
     marks = "".join(line(smooth([F.u(f+F.belly, r, u) for f, r, u in q]), G_D, 1.3, .4) for q in ([(12, 9, 150), (15, 3, 144)], [(14, -8, 138), (15, -2, 133)]))
-    low = [p for s in (1, -1) for p in F.thigh(s, .84, 12.6)] if F.sits else [p for s in (1, -1) for p in F.ring(56, (13.4*b["leg"], 16.6*b["leg"]), f=F.leg_at(s, 56+F.dz)*.8, r=s*b["hl"], t0=8, t1=172)]
-    hl = hull(arc(122, w, 8)+arc(106, b["hip"], 6, grow=1.8)+low)
+    low = F.hem("apron"); hl = hull(F.round("apron")+low)
     o = grey(D, poly(hl), folds(hl, F.u(8, 0, 118), 9, [(-.5, .4, 1.5), (0, .45, 1.8), (.5, .4, 1.5)])+hem_line(low, 3.4, 1.4, op=.5), d=9, hi=.4)
     p = F.u(b["hip"][1]+3, b["hip"][0]*.42, 97)
     if not F.sits: o += line(smooth([(p[0]-7, p[1]-3), (p[0]-6, p[1]+8), (p[0]+5, p[1]+11), (p[0]+6, p[1]+1)]), G_D, 1.3, .65)+line(smooth([(p[0]-7, p[1]-3), (p[0]+6, p[1]+1)]), G_L, 1.3, .5)
-    o += straps
-    o += grey(D, poly(hull(bib)), marks+line(poly(arc(166.6, b["chest"], 62, 1), False), G_L, 1.2, .55), d=7, hi=.4)
-    return {"apron": o+grey(D, poly(arc(124.6, w, 4, grow=2)+arc(119, w, 4, grow=2.4)[::-1]), d=3.4, ao=.3)}
+    top = straps+grey(D, poly(hull(bib)), marks+line(poly(arc(166.6, b["chest"], 62, 1), False), G_L, 1.2, .55), d=7, hi=.4)
+    return {"apron": o, "bib": top+grey(D, poly(arc(124.6, w, 4, grow=2)+arc(119, w, 4, grow=2.4)[::-1]), d=3.4, ao=.3)}
 
 def cloak(F):
     """Over the shoulders and down to the calves, with the hood down."""
     D, b = F.D, F.b; sh = b["sh"]; k = sh/21; o = {}
-    far = min(F.leg_at(s, 30+F.dz) for s in (1, -1)); low = 66 if F.sits else 27; low = max(low, 115-F.hu)       # never below the ground
-    hem = F.ring(low, (sh+7, 15), f=-7 if F.sits else -5+far*.42)
-    side = F.ring(150, (sh+5, b["chest"][1]+2), f=-2)+F.ring(110, (max(sh+5, b["hip"][0]+4), b["hip"][1]), f=-4)
-    neck, over = F.ring(187, (10.4*b["neck"], 9.6*b["neck"]), f=1), F.ring(172, (sh+4.5, b["top"][1]+5))
+    hem = F.trail("cloak"); over, *side, neck = (F.loop(r["at"]) for r in F.cloth["cloak"]["rings"]); side = side[0]+side[1]
     hl = hull(over+side+hem)
     if F.front:
         o["cape"] = grey(D, poly(hl), folds(hl, F.u(-8, 0, 168), 16, [(-.86, .6, 2), (-.6, .4, 1.5), (.62, .45, 1.6), (.88, .6, 2)]), d=9, fill="#6c6c6c", hi=.3)
@@ -362,7 +367,7 @@ def cloak(F):
         o["collar"] = grey(D, poly(hull(neck+over)), L([(6, 7, 186), (13, 10, 172)], 1.5, .5)+L([(2, 10, 186), (6, 19, 172)], 1.4, .45)+L([(9, -7, 186), (13, -12, 172)], 1.5, .5)+L([(11, 0, 186), (17, -1, 170)], 2, .7)+path(poly(F.ring(187, (8.6*b["neck"], 8*b["neck"]), f=1)), "#303030"), d=6, hi=.45) \
             + f'<circle cx="{c[0]:.2f}" cy="{c[1]:.2f}" r="3" fill="{G_L}" stroke="{G_D}" stroke-width="1.1"/>'
     else:
-        hood = [F.u(f*k, r*k, u) for f, r, u in ((-7, 14, 191), (-10, 0, 195), (-6, -14, 192), (-15, -13, 174), (-21, -1, 160), (-16, 12, 171))]
+        hood = [F.u(*q) for q in F.cloth["cloak"]["points"]]
         o["cape"] = grey(D, poly(hull(neck+over+side+hem)), folds(hl, F.u(-12, 0, 166), 15, [(-.78, .5, 1.8), (-.45, .45, 1.6), (-.1, .6, 2.3), (.24, .45, 1.6), (.52, .55, 2), (.8, .45, 1.6)])+hem_line(hem, 4), d=11, hi=.42) \
             + grey(D, smooth(hood, True), line(smooth([F.u(-12*k, 11*k, 184), F.u(-18*k, 0, 177), F.u(-12*k, -12*k, 185)]), G_D, 2, .6)+line(smooth([F.u(-15*k, 9*k, 175), F.u(-19*k, 0, 168), F.u(-14*k, -10*k, 176)]), G_D, 1.4, .5), d=7, hi=.5)
     for slot, s in (("arm_far", -1), ("arm_near", 1)):

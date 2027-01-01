@@ -2,12 +2,14 @@
 
 // First: without it Pixi builds code at run time, which the content security policy refuses
 import 'pixi.js/unsafe-eval';
-import { AlphaFilter, Application, Container, Graphics, ImageSource, Matrix, Rectangle, RenderTexture, Sprite, Text, Texture } from 'pixi.js';
+import { AlphaFilter, Application, Container, Graphics, ImageSource, Matrix, Mesh, MeshGeometry, Rectangle, RenderTexture, Sprite, Text, Texture } from 'pixi.js';
 import type { Scene, SceneEntity, ScenePlaced, SceneTile } from '../protocol.ts';
 import type { Bubble } from '../scene.ts';
 import { cornersOf, NORTH, SOUTH, WEST, cutBehind, footprintOf, inside, loadLibrary, mountOf, personArt, plainSeat, exitBy, figureArt, figureScale, fringeAlpha, fringesOf, maxLooks, needsOf, shapeOf, variant, viewOf, walkFrames, wallBehind, wallsOf, type Frame, type Needs, type Picture, type Wall } from './design.ts';
-import { composedFrames, frameAt, loweringAt, onGroundAt, sittingAt } from './figures.ts';
-import { cellBefore, groundPoseOf, hipsAt, lowering, poseOf, sitting } from './seating.ts';
+import type { Person } from './figures.ts';
+import { setOff, sunk, toGround, toSeat, type Pose, type View } from './skeleton.ts';
+import { advance, stepMs } from './moving.ts';
+import { before as beforeSeat, cellBefore, hipsAt, lowering, poseOf, sitting } from './seating.ts';
 import { burning, darkness, flicker, phaseOf, sceneResolution } from './lighting.ts';
 import { drawOrder, type Footprint } from './order.ts';
 import { pickEntity, pickGround, pickOpening, pickTile, type Picked } from './pick.ts';
@@ -82,10 +84,12 @@ const paints: Record<string, number> = {
 	bench: 0x9a7448,
 	bones: 0xcfc7b0
 };
-// One cell takes as long as one step on the server (WalkService.StepTime)
-const stepMs = 250;
 // Between the frames of a walk. At 58 the feet of a person would stand still on the ground, but the legs whirl
 const pace = { person: 75, other: 100 };
+/** How long it takes to fall into step, and to stop */
+const fallIn = 130;
+/** How high the seat is that the poses are drawn for: SEAT in tools/art/figures/people.py, on the canvas */
+const seatHeight = 63 * 0.866;
 const figures = { player: 0xd9a441, living: 0x86b7e8, thing: 0x7cc08f };
 const paint = (tile: SceneTile) => paints[tile.sprite] ?? (tile.kind === 'floor' ? 0x6b6f7a : 0x8a7560);
 
@@ -167,9 +171,19 @@ interface Figure extends Solid {
 	path?: { x: number; y: number }[];
 	/** The painted figure, once its pictures are here; until then the plain shape stands in */
 	painted?: Sprite;
+	/** The same for a person, who is bent and not shown in frames */
+	doll?: Doll;
 	/** The look it is shown in, which stays until a new one is made */
 	wearing?: string;
 	body: Graphics;
+	/** From 0 standing to 1 walking */
+	stride: number;
+	/** Where in the walk the legs are, 4 to two steps */
+	phase: number;
+	/** How fast it goes (moving.ts) */
+	speed: number;
+	/** How much lower than standing its head is */
+	sunk: number;
 	/** Which way it last went */
 	back: boolean;
 	mirrored: boolean;
@@ -186,6 +200,13 @@ interface Figure extends Solid {
 	before?: Sprite;
 	/** What of the seat hides the legs of one who sits, as a mask */
 	legs?: Graphics;
+}
+
+/** A person as meshes, one from the front and one from behind. */
+interface Doll {
+	view: Container;
+	of: Person;
+	show(view: View, pose: Pose): void;
 }
 
 /** `busy` says whether pictures of the room shown are still on their way. */
@@ -306,6 +327,49 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 			cut.set(key, (texture = new Texture({ source, frame: new Rectangle(frame.x, frame.y + skip, frame.w, Math.round(frame.h * to) - skip) })));
 		}
 		return texture;
+	}
+
+	/** Meshes that show a person in any pose. The texture belongs to the library, the points to the doll. */
+	function dollOf(of: Person): Doll {
+		const texture = piece({ image: of.image, x: 0, y: 0, w: of.image.width, h: of.image.height });
+		const view = new Container();
+		const sides = {} as Record<View, { mesh: Mesh<MeshGeometry>; key: number; order: number }>;
+		for (const side of ['front', 'back'] as const) {
+			const { size, uvs, orders } = of.rigs[side];
+			const geometry = new MeshGeometry({ positions: new Float32Array(size), uvs: uvs[0].slice(), indices: orders[0].slice() });
+			// Drawn together with the sprites round it, also with this many points. On its own it would hold on to a sheet that is let go
+			geometry.batchMode = 'batch';
+			const mesh = new Mesh({ geometry, texture });
+			mesh.on('destroyed', () => geometry.destroy());
+			view.addChild(mesh);
+			sides[side] = { mesh, key: 0, order: 0 };
+		}
+		let shown = '';
+		return {
+			view,
+			of,
+			show(side, pose) {
+				// Whoever keeps still costs nothing
+				const now = side + JSON.stringify(pose);
+				if (now === shown) return;
+				shown = now;
+				sides.front.mesh.visible = side === 'front';
+				sides.back.mesh.visible = side === 'back';
+				const s = sides[side];
+				const { geometry } = s.mesh;
+				const { key, order } = of.rigs[side].bend(pose, geometry.positions);
+				geometry.getBuffer('aPosition').update();
+				if (key !== s.key) {
+					geometry.uvs.set(of.rigs[side].uvs[key]);
+					geometry.getBuffer('aUV').update();
+				}
+				if (order !== s.order) {
+					geometry.indices.set(of.rigs[side].orders[order]);
+					geometry.getIndex().update();
+				}
+				Object.assign(s, { key, order });
+			}
+		};
 	}
 
 	const fringed = new Map<ImageBitmap, Map<string, Texture>>();
@@ -618,7 +682,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		const at = toScreen(entity.x + 0.5, entity.y + 0.5);
 		view.position.copyFrom(at);
 		solids.addChild(view);
-		return { x: entity.x, y: entity.y, w: 1, d: 1, view, entity, to: { x: entity.x, y: entity.y }, trail: [], place: { x: entity.x, y: entity.y }, facing: SOUTH, down: 0, low: entity.onGround ? 1 : 0, body, back: false, mirrored: false };
+		return { x: entity.x, y: entity.y, w: 1, d: 1, view, entity, to: { x: entity.x, y: entity.y }, trail: [], place: { x: entity.x, y: entity.y }, facing: SOUTH, down: 0, low: entity.onGround ? 1 : 0, stride: 0, phase: 0, speed: 0, sunk: 0, body, back: false, mirrored: false };
 	}
 
 	/** The size of its picture. People are all in one frame. */
@@ -714,67 +778,81 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		return all;
 	}
 
-	/** Shows the picture that fits what the figure is doing. */
+	/** The plain shape goes when the painted figure comes; its shadow stays. */
+	function undress(f: Figure): void {
+		f.body.clear().ellipse(0, 0, side * 0.45, side * 0.22).fill({ color: 0x000000, alpha: 0.35 });
+	}
+
+	/** Shows the figure as it is at this moment. */
 	function dress(f: Figure, walking: boolean): void {
 		if (f.entity.look && library?.look(f.entity.look)) f.wearing = f.entity.look;
 		else if (!f.entity.look) f.wearing = undefined;
 		const person = f.wearing ? library?.look(f.wearing) : null;
-		const kind = kindOf(f);
-		const whole = f.entity.look ? undefined : figureArt[f.entity.sprite];
-		const pictures = whole && library?.figure(whole.art);
-		if (!kind || (!person && !pictures)) return;
-		const every = tune.pace ?? (person ? pace.person : pace.other);
-		const at = walking && !still.matches ? Math.floor(performance.now() / every) % walkFrames : 0;
-		const low = person && !f.seat ? groundPoseOf(f.low) : 'stands';
-		const pose = f.seat ? poseOf(f.down) : 'stands';
-		// Backwards to the seat the feet go the other way
-		const step = f.seat && seatOf(f) ? walkFrames - 1 - at : at;
-		let shown: Frame;
-		if (person) shown = { image: person, x: (low !== 'stands' ? onGroundAt(f.back, low) : pose === 'stands' ? frameAt(f.back, walking ? step : null) : pose === 'sits' ? sittingAt(f.back) : loweringAt(f.back, pose)) * kind.w, y: 0, w: person.width / composedFrames, h: person.height };
-		else {
-			const view = f.back ? pictures!.back : pictures!.front;
-			shown = { image: walking ? view.walk : view.idle, x: at * kind.w, y: 0, w: kind.w, h: kind.h };
-		}
-		if (!f.painted) {
-			f.painted = new Sprite();
-			f.view.addChild(f.painted);
-			// The shadow stays, the plain shape goes
-			f.body.clear().ellipse(0, 0, side * 0.45, side * 0.22).fill({ color: 0x000000, alpha: 0.35 });
-		}
-		f.painted.texture = piece(shown);
-		f.painted.scale.set(f.mirrored ? -figureScale : figureScale, figureScale);
-		const way = f.mirrored ? 1 : -1;
+		if (person) pose(f, person, walking);
+		else if (!f.entity.look) picture(f, walking);
+		if (!f.seat || !(f.doll || f.painted)) return;
+		const chair = library?.object(scene!.tiles[f.seat[0]].sprite);
 		// The shadow goes when one is off the feet
-		f.body.visible = f.down < 2 || !f.seat;
-		const chair = f.seat && library?.object(scene!.tiles[f.seat[0]].sprite);
-		const high = chair?.seat ?? plainSeat;
-		const seat = seatFrom(f);
-		// On the way down the feet stay where they are, so the picture is held by the seat and not by the hips
-		if (low !== 'stands') {
-			const [x, y] = personArt.ground[f.back ? 'back' : 'front'][low];
-			f.painted.position.set(way * x * figureScale, -y * figureScale);
-		} else if (pose === 'stands' || !person) f.painted.position.set(way * (kind.w / 2) * figureScale, -(kind.h - kind.foot) * figureScale - (f.seat ? high * Math.max(0, f.down - 1) : 0));
-		else {
-			const [x, y] = pose === 'sits' ? personArt.seat : personArt.lowering[f.back ? 'back' : 'front'][pose];
-			f.painted.position.set(seat.x + way * x * figureScale, seat.y - high - y * figureScale);
-		}
-		if (!f.seat) return;
+		f.body.visible = f.down < 2;
 		if (chair && !f.over) f.view.addChild((f.over = inFront(f, chair, f.seat)));
-		f.over?.position.copyFrom(seat);
-		if (f.before) f.before.visible = pose === 'stands' || pose === 0;
+		f.over?.position.copyFrom(seatFrom(f));
+		const how = poseOf(f.down);
+		if (f.before) f.before.visible = how === 'stands' || how === 0;
 		// Almost down the thighs are higher, and the cloth hangs nearer
-		if (f.legs) f.legs.position.set(pose === 1 ? (f.mirrored ? 10 : -10) : 0, pose === 1 ? -9 : 0);
+		const left = how === 'sits' ? 0 : Math.min(1, (2 - f.down) / 0.3);
+		if (f.legs) f.legs.position.set((f.mirrored ? 10 : -10) * left, -9 * left);
+	}
+
+	const frameNow = (every: number, frames: number) => (performance.now() / every) % frames;
+
+	/** Bends a person the way it stands, walks or sits. */
+	function pose(f: Figure, person: Person, walking: boolean): void {
+		if (f.doll?.of !== person) {
+			if (!f.doll && !f.painted) undress(f);
+			f.painted?.destroy();
+			f.painted = undefined;
+			f.doll?.view.destroy({ children: true });
+			f.doll = dollOf(person);
+			// Behind what of a seat is in front of it
+			f.view.addChildAt(f.doll.view, 1);
+		}
+		const { view } = f.doll;
+		const sinking = f.seat ? Math.max(0, f.down - 1) : 0;
+		const at = sinking ? toSeat(person.poses, beforeSeat, sinking) : f.low > 0 ? toGround(person.poses, f.low) : still.matches ? person.poses.stand : setOff(person.poses, f.phase, f.stride);
+		const from = f.back ? 'back' : 'front';
+		f.doll.show(from, at);
+		view.scale.set(f.mirrored ? -figureScale : figureScale, figureScale);
+		// On the way to a seat all is seen from the middle of it, and from its height, which is not that of the poses for every chair
+		const place = sinking ? seatFrom(f) : { x: 0, y: 0 };
+		const chair = f.seat && library?.object(scene!.tiles[f.seat[0]].sprite);
+		const lift = sinking * ((chair?.seat ?? plainSeat) - seatHeight * person.body.up * figureScale);
+		view.position.set(place.x, place.y - lift);
+		f.sunk = sunk(person.body, from, person.poses, at) * figureScale - lift + place.y;
+		f.body.visible = true;
+	}
+
+	/** Shows the frame of a figure that is drawn whole. */
+	function picture(f: Figure, walking: boolean): void {
+		const kind = figureArt[f.entity.sprite];
+		const pictures = kind && library?.figure(kind.art);
+		if (!pictures) return;
+		if (!f.painted) {
+			undress(f);
+			f.doll?.view.destroy({ children: true });
+			f.doll = undefined;
+			f.view.addChildAt((f.painted = new Sprite()), 1);
+		}
+		const { walk, idle } = f.back ? pictures.back : pictures.front;
+		const step = walking && !still.matches ? Math.floor(frameNow(tune.pace ?? pace.other, walkFrames)) : 0;
+		f.painted.texture = piece({ image: walking ? walk : idle, x: step * kind.w, y: 0, w: kind.w, h: kind.h });
+		f.painted.scale.set(f.mirrored ? -figureScale : figureScale, figureScale);
+		f.painted.position.set((f.mirrored ? 1 : -1) * (kind.w / 2) * figureScale, -(kind.h - kind.foot) * figureScale);
 	}
 
 	/** How high above its feet the name of a figure stands. */
 	const tallness = (f: Figure) => {
 		const kind = kindOf(f);
-		if (f.painted && kind) {
-			const standing = (kind.h - kind.foot) * figureScale + 8;
-			const seated = plainSeat + (personArt.seat[1] - 20) * figureScale + 8;
-			if (f.seat) return standing + (seated - standing) * Math.max(0, f.down - 1);
-			return f.wearing ? standing + ((personArt.ground.front[2][1] - 64) * figureScale + 8 - standing) * f.low : standing;
-		}
+		if (kind && (f.doll || f.painted)) return (kind.h - kind.foot) * figureScale + 8 - (f.doll ? f.sunk : 0);
 		return side * (f.entity.kind === 'thing' ? 0.6 : 1.5);
 	};
 
@@ -910,34 +988,32 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 	function frame(): void {
 		if (!scene) return;
 		let moved = false;
+		// Someone moves on the spot
+		let stirring = false;
 		let cells = '';
 		for (const [id, f] of figuresById) {
+			const wasLow = f.low;
 			if (!f.seat) crouch(f, app.ticker.deltaMS);
+			stirring ||= wasLow !== f.low;
 			const down = f.low > 0;
 			const settling = !down && settle(f, app.ticker.deltaMS);
 			moved ||= settling;
-			if (!f.seat && !down && same(f, f.to) && f.trail.length) f.to = f.trail.shift()!;
-			else if (!f.seat && !down && f.path && same(f, f.to)) {
-				const ahead = f.path.shift();
-				if (!ahead) {
-					remove(id, f);
-					continue;
-				}
-				f.to = ahead;
+			const free = !f.seat && !down;
+			if (free && f.path && !f.path.length && !f.trail.length && same(f, f.to)) {
+				remove(id, f);
+				continue;
 			}
-			const dx = f.to.x - f.x;
-			const dy = f.to.y - f.y;
-			const far = f.seat || down ? 0 : Math.hypot(dx, dy);
-			// One who has fallen behind catches up
-			const step = (app.ticker.deltaMS / stepMs) * (1 + f.trail.length * 0.3);
+			const from = { x: f.x, y: f.y };
+			// Without motion one is there at once
+			const far = free ? advance(f, still.matches ? 60_000 : app.ticker.deltaMS, () => f.trail.shift() ?? f.path?.shift(), f.trail.length) : 0;
 			if (far > 0) {
+				// Towards the cell ahead, or past a corner the way one came
+				const dx = f.to.x - f.x || f.x - from.x;
+				const dy = f.to.y - f.y || f.y - from.y;
 				// East and south face the camera; west and south are the pictures turned round
 				const east = Math.abs(dx) >= Math.abs(dy);
 				f.back = east ? dx < 0 : dy < 0;
 				f.mirrored = east ? dx < 0 : dy > 0;
-				const part = still.matches || far <= step ? 1 : step / far;
-				f.x = part === 1 ? f.to.x : f.x + dx * part;
-				f.y = part === 1 ? f.to.y : f.y + dy * part;
 				f.view.position.copyFrom(toScreen(f.x + 0.5, f.y + 0.5));
 				moved = true;
 			} else if (!f.seat && !f.path && !f.trail.length && f.entity.facing !== undefined) {
@@ -945,7 +1021,13 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 				f.back = f.entity.facing === WEST || f.entity.facing === NORTH;
 				f.mirrored = f.entity.facing === WEST || f.entity.facing === SOUTH;
 			}
-			dress(f, far > 0 || (settling && f.down < 1));
+			const going = far > 0 || (settling && f.down < 1);
+			// The legs go as far as the body does, and backwards to a seat
+			f.phase += (far * stepMs + (settling && f.down < 1 ? (seatOf(f) ? -1 : 1) * app.ticker.deltaMS : 0)) / (tune.pace ?? pace.person);
+			const stride = Math.max(0, Math.min(1, f.stride + (going ? 1 : -1) * (app.ticker.deltaMS / fallIn)));
+			stirring ||= stride !== f.stride;
+			f.stride = stride;
+			dress(f, going);
 			cells += `${Math.round(f.x)},${Math.round(f.y)}${f.seat ? 's' : ''};`;
 		}
 		// The order only changes when someone comes to another cell
@@ -957,7 +1039,7 @@ export async function createScene(host: HTMLElement, click: (at: Click) => void,
 		// Someone walking is drawn as often as the screen can; a flame that only flickers needs far less
 		const walking = moved || [...figuresById.values()].some((f) => f.path);
 		const fading = clearSight(app.ticker.deltaMS);
-		app.ticker.maxFPS = walking || fading ? 0 : 20;
+		app.ticker.maxFPS = walking || stirring || fading ? 0 : 20;
 		placeSigns();
 		drawRing();
 		paintDark(performance.now() / 1000);

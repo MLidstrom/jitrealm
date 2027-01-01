@@ -92,6 +92,8 @@ woman_normal;skin=tan;face=2;hair=braid/auburn;top=tunic/blue/linen;bottom=skirt
 
 ## 5. Bilderna
 
+**Ändrat 2026-12-31:** människor har inga färdiga rutor längre. Varje del ritas stående, löst tyg även i några sittlägen, och klienten böjer delarna med ett skelett (`web/src/lib/scene/skeleton.ts`). Det som står om 16 rutor här och i avsnittet om klienten gäller inte längre. En figur tar 1 till 1,5 MB i minnet, och alla bilder väger 1,3 MB i stället för 7,5.
+
 ### 5.1 En bildfil per del
 
 - Varje fil har **16 rutor** i bredd: stilla framifrån, gång 1 till 4 framifrån, stilla bakifrån, gång 1 till 4 bakifrån, sittande framifrån och bakifrån, och två rutor åt varje håll på väg ner (se K5b). Rutan är 128 × 240, som i stilguiden.

@@ -248,13 +248,16 @@ bredvid varandra. Mattan har samma ljusriktning som golvet och inga inbakade sku
   fötterna på nedersta raden, mitten i duken.
 - Två vyer: framåt-höger och bakåt-höger. Vänstervyerna fås genom spegling i klienten, så att
   alla fyra riktningarna har samma storlek och form.
-- Stillbild (`_idle`) och gång (`_walk`, 4 bildrutor). I gången får fötterna inte flytta
+- Djur och monster: stillbild (`_idle`) och gång (`_walk`, 4 bildrutor). I gången får fötterna inte flytta
   duken (±3 px) och höjden får variera högst 6 %.
 - Människor sätts ihop av delar (`tools/art/figures/people.py`): sex kroppar med samma skelett, och
-  huvuden, frisyrer och skägg som är gemensamma för alla. 16 rutor per kroppsdel: stilla, gång,
-  sittande och på väg ner, framifrån och bakifrån. Det som kan färgas ritas i gråskala.
+  huvuden, frisyrer och skägg som är gemensamma för alla. Det som kan färgas ritas i gråskala.
+- Människor har inga gångrutor (2026-12-31). Varje del ritas en gång stående, framifrån och bakifrån,
+  och klienten böjer den med ett skelett (`web/src/lib/scene/skeleton.ts`). Ben och fötter är egna
+  delar. Löst tyg, förkläden och bälten ritas även i sittlägen (`KEYED`), och tygets form anges i
+  `cloth`. `build.py` säger ifrån om tyg målas utanför sin form.
 - Ett plagg ritas som en funktion av kroppens mått, aldrig för en viss kropp. Kontrollera nya
-  delar i `contact.png` på både smal och kraftig kropp, i gång och sittande.
+  delar i `contact.png` på både smal och kraftig kropp, och i gång och sittande på `/design/figures`.
 - För katten och monstren gäller gångcykelns JSON: `{"frames": 4, "w": 128, "h": 240, "fps": 8, "loop": true}`.
 
 ### 11.7 Ikoner (G1.7)
