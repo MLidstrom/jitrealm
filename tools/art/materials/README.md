@@ -20,6 +20,10 @@ Surfaces that cover several cells have no painted shading, see
 model and costs money. The far side of the wall torch is put together from its
 front by `torch_back.py`, which `pack.py` calls.
 
+The furniture is painted in true isometric view, with edges that slope 0.58 to 1. The rooms slope 0.5 to 1,
+so `perspective.py` measures each picture in `LEVEL` and sets it right. `long_table.py` makes the table fit its
+two cells. Add a new piece with straight edges to `LEVEL`; a test checks the slopes of what is packed.
+
 The door is painted lower than a wall is now. `tall_door.py`, also called by `pack.py`, puts a taller one
 together from it without stretching it: more stones, longer planks, a third hinge.
 

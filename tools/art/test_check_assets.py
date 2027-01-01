@@ -9,6 +9,8 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_assets as C
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "materials"))
+import perspective
 
 MANIFEST = dict(source="test", tool="test", licence="test", created="2026-12-23", seed=1)
 
@@ -186,6 +188,23 @@ class CheckerTests(unittest.TestCase):
         for name, kind, a in found:
             lum, sat = C.lum_sat(a); lo, hi = C.SPEC[kind]["lum"]
             self.assertTrue(lo <= lum <= hi and sat <= C.SPEC[kind]["sat"], f"{name} as {kind}: {lum:.0f} {sat:.2f}")
+    def test_the_furniture_has_the_perspective_of_the_rooms(self):
+        folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "web", "static", "assets", "materials")
+        with open(os.path.join(folder, "objects.json"), encoding="utf-8") as fh: things = json.load(fh)["objects"]
+        for name in ("table", "chair", "bookshelf", "chest", "fireplace", "wardrobe", "bar", "bed", "bench", "anvil", "signpost", "lantern_post"):
+            sheet = Image.open(os.path.join(folder, *things[name]["image"].split("/"))).convert("RGBA")
+            for part in ("frame", "back"):
+                if part not in things[name] or (name, part) == ("signpost", "back"): continue   # its edges are too faint to measure
+                b = things[name][part]
+                for slope in perspective.slopes(sheet.crop((b["x"], b["y"], b["x"] + b["w"], b["y"] + b["h"]))):
+                    self.assertAlmostEqual(slope, perspective.SLOPE, delta=0.03, msg=f"{name} {part}")
+    def test_a_box_in_true_isometric_view_is_found_and_set_right(self):
+        im = Image.new("RGBA", (200, 220)); d = ImageDraw.Draw(im); w, s = 90, 0.577 * 90
+        d.polygon([(100, 10), (100 + w, 10 + s), (100, 10 + 2 * s), (100 - w, 10 + s)], fill=(150, 110, 70, 255))
+        d.polygon([(100 - w, 10 + s), (100, 10 + 2 * s), (100, 80 + 2 * s), (100 - w, 80 + s)], fill=(60, 40, 25, 255))
+        d.polygon([(100 + w, 10 + s), (100, 10 + 2 * s), (100, 80 + 2 * s), (100 + w, 80 + s)], fill=(100, 70, 45, 255))
+        for slope in perspective.slopes(im): self.assertGreater(slope, perspective.SLOPE + 0.03)
+        for slope in perspective.slopes(perspective.level(im)[0]): self.assertAlmostEqual(slope, perspective.SLOPE, delta=0.03)
     def test_object_not_in_tiles(self): self.fails_with(self.with_file("obj_sofa_front_right.png", chair()), "obj_sofa_front_right", "in_tiles_json")
     def test_object_without_view(self): self.fails_with(self.with_file("obj_chair.png", chair()), "obj_chair.png", "view_in_name")
     def test_wall_without_material(self): self.fails_with(self.with_file("wall_left_0.png", wall(True)), "wall_left_0", "material_and_side_in_name")

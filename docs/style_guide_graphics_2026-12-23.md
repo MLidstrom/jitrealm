@@ -27,6 +27,9 @@ gäller avgörs separat.
 ## 2. Kamera och geometri
 
 - En enda kameravinkel: isometrisk 2:1 (diamant dubbelt så bred som hög). Gäller allt.
+- Bildmodellen målar i äkta isometri (kanter med lutning 0,58), inte 2:1 (0,50). `perspective.py` i
+  `tools/art/materials/` mäter och rättar möblerna när de packas (2027-01-01). Testet
+  `test_the_furniture_has_the_perspective_of_the_rooms` håller kanterna inom 0,47 till 0,53.
 - **Golvtile:** 128 × 64 px logiskt. Konstmaterialet görs i dubbel storlek, 256 × 128 px,
   och skalas ner i klienten (skarpt på hög-dpi-skärmar).
 - **Höjdenhet:** en tile-höjd uppåt är 64 px logiskt. Ett vanligt väggsegment är 2 enheter

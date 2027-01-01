@@ -2,6 +2,8 @@
 import json, os, random
 import numpy as np
 from PIL import Image, ImageDraw
+import perspective
+from long_table import long_table
 from tall_door import tall_door
 from torch_back import torch_back
 
@@ -367,23 +369,62 @@ dump("materials.json", {"materials": materials})
 # name: width of the picture, cells along x and y, how far below the middle of its cells it reaches,
 # whether the picture is the other way round from the unturned thing
 FURNITURE = {
-    "table": (356, (2, 1), None, False), "chair": (150, (1, 1), None, False), "bookshelf": (340, (1, 2), None, False),
+    "table": (378, (2, 1), None, True), "chair": (164, (1, 1), None, False), "bookshelf": (340, (1, 2), None, False),
     "chest": (184, (1, 1), None, False), "barrel": (140, (1, 1), None, False), "plant": (130, (1, 1), 30, False),
     "torch_wall": (64, (1, 1), 0, False), "fireplace": (264, (1, 1), None, True), "wardrobe": (256, (1, 1), None, False),
-    "bar": (250, (1, 1), None, False), "bed": (350, (1, 2), None, False), "bench": (320, (2, 1), None, False),
+    "bar": (256, (1, 1), None, False), "bed": (350, (1, 2), None, False), "bench": (344, (2, 1), None, False),
     "anvil": (164, (1, 1), None, False), "well": (240, (1, 1), None, False), "tree": (420, (1, 1), 54, False),
-    "signpost": (170, (1, 1), 24, False), "banner": (120, (1, 1), 0, False), "armor": (120, (1, 1), 34, False), "lantern_post": (190, (1, 1), 29, False), "bones": (180, (1, 1), 44, False),
+    "signpost": (170, (1, 1), 24, False), "banner": (120, (1, 1), 0, False), "armor": (120, (1, 1), 34, False), "lantern_post": (276, (1, 1), 29, False), "bones": (180, (1, 1), 44, False),
 }
+# What was painted with its edges in another perspective than that of the rooms, and is set right here. What is
+# round has no such edges. The numbers are for a picture whose own edges are too faint to measure
+LEVEL = {"table": None, "chair": None, "bookshelf": None, "chest": None, "fireplace": None, "wardrobe": None, "bar": None,
+         "bed": None, "bench": None, "anvil": None, "signpost": None, "lantern_post": None, "signpost_back": (0.555, 0.555)}
 # What one can sit on: how high above the middle of its cell the seat is, and the parts of the picture from
-# behind that are in front of whoever sits there: the posts and the boards of the back
+# behind, as it was painted and 150 wide, that are in front of whoever sits there: the posts and the boards of the back
 SEATS = {
-    "chair": (72, [[(0, 0), (24, 0), (24, 192), (0, 192)], [(63, 30), (87, 30), (87, 226), (63, 226)],
+    "chair": (68, [[(0, 0), (22, 0), (22, 192), (0, 192)], [(64, 30), (85.5, 30), (85.5, 226), (64, 226)],
                    [(14, 18), (25, 18), (66, 40), (66, 80), (22, 59), (14, 54)], [(15, 76), (24, 76), (66, 102), (66, 126), (15, 100)]]),
-    "bench": (70, None),
+    "bench": (66, None),
 }
+TABLE = 96, 20   # how much longer it gets and how much taller its legs, in a picture of 356
+FOOT_OF_LANTERN = 131 / 190   # the post stands this far across its picture
+
+def centred(im, at):
+    """With room added on one side, so that the point this far across is the middle of the picture."""
+    left, right = at * im.width, (1 - at) * im.width
+    out = Image.new("RGBA", (round(2 * max(left, right)), im.height))
+    out.alpha_composite(im, (round(max(left, right) - left), 0))
+    return out
+
+def well_roof(im):
+    """The roof of the well slopes less than the rooms do. It is set right; the round wall under it is as it was."""
+    k = im.width / 240
+    room = round(8 * k)   # the far end of the ridge comes up
+    im = im.crop((0, -room, im.width, im.height))
+    y, x = np.mgrid[-room:im.height - room, 0:im.width].astype(float)
+    roof = np.clip((190 * k - y) / (40 * k), 0, 1)   # all of it down to the eaves, nothing at the rim
+    a = np.asarray(im.convert("RGBa")).astype(float)
+    back = np.clip(y + room - 0.045 * (x - im.width / 2) * roof, 0, im.height - 1.001)
+    top = back.astype(int)
+    part = (back - top)[..., None]
+    columns = x.astype(int)
+    out = a[top, columns] * (1 - part) + a[top + 1, columns] * part
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBa").convert("RGBA")
+
 pictures = {}
+SOURCE_WIDTH = {}
+moved = {}   # where a point of a picture from behind, as painted, has gone
 for name, (width, (cw, cd), base, mirrored) in FURNITURE.items():
     im = Image.open(os.path.join(work, name + ".png")).convert("RGBA")
+    if name in LEVEL:
+        im, _ = perspective.level(im, LEVEL[name])
+    if name == "table":
+        im = long_table(im, name, *TABLE)
+    if name == "well":
+        im = well_roof(im)
+    if name == "lantern_post":
+        im = centred(im, FOOT_OF_LANTERN)
     size = (width, round(im.height * width / im.width))
     pictures[name] = im.convert("RGBa").resize(size, Image.LANCZOS).convert("RGBA")
 for name, size in (("rug", (384, 256)),):
@@ -425,6 +466,10 @@ BACKS = ["chair", "bookshelf", "chest", "fireplace", "wardrobe", "bed", "armor",
 for name in BACKS:
     im = cut_back(name)
     width = pictures[name].width
+    SOURCE_WIDTH[name] = im.width
+    im, moved[name] = perspective.level(im, LEVEL.get(name + "_back")) if name in LEVEL else (im, None)
+    if name == "table":
+        im = long_table(im, "table_back", *TABLE)
     pictures[name + "_back"] = im.convert("RGBa").resize((width, round(im.height * width / im.width)), Image.LANCZOS).convert("RGBA")
 torch = torch_back(Image.open(os.path.join(work, "torch_wall.png")).convert("RGBA"))
 pictures["torch_wall_back"] = torch.convert("RGBa").resize(pictures["torch_wall"].size, Image.LANCZOS).convert("RGBA")
@@ -451,6 +496,8 @@ for name, p in pictures.items():
     if name in SEATS:
         entry["seat"], over = SEATS[name]
         if over:
+            source_scale, now = SOURCE_WIDTH[name] / 150, back.width / SOURCE_WIDTH[name]
+            over = [[tuple(v * now for v in moved[name](x * source_scale, y * source_scale)) for x, y in piece] for piece in over]
             mask = Image.new("L", back.size)
             for piece in over:
                 ImageDraw.Draw(mask).polygon(piece, fill=255)
