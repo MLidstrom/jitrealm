@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using JitRealm.Mud.Diagnostics;
 using JitRealm.Mud.Network.Web;
@@ -18,7 +19,69 @@ public sealed partial class GameServer
     public int WebPort => _web?.Port ?? 0;
 
     private WebGateway CreateWebGateway() => new(_settings.Web, _settings.Server.Version,
-        new WebServices(_accounts, _authenticator, _registration, _commandRegistry));
+        new WebServices(_accounts, _authenticator, _registration, _emails, _commandRegistry, EndSession));
+
+    private sealed record EndedSession(string PlayerName, bool DeleteAccount, TaskCompletionSource Done);
+
+    private readonly ConcurrentQueue<EndedSession> _endedSessions = new();
+
+    // Called by the web server's threads
+    private Task EndSession(string playerName, bool deleteAccount)
+    {
+        var ended = new EndedSession(playerName, deleteAccount, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+        _endedSessions.Enqueue(ended);
+        return ended.Done.Task.WaitAsync(TimeSpan.FromSeconds(30), _cancellationToken);
+    }
+
+    private async Task EndSessionsAsync()
+    {
+        for (var waiting = _endedSessions.Count; waiting > 0 && _endedSessions.TryDequeue(out var ended); waiting--)
+        {
+            try
+            {
+                if (_state.Sessions.GetByPlayerName(ended.PlayerName) is { } session)
+                {
+                    if (session is WebSession browser)
+                        browser.Close(WebProtocol.CloseNotAuthenticated, "Log in again.");
+                    else
+                        await session.WriteLineAsync("You have been logged out. Log in again.");
+                    await LogOutAsync(session);
+                }
+                else if (_loggedInPlayers.Contains(ended.PlayerName))
+                {
+                    // On the way into the world: caught on a later turn
+                    _endedSessions.Enqueue(ended);
+                    continue;
+                }
+
+                if (ended.DeleteAccount)
+                {
+                    await _accounts.DeleteAccountAsync(ended.PlayerName);
+                    _ = ForgetPlayerAsync(ended.PlayerName);
+                }
+                ended.Done.TrySetResult();
+            }
+            catch (Exception ex)
+            {
+                Log.For("Server").LogError(ex, "Could not end the session of {PlayerName}", ended.PlayerName);
+                ended.Done.TrySetException(ex);
+            }
+        }
+    }
+
+    // What the NPCs remember. Not waited for: the database may be slow, and the game goes on meanwhile
+    private async Task ForgetPlayerAsync(string playerName)
+    {
+        try
+        {
+            await _state.History.ErasePlayerAsync(playerName);
+            await _state.Summaries.ErasePlayerAsync(playerName);
+        }
+        catch (Exception ex)
+        {
+            Log.For("Memory").LogError(ex, "What the NPCs remember of {PlayerName} could not be erased; use the wizard command for it", playerName);
+        }
+    }
 
     private void AcceptWebLogins()
     {

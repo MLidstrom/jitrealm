@@ -9,6 +9,9 @@ out/
 # World save and bans, written next to the players
 /save/
 
+# Mail written to files instead of sent: addresses and links that log in
+/outbox/
+
 # Wizard home rooms (user-specific)
 World/Rooms/Homes/
 

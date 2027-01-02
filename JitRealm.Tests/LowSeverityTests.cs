@@ -25,21 +25,21 @@ public sealed class LowSeverityTests : IDisposable
     {
         var (accounts, authenticator) = Services();
         await accounts.CreateAccountAsync("alice", "password1");
-        var registration = new PlayerRegistration(accounts, authenticator, []);
+        var registration = TestEmails.Registration(accounts, authenticator, _directory);
 
         for (var i = 0; i < 10; i++)
-            Assert.Equal(RegistrationStatus.NameTaken, (await registration.RegisterAsync("alice", "password1", "203.0.113.5")).Status);
+            Assert.Equal(RegistrationStatus.NameTaken, (await registration.RegisterAsync("alice@example.com", "alice", "password1", "203.0.113.5")).Status);
 
-        Assert.Equal(RegistrationStatus.Blocked, (await registration.RegisterAsync("alice", "password1", "203.0.113.5")).Status);
+        Assert.Equal(RegistrationStatus.Blocked, (await registration.RegisterAsync("alice@example.com", "alice", "password1", "203.0.113.5")).Status);
     }
 
     [Fact]
     public async Task RegistrationCanBeClosed()
     {
         var (accounts, authenticator) = Services();
-        var registration = new PlayerRegistration(accounts, authenticator, [], open: false);
+        var registration = TestEmails.Registration(accounts, authenticator, _directory, open: false);
 
-        Assert.Equal(RegistrationStatus.Closed, (await registration.RegisterAsync("alice", "password1", null)).Status);
+        Assert.Equal(RegistrationStatus.Closed, (await registration.RegisterAsync("alice@example.com", "alice", "password1", null)).Status);
         Assert.False(await accounts.PlayerExistsAsync("alice"));
     }
 

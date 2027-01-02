@@ -36,7 +36,7 @@ public sealed class GameServerSshLoopThreadTests : IAsyncLifetime
         _settings.Paths.PlayersDirectory = Path.Combine(_world.Root, "players");
         _settings.Paths.StartRoom = TestWorld.Hub;
         _settings.GameLoop.LoopDelayMs = 10;
-        await new PlayerAccountService(_settings).CreateAccountAsync("tester", Password);
+        await new PlayerAccountService(_settings).CreateAccountAsync("tester", Password, "tester@example.com");
 
         _server = CreateServer(_settings);
         var server = _server;
@@ -109,7 +109,7 @@ public sealed class GameServerSshLoopThreadTests : IAsyncLifetime
 
     private SshClient Client(string password)
     {
-        var client = new SshClient("127.0.0.1", _settings.Ssh.Port, "tester", password);
+        var client = new SshClient("127.0.0.1", _settings.Ssh.Port, "tester@example.com", password);
         client.ConnectionInfo.Timeout = TimeSpan.FromSeconds(10);
         _clients.Add(client);
         return client;

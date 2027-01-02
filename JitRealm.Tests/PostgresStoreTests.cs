@@ -195,6 +195,19 @@ public sealed class PostgresStoreTests(PostgresFixture database) : IClassFixture
     }
 
     [PostgresFact]
+    public async Task ErasingAPlayerTakesTheMemoriesOfThemAndThoseThatNameThem()
+    {
+        var npc = NewNpc();
+        var name = "Zed" + Guid.NewGuid().ToString("N")[..8];
+        await MemoryStore().AddAsync(Memory(npc, "likes apples") with { SubjectPlayer = name });
+        await MemoryStore().AddAsync(Memory(npc, $"Alice is a friend of {name}."));
+        await MemoryStore().AddAsync(Memory(npc, $"Alice knows {name}son."));
+
+        Assert.Equal(2, await MemoryStore().ErasePlayerAsync(name));
+        Assert.Equal(1, await CountAsync("npc_memories", npc));
+    }
+
+    [PostgresFact]
     public async Task ASummaryIsReplacedAndErasedWithThePlayer()
     {
         var npc = NewNpc();

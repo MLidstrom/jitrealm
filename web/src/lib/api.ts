@@ -21,25 +21,62 @@ function post(path: string, body: object): Promise<Response> {
 	});
 }
 
-/** Log in or create an account. Returns what to tell the player when it did not work, else null. */
-export async function authenticate(
-	action: 'login' | 'register',
-	name: string,
-	password: string,
-	rememberMe: boolean
-): Promise<string | null> {
-	try {
-		const response = await post(`/api/auth/${action}`, { name, password, rememberMe });
-		if (response.ok) return null;
+/** What came back, or what to tell the player when it did not work. */
+export type Answer<T> = { data: T; problem?: undefined } | { data?: undefined; problem: string };
 
-		const problem: { error?: string; reason?: string; retryAfterSeconds?: number } = await response.json().catch(() => ({}));
-		if (problem.retryAfterSeconds) return t.wait(problem.retryAfterSeconds);
+async function ask<T>(path: string, body: object): Promise<Answer<T>> {
+	try {
+		const response = await post(path, body);
+		const answer = await response.json().catch(() => ({}));
+		if (response.ok) return { data: answer };
+
+		const problem: { error?: string; reason?: string; retryAfterSeconds?: number } = answer;
+		const text = t.errors[problem.error as keyof typeof t.errors];
+		if (problem.retryAfterSeconds && !text) return { problem: t.wait(problem.retryAfterSeconds) };
 		// What is wrong with a new name or password, in the server's words
-		if (problem.reason) return problem.reason;
-		return t.errors[problem.error as keyof typeof t.errors] ?? t.errors.other;
+		return { problem: problem.reason ?? text ?? t.errors.other };
 	} catch {
-		return t.errors.network;
+		return { problem: t.errors.network };
 	}
+}
+
+/** Log in. `needsEmail` means that the password was right, but that the player must give an address first. */
+export const logIn = (email: string, password: string, rememberMe: boolean) =>
+	ask<{ name: string; needsEmail?: boolean }>('/api/auth/login', { email, password, rememberMe });
+
+/** Ask for a new player. Nothing exists until the link in the mail has been used; `id` is for asking for the mail again. */
+export const register = (email: string, name: string, password: string) =>
+	ask<{ id: string }>('/api/auth/register', { email, name, password });
+
+export const resend = (id: string) => ask<object>('/api/auth/resend', { id });
+
+export const forgotPassword = (email: string) => ask<object>('/api/auth/forgot', { email });
+
+/** What the link in a mail is for. */
+export const describeLink = (token: string) =>
+	ask<{ kind: 'register' | 'address' | 'password'; name: string }>('/api/auth/link', { token });
+
+/** Use the link. A new address for a player who exists also needs the password. */
+export const confirmLink = (token: string, password?: string) => ask<{ name: string }>('/api/auth/confirm', { token, password });
+
+export const resetPassword = (token: string, password: string) => ask<{ name: string }>('/api/auth/reset', { token, password });
+
+/** Ask for another address. `name` is for a player who has none yet, and so is not logged in. */
+export const changeEmail = (email: string, password: string, name?: string) =>
+	ask<object>('/api/account/email', { email, password, name });
+
+export const deleteAccount = (password: string) => ask<object>('/api/account/delete', { password });
+
+export interface Account {
+	name: string;
+	email: string | null;
+	isWizard: boolean;
+}
+
+/** The player's own account, or null when nobody is logged in. */
+export async function getAccount(): Promise<Account | null> {
+	const response = await fetch('/api/account');
+	return response.ok ? response.json() : null;
 }
 
 /** The commands the player may use, for completion. Without them the game works all the same. */

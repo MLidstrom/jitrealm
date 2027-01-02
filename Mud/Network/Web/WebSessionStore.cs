@@ -1,6 +1,4 @@
-using System.Buffers.Text;
-using System.Security.Cryptography;
-using System.Text;
+using JitRealm.Mud.Players;
 
 namespace JitRealm.Mud.Network.Web;
 
@@ -31,9 +29,9 @@ public sealed class WebSessionStore
     /// <summary>A new login. The token is returned here and nowhere else.</summary>
     public string Create(string playerName, string passwordStamp, TimeSpan lifetime)
     {
-        var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+        var token = SecretToken.Create();
         var now = _now();
-        var login = new WebLogin(KeyOf(token), playerName, passwordStamp, now, now + lifetime);
+        var login = new WebLogin(SecretToken.HashOf(token), playerName, passwordStamp, now, now + lifetime);
 
         lock (_lock)
         {
@@ -59,7 +57,7 @@ public sealed class WebSessionStore
         if (string.IsNullOrEmpty(token) || token.Length > 128)
             return null;
 
-        var key = KeyOf(token);
+        var key = SecretToken.HashOf(token);
         lock (_lock)
         {
             if (!_logins.TryGetValue(key, out var login))
@@ -78,6 +76,13 @@ public sealed class WebSessionStore
             _logins.Remove(key);
     }
 
-    private static string KeyOf(string token) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+    /// <summary>End every login of a player.</summary>
+    public void RevokeAll(string playerName)
+    {
+        lock (_lock)
+        {
+            foreach (var login in _logins.Values.Where(l => l.PlayerName.Equals(playerName, StringComparison.OrdinalIgnoreCase)).ToList())
+                _logins.Remove(login.Key);
+        }
+    }
 }

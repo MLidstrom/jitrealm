@@ -49,20 +49,19 @@ public sealed class GameServerLimitsTests : IAsyncLifetime
 
         using (var first = await TestPlayer.TelnetAsync(port))
         {
-            await first.ExpectAsync("(C)reate new player?");
+            await first.ExpectAsync("Email address:");
 
             using var second = await TestPlayer.TelnetAsync(port);
             await second.ExpectAsync("Too many connections.");
             await second.WaitForCloseAsync();
 
-            // An empty name ends the login
-            await first.SendAsync("l");
-            await first.SendAfterAsync("Enter player name:", "");
+            // An empty address ends the login
+            await first.SendAsync("");
             await first.WaitForCloseAsync();
         }
 
         using var third = await TestPlayer.TelnetAsync(port);
-        await third.ExpectAsync("(C)reate new player?");
+        await third.ExpectAsync("Email address:");
     }
 
     [Fact]
@@ -76,33 +75,26 @@ public sealed class GameServerLimitsTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AnAddressGetsThreeNewPlayersAnHourOverTelnetToo()
+    public async Task AccountsAreNotCreatedInTheTerminal()
     {
-        var port = Start();
-        foreach (var name in new[] { "First", "Second", "Third" })
-        {
-            using var player = await TestPlayer.TelnetAsync(port);
-            await player.SendAfterAsync("(C)reate new player?", "c");
-            await player.SendAfterAsync("Enter player name:", name);
-            await player.SendAfterAsync("Enter password:", "secret-pw");
-            await player.SendAfterAsync("Confirm password:", "secret-pw");
-            await player.ExpectAsync("The Test Hub");
-        }
+        _settings.Email.SiteUrl = "https://play.example.com";
+        using var player = await TestPlayer.TelnetAsync(Start());
 
-        using var fourth = await TestPlayer.TelnetAsync(port);
-        await fourth.SendAfterAsync("(C)reate new player?", "c");
-        await fourth.ExpectAsync("Too many new players from your address.");
+        await player.ExpectAsync("New here? Create an account in the web client: https://play.example.com");
     }
 
     [Fact]
-    public async Task ANewPlayerCannotTakeAVillagersName()
+    public async Task AWrongAddressAndAWrongPasswordLookTheSame()
     {
+        await TestPlayer.CreateAccountsAsync(_settings, "Tester");
         using var player = await TestPlayer.TelnetAsync(Start());
 
-        await player.SendAfterAsync("(C)reate new player?", "c");
-        await player.SendAfterAsync("Enter player name:", "Lily");
-
-        await player.ExpectAsync("That name is reserved.");
+        foreach (var address in new[] { "nobody@example.com", "tester@example.com" })
+        {
+            await player.SendAfterAsync("Email address:", address);
+            await player.SendAfterAsync("Password:", "not-the-password");
+            await player.ExpectAsync("Wrong email address or password.");
+        }
     }
 
     [Fact]

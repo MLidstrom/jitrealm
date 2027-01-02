@@ -16,7 +16,7 @@ of Millbrook can answer through a language model and remember the players they h
 - **Messaging** (v0.3): Tell, Say, Emote via IMudContext
 - **Callouts** (v0.4): CallOut, Every, CancelCallOut for scheduled method calls
 - **Persistence** (v0.5): Save/load world state to JSON, auto-save on shutdown, auto-load on startup
-- **Multi-user** (v0.6): Multiple concurrent players, sessions; telnet server (off by default); built-in SSH server (password, public key, account creation, post-quantum key exchange where the system supports it)
+- **Multi-user** (v0.6): Multiple concurrent players, sessions; telnet server (off by default); built-in SSH server (password, public key, post-quantum key exchange where the system supports it)
 - **Web client**: play in the browser, on desktop or phone, installable as an app; rooms with a floor plan are drawn as an isometric scene that everyone in the room shares (see below)
 - **Security** (v0.7): Sandboxed world code with blocked dangerous APIs, execution timeouts
 - **Living objects** (v0.8): ILiving interface, HP/damage/heal system, World/std/living.cs base class
@@ -27,7 +27,7 @@ of Millbrook can answer through a language model and remember the players they h
 - **NPCs & AI** (v0.13): MonsterBase/NPCBase classes, ISpawner interface, aggressive monsters, friendly NPCs
 - **Mudlib Polish** (v0.14): Command registry, social commands (shout/whisper/emotes), help system, RoomBase class
 - **Configuration** (v0.15): appsettings.json for driver settings (port, paths, combat, security, player defaults)
-- **Player Accounts** (v0.16): Login/registration with PBKDF2-SHA256 passwords (new passwords 8-128 characters), persistent player data (state, inventory, equipment, location)
+- **Player Accounts** (v0.16): Login with an email address, accounts created in the web client and confirmed by mail, forgotten password; PBKDF2-SHA256 passwords (new passwords 8-128 characters), persistent player data (state, inventory, equipment, location)
 - **Wizard Tools** (v0.17): Filesystem navigation (pwd, ls, cd, cat, more, edit), teleportation (goto), wizard homes, performance diagnostics (perf)
 - **Unified Commands** (v0.18): All commands use single CommandRegistry system, consistent behavior between console and telnet modes
 - **LLM-Powered NPCs**: seven villagers (Tom, Lily, Bertram, Barnaby, Greta, Cornelius and Maren) talk and act through a model in Ollama, local or cloud, and react to what happens in the room; an OpenAI-compatible server can be used for chat instead
@@ -102,6 +102,7 @@ dotnet run -- --server                        # Without the web client; needs Ss
 | `--port <num>` | `-p` | Telnet port, when telnet is enabled (default: 4000) |
 | `--bind <address>` | `-b` | Address telnet listens on (default: `127.0.0.1`, this machine only; `any` for all interfaces) |
 | `--set-password <player>` | | Change a player's password (asks for it without echo; stop the server first) |
+| `--set-email <player> <address>` | | Give a player an email address without a mail to confirm it (stop the server first) |
 | `--forget-player <player>` | | Erase a player from the NPC histories and summaries and exit (stop the server first) |
 | `--web` | | Start the server with the web client |
 | `--web-port <num>` | | Port of the web client (default: 8080) |
@@ -127,6 +128,27 @@ dotnet run -- --web               # Server with the web client on http://localho
 `"Web": { "Enabled": true }` in `appsettings.json` does the same as `--web`. It listens on `127.0.0.1`; for players on other machines put it behind a reverse proxy with TLS or give it a certificate ([SECURITY.md](SECURITY.md)). A player is in once: the newest browser takes over from an older one.
 
 The interface and the game text are in English. The interface's texts also exist in Swedish (`web/src/lib/i18n/sv.ts`), but there is no way to choose a language yet. Dark Blue is the default theme, and Daylight, Dusk and High contrast can be chosen.
+
+#### Accounts and mail
+
+A new player gives an email address, a name and a password in the web client, and the account is created when the link in the mail is used. The address is what one logs in with, in the web client and over SSH; the name is what others see. There is one player per address. **Forgot your password?** on the start page mails a link for choosing a new one. The **Account** page changes the address and deletes the account.
+
+Out of the box no mail is sent: each one is written to a file in `outbox/`, so you can open the link yourself. That only works for a server used from its own machine. A server that others can reach (`Web.BehindProxy`, or `Web.BindAddress` other than this machine) takes no new players until it can send mail through a mail service:
+
+```json
+"Email": {
+  "Delivery": "smtp",
+  "Host": "smtp.example.com",
+  "Port": 2587,
+  "UserName": "...",
+  "From": "game@example.com",
+  "SiteUrl": "https://play.example.com"
+}
+```
+
+The password goes in the environment variable `JITREALM_Email__Password`. The connection must offer STARTTLS. `SiteUrl` is where the links in the mail lead. The server does not start with half of this set.
+
+A player from before email addresses logs in with the name once more, gives an address and uses the link mailed to it. On a server that cannot send mail they keep using the name. The single-player console always uses names.
 
 #### A peaceful game
 
@@ -192,14 +214,14 @@ The server can also accept SSH logins (your player name with a password or a key
 
 On start the server prints `SSH listening on ...` and the host key fingerprint (`SHA256:...`). The key is created on first start in `hostkeys/` (gitignored) and stays the same after that; keep the file safe and check the fingerprint the first time you connect.
 
-- **OpenSSH:** `ssh -p 2222 yourname@localhost`
+- **OpenSSH:** `ssh -p 2222 -l you@example.com localhost` (the user name is your email address)
 - **PuTTY:** Connection type *SSH*, host and port 2222, then *Open*. Compare the fingerprint in the host key dialog with the one the server printed. Only a shell is offered: commands, SFTP and port forwarding are refused.
 
 Key exchange prefers the post-quantum hybrid `mlkem768x25519-sha256` when both sides support it (checked with OpenSSH 10.6 and PuTTY 0.85; Windows' bundled OpenSSH 9.5 is too old and falls back to a classical exchange).
 
-**New players.** `ssh new@host` (any password) starts account creation: pick a name and a password, and you are in. Next time log in with that name. "new" is a reserved name. Switch it off with `"Ssh": { "AllowRegistration": false }`; at most three new accounts per address and hour. `"Player": { "AllowRegistration": false }` takes no new players at all, over telnet, SSH and the web.
+**New players** create their account in the web client; `ssh new@host` answers with its address. At most three new accounts can be asked for per network address and hour. `"Player": { "AllowRegistration": false }` takes no new players at all.
 
-**Public-key login.** Log in once with your password and run `sshkey add <the line from your .pub file>` (also `sshkey list` and `sshkey remove <number>`; at most 10 keys). After that `ssh -i <key> -p 2222 yourname@host` logs in without a password. The server supports ECDSA (nistp256/384/521) and RSA keys, **not ed25519**, so create one with `ssh-keygen -t ecdsa`. Verified with OpenSSH 10.6; PuTTY needs the key converted to its own format, which is not tested here.
+**Public-key login.** Log in once with your password and run `sshkey add <the line from your .pub file>` (also `sshkey list` and `sshkey remove <number>`; at most 10 keys). After that `ssh -i <key> -p 2222 -l you@example.com host` logs in without a password. The server supports ECDSA (nistp256/384/521) and RSA keys, **not ed25519**, so create one with `ssh-keygen -t ecdsa`. Verified with OpenSSH 10.6; PuTTY needs the key converted to its own format, which is not tested here.
 
 **Limits.** Connections (in total and per address), login time, typed lines per second, new accounts, password guesses and LLM calls are capped; the settings and what they do are in [SECURITY.md](SECURITY.md).
 
@@ -448,6 +470,19 @@ Edit `appsettings.json` to customize driver settings:
     "TrustedProxies": [],
     "AllowedOrigins": [],
     "CertificatePath": ""
+  },
+  "Email": {
+    "Delivery": "file",
+    "OutboxDirectory": "outbox",
+    "Host": "",
+    "Port": 2587,
+    "UserName": "",
+    "From": "jitrealm@gothiaai.se",
+    "FromName": "JitRealm",
+    "SiteUrl": "",
+    "MaxPerAddressPerDay": 5,
+    "MaxPerSourcePerDay": 20,
+    "MaxPerDay": 200
   },
   "Ssh": {
     "Enabled": false,

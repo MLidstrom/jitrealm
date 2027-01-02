@@ -1,5 +1,6 @@
 using System.Net.Sockets;
 using JitRealm.Mud.Configuration;
+using JitRealm.Mud.Mailing;
 
 namespace JitRealm.Mud.Players;
 
@@ -18,9 +19,9 @@ public static class PasswordTool
         }
 
         // A running server would later save its copy of the account over the new password
-        if (await ServerIsRunningAsync(settings.Server.Port))
+        if (await ServerIsRunningAsync(settings.Server.Port) || await ServerIsRunningAsync(settings.Web.Port))
         {
-            Console.WriteLine($"A server is listening on port {settings.Server.Port}. Stop it first.");
+            Console.WriteLine("The server is running. Stop it first.");
             return 1;
         }
 
@@ -47,6 +48,42 @@ public static class PasswordTool
 
         await accounts.SetPasswordAsync(playerName, password);
         Console.WriteLine($"Password changed for '{playerName}'.");
+        return 0;
+    }
+
+    /// <summary>
+    /// <c>--set-email &lt;player&gt; &lt;address&gt;</c>: give an account an address without a mail to confirm it, for
+    /// whoever runs the server: a player who has lost the old one, or a character played by a program.
+    /// </summary>
+    public static async Task<int> SetEmailAsync(string playerName, string email, DriverSettings settings)
+    {
+        if (EmailAddress.Normalize(email) is not { } address)
+        {
+            Console.WriteLine("That is not an email address.");
+            return 1;
+        }
+
+        var accounts = new PlayerAccountService(settings);
+        if (!await accounts.PlayerExistsAsync(playerName))
+        {
+            Console.WriteLine($"There is no player named '{playerName}'.");
+            return 1;
+        }
+
+        // Another process than the server, which would not see the two locks that guard an account
+        if (await ServerIsRunningAsync(settings.Server.Port) || await ServerIsRunningAsync(settings.Web.Port))
+        {
+            Console.WriteLine("The server is running. Stop it first.");
+            return 1;
+        }
+
+        if (!await accounts.SetEmailAsync(playerName, address))
+        {
+            Console.WriteLine("That address belongs to another player.");
+            return 1;
+        }
+
+        Console.WriteLine($"'{playerName}' now logs in with the address.");
         return 0;
     }
 

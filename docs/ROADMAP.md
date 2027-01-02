@@ -549,9 +549,9 @@ An isometric scene above the text ([plan_graphical_client_2026-12-23.md](plan_gr
 
 ## Not built yet
 
-### Accounts with an email address
+### Mail from the test server
 
-Needed before registration is opened to everyone: log in with the email address instead of the player name, and confirm a new account from a link in an email (phase 6 of the [web plan](plan_web_mobile_client_2026-12-21.md)).
+Accounts with an email address are built (phase 6 of the [web plan](plan_web_mobile_client_2026-12-21.md)), but the mail is so far only written to files. Before registration is opened: a key from the mail service, DKIM checked, and the mail tried with Gmail, Outlook and iCloud.
 
 ### Wizard tools in the browser
 

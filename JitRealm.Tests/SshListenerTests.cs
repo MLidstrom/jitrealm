@@ -34,7 +34,7 @@ public sealed class SshListenerTests : IAsyncLifetime
         var settings = new DriverSettings();
         settings.Paths.PlayersDirectory = Path.Combine(_directory, "players");
         _accounts = new PlayerAccountService(settings);
-        await _accounts.CreateAccountAsync("alice", Password);
+        await _accounts.CreateAccountAsync("alice", Password, "alice@example.com");
         _bans = new BanManager(Path.Combine(_directory, "save"));
         _hostKey = SshHostKey.LoadOrCreate(Path.Combine(_directory, "hostkeys", "host.pem"));
         StartListener(new SshSettings());
@@ -60,11 +60,11 @@ public sealed class SshListenerTests : IAsyncLifetime
         settings.Port = _port;
         settings.BindAddress = "127.0.0.1";
         var authenticator = new PlayerAuthenticator(_accounts, () => _bans, new LoginThrottle());
-        _listener = new SshListener(settings, _hostKey, authenticator);
+        _listener = new SshListener(settings, _hostKey, authenticator, "https://play.example.com");
         _listener.Start();
     }
 
-    private SshClient Client(string user = "alice", string password = Password)
+    private SshClient Client(string user = "alice@example.com", string password = Password)
     {
         var client = new SshClient("127.0.0.1", _port, user, password);
         client.ConnectionInfo.Timeout = TimeSpan.FromSeconds(10);
@@ -145,7 +145,7 @@ public sealed class SshListenerTests : IAsyncLifetime
     public async Task APlayerLogsInWithAnAuthorizedKey()
     {
         var key = await AuthorizeNewRsaKeyAsync("alice");
-        using var client = new SshClient("127.0.0.1", _port, "alice", key);
+        using var client = new SshClient("127.0.0.1", _port, "alice@example.com", key);
         _disposables.Add(client);
 
         client.Connect();
@@ -160,7 +160,7 @@ public sealed class SshListenerTests : IAsyncLifetime
         await AuthorizeNewRsaKeyAsync("alice");
         using var rsa = RSA.Create(2048);
         var stranger = new PrivateKeyFile(new MemoryStream(Encoding.ASCII.GetBytes(rsa.ExportRSAPrivateKeyPem())));
-        using var client = new SshClient("127.0.0.1", _port, "alice", stranger);
+        using var client = new SshClient("127.0.0.1", _port, "alice@example.com", stranger);
         _disposables.Add(client);
 
         Assert.Throws<SshAuthenticationException>(() => client.Connect());
@@ -177,7 +177,7 @@ public sealed class SshListenerTests : IAsyncLifetime
         var signer = attacker.HostKeyAlgorithms.First(a => a.Name == "ssh-rsa");
         var forged = new ForgedKeySource(new ForgedAlgorithm("ssh-rsa", victimAlgorithm.Data, signer));
 
-        using var client = new SshClient(new ConnectionInfo("127.0.0.1", _port, "alice", new PrivateKeyAuthenticationMethod("alice", forged)));
+        using var client = new SshClient(new ConnectionInfo("127.0.0.1", _port, "alice@example.com", new PrivateKeyAuthenticationMethod("alice", forged)));
         _disposables.Add(client);
 
         Assert.Throws<SshAuthenticationException>(() => client.Connect());
@@ -199,16 +199,25 @@ public sealed class SshListenerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task TheUserNewLeadsToAccountCreation()
+    public void TheUserNewIsSentToTheWebClient()
     {
         using var client = Client("new", "anything");
+
+        var refused = Assert.ThrowsAny<SshException>(() => client.Connect());
+
+        Assert.Contains("https://play.example.com", refused.ToString());
+    }
+
+    [Fact]
+    public async Task APlayerWithAnAddressLogsInWithItAndNotWithTheName()
+    {
+        Assert.ThrowsAny<SshException>(() => Client("alice").Connect());
+
+        using var client = Client("Alice@Example.com");
         client.Connect();
         using var shell = client.CreateShellStream("xterm", 80, 24, 0, 0, 1024);
 
-        var login = await NextLoginAsync();
-
-        Assert.True(login.IsRegistration);
-        Assert.Equal("", login.PlayerName);
+        Assert.Equal("alice", (await NextLoginAsync()).PlayerName);
     }
 
     private static async Task<bool> DisconnectedWithinAsync(SshClient client, int seconds)
@@ -219,13 +228,11 @@ public sealed class SshListenerTests : IAsyncLifetime
         return !client.IsConnected;
     }
 
-    [Theory]
-    [InlineData("new")]
-    [InlineData("alice")]
-    public async Task AConnectionThatNeverOpensAShellIsClosed(string user)
+    [Fact]
+    public async Task AConnectionThatNeverOpensAShellIsClosed()
     {
         StartListener(new SshSettings { LoginTimeoutSeconds = 2 });
-        using var client = Client(user);
+        using var client = Client();
         client.Connect();
 
         Assert.True(await DisconnectedWithinAsync(client, 15));
@@ -242,15 +249,6 @@ public sealed class SshListenerTests : IAsyncLifetime
         await session.CloseAsync();
 
         Assert.True(await DisconnectedWithinAsync(client, 15));
-    }
-
-    [Fact]
-    public void RegistrationCanBeSwitchedOff()
-    {
-        StartListener(new SshSettings { AllowRegistration = false });
-        using var client = Client("new", "anything");
-
-        Assert.ThrowsAny<SshException>(() => client.Connect());
     }
 
     [Fact]
@@ -304,7 +302,7 @@ public sealed class SshListenerTests : IAsyncLifetime
     {
         var key = await AuthorizeNewRsaKeyAsync("alice");
         _bans.Ban("alice", "wizard", "test");
-        using var client = new SshClient("127.0.0.1", _port, "alice", key);
+        using var client = new SshClient("127.0.0.1", _port, "alice@example.com", key);
         _disposables.Add(client);
 
         Assert.Throws<SshAuthenticationException>(() => client.Connect());
@@ -393,7 +391,7 @@ public sealed class SshListenerTests : IAsyncLifetime
     [Fact]
     public void FileTransferIsRefused()
     {
-        using var sftp = new SftpClient("127.0.0.1", _port, "alice", Password);
+        using var sftp = new SftpClient("127.0.0.1", _port, "alice@example.com", Password);
         _disposables.Add(sftp);
 
         Assert.ThrowsAny<Exception>(() => sftp.Connect());

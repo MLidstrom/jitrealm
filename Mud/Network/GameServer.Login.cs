@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace JitRealm.Mud.Network;
 
-// Connections: telnet and SSH, logging in and creating players.
+// Connections: telnet and SSH, and logging in. Players are created in the web client.
 public sealed partial class GameServer
 {
     private void StartSsh()
@@ -16,7 +16,7 @@ public sealed partial class GameServer
 
         // A server that was asked for SSH but cannot offer it should not start half-way.
         var hostKey = SshHostKey.LoadOrCreate(_settings.Ssh.HostKeyPath);
-        _ssh = new SshListener(_settings.Ssh, hostKey, _authenticator);
+        _ssh = new SshListener(_settings.Ssh, hostKey, _authenticator, _settings.SiteUrl);
         _ssh.Start();
 
         Log.For("Ssh").LogInformation("SSH listening on {Address}:{Port}", _ssh.Address, _ssh.Port);
@@ -39,11 +39,10 @@ public sealed partial class GameServer
         {
             session.TerminalSize = login.Transport.WindowSize;
             session.EnableLineEditMode();
-            if (login.IsRegistration)
+            if (login.NeedsAddress)
             {
-                await session.WriteLineAsync("Creating a new player. Use the name you want, then log in with it next time.");
                 _ = CloseUnlessLoggedInAsync(session);
-                await HandleCreatePlayerAsync(session);
+                await AskForAddressAsync(session, login.PlayerName);
                 return;
             }
 
@@ -114,31 +113,7 @@ public sealed partial class GameServer
                 session.SupportsAnsi
             );
 
-            // Show login prompts below the banner
-            await WelcomeScreen.RenderLoginPromptAsync(
-                session.WriteAsync,
-                session.WriteLineAsync,
-                showCreateHint: !_accounts.AnyPlayersExist()
-            );
-
-            // Wait for choice (blocking read for login flow)
-            var choice = await session.ReadLineBlockingAsync();
-            if (choice is null)
-            {
-                await session.CloseAsync();
-                return;
-            }
-
-            choice = choice.Trim().ToLowerInvariant();
-
-            if (choice.StartsWith("c"))
-            {
-                await HandleCreatePlayerAsync(session);
-            }
-            else
-            {
-                await HandleLoginAsync(session);
-            }
+            await HandleLoginAsync(session);
         }
         catch (Exception ex)
         {
@@ -186,50 +161,23 @@ public sealed partial class GameServer
             return;
         }
 
-        const int maxAttempts = 3;
+        await session.WriteLineAsync($"New here? Create an account in the web client: {_settings.SiteUrl}");
+        await session.WriteLineAsync("Log in with your email address. An older player without one uses the name.");
 
-        // Get player name (retry instead of immediately disconnecting)
-        string? name = null;
+        const int maxAttempts = 3;
         for (var attempt = 1; attempt <= maxAttempts; attempt++)
         {
-            await session.WriteAsync("Enter player name: ");
-            name = await session.ReadLineBlockingAsync();
-            if (string.IsNullOrWhiteSpace(name))
+            await session.WriteAsync("Email address: ");
+            var login = await session.ReadLineBlockingAsync();
+            if (string.IsNullOrWhiteSpace(login))
             {
                 await session.WriteLineAsync("Goodbye!");
                 await session.CloseAsync();
                 return;
             }
-            name = name.Trim();
 
-            if (await _accounts.PlayerExistsAsync(name))
-                break;
-
-            name = null;
-            await session.WriteLineAsync("Player not found. Try again.");
-        }
-
-        if (name is null)
-        {
-            await session.WriteLineAsync("Too many failed attempts. Disconnecting.");
-            await session.CloseAsync();
-            return;
-        }
-
-        // Check if already logged in
-        if (_loggedInPlayers.Contains(name))
-        {
-            await session.WriteLineAsync("That player is already logged in. Disconnecting.");
-            await session.CloseAsync();
-            return;
-        }
-
-        // Get password (retry instead of immediately disconnecting)
-        string? password = null;
-        for (var attempt = 1; attempt <= maxAttempts; attempt++)
-        {
-            await session.WriteAsync("Enter password: ");
-            password = await ReadSecretAsync(session);
+            await session.WriteAsync("Password: ");
+            var password = await ReadSecretAsync(session);
             if (string.IsNullOrWhiteSpace(password))
             {
                 await session.WriteLineAsync("Goodbye!");
@@ -237,36 +185,67 @@ public sealed partial class GameServer
                 return;
             }
 
-            var result = await _authenticator.AuthenticateAsync(name, password, session.RemoteAddress);
-            if (result == LoginResult.Success)
+            var result = await _authenticator.AuthenticateAsync(login.Trim(), password, session.RemoteAddress);
+            switch (result.Result)
+            {
+                case LoginResult.Success when result.NeedsAddress:
+                    await AskForAddressAsync(session, result.PlayerName!);
+                    return;
+                case LoginResult.Success:
+                    await CompleteLoginAsync(session, result.PlayerName!);
+                    return;
+                case LoginResult.Banned:
+                    await session.WriteLineAsync("That player is banned. Disconnecting.");
+                    await session.CloseAsync();
+                    return;
+                case LoginResult.Throttled:
+                    await session.WriteLineAsync("Too many failed logins. Try again later.");
+                    await session.CloseAsync();
+                    return;
+            }
+
+            // Not which of the two: that would tell who plays here
+            await session.WriteLineAsync("Wrong email address or password.");
+        }
+
+        await session.WriteLineAsync("Too many failed attempts. Disconnecting.");
+        await session.CloseAsync();
+    }
+
+    /// <summary>
+    /// A player from before email addresses, who has logged in with the name: nothing more happens until
+    /// they have given an address and used the link that is mailed to it.
+    /// </summary>
+    private async Task AskForAddressAsync(TelnetSession session, string playerName)
+    {
+        await session.WriteLineAsync("Your player needs an email address. You log in with it from now on, and can get a new password if you forget yours.");
+
+        const int maxAttempts = 3;
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            await session.WriteAsync("Your email address: ");
+            var address = await session.ReadLineBlockingAsync();
+            if (string.IsNullOrWhiteSpace(address))
                 break;
 
-            if (result == LoginResult.Banned)
+            var request = await _emails.AskForAddressAsync(playerName, address, session.RemoteAddress);
+            if (request.Status == EmailRequestStatus.InvalidEmail)
             {
-                await session.WriteLineAsync("That player is banned. Disconnecting.");
-                await session.CloseAsync();
-                return;
+                await session.WriteLineAsync("That is not an email address.");
+                continue;
             }
 
-            if (result == LoginResult.Throttled)
+            await session.WriteLineAsync(request.Status switch
             {
-                await session.WriteLineAsync("Too many failed logins. Try again later.");
-                await session.CloseAsync();
-                return;
-            }
-
-            password = null;
-            await session.WriteLineAsync("Invalid password. Try again.");
+                EmailRequestStatus.Sent => "Check your email and open the link in it. Then log in with your email address.",
+                EmailRequestStatus.TooMany => "Too much mail has been asked for today. Try again tomorrow.",
+                _ => "This server cannot send mail right now. Try again later."
+            });
+            break;
         }
 
-        if (password is null)
-        {
-            await session.WriteLineAsync("Too many failed attempts. Disconnecting.");
-            await session.CloseAsync();
-            return;
-        }
-
-        await CompleteLoginAsync(session, name);
+        await session.WriteLineAsync("Goodbye!");
+        await session.CloseAsync();
     }
 
     /// <summary>
@@ -310,138 +289,5 @@ public sealed partial class GameServer
 
         // Create player in world
         await SetupPlayerInWorldAsync(session, accountData);
-    }
-
-    private async Task HandleCreatePlayerAsync(TelnetSession session)
-    {
-        await session.WriteLineAsync("");
-
-        if (!_settings.Player.AllowRegistration)
-        {
-            await session.WriteLineAsync("This server takes no new players.");
-            await session.CloseAsync();
-            return;
-        }
-
-        if (_authenticator.IsRegistrationBlocked(session.RemoteAddress))
-        {
-            await RefuseRegistrationAsync(session);
-            return;
-        }
-
-        const int maxAttempts = 3;
-
-        // Get player name (retry instead of disconnecting on typos)
-        string? name = null;
-        for (var attempt = 1; attempt <= maxAttempts; attempt++)
-        {
-            await session.WriteAsync("Enter player name: ");
-            name = await session.ReadLineBlockingAsync();
-            if (string.IsNullOrWhiteSpace(name))
-            {
-                await session.WriteLineAsync("Goodbye!");
-                await session.CloseAsync();
-                return;
-            }
-            name = name.Trim();
-
-            var nameError = PlayerAccountService.ValidateNewPlayerName(name, _settings.Server.ReservedNames);
-            if (nameError is not null)
-            {
-                await session.WriteLineAsync(nameError);
-                name = null;
-                continue;
-            }
-
-            if (await _accounts.PlayerExistsAsync(name))
-            {
-                _authenticator.RecordTakenName(session.RemoteAddress);
-                if (_authenticator.IsRegistrationBlocked(session.RemoteAddress))
-                {
-                    await RefuseRegistrationAsync(session);
-                    return;
-                }
-
-                await session.WriteLineAsync("That name is already taken. Try again.");
-                name = null;
-                continue;
-            }
-
-            break;
-        }
-
-        if (name is null)
-        {
-            await session.WriteLineAsync("Too many failed attempts. Disconnecting.");
-            await session.CloseAsync();
-            return;
-        }
-
-        // Get password (retry instead of disconnecting)
-        string? password = null;
-        for (var attempt = 1; attempt <= maxAttempts; attempt++)
-        {
-            await session.WriteAsync("Enter password: ");
-            password = await ReadSecretAsync(session);
-            if (string.IsNullOrWhiteSpace(password))
-            {
-                await session.WriteLineAsync("Goodbye!");
-                await session.CloseAsync();
-                return;
-            }
-
-            var passwordError = PlayerAccountService.ValidatePassword(password);
-            if (passwordError is not null)
-            {
-                await session.WriteLineAsync(passwordError);
-                password = null;
-                continue;
-            }
-
-            await session.WriteAsync("Confirm password: ");
-            var confirm = await ReadSecretAsync(session);
-            if (confirm != password)
-            {
-                await session.WriteLineAsync("Passwords don't match. Try again.");
-                password = null;
-                continue;
-            }
-
-            break;
-        }
-
-        if (password is null)
-        {
-            await session.WriteLineAsync("Too many failed attempts. Disconnecting.");
-            await session.CloseAsync();
-            return;
-        }
-
-        // Others may have registered while this one was typing: the registration checks again
-        var created = await _registration.RegisterAsync(name, password, session.RemoteAddress);
-        if (created.Status == RegistrationStatus.Blocked)
-        {
-            await RefuseRegistrationAsync(session);
-            return;
-        }
-        if (created.Account is not { } accountData || !_loggedInPlayers.Add(name))
-        {
-            await session.WriteLineAsync("That name is already taken. Disconnecting.");
-            await session.CloseAsync();
-            return;
-        }
-
-        await session.WriteLineAsync("");
-        await session.WriteLineAsync($"Welcome to the realm, {name}!");
-
-        // Create player in world (new player, no saved state)
-        await SetupPlayerInWorldAsync(session, accountData);
-    }
-
-    private static async Task RefuseRegistrationAsync(TelnetSession session)
-    {
-        Log.For("Server").LogWarning("[{SessionId}] Registration refused for {Address}", session.SessionId, session.RemoteAddress);
-        await session.WriteLineAsync("Too many new players from your address. Try again later.");
-        await session.CloseAsync();
     }
 }

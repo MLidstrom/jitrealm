@@ -85,6 +85,20 @@ WHERE id IN (
 ", cancellationToken, maxPerNpc);
     }
 
+    public async Task<int> ErasePlayerAsync(string playerName, CancellationToken cancellationToken = default)
+    {
+        // The name is put into a regular expression, so nothing but a name is let through
+        if (!NpcHistory.IsPlayerName(playerName))
+            return 0;
+
+        await using var cmd = _dataSource.CreateCommand(@"
+DELETE FROM npc_memories
+WHERE lower(subject_player) = lower($1) OR content ~* ('\y' || $1 || '\y');
+");
+        cmd.Parameters.AddWithValue(playerName);
+        return await cmd.ExecuteNonQueryAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<NpcMemory>> RecallAsync(NpcMemoryRecallQuery query, CancellationToken cancellationToken = default)
     {
         var topK = Math.Clamp(query.TopK <= 0 ? 10 : query.TopK, 0, 50);

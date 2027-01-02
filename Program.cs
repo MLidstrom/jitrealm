@@ -83,6 +83,21 @@ if (setPasswordAt >= 0)
     return;
 }
 
+// dotnet run -- --set-email <player> <address>: give an account an address and exit
+var setEmailAt = Array.IndexOf(args, "--set-email");
+if (setEmailAt >= 0)
+{
+    if (setEmailAt + 2 >= args.Length)
+    {
+        Console.WriteLine("Usage: --set-email <player> <address>");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    Environment.ExitCode = await JitRealm.Mud.Players.PasswordTool.SetEmailAsync(args[setEmailAt + 1], args[setEmailAt + 2], settings);
+    return;
+}
+
 var worldDir = DataPath.ResolveWorld(settings.Paths.WorldDirectory);
 Log.For("World").LogInformation("World directory: {Directory}", worldDir);
 var saveDir = DataPath.Resolve(settings.Paths.SaveDirectory);

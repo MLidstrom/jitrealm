@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import InstallButton from '#lib/components/InstallButton.svelte';
 	import ThemeSelect from '#lib/components/ThemeSelect.svelte';
 	import { t } from '#lib/i18n/index.ts';
@@ -21,6 +22,7 @@
 		<input type="checkbox" checked={settings.timestamps} onchange={(e) => settings.setTimestamps(e.currentTarget.checked)} />
 		{t.timestamps}
 	</label>
+	<div class="row"><a href={resolve('/account')}>{t.account.open}</a></div>
 	<div class="row">
 		<button onclick={signOut}>{t.signOut}</button>
 		<button onclick={() => dialog.close()}>{t.close}</button>

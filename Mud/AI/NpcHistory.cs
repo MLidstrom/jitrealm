@@ -143,7 +143,8 @@ public sealed class NpcHistory(WorldState state)
 
         // What is still queued must be in the database before it can be deleted
         await memorySystem.FlushEventsAsync(cancellationToken);
-        return await memorySystem.Events.ErasePlayerAsync(playerName, cancellationToken);
+        return await memorySystem.Events.ErasePlayerAsync(playerName, cancellationToken)
+            + await memorySystem.NpcMemory.ErasePlayerAsync(playerName, cancellationToken);
     }
 
     /// <summary>Whether a name can be searched for: letters and digits only, as player names are.</summary>

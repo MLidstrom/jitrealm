@@ -3,8 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Scene } from '../src/lib/protocol.ts';
 import { applySceneUpdate } from '../src/lib/scene.ts';
 import { roomBounds, toScreen } from '../src/lib/scene/projection.ts';
-import { command, password, playerName, register } from './helpers.ts';
-import { gamePort } from './server.ts';
+import { command, emailOf, mailedLink, password, playerName, register } from './helpers.ts';
+import { gamePort, webPort } from './server.ts';
 
 /** The scene as the server has told it, with everyone where they are now. */
 function watch(page: Page): { scene?: Scene; bubbles: string[] } {
@@ -55,20 +55,28 @@ async function leave(page: Page, seen: { scene?: Scene }, exit: string, to: stri
 	await expect(page.getByRole('img', { name: `Scene: ${to}` })).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
 }
 
+/** An account for someone who never opens a browser. */
+async function createAccount(name: string): Promise<void> {
+	const origin = `http://127.0.0.1:${webPort}`;
+	const post = async (path: string, body: object) => {
+		const response = await fetch(`${origin}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', origin }, body: JSON.stringify(body) });
+		expect(response.ok, path).toBe(true);
+	};
+	await post('/api/auth/register', { email: emailOf(name), name, password });
+	await post('/api/auth/confirm', { token: (await mailedLink(name)).split('#')[1] });
+}
+
 /** A player on telnet: what has been written to them, and a way to answer. */
 async function telnet(name: string): Promise<{ socket: Socket; text: () => string; say: (line: string) => void }> {
+	await createAccount(name);
 	const socket = connect(gamePort, '127.0.0.1');
 	let text = '';
 	socket.on('data', (data) => (text += data.toString('utf8')));
 	const say = (line: string) => void socket.write(`${line}\r\n`);
 	const asked = (what: RegExp) => expect.poll(() => text).toMatch(what);
-	await asked(/\(C\)reate/);
-	say('c');
-	await asked(/Enter player name/);
-	say(name);
-	await asked(/Enter password/);
-	say(password);
-	await asked(/Confirm password/);
+	await asked(/Email address: $/);
+	say(emailOf(name));
+	await asked(/Password: $/);
 	say(password);
 	await asked(/Welcome to Millbrook|Exits/);
 	return { socket, text: () => text, say };

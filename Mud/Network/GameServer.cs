@@ -2,6 +2,7 @@ using System.Diagnostics;
 using JitRealm.Mud.Commands;
 using JitRealm.Mud.Configuration;
 using JitRealm.Mud.Diagnostics;
+using JitRealm.Mud.Mailing;
 using JitRealm.Mud.Network.Ssh;
 using JitRealm.Mud.Persistence;
 using JitRealm.Mud.Players;
@@ -22,6 +23,8 @@ public sealed partial class GameServer
     private readonly PlayerAccountService _accounts;
     private readonly PlayerAuthenticator _authenticator;
     private readonly PlayerRegistration _registration;
+    private readonly AccountEmails _emails;
+    private readonly EmailOutbox _outbox;
     private SshListener? _ssh;
     private int _sshSessionCounter;
     private readonly IClock _clock;
@@ -55,8 +58,12 @@ public sealed partial class GameServer
         state.Fame = new HallOfFame(_accounts, state.AdventureEnabled);
         state.Reputation = new ReputationService(_accounts);
         _authenticator = new PlayerAuthenticator(_accounts, () => state.BanManager, new LoginThrottle(),
-            registrationsPerHour: settings.Player.MaxRegistrationsPerHour);
-        _registration = new PlayerRegistration(_accounts, _authenticator, settings.Server.ReservedNames, settings.Player.AllowRegistration);
+            registrationsPerHour: settings.Player.MaxRegistrationsPerHour, addressRequired: settings.EmailAvailable);
+        _outbox = EmailOutbox.Create(settings.Email);
+        _emails = new AccountEmails(_accounts, new TicketStore(Path.Combine(_accounts.PlayersDirectory, "emails", "tickets.dat")), _outbox,
+            new EmailQuota(settings.Email.MaxPerAddressPerDay, settings.Email.MaxPerSourcePerDay, settings.Email.MaxPerDay),
+            new AccountMail(settings.SiteUrl), settings.EmailAvailable);
+        _registration = new PlayerRegistration(_accounts, _authenticator, _emails, settings.Server.ReservedNames, settings.Player.AllowRegistration);
         _localCommands = new LocalCommandDispatcher(state);
         _commandRegistry = CommandFactory.CreateRegistry(state.AdventureEnabled);
         _commandDispatcher = new TelnetCommandDispatcher(state, _commandRegistry, CreateContextFor);
@@ -147,6 +154,11 @@ public sealed partial class GameServer
             Log.For("Server").LogInformation("Telnet is disabled (Server.TelnetEnabled=false).");
         }
         Log.For("Server").LogInformation("Players directory: {Directory}", _accounts.PlayersDirectory);
+        if (_settings.Web.Enabled && !_settings.EmailAvailable)
+            Log.For("Email").LogWarning("No mail can be sent (Email.Delivery is not \"smtp\"), so nobody can create an account and players without an address log in with their name.");
+        else if (_settings.Web.Enabled && !_settings.Email.UsesSmtp)
+            Log.For("Email").LogInformation("Mail is not sent but written to {Directory}", DataPath.Resolve(_settings.Email.OutboxDirectory));
+        await using var outbox = _outbox;
         await using var web = _web = _settings.Web.Enabled ? CreateWebGateway() : null;
         if (web is not null)
             await web.StartAsync();
@@ -170,6 +182,8 @@ public sealed partial class GameServer
                     foreach (var login in _ssh.TakePendingLogins())
                         OnSshLogin(login);
                 }
+                // Before new logins: a player who has just chosen a new password comes back at once
+                await EndSessionsAsync();
                 AcceptWebLogins();
 
                 Stage = "applying world changes";

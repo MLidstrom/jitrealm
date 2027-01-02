@@ -27,6 +27,8 @@ public sealed class GameServerTests : IAsyncLifetime
         settings.GameLoop.LoopDelayMs = 10;
         settings.GameLoop.AutoSaveIntervalMinutes = 0.005;
 
+        await TestPlayer.CreateAccountsAsync(settings, "Tester");
+
         var persistence = new WorldStatePersistence(new JsonPersistenceProvider(Path.Combine(_world.Root, "world.json")));
         _server = new GameServer(_world.State, persistence, settings);
         _running = _server.RunAsync(_stop.Token);
@@ -121,10 +123,7 @@ public sealed class GameServerTests : IAsyncLifetime
         await _world.SpawnAsync("Items/bread_loaf.cs", TestWorld.Hub);
 
         var player = await TestPlayer.TelnetAsync(_server.Port);
-        await player.SendAfterAsync("(C)reate new player?", "c");
-        await player.SendAfterAsync("Enter player name:", "Tester");
-        await player.SendAfterAsync("Enter password:", "secret-pw");
-        await player.SendAfterAsync("Confirm password:", "secret-pw");
+        await player.LogInAsync("Tester");
         await player.SendAfterAsync("The Test Hub", "look");
         await player.SendAfterAsync("The Test Hub", "get bread");
         return player;
@@ -134,9 +133,7 @@ public sealed class GameServerTests : IAsyncLifetime
     private async Task AssertStillCarriedAsync()
     {
         using var player = await TestPlayer.TelnetAsync(_server.Port);
-        await player.SendAfterAsync("(C)reate new player?", "l");
-        await player.SendAfterAsync("Enter player name:", "Tester");
-        await player.SendAfterAsync("Enter password:", "secret-pw");
+        await player.LogInAsync("Tester");
         await player.SendAfterAsync("The Test Hub", "inventory");
         await player.ExpectAsync("You are carrying:");
         var carried = await player.ReadUntilAsync("Total weight");

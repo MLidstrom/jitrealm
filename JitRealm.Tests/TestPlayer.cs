@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.RegularExpressions;
+using JitRealm.Mud.Configuration;
+using JitRealm.Mud.Players;
 using Xunit;
 
 namespace JitRealm.Tests;
@@ -40,6 +42,21 @@ internal sealed class TestPlayer : IDisposable
     /// deadlocks if both close at once.
     /// </summary>
     public static TestPlayer Ssh(Stream shell) => new(shell, "\r", null);
+
+    public const string Password = "secret-pw";
+
+    /// <summary>Accounts to log in to with <see cref="LogInAsync"/>.</summary>
+    public static async Task CreateAccountsAsync(DriverSettings settings, params string[] names)
+    {
+        foreach (var name in names)
+            await new PlayerAccountService(settings).CreateAccountAsync(name, Password, $"{name}@example.com".ToLowerInvariant());
+    }
+
+    public async Task LogInAsync(string name)
+    {
+        await SendAfterAsync("Email address:", $"{name}@example.com");
+        await SendAfterAsync("Password:", Password);
+    }
 
     /// <summary>A port nobody listens on at the moment.</summary>
     public static int FreePort()

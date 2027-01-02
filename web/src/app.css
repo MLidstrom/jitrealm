@@ -236,6 +236,7 @@ select {
 button,
 select,
 input[type='text'],
+input[type='email'],
 input[type='password'] {
 	min-height: 44px;
 	border: 1px solid var(--line-strong);

@@ -25,5 +25,5 @@ test('without a connection the offline page is shown, and the game is back when 
 
 	await context.setOffline(false);
 	await page.getByRole('link', { name: 'Try again' }).click();
-	await expect(page.getByRole('heading', { name: 'A world that remembers you.' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'JitRealm' })).toBeVisible();
 });

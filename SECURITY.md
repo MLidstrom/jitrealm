@@ -34,7 +34,7 @@ For remote players use the built-in SSH server (`Ssh.Enabled`, see the README). 
 exec, SFTP and port forwarding are refused, one shell per connection. Logins share the telnet rules:
 bans are enforced and repeated wrong passwords are throttled per address. The host key is stored in
 `hostkeys/` (gitignored); players should verify its fingerprint on first connect, and anyone who gets
-the key file can impersonate the server. Anyone can create an account over SSH by connecting as the reserved user `new` (any password), like on telnet; `Ssh.AllowRegistration=false` turns that off, and each address gets at most three new accounts per hour. Players can also authorize ECDSA or RSA public keys with the in-game `sshkey` command (stored in the account file, at most 10); the SSH library verifies the client's signature, and a test checks that offering someone else's public key without owning it is refused. Failed key offers are not counted towards the guessing limit, because public keys cannot be guessed, but each connection may offer at most 20.
+the key file can impersonate the server. The user name is the player's email address. No account can be created over SSH or telnet. Players can also authorize ECDSA or RSA public keys with the in-game `sshkey` command (stored in the account file, at most 10); the SSH library verifies the client's signature, and a test checks that offering someone else's public key without owning it is refused. Failed key offers are not counted towards the guessing limit, because public keys cannot be guessed, but each connection may offer at most 20.
 
 Telnet-only alternative: keep JitRealm on `127.0.0.1` and terminate TLS in a proxy that listens on
 the public address. With stunnel (server mode):
@@ -64,7 +64,7 @@ machines can reach sets `Secure` cookies, which browsers do not send back over H
 does not work there by design.
 
 - Who may log in and who may be created is decided by the same code as for telnet and SSH: bans,
-  throttling, three new accounts per address and hour, the name and password rules.
+  throttling, three new accounts per network address and hour, the name and password rules.
 - A login is a random 256-bit token in an `HttpOnly`, `SameSite=Lax` cookie; the server keeps only
   its hash, in memory. It lasts `Web.SessionHours` (12), or `Web.RememberMeDays` (30), at most five per
   account. Logging out, a restart, a changed password or a ban ends it. A player is in once: the
@@ -81,6 +81,31 @@ does not work there by design.
   the scene (its door is sent as wall), speech bubbles follow `ignore`, `whisper` and `chat` make
   none, and a quiet room has no scene. Positions have no effect on the game's rules.
 
+## Email addresses and the links in the mail
+
+- Players log in with their email address. It is unique, kept in the account file, and shown only to
+  its owner. It is not given to other players, NPCs or the language model, and not written to the log;
+  a failed mail is logged by its kind and the type of the error.
+- An account is created when the link in the mail is used, not before. The link opens a page with a
+  button, since some mail programs open links by themselves.
+- Registration and "forgot password" answer the same whether or not the address has an account; its
+  owner gets a mail that says so. The time the answer takes is not meant to tell either.
+- A link holds a random 256-bit secret after the `#`, which browsers do not send to servers. Only its
+  hash is stored (`players/emails/tickets.dat`). It works once: for 24 hours, or one hour for a
+  password. Changing the password makes the links mailed before it worthless.
+- A new address for an existing player is confirmed with the link and the password, so a mistyped
+  address does not give a stranger the player. The old address is told.
+- A new password from a link ends every login of the player, also one that is in the game.
+  SSH keys stay: check them with `sshkey list` if someone else has been in.
+- Mail is limited to 5 to an address, 20 asked for from a network address and 200 in all per 24 hours
+  (`Email.MaxPer...`), counted in memory, so a restart starts over.
+- The links start with `Email.SiteUrl` and never with the host name of a request, which anyone can choose.
+- The mail service's password belongs in `JITREALM_Email__Password`. Nothing is sent without TLS.
+- With `Email.Delivery=file` the mail is written to `outbox/` (gitignored): links in it log in, so treat it
+  like `players/`. A server open to others does not use it, and takes no new players until it can send.
+- Deleting an account removes its folder, what the NPCs remember of the player, and the address. Letters to
+  other players stay with them. Wizards' accounts are deleted by hand.
+
 ## Limits on connections
 
 - Telnet accepts at most `Server.MaxConnections` (100) connections at once; SSH has `Ssh.MaxConnections`.
@@ -90,7 +115,7 @@ does not work there by design.
 - Telnet and SSH run five typed lines a second after a burst of twenty; the rest wait.
 - A connection that has not logged in within `Server.LoginTimeoutSeconds` (120) is closed.
 - A typed line is cut at 4096 characters, and the server stops reading from a client while 100 of its lines wait.
-- Each address gets at most three new accounts per hour, over telnet and SSH alike. The local console is not limited.
+- Each network address can ask for at most three new accounts per hour. The local console is not limited.
   Ten tries at a taken name within an hour stop registration from the address as well.
   `Player.AllowRegistration=false` takes no new players at all.
 - IPv6 addresses are counted by their /64 network in the login and registration limits.
@@ -122,7 +147,7 @@ readable and writable by the server's user only.
 ## Logs
 
 `save/server.log` is a copy of what the server writes to the console: start-up, warnings, errors, and logins
-with player names and addresses. It never holds passwords (the database password is masked). It is
+with player names and network addresses (never email addresses). It never holds passwords (the database password is masked). It is
 kept to `ServerLog.MaxMegabytes` (20) plus one older file; treat it as private like `players/`.
 
 `Llm.DebugEnabled` is off by default. When on, `llm_debug.log` holds NPC prompts and answers,

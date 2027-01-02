@@ -114,10 +114,10 @@ public sealed class SshPublicKeyTests : IDisposable
         SshPublicKey.TryParse(Ed25519Line(1), out var good);
         SshPublicKey.TryParse(Ed25519Line(2), out var other);
 
-        Assert.Equal(LoginResult.Success, await authenticator.AuthenticateKeyAsync("alice", good.Blob, "1.2.3.4"));
-        Assert.Equal(LoginResult.InvalidCredentials, await authenticator.AuthenticateKeyAsync("alice", other.Blob, "1.2.3.4"));
-        Assert.Equal(LoginResult.InvalidCredentials, await authenticator.AuthenticateKeyAsync("bob", good.Blob, "1.2.3.4"));
-        Assert.Equal(LoginResult.InvalidCredentials, await authenticator.AuthenticateKeyAsync("../alice", good.Blob, "1.2.3.4"));
+        Assert.Equal(LoginResult.Success, (await authenticator.AuthenticateKeyAsync("alice", good.Blob, "1.2.3.4")).Result);
+        Assert.Equal(LoginResult.InvalidCredentials, (await authenticator.AuthenticateKeyAsync("alice", other.Blob, "1.2.3.4")).Result);
+        Assert.Equal(LoginResult.InvalidCredentials, (await authenticator.AuthenticateKeyAsync("bob", good.Blob, "1.2.3.4")).Result);
+        Assert.Equal(LoginResult.InvalidCredentials, (await authenticator.AuthenticateKeyAsync("../alice", good.Blob, "1.2.3.4")).Result);
     }
 
     [Fact]
@@ -129,6 +129,6 @@ public sealed class SshPublicKeyTests : IDisposable
         var authenticator = new PlayerAuthenticator(accounts, () => null, new LoginThrottle());
         SshPublicKey.TryParse(Ed25519Line(7), out var carolsKey);
 
-        Assert.Equal(LoginResult.InvalidCredentials, await authenticator.AuthenticateKeyAsync("alice", carolsKey.Blob, null));
+        Assert.Equal(LoginResult.InvalidCredentials, (await authenticator.AuthenticateKeyAsync("alice", carolsKey.Blob, null)).Result);
     }
 }

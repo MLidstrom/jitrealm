@@ -5,10 +5,14 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using JitRealm.Mud.Configuration;
 using JitRealm.Mud.Diagnostics;
+using JitRealm.Mud.Mailing;
 using JitRealm.Mud.Persistence;
 using Microsoft.Extensions.Logging;
 
 namespace JitRealm.Mud.Players;
+
+/// <summary>A password as it is stored.</summary>
+public sealed record PasswordSecret(string Hash, string Salt);
 
 /// <summary>
 /// Service for managing player accounts - creation, authentication, and persistence.
@@ -182,26 +186,124 @@ public sealed class PlayerAccountService
         return null;
     }
 
-    /// <summary>
-    /// Create a new player account.
-    /// </summary>
-    public async Task<PlayerAccountData> CreateAccountAsync(string name, string password)
+    /// <summary>Hash a password the way it is stored.</summary>
+    public static async Task<PasswordSecret> HashPasswordAsync(string password)
     {
         var salt = GenerateSalt();
-        var hash = await HashingAsync(() => HashPassword(password, salt));
+        return new PasswordSecret(await HashingAsync(() => HashPassword(password, salt)), salt);
+    }
 
-        var account = new PlayerAccountData
+    /// <summary>
+    /// Create a new player account. Without an address the player logs in with the name.
+    /// </summary>
+    public async Task<PlayerAccountData> CreateAccountAsync(string name, string password, string? email = null) =>
+        await TryCreateAccountAsync(name, await HashPasswordAsync(password), email)
+        ?? throw new InvalidOperationException("That name or address is taken.");
+
+    /// <summary>Create a player whose password is already hashed. Null when the name or the address is taken.</summary>
+    public async Task<PlayerAccountData?> TryCreateAccountAsync(string name, PasswordSecret password, string? email)
+    {
+        await EmailLock.WaitAsync();
+        try
         {
-            Name = name,
-            PasswordHash = hash,
-            PasswordSalt = salt,
-            CreatedAt = DateTimeOffset.UtcNow,
-            LastLogin = DateTimeOffset.UtcNow,
-            IsWizard = false
-        };
+            if (await PlayerExistsAsync(name) || email is not null && await FindByEmailAsync(email) is not null)
+                return null;
 
-        await SavePlayerDataAsync(name, account);
-        return account;
+            var account = new PlayerAccountData
+            {
+                Name = name,
+                Email = email,
+                PasswordHash = password.Hash,
+                PasswordSalt = password.Salt,
+                CreatedAt = DateTimeOffset.UtcNow,
+                LastLogin = DateTimeOffset.UtcNow,
+                IsWizard = false
+            };
+
+            // First the index: an entry without an account means nothing, an account without one cannot log in
+            if (email is not null)
+                await AtomicFile.WriteTextAsync(EmailIndexPath(email), name);
+            await SavePlayerDataAsync(name, account);
+            return account;
+        }
+        finally
+        {
+            EmailLock.Release();
+        }
+    }
+
+    // One for all instances: an address belongs to one player, also when two ask for it at once
+    private static readonly SemaphoreSlim EmailLock = new(1, 1);
+
+    // One small file per address, named by its hash, holding the player's name. Not .json, which is what
+    // the accounts are found by. The account decides: an entry that does not agree with it counts for nothing.
+    private string EmailIndexPath(string email) =>
+        Path.Combine(_playersDirectory, "emails", SecretToken.HashOf(email) + ".txt");
+
+    /// <summary>The account that logs in with an address, or null.</summary>
+    public async Task<PlayerAccountData?> FindByEmailAsync(string email)
+    {
+        if (EmailAddress.Normalize(email) is not { } address)
+            return null;
+
+        var path = EmailIndexPath(address);
+        if (!File.Exists(path))
+            return null;
+
+        var account = await LoadPlayerDataAsync((await File.ReadAllTextAsync(path)).Trim());
+        return account?.Email == address ? account : null;
+    }
+
+    /// <summary>
+    /// Give an account a confirmed address in place of the one it had. False when it belongs to
+    /// another player or there is no such account.
+    /// </summary>
+    public async Task<bool> SetEmailAsync(string name, string email)
+    {
+        var address = EmailAddress.Normalize(email) ?? throw new ArgumentException("Not an email address.", nameof(email));
+        await EmailLock.WaitAsync();
+        try
+        {
+            if (await LoadPlayerDataAsync(name) is not { } account)
+                return false;
+            if (await FindByEmailAsync(address) is { } owner)
+                return owner.Name.Equals(account.Name, StringComparison.OrdinalIgnoreCase);
+
+            await AtomicFile.WriteTextAsync(EmailIndexPath(address), account.Name);
+            var old = account.Email;
+            if (!await UpdateAsync(name, a => a.Email = address))
+                return false;
+            if (old is not null)
+                File.Delete(EmailIndexPath(old));
+            return true;
+        }
+        finally
+        {
+            EmailLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Delete an account and everything in the player's folder. The player must be out of the world.
+    /// </summary>
+    public async Task<bool> DeleteAccountAsync(string name)
+    {
+        await EmailLock.WaitAsync();
+        try
+        {
+            return await LockedAsync(name, async () =>
+            {
+                if (await ReadAsync(name) is { Email: { } email })
+                    File.Delete(EmailIndexPath(email));
+
+                Directory.Delete(GetPlayerDirectory(name), recursive: true);
+                return true;
+            }, missing: false);
+        }
+        finally
+        {
+            EmailLock.Release();
+        }
     }
 
     /// <summary>
@@ -209,12 +311,11 @@ public sealed class PlayerAccountService
     /// </summary>
     public async Task SetPasswordAsync(string name, string password)
     {
-        var salt = GenerateSalt();
-        var hash = await HashingAsync(() => HashPassword(password, salt));
+        var secret = await HashPasswordAsync(password);
         var found = await UpdateAsync(name, account =>
         {
-            account.PasswordSalt = salt;
-            account.PasswordHash = hash;
+            account.PasswordSalt = secret.Salt;
+            account.PasswordHash = secret.Hash;
         });
 
         if (!found)
@@ -222,7 +323,7 @@ public sealed class PlayerAccountService
     }
 
     /// <summary>
-    /// The SSH user name that starts account creation, so no player may have it.
+    /// The SSH user name that once started account creation and now points to the web client, so no player may have it.
     /// </summary>
     public const string ReservedRegistrationName = "new";
 
@@ -234,7 +335,7 @@ public sealed class PlayerAccountService
     public async Task<IReadOnlyList<SshPublicKey>> GetSshKeysAsync(string name) =>
         KeysOf(await LoadPlayerDataAsync(name));
 
-    private static List<SshPublicKey> KeysOf(PlayerAccountData? account)
+    internal static List<SshPublicKey> KeysOf(PlayerAccountData? account)
     {
         var keys = new List<SshPublicKey>();
         foreach (var line in account?.SshPublicKeys ?? new List<string>())
@@ -288,9 +389,14 @@ public sealed class PlayerAccountService
     /// Validate player credentials.
     /// </summary>
     /// <returns>True if credentials are valid.</returns>
-    public async Task<bool> ValidateCredentialsAsync(string name, string password)
+    public async Task<bool> ValidateCredentialsAsync(string name, string password) =>
+        await VerifyAsync(await LoadPlayerDataAsync(name), password);
+
+    /// <summary>
+    /// Whether it is the account's password. Takes as long when there is no account.
+    /// </summary>
+    public async Task<bool> VerifyAsync(PlayerAccountData? account, string password)
     {
-        var account = await LoadPlayerDataAsync(name);
         if (account is null)
         {
             // As slow as for a wrong password, so the time does not tell which names exist
@@ -303,19 +409,19 @@ public sealed class PlayerAccountService
 
         if (needsUpgrade)
         {
+            var name = account.Name;
             try
             {
                 var checkedHash = account.PasswordHash;
-                var salt = GenerateSalt();
-                var hash = await HashingAsync(() => HashPassword(password, salt));
+                var upgraded = await HashPasswordAsync(password);
                 await UpdateAsync(name, current =>
                 {
                     // Not if the password was changed since it was checked
                     if (current.PasswordHash != checkedHash)
                         return;
 
-                    current.PasswordSalt = salt;
-                    current.PasswordHash = hash;
+                    current.PasswordSalt = upgraded.Salt;
+                    current.PasswordHash = upgraded.Hash;
                 });
             }
             catch (Exception ex)

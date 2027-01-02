@@ -101,22 +101,4 @@ public static class WelcomeScreen
 
         await writeAsync(sb.ToString());
     }
-
-    /// <summary>
-    /// Render just the login/create prompt below the welcome screen.
-    /// </summary>
-    public static async Task RenderLoginPromptAsync(
-        Func<string, Task> writeAsync,
-        Func<string, Task> writeLineAsync,
-        bool showCreateHint = false)
-    {
-        if (showCreateHint)
-        {
-            await writeLineAsync("No player accounts found. Choose (C) to create your first character.");
-            await writeLineAsync("");
-        }
-
-        await writeLineAsync("(L)ogin or (C)reate new player?");
-        await writeAsync("> ");
-    }
 }

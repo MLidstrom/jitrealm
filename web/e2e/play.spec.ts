@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { command, password, playerName, register } from './helpers.ts';
+import { command, logIn, password, playerName, register } from './helpers.ts';
 
 test('a new player registers, plays, walks, signs out and signs in again', async ({ page }) => {
 	const name = playerName();
@@ -29,13 +29,11 @@ test('a new player registers, plays, walks, signs out and signs in again', async
 	await expect(page).toHaveURL(/\/play$/);
 	await expect(page.getByRole('combobox', { name: 'Command' })).toBeEnabled();
 
-	// Sign out, then in again with the same name
+	// Sign out, then in again with the address
 	await page.getByRole('button', { name: 'Settings' }).click();
 	await page.getByRole('button', { name: 'Sign out' }).click();
 	await expect(page).toHaveURL(/\/$/);
-	await page.getByLabel('Name', { exact: true }).fill(name);
-	await page.getByLabel('Password', { exact: true }).fill(password);
-	await page.locator('form').getByRole('button', { name: 'Log in' }).click();
+	await logIn(page, name);
 	await expect(page).toHaveURL(/\/play$/);
 	await expect(page.getByRole('combobox', { name: 'Command' })).toBeEnabled();
 
@@ -51,10 +49,8 @@ test('a new player registers, plays, walks, signs out and signs in again', async
 
 test('a wrong password is refused with a message', async ({ page }) => {
 	await page.goto('/');
-	await page.getByLabel('Name', { exact: true }).fill('nobodyhere');
-	await page.getByLabel('Password', { exact: true }).fill('not the password');
-	await page.locator('form').getByRole('button', { name: 'Log in' }).click();
-	await expect(page.getByRole('alert')).toHaveText('Wrong name or password.');
+	await logIn(page, 'nobodyhere', 'not the password');
+	await expect(page.getByRole('alert')).toHaveText('Wrong email address or password.');
 	await expect(page).toHaveURL(/\/$/);
 });
 
@@ -195,11 +191,17 @@ test('below three columns the panels are drawers and the exits are under the tex
 test('a new player gets the dark blue theme, and a choice made earlier stays', async ({ page }) => {
 	await page.goto('/');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'darkblue');
-	await page.getByRole('combobox', { name: 'Theme' }).selectOption('daylight');
-	await page.reload();
+	await register(page, playerName());
+	await page.getByRole('button', { name: 'Got it' }).click();
+	await page.getByRole('button', { name: 'Settings' }).click();
+	const settings = page.getByRole('dialog', { name: 'Settings' });
+	const theme = settings.getByRole('combobox', { name: 'Theme' });
+	// The two lists lie in one row
+	expect((await theme.boundingBox())?.y).toBe((await settings.getByRole('combobox', { name: 'Text size' }).boundingBox())?.y);
+	await theme.selectOption('daylight');
+	await page.goto('/');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'daylight');
 });
-
 
 test('the menus work with the keyboard and each choice does something', async ({ page }) => {
 	await page.setViewportSize({ width: 1536, height: 1024 });
@@ -267,13 +269,6 @@ test('on a phone the menus are behind one button', async ({ page }) => {
 
 test('the theme the first client wrote by itself does not count as a choice', async ({ page }) => {
 	await page.addInitScript(() => localStorage.setItem('millbrook.theme', 'system'));
-	await page.setViewportSize({ width: 1600, height: 900 });
 	await page.goto('/');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'darkblue');
-
-	// The two lists lie in one row
-	const theme = await page.getByRole('combobox', { name: 'Theme' }).boundingBox();
-	const size = await page.getByRole('combobox', { name: 'Text size' }).boundingBox();
-	expect(theme?.y).toBe(size?.y);
-	await page.screenshot({ path: 'test-results/screens/landing-wide.png' });
 });

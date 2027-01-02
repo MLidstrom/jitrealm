@@ -7,8 +7,11 @@ namespace JitRealm.Mud.Network.Web;
 /// What the web server needs of the game. All of it is safe to use from a request's thread; the world
 /// is not here, because it belongs to the game loop.
 /// </summary>
+/// <param name="EndSession">Take a player out of the world, and delete the account when asked to. Done by the game loop; the task ends when it has.</param>
 public sealed record WebServices(
     PlayerAccountService Accounts,
     PlayerAuthenticator Authenticator,
     PlayerRegistration Registration,
-    CommandRegistry Commands);
+    AccountEmails Emails,
+    CommandRegistry Commands,
+    Func<string, bool, Task> EndSession);

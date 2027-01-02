@@ -1,7 +1,7 @@
 {
 	"name": "JitRealm",
 	"short_name": "JitRealm",
-	"description": "A text MUD where NPCs keep memories of your conversations.",
+	"description": "A game in your browser, where the villagers remember what you tell them.",
 	"start_url": "/play",
 	"scope": "/",
 	"display": "standalone",

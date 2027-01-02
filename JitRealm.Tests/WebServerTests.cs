@@ -14,7 +14,7 @@ using Xunit;
 namespace JitRealm.Tests;
 
 /// <summary>A real server with the web on a free port, used as a browser would.</summary>
-public sealed class WebServerTests : IAsyncLifetime
+public sealed partial class WebServerTests : IAsyncLifetime
 {
     private const string Cellar = "Rooms/cellar.cs";
     private const string Password = "secret-pw";
@@ -53,6 +53,7 @@ public sealed class WebServerTests : IAsyncLifetime
         _settings.Web.StaticPath = Path.Combine(_world.Root, "site");
         _settings.Paths.PlayersDirectory = Path.Combine(_world.Root, "players");
         _settings.Paths.StartRoom = Cellar;
+        _settings.Email.OutboxDirectory = Outbox;
         _settings.GameLoop.LoopDelayMs = 10;
 
         var persistence = new WorldStatePersistence(new JsonPersistenceProvider(Path.Combine(_world.Root, "world.json")));
@@ -76,8 +77,8 @@ public sealed class WebServerTests : IAsyncLifetime
     public async Task ANewPlayerCanRegisterAndPlay()
     {
         using var browser = Browser();
-        var response = await browser.PostAsync("/api/auth/register", "Tester");
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var response = await browser.RegisterAsync("Tester");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var cookie = response.Headers.GetValues("Set-Cookie").Single();
         Assert.StartsWith("jitrealmsid=", cookie);
         Assert.Contains("httponly", cookie);
@@ -146,7 +147,7 @@ public sealed class WebServerTests : IAsyncLifetime
         _settings.Paths.StartRoom = "Rooms/loft.cs";
 
         using var browser = Browser();
-        await browser.PostAsync("/api/auth/register", "Tester");
+        await browser.RegisterAsync("Tester");
         using var socket = await browser.ConnectAsync();
         var auth = await socket.ExpectAsync("auth");
         Assert.Contains("scene", auth.GetProperty("features").EnumerateArray().Select(f => f.GetString()));
@@ -207,7 +208,7 @@ public sealed class WebServerTests : IAsyncLifetime
         const string chosen = "woman_normal;skin=dark;face=2;hair=braid/black;beard=none;glasses=none;top=shirt/plum;bottom=skirt/grey;feet=boots/brown";
         _world.CopyFromRepo("data/looks.json");
         using var browser = Browser();
-        await browser.PostAsync("/api/auth/register", "Tester");
+        await browser.RegisterAsync("Tester");
 
         using (var socket = await browser.ConnectAsync())
         {
@@ -275,7 +276,7 @@ public sealed class WebServerTests : IAsyncLifetime
             """);
         _settings.Paths.StartRoom = "Rooms/loft.cs";
         using var browser = Browser();
-        await browser.PostAsync("/api/auth/register", "Tester");
+        await browser.RegisterAsync("Tester");
         using var socket = await browser.ConnectAsync();
         var view = new SceneView(socket);
         await view.UntilAsync(() => view.You is not null);
@@ -323,9 +324,9 @@ public sealed class WebServerTests : IAsyncLifetime
         _settings.Paths.StartRoom = "Rooms/loft.cs";
 
         using var first = Browser();
-        await first.PostAsync("/api/auth/register", "Alpha");
+        await first.RegisterAsync("Alpha");
         using var second = Browser();
-        await second.PostAsync("/api/auth/register", "Bravo");
+        await second.RegisterAsync("Bravo");
 
         using var alpha = await first.ConnectAsync();
         var one = new SceneView(alpha);
@@ -428,9 +429,9 @@ public sealed class WebServerTests : IAsyncLifetime
     public async Task AFriendWhoComesOnlineShowsInTheStateWithTheirPlace()
     {
         using var first = Browser();
-        await first.PostAsync("/api/auth/register", "Alpha");
+        await first.RegisterAsync("Alpha");
         using var second = Browser();
-        await second.PostAsync("/api/auth/register", "Bravo");
+        await second.RegisterAsync("Bravo");
 
         using var alpha = await first.ConnectAsync();
         var start = (await alpha.ExpectAsync("state", m => m.GetProperty("state").TryGetProperty("room", out _))).GetProperty("state");
@@ -450,7 +451,7 @@ public sealed class WebServerTests : IAsyncLifetime
     public async Task QuitClosesTheConnectionAndTheNameIsFreeAgain()
     {
         using var browser = Browser();
-        await browser.PostAsync("/api/auth/register", "Tester");
+        await browser.RegisterAsync("Tester");
         using (var first = await browser.ConnectAsync())
         {
             await first.ExpectAsync("state");
@@ -466,7 +467,7 @@ public sealed class WebServerTests : IAsyncLifetime
     public async Task TheMapRemembersTheRoomsOfEarlierVisits()
     {
         using var browser = Browser();
-        await browser.PostAsync("/api/auth/register", "Tester");
+        await browser.RegisterAsync("Tester");
         using (var first = await browser.ConnectAsync())
         {
             await first.ExpectAsync("state");
@@ -498,7 +499,7 @@ public sealed class WebServerTests : IAsyncLifetime
     public async Task APageThatIsReloadedGetsBackIn()
     {
         using var browser = Browser();
-        await browser.PostAsync("/api/auth/register", "Tester");
+        await browser.RegisterAsync("Tester");
         using (var first = await browser.ConnectAsync())
         {
             await first.ExpectAsync("state");
@@ -513,7 +514,7 @@ public sealed class WebServerTests : IAsyncLifetime
     public async Task TheNewestBrowserTakesOver()
     {
         using var browser = Browser();
-        await browser.PostAsync("/api/auth/register", "Tester");
+        await browser.RegisterAsync("Tester");
         using var first = await browser.ConnectAsync();
         await first.ExpectAsync("state");
 
@@ -529,7 +530,7 @@ public sealed class WebServerTests : IAsyncLifetime
     public async Task LoggingOutEndsTheSessionAndItsConnection()
     {
         using var browser = Browser();
-        await browser.PostAsync("/api/auth/register", "Tester");
+        await browser.RegisterAsync("Tester");
         using var socket = await browser.ConnectAsync();
         await socket.ExpectAsync("state");
 
@@ -545,7 +546,7 @@ public sealed class WebServerTests : IAsyncLifetime
     public async Task AChangedPasswordEndsTheSession()
     {
         using var browser = Browser();
-        await browser.PostAsync("/api/auth/register", "Tester");
+        await browser.RegisterAsync("Tester");
         await new PlayerAccountService(_settings).SetPasswordAsync("Tester", "another-pw");
 
         using var socket = await browser.ConnectAsync();
@@ -557,7 +558,7 @@ public sealed class WebServerTests : IAsyncLifetime
     public async Task ThePasswordCommandTellsTheClientToHideTheInput()
     {
         using var browser = Browser();
-        await browser.PostAsync("/api/auth/register", "Tester");
+        await browser.RegisterAsync("Tester");
         using var socket = await browser.ConnectAsync();
         await socket.ExpectAsync("state");
 
@@ -570,7 +571,7 @@ public sealed class WebServerTests : IAsyncLifetime
     public async Task TheFullScreenEditorIsNotOffered()
     {
         using var browser = Browser();
-        await browser.PostAsync("/api/auth/register", "Tester");
+        await browser.RegisterAsync("Tester");
         await new PlayerAccountService(_settings).UpdateAsync("Tester", a => a.IsWizard = true);
         using var socket = await browser.ConnectAsync();
         await socket.ExpectAsync("state");
@@ -584,7 +585,7 @@ public sealed class WebServerTests : IAsyncLifetime
     public async Task WrongPasswordsAreRefusedAndThenThrottled()
     {
         using var browser = Browser();
-        await browser.PostAsync("/api/auth/register", "Tester");
+        await browser.RegisterAsync("Tester");
 
         var unknown = await browser.PostAsync("/api/auth/login", "Nobody", "wrong-password");
         var wrong = await browser.PostAsync("/api/auth/login", "Tester", "wrong-password");
@@ -600,30 +601,10 @@ public sealed class WebServerTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task RegistrationFollowsTheSameRulesAsTelnet()
-    {
-        using var browser = Browser();
-
-        var shortPassword = await browser.PostAsync("/api/auth/register", "Tester", "short");
-        Assert.Contains("invalid_password", await shortPassword.Content.ReadAsStringAsync());
-        var reserved = await browser.PostAsync("/api/auth/register", "new");
-        Assert.Contains("invalid_name", await reserved.Content.ReadAsStringAsync());
-        await browser.PostAsync("/api/auth/register", "Tester");
-        Assert.Equal(HttpStatusCode.Conflict, (await browser.PostAsync("/api/auth/register", "tester")).StatusCode);
-
-        await browser.PostAsync("/api/auth/register", "Second");
-        await browser.PostAsync("/api/auth/register", "Third");
-        var fourth = await browser.PostAsync("/api/auth/register", "Fourth");
-
-        Assert.Equal(HttpStatusCode.TooManyRequests, fourth.StatusCode);
-        Assert.Contains("registration_blocked", await fourth.Content.ReadAsStringAsync());
-    }
-
-    [Fact]
     public async Task OnlyOurOwnPagesMayLogInAndConnect()
     {
         using var browser = Browser();
-        await browser.PostAsync("/api/auth/register", "Tester");
+        await browser.RegisterAsync("Tester");
 
         browser.Origin = "http://evil.example";
         Assert.Equal(HttpStatusCode.Forbidden, (await browser.PostAsync("/api/auth/login", "Tester")).StatusCode);
@@ -657,7 +638,7 @@ public sealed class WebServerTests : IAsyncLifetime
     {
         using var browser = Browser();
         Assert.Equal(HttpStatusCode.Unauthorized, (await browser.Http.GetAsync("/api/commands")).StatusCode);
-        await browser.PostAsync("/api/auth/register", "Tester");
+        await browser.RegisterAsync("Tester");
 
         var names = await Names();
         Assert.Contains("look", names);
@@ -678,7 +659,7 @@ public sealed class WebServerTests : IAsyncLifetime
     public async Task BadMessagesAreAnsweredAndAFloodIsHeldBack()
     {
         using var browser = Browser();
-        await browser.PostAsync("/api/auth/register", "Tester");
+        await browser.RegisterAsync("Tester");
         using var socket = await browser.ConnectAsync();
         await socket.ExpectAsync("state");
 
@@ -700,7 +681,7 @@ public sealed class WebServerTests : IAsyncLifetime
     public async Task StoppingTheServerTellsTheBrowsersAndSavesThePlayers()
     {
         using var browser = Browser();
-        await browser.PostAsync("/api/auth/register", "Tester");
+        await browser.RegisterAsync("Tester");
         using var socket = await browser.ConnectAsync();
         await socket.ExpectAsync("state");
 
@@ -713,16 +694,20 @@ public sealed class WebServerTests : IAsyncLifetime
         Assert.Equal(Cellar, StackHelper.GetBlueprintId(account!.Location!));
     }
 
-    private TestBrowser Browser() => new(_origin);
+    private TestBrowser Browser() => new(_origin, new TestEmails(Outbox));
+
+    private string Outbox => Path.Combine(_world.Root, "outbox");
 
     private sealed class TestBrowser : IDisposable
     {
         private readonly CookieContainer _cookies = new();
         private readonly string _address;
+        private readonly TestEmails _emails;
         private string? _origin;
 
-        public TestBrowser(string address)
+        public TestBrowser(string address, TestEmails emails)
         {
+            _emails = emails;
             _address = address;
             Http = new HttpClient(new HttpClientHandler { CookieContainer = _cookies }) { BaseAddress = new Uri(address) };
             Origin = address;
@@ -743,7 +728,17 @@ public sealed class WebServerTests : IAsyncLifetime
         }
 
         public Task<HttpResponseMessage> PostAsync(string path, string name, string password = Password) =>
-            Http.PostAsJsonAsync(path, new { name, password });
+            Http.PostAsJsonAsync(path, new { email = AddressOf(name), name, password });
+
+        public static string AddressOf(string name) => $"{name.ToLowerInvariant()}@example.com";
+
+        /// <summary>A new player, through the link in the mail. The answer is that of the link.</summary>
+        public async Task<HttpResponseMessage> RegisterAsync(string name)
+        {
+            (await PostAsync("/api/auth/register", name)).EnsureSuccessStatusCode();
+            var token = await _emails.TokenAsync(AddressOf(name), "confirm");
+            return await Http.PostAsJsonAsync("/api/auth/confirm", new { token });
+        }
 
         public async Task<TestSocket> ConnectAsync()
         {

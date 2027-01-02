@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { command, password, playerName, register } from './helpers.ts';
+import { command, logIn, playerName, register } from './helpers.ts';
 
 // People put together from parts, on the page where each part can be changed (plan of the modular characters, K2)
 // The service worker would fetch the picture that is held up here past the test
@@ -77,9 +77,7 @@ test('two players see each other as each has chosen to look, also after logging 
 	await page.getByRole('button', { name: 'Sign out' }).click();
 	await expect(page).toHaveURL(/\/$/);
 	seenByAnn.clear();
-	await page.getByLabel('Name', { exact: true }).fill(ann);
-	await page.getByLabel('Password', { exact: true }).fill(password);
-	await page.locator('form').getByRole('button', { name: 'Log in' }).click();
+	await logIn(page, ann);
 	await expect(page).toHaveURL(/\/play$/);
 	await expect.poll(() => seenByAnn.get(ann)).toContain('hair=braid/auburn');
 	await other.context().close();

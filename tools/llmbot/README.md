@@ -2,20 +2,29 @@
 
 A language model plays JitRealm as an ordinary player, over telnet. Python 3.9 or later, standard library only. The model is reached through [Ollama](https://ollama.com).
 
+## Make a character
+
+Accounts are created in the web client, with an email address that is confirmed by mail. A bot reads no mail, so give its character an address by hand, with the server stopped:
+
+1. `dotnet run`, choose 2 (Create new player), pick the name `Botolf` and a password, and `quit`.
+2. `dotnet run -- --set-email Botolf botolf@bot.invalid`
+3. Put the password in `tools/llmbot/data/botolf.password`, or in `JITREALM_BOT_PASSWORD`.
+
 ## Run
 
-Start the server, then from the repository root:
+Telnet is off by default. Start the server with `Server.TelnetEnabled=true` (environment variable `JITREALM_Server__TelnetEnabled=true`), then from the repository root:
 
 ```bash
-python tools/llmbot/bot.py
+python tools/llmbot/bot.py --email botolf@bot.invalid
 ```
 
-The first run creates the character `Botolf`. Its password is made up and kept in `tools/llmbot/data/`. It plays until you stop it with `Ctrl+C`; it then logs out properly, so the character is saved. A builder (`--wizard`) also stops by itself when it says it is done. With a cloud model every turn costs money, so do not leave it running by accident.
+It plays until you stop it with `Ctrl+C`; it then logs out properly, so the character is saved. A builder (`--wizard`) also stops by itself when it says it is done. With a cloud model every turn costs money, so do not leave it running by accident.
 
 | Option | Default | Meaning |
 |--------|---------|---------|
 | `--name` | `Botolf` | Character to play |
-| `--password` | `JITREALM_BOT_PASSWORD`, else generated | Its password |
+| `--email` | none | The address it logs in with. Without it the bot logs in with the name, which only works for a character that has no address on a server that asks for none |
+| `--password` | `JITREALM_BOT_PASSWORD`, else `data/<name>.password` | Its password |
 | `--host`, `--port` | `127.0.0.1`, `4000` | The server (telnet) |
 | `--model` | `Llm.Model` in `appsettings.json` | Any chat model Ollama can run |
 | `--think` | `high` with `--wizard`, else `medium` | How hard the model thinks: `off`, `low`, `medium`, `high`, `max`. DeepSeek V4.1 knows all but `off` as levels; the thinking is written to the prompts log |
@@ -63,7 +72,7 @@ Files in `tools/llmbot/data/` (not in git):
 | `<name>.log` | What the console showed, all runs |
 | `<name>.prompts.log` | Instructions, prompts and raw answers, latest run |
 | `<name>.memory.json` | Map and notes, kept between runs. Delete it to start over |
-| `<name>.password` | The generated password |
+| `<name>.password` | Its password, if you put it there |
 
 ## Let the bot build
 
@@ -73,7 +82,7 @@ With `--wizard` the bot can create rooms and objects from inside the game, on it
 python tools/llmbot/bot.py --name Mason --wizard --goal "Build a path from a suitable place down to a beach, check it, and say done."
 ```
 
-The character must be a wizard. Create it with `--name Mason --turns 0`, then set `"isWizard": true` in `players/m/mason/mason.json` while it is logged out.
+The character must be a wizard. Make it as above, then set `"isWizard": true` in `players/m/mason/mason.json` while it is logged out.
 
 It digs and links rooms with `dig`, `create`, `link` and `unlink`, and types its own C# in with `ledit`. It may only write files in `Rooms/`, `Items/` and `npcs/` that did not exist before it made them. Admin commands (`patch`, `zap`, `ban`, `shutdown` and the rest) are refused.
 

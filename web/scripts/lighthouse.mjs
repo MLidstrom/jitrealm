@@ -3,7 +3,7 @@
 import { chromium } from '@playwright/test';
 import * as chromeLauncher from 'chrome-launcher';
 import lighthouse from 'lighthouse';
-import { start, stop, webPort } from '../e2e/server.ts';
+import { linkTo, start, stop, webPort } from '../e2e/server.ts';
 
 const origin = `http://127.0.0.1:${webPort}`;
 const budget = { performance: 90, accessibility: 95, 'best-practices': 95, seo: 90 };
@@ -30,12 +30,18 @@ async function hideScene(cookie) {
 try {
 	// A player to log in as, for /play
 	const name = `Lh${Date.now().toString(36)}`.slice(0, 20);
-	const response = await fetch(`${origin}/api/auth/register`, {
-		method: 'POST',
-		headers: { 'content-type': 'application/json', origin },
-		body: JSON.stringify({ name, password: 'correct horse 42', rememberMe: false })
-	});
-	if (!response.ok) throw new Error(`could not register a player (${response.status})`);
+	const email = `${name.toLowerCase()}@example.com`;
+	const post = async (path, body) => {
+		const response = await fetch(`${origin}${path}`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json', origin },
+			body: JSON.stringify(body)
+		});
+		if (!response.ok) throw new Error(`${path} answered ${response.status}`);
+		return response;
+	};
+	await post('/api/auth/register', { email, name, password: 'correct horse 42' });
+	const response = await post('/api/auth/confirm', { token: (await linkTo(game.folder, email)).split('#')[1] });
 	const cookie = response.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
 
 	for (const [label, path, headers] of [

@@ -59,8 +59,41 @@ public sealed class DriverSettings
         NotNegative("Llm.RepliesPerPlayerPerMinute", Llm.RepliesPerPlayerPerMinute);
         NotNegative("ServerLog.MaxMegabytes", ServerLog.MaxMegabytes);
         NotNegative("Player.AutoAfkMinutes", Player.AutoAfkMinutes);
+        NotNegative("Email.MaxPerAddressPerDay", Email.MaxPerAddressPerDay);
+        NotNegative("Email.MaxPerSourcePerDay", Email.MaxPerSourcePerDay);
+        NotNegative("Email.MaxPerDay", Email.MaxPerDay);
+        if (Email.UsesSmtp)
+            ValidateSmtp(errors, Port);
+        else if (!Email.Delivery.Equals(EmailSettings.File, StringComparison.OrdinalIgnoreCase))
+            errors.Add($"Email.Delivery is \"{Email.Delivery}\"; it is \"{EmailSettings.File}\" or \"{EmailSettings.Smtp}\".");
         return errors;
     }
+
+    private void ValidateSmtp(List<string> errors, Action<string, int> port)
+    {
+        port("Email.Port", Email.Port);
+        foreach (var (name, value) in new[] { ("Host", Email.Host), ("UserName", Email.UserName), ("Password", Email.Password) })
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                errors.Add($"Email.{name} is empty; sending mail needs it (environment variable JITREALM_Email__{name}).");
+        }
+        if (Mailing.EmailAddress.Normalize(Email.From) is null)
+            errors.Add("Email.From is not an email address.");
+        if (!Uri.TryCreate(Email.SiteUrl, UriKind.Absolute, out var site) || site.Scheme != Uri.UriSchemeHttps)
+            errors.Add("Email.SiteUrl must be the https address where players reach the game; the links in the mail start with it.");
+    }
+
+    /// <summary>
+    /// Whether a player can confirm an address: there is a web page for the link, and the mail arrives.
+    /// Mail written to a file only reaches whoever sits at the server, so a server open to others is
+    /// without mail until it has been set up. Players then keep logging in the way they did.
+    /// </summary>
+    public bool EmailAvailable =>
+        Web.Enabled && (Email.UsesSmtp
+            || !Web.BehindProxy && System.Net.IPAddress.IsLoopback(Network.TelnetServer.ParseBindAddress(Web.BindAddress, _ => { })));
+
+    /// <summary>Where players reach the web client.</summary>
+    public string SiteUrl => Email.SiteUrl.Length > 0 ? Email.SiteUrl.TrimEnd('/') : $"http://localhost:{Web.Port}";
 
     /// <summary>
     /// Server network settings.
@@ -76,6 +109,11 @@ public sealed class DriverSettings
     /// Web server settings.
     /// </summary>
     public WebSettings Web { get; set; } = new();
+
+    /// <summary>
+    /// The mail about accounts.
+    /// </summary>
+    public EmailSettings Email { get; set; } = new();
 
     /// <summary>
     /// Path configuration settings.
@@ -179,12 +217,6 @@ public sealed class PerformanceSettings
 /// </summary>
 public sealed class SshSettings
 {
-    /// <summary>
-    /// Whether a new player can create an account by connecting as the user "new" (any password).
-    /// Limited to three new accounts per address and hour.
-    /// </summary>
-    public bool AllowRegistration { get; set; } = true;
-
     /// <summary>
     /// Where the server keeps its SSH host key. Created on the first start. Keep it out of version
     /// control and readable by the server's account only.
@@ -430,14 +462,13 @@ public sealed class SecuritySettings
 public sealed class PlayerSettings
 {
     /// <summary>
-    /// New accounts that one address may create per hour, over telnet, SSH and the web. Raise it only
-    /// for tests that create many accounts.
+    /// New accounts that may be asked for from one network address per hour. Raise it only for tests
+    /// that create many accounts.
     /// </summary>
     public int MaxRegistrationsPerHour { get; set; } = 3;
 
     /// <summary>
-    /// Whether new players can be created over telnet, SSH and the web. SSH also has
-    /// <c>Ssh.AllowRegistration</c> of its own.
+    /// Whether new players can be created. They are made in the web client only.
     /// </summary>
     public bool AllowRegistration { get; set; } = true;
 

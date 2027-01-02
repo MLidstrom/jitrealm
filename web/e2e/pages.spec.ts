@@ -23,10 +23,15 @@ for (const name of themes) {
 	test(`the landing page has no accessibility violations, ${name}`, async ({ page }) => {
 		await theme(page, name);
 		await page.goto('/');
-		await expect(page.getByRole('heading', { name: 'A world that remembers you.' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'JitRealm' })).toBeVisible();
 		expect(await violations(page)).toEqual([]);
 		await page.getByRole('button', { name: 'Create an account' }).first().click();
 		expect(await violations(page)).toEqual([]);
+		for (const path of ['/privacy', '/confirm#used']) {
+			await page.goto(path);
+			await expect(page.getByRole('link', { name: 'Back to the start page' })).toBeVisible();
+			expect(await violations(page), path).toEqual([]);
+		}
 	});
 
 	test(`the play page has no accessibility violations, ${name}`, async ({ page }) => {
@@ -59,7 +64,7 @@ for (const size of sizes)
 			await page.setViewportSize(size);
 			await theme(page, name);
 			await page.goto('/');
-			await expect(page.getByRole('heading', { name: 'A world that remembers you.' })).toBeVisible();
+			await expect(page.getByRole('heading', { name: 'JitRealm' })).toBeVisible();
 			await page.screenshot({ path: `test-results/screens/landing-${size.name}-${name}.png`, fullPage: true });
 			await register(page, playerName());
 			// Else it shows the plain shapes that stand in until the art is here

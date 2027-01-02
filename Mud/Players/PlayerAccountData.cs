@@ -20,6 +20,14 @@ public sealed class PlayerAccountData
     public string Name { get; set; } = "";
 
     /// <summary>
+    /// The confirmed address the player logs in with, as <see cref="Mailing.EmailAddress"/> writes it. Null
+    /// on accounts from before addresses, which log in with the name. For the owner's eyes only: never
+    /// shown to players or wizards, given to the language model or logged. Changed only through
+    /// <see cref="PlayerAccountService.SetEmailAsync"/>, which also keeps the index.
+    /// </summary>
+    public string? Email { get; set; }
+
+    /// <summary>
     /// "pbkdf2-sha256$iterations$base64hash". Older accounts hold a base64 SHA256 hash.
     /// </summary>
     public string PasswordHash { get; set; } = "";

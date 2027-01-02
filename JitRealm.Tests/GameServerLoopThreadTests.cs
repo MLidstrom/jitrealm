@@ -28,6 +28,8 @@ public sealed class GameServerLoopThreadTests : IAsyncLifetime
         settings.GameLoop.LoopDelayMs = 10;
         settings.GameLoop.AutoSaveEnabled = false;
 
+        await TestPlayer.CreateAccountsAsync(settings, "Alice", "Bobby", "Carol", "Echo");
+
         var persistence = new WorldStatePersistence(new JsonPersistenceProvider(Path.Combine(_world.Root, "world.json")));
         _server = new GameServer(_world.State, persistence, settings);
 
@@ -58,10 +60,7 @@ public sealed class GameServerLoopThreadTests : IAsyncLifetime
     private async Task<TestPlayer> JoinAsync(string name)
     {
         var player = await TestPlayer.TelnetAsync(_server.Port);
-        await player.SendAfterAsync("(C)reate new player?", "c");
-        await player.SendAfterAsync("Enter player name:", name);
-        await player.SendAfterAsync("Enter password:", "secret-pw");
-        await player.SendAfterAsync("Confirm password:", "secret-pw");
+        await player.LogInAsync(name);
         await player.SendAfterAsync("The Test Hub", "look");
         return player;
     }

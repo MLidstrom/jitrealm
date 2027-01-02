@@ -17,6 +17,9 @@ public interface INpcMemoryStore
 
     /// <summary>Keep at most this many memories per NPC, the most important and newest. Returns how many were deleted.</summary>
     Task<int> TrimPerNpcAsync(int maxPerNpc, CancellationToken cancellationToken = default);
+
+    /// <summary>Delete the memories of a player, and those of others that name them. Returns how many.</summary>
+    Task<int> ErasePlayerAsync(string playerName, CancellationToken cancellationToken = default);
 }
 
 public sealed record NpcMemory(

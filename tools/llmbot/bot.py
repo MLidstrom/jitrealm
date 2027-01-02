@@ -8,7 +8,6 @@ import itertools
 import json
 import os
 import re
-import secrets
 import socket
 import sys
 import time
@@ -308,23 +307,16 @@ class LoginError(Exception):
     pass
 
 
-def log_in(host, port, name, password, as_wizard=False):
-    """Log in, or create the character when it does not exist yet."""
+def log_in(host, port, name, password, as_wizard=False, email=None):
+    """Log in, with the address or, when the character has none, with the name."""
     game = Game(host, port)
-    game.read(until=r"new player\?", limit=15)
-    game.ask("L", until=r"Enter player name:")
-    reply = game.ask(name, until=r"Enter password:|Player not found|already logged in")
+    game.read(until=r"Email address:", limit=15)
+    game.ask(email or name, until=r"Password:")
+    reply = game.ask(password, until=r"Exits:|Wrong email|Your email address:|Disconnecting|Too many|banned", limit=30)
 
-    if "Player not found" in reply:
+    if "Wrong email" in reply or "Your email address:" in reply:
         game.close()
-        game = Game(host, port)
-        game.read(until=r"new player\?", limit=15)
-        game.ask("C", until=r"Enter player name:")
-        game.ask(name, until=r"Enter password:|taken|Try again")
-        game.ask(password, until=r"Confirm password:|at least|Try again")
-        reply = game.ask(password, until=r"Exits:|Disconnecting|do not match|Try again", limit=30)
-    elif "Enter password:" in reply:
-        reply = game.ask(password, until=r"Exits:|Invalid password|Disconnecting|Too many|banned", limit=30)
+        raise LoginError(f"Could not log in as '{name}'. See README.md, \"Make a character\".")
 
     reply += "\n" + game.read(limit=2)
     if "Exits:" not in reply:
@@ -418,12 +410,12 @@ def default_model():
 
 
 def password_for(name, given):
-    """The given password, or one made up for this character and kept in data/."""
+    """The given password, or the one kept in data/."""
     if given:
         return given
     path = DATA / f"{name.lower()}.password"
     if not path.exists():
-        path.write_text(secrets.token_urlsafe(18), encoding="utf-8")
+        raise LoginError(f"No password for '{name}'. See README.md, \"Make a character\".")
     return path.read_text(encoding="utf-8").strip()
 
 
@@ -447,7 +439,7 @@ def play(args):
         log.flush()
 
     password = password_for(args.name, args.password or os.environ.get("JITREALM_BOT_PASSWORD"))
-    game = log_in(args.host, args.port, args.name, password, args.wizard)
+    game = log_in(args.host, args.port, args.name, password, args.wizard, args.email)
 
     # Exactly what the model is given and what it answers, for the latest run.
     prompts = open(DATA / f"{args.name.lower()}.prompts.log", "w", encoding="utf-8")
@@ -637,8 +629,9 @@ def play(args):
 
 def main():
     parser = argparse.ArgumentParser(description="Let a language model play JitRealm.")
-    parser.add_argument("--name", default="Botolf", help="character name; created if it does not exist")
-    parser.add_argument("--password", help="default: JITREALM_BOT_PASSWORD, else made up and kept in data/")
+    parser.add_argument("--name", default="Botolf", help="character name; see README.md for how to make one")
+    parser.add_argument("--email", help="the address the character logs in with (default: log in with the name)")
+    parser.add_argument("--password", help="default: JITREALM_BOT_PASSWORD, else data/<name>.password")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=4000)
     parser.add_argument("--ollama", default="http://localhost:11434")

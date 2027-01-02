@@ -31,7 +31,7 @@ public sealed class PlayerAuthenticatorTests : IAsyncLifetime
     [Fact]
     public async Task RightNameAndPassword_LogsIn()
     {
-        Assert.Equal(LoginResult.Success, await _authenticator.AuthenticateAsync("alice", "right-password", "10.0.0.1"));
+        Assert.Equal(LoginResult.Success, (await _authenticator.AuthenticateAsync("alice", "right-password", "10.0.0.1")).Result);
     }
 
     [Theory]
@@ -39,7 +39,7 @@ public sealed class PlayerAuthenticatorTests : IAsyncLifetime
     [InlineData("nobody", "right-password")]
     public async Task WrongPasswordOrUnknownPlayer_LooksTheSame(string name, string password)
     {
-        Assert.Equal(LoginResult.InvalidCredentials, await _authenticator.AuthenticateAsync(name, password, "10.0.0.1"));
+        Assert.Equal(LoginResult.InvalidCredentials, (await _authenticator.AuthenticateAsync(name, password, "10.0.0.1")).Result);
     }
 
     [Theory]
@@ -49,7 +49,7 @@ public sealed class PlayerAuthenticatorTests : IAsyncLifetime
     [InlineData("a")]
     public async Task ANameThatIsNotAValidPlayerName_IsNeverLookedUp(string name)
     {
-        Assert.Equal(LoginResult.InvalidCredentials, await _authenticator.AuthenticateAsync(name, "right-password", "10.0.0.1"));
+        Assert.Equal(LoginResult.InvalidCredentials, (await _authenticator.AuthenticateAsync(name, "right-password", "10.0.0.1")).Result);
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed class PlayerAuthenticatorTests : IAsyncLifetime
     {
         _bans.Ban("alice", "wizard", "griefing");
 
-        Assert.Equal(LoginResult.Banned, await _authenticator.AuthenticateAsync("alice", "right-password", "10.0.0.1"));
+        Assert.Equal(LoginResult.Banned, (await _authenticator.AuthenticateAsync("alice", "right-password", "10.0.0.1")).Result);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class PlayerAuthenticatorTests : IAsyncLifetime
     {
         _bans.Ban("alice", "wizard");
 
-        Assert.Equal(LoginResult.InvalidCredentials, await _authenticator.AuthenticateAsync("alice", "wrong", "10.0.0.1"));
+        Assert.Equal(LoginResult.InvalidCredentials, (await _authenticator.AuthenticateAsync("alice", "wrong", "10.0.0.1")).Result);
     }
 
     [Fact]
@@ -85,12 +85,12 @@ public sealed class PlayerAuthenticatorTests : IAsyncLifetime
         for (var i = 0; i < 5; i++)
             await _authenticator.AuthenticateAsync("alice", "wrong", "10.0.0.1");
 
-        Assert.Equal(LoginResult.Throttled, await _authenticator.AuthenticateAsync("alice", "right-password", "10.0.0.1"));
+        Assert.Equal(LoginResult.Throttled, (await _authenticator.AuthenticateAsync("alice", "right-password", "10.0.0.1")).Result);
         Assert.True(_authenticator.IsThrottled("10.0.0.1"));
 
         _now = _now.AddMinutes(6);
 
-        Assert.Equal(LoginResult.Success, await _authenticator.AuthenticateAsync("alice", "right-password", "10.0.0.1"));
+        Assert.Equal(LoginResult.Success, (await _authenticator.AuthenticateAsync("alice", "right-password", "10.0.0.1")).Result);
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class PlayerAuthenticatorTests : IAsyncLifetime
         for (var i = 0; i < 5; i++)
             await _authenticator.AuthenticateAsync("alice", "wrong", "10.0.0.1");
 
-        Assert.Equal(LoginResult.Success, await _authenticator.AuthenticateAsync("alice", "right-password", "10.0.0.2"));
+        Assert.Equal(LoginResult.Success, (await _authenticator.AuthenticateAsync("alice", "right-password", "10.0.0.2")).Result);
     }
 
     [Fact]
@@ -108,11 +108,11 @@ public sealed class PlayerAuthenticatorTests : IAsyncLifetime
         for (var i = 0; i < 10; i++)
             await _authenticator.AuthenticateAsync("alice", "wrong", $"10.0.1.{i}");
 
-        Assert.Equal(LoginResult.Throttled, await _authenticator.AuthenticateAsync("alice", "right-password", "10.0.0.9"));
+        Assert.Equal(LoginResult.Throttled, (await _authenticator.AuthenticateAsync("alice", "right-password", "10.0.0.9")).Result);
 
         _now = _now.AddMinutes(6);
 
-        Assert.Equal(LoginResult.Success, await _authenticator.AuthenticateAsync("alice", "right-password", "10.0.0.9"));
+        Assert.Equal(LoginResult.Success, (await _authenticator.AuthenticateAsync("alice", "right-password", "10.0.0.9")).Result);
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed class PlayerAuthenticatorTests : IAsyncLifetime
         for (var i = 0; i < 9; i++)
             await _authenticator.AuthenticateAsync("alice", "wrong", null);
 
-        Assert.Equal(LoginResult.Success, await _authenticator.AuthenticateAsync("alice", "right-password", null));
+        Assert.Equal(LoginResult.Success, (await _authenticator.AuthenticateAsync("alice", "right-password", null)).Result);
     }
 }
 

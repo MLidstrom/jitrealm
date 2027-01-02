@@ -318,7 +318,7 @@ blir en "Character"-drawer.
 
 | Skärm / läge | Innehåll | Prioritet |
 |---|---|---|
-| **Landing** | Tvådelad ingång: ett riktigt utdrag ur Start-rummet i transcript-stil (rumstext, ett kommando och svaret) och `AuthCard` för inloggning/registrering. Ingen marketing-hero, inga funktionskort, inga badges eller påhittade siffror. Länk till README/SECURITY; tema-väljare. | MVP |
+| **Landing** | Enbart inloggningssidan (ändrat 2027-01-02): spelets namn och en panel med två flikar, Log in och Create an account. Inget spelutdrag, ingen slogan, ingen bild och inga val av tema eller textstorlek; de finns i spelets Settings. Privacy-länk underst. | MVP |
 | **Login** | Namn + lösenord, "Remember me" (30 d) / session (12 h), glömt lösenord-hänvisning (inget självbetjäningsflöde i MVP — admin kan återställa med CLI), felmeddelanden, rate-limit-hint | MVP |
 | **Register** | Namn, lösenord, upprepa, kravlista (3–20 tecken, alfanumeriskt; lösenord 8–128), reglerlänk, "Already have an account?" | MVP |
 | **First-run welcome** | Kort välkomstkort överst i transcriptet med serverns egen välkomsttext (`Newcomer`, `help start`) och de tre första sakerna att prova; klienten skriver ingen egen berättartext; visas en gång (serverflagga `welcomed` finns redan via `Newcomer`) | MVP |
@@ -1549,7 +1549,7 @@ projektägaren signerar designgranskningen.
 - [x] `app.css`: tokens, tre teman (Daylight/Dusk/High contrast), typografi, fokus,
       reduced motion; `/design`-galleri (dev).
       *Byggt. Temana är numera fem: Dark Blue (förvalt), System, Daylight, Dusk och High contrast.*
-- [ ] Landing (spelutdrag + auth, ingen marketing-hero), login, register, copy och OG-bild.
+- [ ] Landing (enbart formuläret för inloggning och konto, sedan 2027-01-02), login, register, copy och OG-bild.
       *Byggt utom OG-bilden, som saknas.*
 - [x] `connection.ts` (WS, reconnect/backoff, ping, close-hantering), `gameStore` (state,
       revision, transcript-ringbuffer), `session`-store.
@@ -1669,7 +1669,11 @@ Tillagd 2027-01-02. **Krav från Mats:** det ska finnas ett fungerande flöde f�
 in med sin e-postadress, inte med spelarnamnet. Den som skapar ett konto får ett bekräftelsemail med
 en länk som man måste klicka på.
 
-**Läget i dag:** man registrerar sig och loggar in med spelarnamn och lösenord, och kontot kan användas
+**Status 2027-01-02:** flödet är byggt och testat lokalt, med mail skrivna till fil. Inget mail har skickats
+på riktigt än. Kvar är det som kräver nyckeln från mailtjänsten: DKIM, prov hos Gmail, Outlook och iCloud,
+och inställningarna på testservern.
+
+**Läget före fasen:** man registrerar sig och loggar in med spelarnamn och lösenord, och kontot kan användas
 direkt. Kontofilen (`players/<bokstav>/<namn>.json`) har ingen adress, servern kan inte skicka mail och
 det går inte att återställa ett glömt lösenord.
 
@@ -1684,24 +1688,27 @@ det går inte att återställa ett glömt lösenord.
 
 **Att bygga:**
 
-- [ ] E-postadress på kontot: unik, jämförs utan skillnad på stora och små bokstäver, och kan slås upp
+- [x] E-postadress på kontot: unik, jämförs utan skillnad på stora och små bokstäver, och kan slås upp
       utan att alla kontofiler läses.
-- [ ] Mailutskick från servern bakom ett gränssnitt, med inställningar och hemlig nyckel i miljövariabel.
+- [x] Mailutskick från servern bakom ett gränssnitt, med inställningar och hemlig nyckel i miljövariabel.
       Lokalt och i tester skickas inget på riktigt.
-- [ ] Väntande registreringar: engångslänk som gäller i 24 timmar, där bara länkens hash sparas. Namnet är
+- [x] Väntande registreringar: engångslänk som gäller i 24 timmar, där bara länkens hash sparas. Namnet är
       reserverat så länge, och det som inte bekräftas städas bort.
-- [ ] Registrering, bekräftelsesida och "skicka mailet igen" i webbklienten, med texter i `en.ts` och `sv.ts`.
-- [ ] Inloggning med e-postadress och lösenord i webbklienten. Spärren mot upprepade försök gäller adressen.
-- [ ] Samma inloggning över telnet och SSH, även med SSH-nyckel. Att skapa konto där tas bort.
-- [ ] Verktyg och tester som loggar in med namn, bland annat `tools/llmbot`, ses över.
-- [ ] Glömt lösenord: mail med engångslänk. Ett nytt lösenord avslutar gamla inloggningar.
-- [ ] Byta e-postadress: den nya adressen måste bekräftas, och den gamla får besked.
-- [ ] Befintliga konton får en adress (se beslut 2).
-- [ ] Gränser för antal mail per adress, per IP och per dygn, så att servern inte kan användas för skräppost.
-- [ ] E-postadressen visas aldrig för andra spelare, NPC:er eller språkmodellen, och skrivs inte i loggar.
-- [ ] Domänen inställd för utskick (SPF, DKIM och DMARC), och mailet provat hos Gmail, Outlook och iCloud.
+- [x] Registrering, bekräftelsesida och "skicka mailet igen" i webbklienten, med texter i `en.ts` och `sv.ts`.
+- [x] Inloggning med e-postadress och lösenord i webbklienten. Spärren mot upprepade försök gäller adressen.
+- [x] Samma inloggning över telnet och SSH, även med SSH-nyckel. Att skapa konto där tas bort.
+- [x] Verktyg och tester som loggar in med namn, bland annat `tools/llmbot`, ses över.
+- [x] Glömt lösenord: mail med engångslänk. Ett nytt lösenord avslutar gamla inloggningar.
+- [x] Byta e-postadress: den nya adressen måste bekräftas, och den gamla får besked.
+- [x] Befintliga konton får en adress (se beslut 2).
+- [x] Gränser för antal mail per adress, per IP och per dygn, så att servern inte kan användas för skräppost.
+      Tjänsten delas med GothiaAI, så missbruk här skulle drabba även deras mail.
+- [x] E-postadressen visas aldrig för andra spelare, NPC:er eller språkmodellen, och skrivs inte i loggar.
+- [ ] Domänen inställd för utskick: `gothiaai.se` har redan SPF för tjänsten och DMARC; DKIM kontrolleras. Mailet provat hos Gmail, Outlook och iCloud.
 - [ ] Integritetstext som nämner adressen, och ett sätt att få sitt konto raderat.
-- [ ] Tester för hela flödet, utgången och återanvänd länk, upptagen adress och upptaget namn. README och
+      *Byggt (sidorna `/privacy` och `/account`). Öppen tills Mats har läst texten; den behöver också säga vem
+      som ansvarar för uppgifterna och hur man når den personen.*
+- [x] Tester för hela flödet, utgången och återanvänd länk, upptagen adress och upptaget namn. README och
       `SECURITY.md` uppdaterade.
 
 **Beslut (Mats, 2027-01-02):**
@@ -1711,7 +1718,7 @@ det går inte att återställa ett glömt lösenord.
 | 1 | Hur loggar man in över telnet och SSH? | Med e-postadressen, precis som i webbklienten |
 | 2 | Vad händer med konton som redan finns? | De loggar in med namnet en sista gång och får då ange och bekräfta en adress |
 | 3 | Får man skapa konto över telnet och SSH? | Nej, bara i webbklienten, där adressen kan bekräftas |
-| 4 | Vilken tjänst skickar mailen, och från vilken adress? | Väljs när fasen börjar, efter jämförelse av pris och var uppgifterna lagras |
+| 4 | Vilken tjänst skickar mailen, och från vilken adress? | Samma som GothiaAI: Scaleway Transactional Email, över SMTP med STARTTLS. Spelet får en egen nyckel. Avsändare: `jitrealm@gothiaai.se` |
 | 5 | Hur många spelare per adress? | En |
 
 **Följder av besluten:**
@@ -1721,6 +1728,16 @@ det går inte att återställa ett glömt lösenord.
 - Telnet är avstängt sedan 2027-01-02 (Mats beslut), eftersom det är okrypterat. För spelare gäller alltså
   SSH och webbklienten. Den som slår på telnet för lokala verktyg får samma fråga om e-postadress.
 - `ssh new@server` och valet att skapa konto i telnet tas bort och ersätts av en hänvisning till webbklienten.
+
+**Val under bygget (2027-01-02):**
+
+- En server som andra når men som inte kan skicka mail tar inga nya spelare, och spelare utan adress
+  fortsätter att logga in med namnet. En push till testservern låser alltså inte ut någon.
+- Ny adress för en spelare som redan finns bekräftas med länken **och** lösenordet, så att en felskriven
+  adress inte ger spelaren till en främling.
+- Gränser per dygn: 5 mail till en adress, 20 begärda från en nätverksadress, 200 totalt.
+- `--set-email <spelare> <adress>` ger en spelare en adress utan mail, för den som driver servern.
+- Trollkarlars konton raderas för hand. Mailen är på engelska.
 
 **Klart när:** en ny person kan skapa ett konto på testservern, bekräfta det från mailet på sin telefon,
 logga in med e-postadressen (även över SSH) och återställa sitt lösenord, utan hjälp.
