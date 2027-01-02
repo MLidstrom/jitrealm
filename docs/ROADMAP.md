@@ -543,8 +543,9 @@ An isometric scene above the text ([plan_graphical_client_2026-12-23.md](plan_gr
 - ✅ Walking with the arrow keys, and a menu on the ground (**Walk here**, **Sit down**)
 - ✅ People are skeletons that bend, so walking and sitting down are smooth
 - ✅ Firelight that thins out over the whole room, and furniture in the same perspective as the rooms
+- ✅ Tried on a real phone
 - ✅ Room editor (`tools/RoomEditor`), and looks that each player chooses
-- Not yet: painted animals and monsters (except the cat), trials on a real phone
+- Not yet: painted animals and monsters (except the cat)
 
 ## Not built yet
 
