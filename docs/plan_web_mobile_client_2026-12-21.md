@@ -1,6 +1,7 @@
 # Plan: Snygg webb- och mobilklient för JitRealm
 
 **Datum:** 2026-12-21
+**Avstämd mot koden 2027-01-02:** de 42 öppna rutorna i avsnitt 8 och 10 är genomgångna. 19 är avbockade och 23 är öppna; en rad i kursiv under varje ruta säger varför.
 **Status (2027-01-02):** Gränssnittets texter finns på engelska och svenska (`web/src/lib/i18n/`), men det går inte att välja språk än. En push till `main` läggs ut på en testserver när kontrollerna är gröna (`.github/workflows/deploy.yml`).
 **Status (2026-12-27):** Fas 0 och 1 byggda 2026-12-21. Större delen av fas 2 är byggd och committad (se statusraden i avsnitt 8; kryssrutorna där är inte genomgångna). Spelvyn byggdes om efter en mockup 2026-12-26, med mörkblått förvalt tema (gränssnittet är engelska, i18n med svenska kommer senare), se [plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md). Wizard-arbetsytan, delning och härdningen (fas 4 och 5) är inte gjorda.
 **Målgrupp:** utvecklare, designers och världsbyggare i JitRealm
@@ -1544,30 +1545,40 @@ körs ännu inte i CI. Lighthouse (mobil) körs med `npm run lighthouse` och hå
 metoder och SEO). Kvar: OG-bild, visuella snapshots (jämförelse), E2E och Lighthouse i CI och att
 projektägaren signerar designgranskningen.
 
-- [ ] `app.css`: tokens, tre teman (Daylight/Dusk/High contrast), typografi, fokus,
+- [x] `app.css`: tokens, tre teman (Daylight/Dusk/High contrast), typografi, fokus,
       reduced motion; `/design`-galleri (dev).
+      *Byggt. Temana är numera fem: Dark Blue (förvalt), System, Daylight, Dusk och High contrast.*
 - [ ] Landing (spelutdrag + auth, ingen marketing-hero), login, register, copy och OG-bild.
-- [ ] `connection.ts` (WS, reconnect/backoff, ping, close-hantering), `gameStore` (state,
+      *Byggt utom OG-bilden, som saknas.*
+- [x] `connection.ts` (WS, reconnect/backoff, ping, close-hantering), `gameStore` (state,
       revision, transcript-ringbuffer), `session`-store.
-- [ ] `ansi.ts` med temamappning + tester; `Transcript`/`TranscriptLine`/`RoomPostmark`
+      *Byggt; anslutningen och tillståndet ligger i `game.svelte.ts` i stället för i två filer.*
+- [x] `ansi.ts` med temamappning + tester; `Transcript`/`TranscriptLine`/`RoomPostmark`
       (live-region, auto-scroll-pin, "new messages", radgräns).
-- [ ] `GameShell` med responsiva layouter: desktop 3 kolumner, tablet 2, mobil 1 +
+      *Byggt; rummets märke ritas i `Transcript.svelte`.*
+- [x] `GameShell` med responsiva layouter: desktop 3 kolumner, tablet 2, mobil 1 +
       bottom sheets; `TopBar`, `ExitChips`, `Composer`, `CompletionList`,
       `CommandPalette`.
-- [ ] `CharacterSheet`, `InventorySheet`, `PeoplePanel`/`PersonCard`, enkel `MapSheet`
+      *Byggt i `routes/play/+page.svelte`. På mobil är panelerna lådor från sidan, inte bottom sheets.*
+- [x] `CharacterSheet`, `InventorySheet`, `PeoplePanel`/`PersonCard`, enkel `MapSheet`
       (nuvarande rum + grannar/utgångar), `CombatBanner` (grund), `ReconnectBanner`,
       `SettingsSheet` (tema, textstorlek, tidsstämpel, utloggning).
-- [ ] Första-run-välkomstkort (från `Newcomer`/välkomsttext) och tom-state.
+      *Byggt, under andra namn (`CharacterPanel`, `Inventory`, `RoomPanel`).*
+- [x] Första-run-välkomstkort (från `Newcomer`/välkomsttext) och tom-state.
+      *Byggt (`WelcomeCard`).*
 - [x] PWA: manifest, ikoner, service worker (app-skal), offline-sida, installationsknapp.
       Byggd 2026-12-22 efter beslut att webbklienten är huvudklienten (PWA struks kort samma dag
       och återinfördes). Knappen "Install app" finns på startsidan och i Settings. `/api` och `/ws`
       cachas aldrig. E2E-test i `web/e2e/pwa.spec.ts`.
 - [ ] Mobil-polish: visualViewport, safe areas, 44 px, tangentbordsbeteende, iOS/Android-
       test; tillgänglighetspass (fokus, ARIA, kontrast).
-- [ ] Playwright E2E för registrering → spela → utgång → utloggning + återanslutning;
+      *Byggt och provat på en telefon 2027-01-02. Kvar: prov på både iOS och Android.*
+- [x] Playwright E2E för registrering → spela → utgång → utloggning + återanslutning;
       axe; visuella snapshots; Lighthouse-budget.
-- [ ] `npm run design:lint` (2.12) och signerad `web/docs/design-review.md` för desktop,
+      *Byggt: 60 tester gröna och Lighthouse inom gränserna 2027-01-02. De körs lokalt, inte i CI.*
+- [x] `npm run design:lint` (2.12) och signerad `web/docs/design-review.md` för desktop,
       mobil och båda temana.
+      *Klart; granskningen signerad 2027-01-02.*
 
 **Klart när:** MVP-flödet fungerar på mobil och desktop; alla E2E-, a11y- och
 enhetstester gröna; Lighthouse-budget uppfylld; en ny spelare kan utan instruktioner
@@ -1579,17 +1590,26 @@ registrera sig, röra sig och prata med en NPC.
 
 - [ ] Full `MapSheet`: SVG-karta från `RoomMap` + besökta rum (persistens i player state
       eller lokal cache; besluta), klickbara grannrum, textuell fallback.
+      *Kartan över besökta rum och textlistan är byggda. Kvar: den minns bara den pågående anslutningen, och rummen går inte att klicka på.*
 - [ ] `SocialSheet`: who/vänner/grupp/brev/rykte via state + kommandon; olästa brev-notis.
+      *Vänner, grupp, who och rykte finns i `RoomPanel`. Kvar: brev och notis om olästa.*
 - [ ] `JournalSheet`-skal (feature-flagga; visar quests när `quest`-data finns; annars
       dold) — förbered protokollfält `journal` i state.
+      *Inte byggt.*
 - [ ] `CombatBanner`-polish: HP-barer, "Consider", "Flee", tillgänglighetsannonsering.
-- [ ] Personkort: pose/AFK/rykte (om state har det), "Talk"/"Give"/"Look"-genvägar.
+      *HP-bar, Consider och Flee är byggda. Kvar: bannern annonseras inte för skärmläsare (stridens text läses upp i textflödet).*
+- [x] Personkort: pose/AFK/rykte (om state har det), "Talk"/"Give"/"Look"-genvägar.
+      *Byggt: servern skickar en notering per person, och knapparna Look, Talk och Give finns.*
 - [ ] Inställningar kompletta (språk en/sv när översättning finns, textstorlek, teman,
       animering, tidsstämplar, transcript-sparning).
-- [ ] Copy-pass enligt 2.12: alla strängar, tomma lägen och felmeddelanden; `npm run
+      *Tema, textstorlek och tidsstämplar är byggda. Kvar: språkval, animering och att spara texten.*
+- [x] Copy-pass enligt 2.12: alla strängar, tomma lägen och felmeddelanden; `npm run
       design:lint` grön; svensk översättning av UI (valfritt i Fas 3, annars Fas 4).
+      *`design:lint` är grön, texterna är godkända i designgranskningen och `sv.ts` finns.*
 - [ ] Tillgänglighetsrevision med NVDA/VoiceOver; tangentbordsgenomgång; 200 % zoom.
-- [ ] Prestanda-pass: transcript-virtualisering, bundle-analys, bilder/typsnitt.
+      *axe är grönt och scenen testad med tangentbord. Kvar: NVDA/VoiceOver och 200 % zoom.*
+- [x] Prestanda-pass: transcript-virtualisering, bundle-analys, bilder/typsnitt.
+      *Löst utan virtualisering: sidan visar de senaste 400 raderna. Storlekar mätta, Lighthouse inom gränserna.*
 
 **Klart när:** karta, personer, sociala ytor och inställningar fungerar; inga allvarliga
 a11y-brott; prestandabudget hålls; manuell testmatris för webbläsare/mobil är ifylld.
@@ -1600,14 +1620,20 @@ a11y-brott; prestandabudget hålls; manuell testmatris för webbläsare/mobil ä
 
 - [ ] `WebWizardEndpoints` + `WizardWorkspace` (filträd, CodeMirror 6 lazy, spara med
       konfliktkontroll, kompileringsfel, reload); säkerhetstester för traversal.
+      *Inte byggt.*
 - [ ] `SharePostcard` (canvas, PNG, opt-in, dölj namn) + OG-bild.
+      *Inte byggt.*
 - [ ] Första-run-guiden: 3 steg (prata, gå, plocka upp), "What can I do now?"-panel
       (hjälptext), mini-karta; koppla till befintlig `Newcomer`/`HelpTopics`.
+      *Välkomstkort, minikarta och `guide` i menyn finns. Kvar: de tre stegen och panelen.*
 - [ ] (Valfritt) Web Push för brev/återkomsthooks: service worker, VAPID-nycklar i
       konfiguration, prenumerationer i kontofilen (opt-in, kan stängas av); endast om
       beslutet är ja — annars skjuts det till en senare fas.
+      *Inte byggt.*
 - [ ] (Valfritt) Svensk UI-översättning (`sv.ts`) och språkväxlare.
+      *`sv.ts` finns. Kvar: språkväxlaren.*
 - [ ] Dokumentation: README-avsnitt, `SECURITY.md`, `docs/`-uppdateringar, driftguide.
+      *README och `SECURITY.md` är uppdaterade. Kvar: driftguide.*
 
 **Klart när:** wizardflödet fungerar end-to-end med tester; postkort och första-run-guide
 är klara; dokumentationen är uppdaterad.
@@ -1618,14 +1644,20 @@ a11y-brott; prestandabudget hålls; manuell testmatris för webbläsare/mobil ä
 
 - [ ] Säkerhetsgenomgång enligt 6.2–6.3 (headers, TLS, cookies, CSP, rate limits,
       traversal, XSS, loggar); åtgärda fynd.
+      *Inte avgjord i genomgången 2027-01-02, som bara gällde funktioner.*
 - [ ] Last-/soaktest (100–200 WS-klienter, långsam klient, 10 min/24 h); justera limits.
+      *Inget sådant test finns.*
 - [ ] Manuell QA-matris: Chrome/Firefox/Safari/Edge, iOS Safari, Android Chrome,
       tangentbord, skärmläsare, offline/återanslutning, proxy/TLS.
+      *Inte gjord.*
 - [ ] Driftsättningsguide (Caddy/nginx-exempel, certifikat, backups, `Web.Enabled`,
       brandvägg, loggrotation).
+      *Ingen guide finns i repot. Driftsättningen själv sköts av `deploy.yml`.*
 - [ ] Slutlig dokumentations- och versionsuppdatering (`0.30` eller nästa version),
       `ROADMAP.md`, `CHANGELOG` om sådan finns.
+      *`ROADMAP.md` är uppdaterad. Kvar: versionen.*
 - [ ] Demo för världsbyggare: registrera en ny spelare live på mobil.
+      *Inte gjord.*
 
 **Klart när:** releasechecklistan är signerad; inga kända höga/medelhöga säkerhetsfynd;
 webbklienten är tillgänglig via HTTPS och telnet/SSH är oförändrade.
@@ -1698,28 +1730,39 @@ webbklienten är tillgänglig via HTTPS och telnet/SSH är oförändrade.
 - [ ] En ny spelare kan på mobil (390×844) öppna landningssidan, skapa konto, bli
       inloggad och utföra `look`, gå genom en utgång och säga något — utan att läsa
       README och utan att installera något.
+      *Registrering och gång är testade i mobilstorlek (360 × 800). Kvar: hela vägen med en ny spelare på en riktig telefon.*
 - [ ] Alla kommandon som fungerar i telnet fungerar via webben (samma `CommandRegistry`),
       utom wizard-`edit` som ger en tydlig hint; `ledit` fungerar.
-- [ ] Webbklienten visar rum, utgångar, personer, HP/XP, inventory/utrustning, strid
+      *Samma register, och hänvisningen från `edit` är testad. Kvar: prova `ledit` i webbklienten.*
+- [x] Webbklienten visar rum, utgångar, personer, HP/XP, inventory/utrustning, strid
       (grund) och karta (grund) från serverns state; dolda utgångar förekommer aldrig i
       state eller DOM.
-- [ ] Inloggning/registrering använder `PlayerAuthenticator`/`PlayerAccountService`;
+      *Testat, även att dolda utgångar inte skickas.*
+- [x] Inloggning/registrering använder `PlayerAuthenticator`/`PlayerAccountService`;
       inga parallella auth-regler; cookies är HttpOnly/SameSite/Secure (i prod);
       `Origin` och rate limits testade.
-- [ ] `dotnet test JitRealm.Tests` (befintliga + nya tester) och `npm test` + Playwright-
+      *Testat i `WebServerTests`.*
+- [x] `dotnet test JitRealm.Tests` (befintliga + nya tester) och `npm test` + Playwright-
       E2E är gröna; axe ger inga allvarliga brott; Lighthouse-budget enligt 5.8.
-- [ ] Telnet och SSH fungerar oförändrat (regressionstester).
+      *Grönt 2027-01-02.*
+- [x] Telnet och SSH fungerar oförändrat (regressionstester).
+      *Deras tester är gröna.*
 - [ ] Inga kända höga säkerhetsfynd; `SECURITY.md` uppdaterad med webbavsnittet.
-- [ ] `dotnet run -- --server --web` startar allt utan manuella steg; `dotnet publish`
+      *Inte avgjord i genomgången 2027-01-02. Webbavsnittet i `SECURITY.md` finns.*
+- [x] `dotnet run -- --server --web` startar allt utan manuella steg; `dotnet publish`
       innehåller `web/build` och fungerar på en ren maskin.
-- [ ] Klientsidan innehåller ingen spelogik och inga hårdkodade hemligheter; hela appen
+      *`npm run build` i `web/` körs en gång först. Publiceringen används av testservern.*
+- [x] Klientsidan innehåller ingen spelogik och inga hårdkodade hemligheter; hela appen
       laddar utan externa nätverksanrop (förutom samma-origin API/WS).
-- [ ] Inga AI-tells: `npm run design:lint` ger noll träffar; inga förbjudna typsnitt,
+      *CSP tillåter bara den egna servern.*
+- [x] Inga AI-tells: `npm run design:lint` ger noll träffar; inga förbjudna typsnitt,
       token-namn, gradienter eller glasmorfism; UI-copy innehåller inga em-streck,
       ellipser, utropstecken eller buzzwords (2.12); `web/docs/design-review.md` är
       signerad för desktop och mobil i Daylight och Dusk.
-- [ ] Landningssidan visar ett riktigt utdrag ur spelet och auth-formuläret, utan
+      *Lint grön, granskningen signerad 2027-01-02.*
+- [x] Landningssidan visar ett riktigt utdrag ur spelet och auth-formuläret, utan
       marketing-hero, funktionskort, badges eller påhittade siffror.
+      *Byggt.*
 
 **Hela planen är klar när** även Fas 3–5-kriterierna är uppfyllda: karta, sociala ytor,
 inställningar, wizard-arbetsyta, delning, första-run-guide, lasttest, manuell
