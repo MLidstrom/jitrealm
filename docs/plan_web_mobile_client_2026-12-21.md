@@ -1590,7 +1590,7 @@ registrera sig, röra sig och prata med en NPC.
 
 - [ ] Full `MapSheet`: SVG-karta från `RoomMap` + besökta rum (persistens i player state
       eller lokal cache; besluta), klickbara grannrum, textuell fallback.
-      *Kartan över besökta rum och textlistan är byggda. Kvar: den minns bara den pågående anslutningen, och rummen går inte att klicka på.*
+      *Kartan över besökta rum och textlistan är byggda. Besökta rum sparas på spelarens konto sedan 2027-01-02. Kvar: rummen går inte att klicka på.*
 - [ ] `SocialSheet`: who/vänner/grupp/brev/rykte via state + kommandon; olästa brev-notis.
       *Vänner, grupp, who och rykte finns i `RoomPanel`. Kvar: brev och notis om olästa.*
 - [ ] `JournalSheet`-skal (feature-flagga; visar quests när `quest`-data finns; annars

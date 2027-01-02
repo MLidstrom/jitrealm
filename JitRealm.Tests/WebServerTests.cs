@@ -6,6 +6,7 @@ using System.Text.Json;
 using JitRealm.Mud;
 using JitRealm.Mud.Configuration;
 using JitRealm.Mud.Network;
+using JitRealm.Mud.Network.Web;
 using JitRealm.Mud.Persistence;
 using JitRealm.Mud.Players;
 using Xunit;
@@ -459,6 +460,38 @@ public sealed class WebServerTests : IAsyncLifetime
 
         using var second = await browser.ConnectAsync();
         await second.ExpectAsync("state");
+    }
+
+    [Fact]
+    public async Task TheMapRemembersTheRoomsOfEarlierVisits()
+    {
+        using var browser = Browser();
+        await browser.PostAsync("/api/auth/register", "Tester");
+        using (var first = await browser.ConnectAsync())
+        {
+            await first.ExpectAsync("state");
+            await first.SendInputAsync("go north");
+            await first.ExpectAsync("state", m => m.GetRawText().Contains("The Test Hub"));
+            await first.SendInputAsync("quit");
+            await first.ExpectCloseAsync();
+        }
+
+        // In the account file, so that it also outlives the server; a room that no longer exists is left out
+        await new PlayerAccountService(_settings).UpdateAsync("Tester", a =>
+        {
+            var saved = a.State[WebStateBuilder.VisitedKey].Deserialize<List<string>>()!;
+            Assert.Equal(new[] { Cellar, "Rooms/hub.cs" }, saved);
+            a.State[WebStateBuilder.VisitedKey] = JsonSerializer.SerializeToElement(saved.Append("Rooms/gone.cs"));
+        });
+
+        using var second = await browser.ConnectAsync();
+        var map = (await second.ExpectAsync("state", m => m.GetProperty("state").TryGetProperty("map", out _)))
+            .GetProperty("state").GetProperty("map");
+
+        Assert.Equal(new[] { "The Cellar", "The Test Hub" }, map.GetProperty("places").EnumerateArray()
+            .Select(p => p.GetProperty("name").GetString()!).Order());
+        Assert.Equal(1, map.GetProperty("links").GetArrayLength());
+        Assert.DoesNotContain("trapdoor", map.GetRawText());
     }
 
     [Fact]

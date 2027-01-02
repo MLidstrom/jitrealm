@@ -41,6 +41,12 @@ test('a new player registers, plays, walks, signs out and signs in again', async
 
 	// The welcome card does not come back
 	await expect(page.getByRole('heading', { name: 'Welcome to Millbrook' })).toBeHidden();
+
+	// The map still has the rooms from before
+	await page.getByRole('button', { name: 'Open the map' }).click();
+	const visited = page.getByRole('dialog', { name: 'Map' }).getByRole('listitem');
+	await expect(visited).toHaveCount(2);
+	await expect(visited.filter({ hasText: 'A Worn Path' })).toHaveCount(1);
 });
 
 test('a wrong password is refused with a message', async ({ page }) => {

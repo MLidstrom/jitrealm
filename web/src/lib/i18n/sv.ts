@@ -130,7 +130,7 @@ export const sv: typeof en = {
 	settings: 'Inställningar',
 	install: 'Installera appen',
 	timestamps: 'Visa klockslag',
-	mapIntro: 'Platser du har besökt den här gången.',
+	mapIntro: 'Platser du har besökt.',
 	mapNone: 'Du har inte varit någonstans än.',
 	youAreHere: 'du är här',
 	palette: 'Kommandon',

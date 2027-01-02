@@ -128,7 +128,7 @@ export const en = {
 	settings: 'Settings',
 	install: 'Install app',
 	timestamps: 'Show the time',
-	mapIntro: 'Places you have visited this session.',
+	mapIntro: 'Places you have visited.',
 	mapNone: 'You have not been anywhere yet.',
 	youAreHere: 'you are here',
 	palette: 'Commands',

@@ -49,7 +49,7 @@ public static class WebStateBuilder
             room is null ? null : Room(state, room, playerId),
             Player(state, session, playerId),
             Combat(state, playerId),
-            room is null ? null : Map(state, session, room),
+            room is null ? null : Map(state, playerId, room),
             SocialOf(state, session, playerId));
     }
 
@@ -150,30 +150,45 @@ public static class WebStateBuilder
             ? new WebCombat(new WebOpponent(target.Name, target.HP, target.MaxHP))
             : null;
 
-    // Only the rooms the player has stood in during this visit: the map gives nothing away
-    private static WebMap Map(WorldState state, WebSession session, IRoom room)
+    /// <summary>The blueprints of the rooms the player has stood in, in the player's own state, so that they are saved with the account.</summary>
+    public const string VisitedKey = "map_visited";
+
+    // Only the rooms the player has stood in: the map gives nothing away. Their names and exits are
+    // those of the world as it is now, so a room that is gone is left out.
+    private static WebMap Map(WorldState state, string playerId, IRoom room)
     {
+        var own = state.CreateContext(playerId).State;
         var current = RoomMap.Blueprint(room.Id);
-        session.VisitedRooms[current] = room.Name;
-        session.VisitedExits[current] = room.Exits
-            .Where(e => !room.HiddenExits.Contains(e.Key))
-            .Select(e => RoomMap.Blueprint(e.Value))
-            .ToArray();
+        var visited = own.Get<List<string>>(VisitedKey) ?? new List<string>();
+        if (!visited.Contains(current, StringComparer.OrdinalIgnoreCase))
+        {
+            visited = [.. visited, current];
+            own.Set(VisitedKey, visited);
+        }
+
+        var rooms = new Dictionary<string, IRoom>(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in visited)
+        {
+            if ((id.Equals(current, StringComparison.OrdinalIgnoreCase) ? room : state.Objects!.Get<IRoom>(id)) is { } known)
+                rooms[id] = known;
+        }
 
         var places = state.StartRoomId is { } start ? state.MapFor(start).Places : null;
-        return new WebMap(current, session.VisitedRooms
+        return new WebMap(current, rooms
             .OrderBy(r => r.Key, StringComparer.Ordinal)
             .Select(r => places is not null && places.TryGetValue(r.Key, out var at)
-                ? new WebPlace(r.Key, r.Value, at.X, at.Y, at.Z)
-                : new WebPlace(r.Key, r.Value, null, null, null))
+                ? new WebPlace(r.Key, r.Value.Name, at.X, at.Y, at.Z)
+                : new WebPlace(r.Key, r.Value.Name, null, null, null))
             .ToList(),
-            Links(session));
+            Links(rooms));
     }
 
-    // Only between rooms that have both been visited, each pair once
-    private static List<string[]> Links(WebSession session) => session.VisitedExits
-        .SelectMany(from => from.Value
-            .Select(to => session.VisitedRooms.Keys.FirstOrDefault(id => id.Equals(to, StringComparison.OrdinalIgnoreCase)))
+    // Only visible exits between rooms that have both been visited, each pair once
+    private static List<string[]> Links(Dictionary<string, IRoom> rooms) => rooms
+        .SelectMany(from => from.Value.Exits
+            .Where(e => !from.Value.HiddenExits.Contains(e.Key))
+            .Select(e => RoomMap.Blueprint(e.Value))
+            .Select(to => rooms.Keys.FirstOrDefault(id => id.Equals(to, StringComparison.OrdinalIgnoreCase)))
             .OfType<string>()
             .Where(to => to != from.Key)
             .Select(to => string.CompareOrdinal(from.Key, to) < 0 ? (A: from.Key, B: to) : (A: to, B: from.Key)))

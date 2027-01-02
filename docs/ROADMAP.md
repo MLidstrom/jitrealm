@@ -524,7 +524,7 @@ NPCs take no initiative for someone who has shown no interest, know their kin an
 A browser client over WebSocket with the same logins and limits as telnet and SSH, installable as an app ([plan_web_mobile_client_2026-12-21.md](plan_web_mobile_client_2026-12-21.md)).
 
 - Server: `--web`, cookie sessions, protocol `jitrealm.v1` (`Mud/Network/Web/`)
-- Client (`web/`, SvelteKit): text with colours, command field, room and character panels, map, Dark Blue and three other themes, English interface. Its texts also exist in Swedish (`web/src/lib/i18n/`), but a language cannot be chosen yet
+- Client (`web/`, SvelteKit): text with colours, command field, room and character panels, a map that remembers the rooms visited, Dark Blue and three other themes, English interface. Its texts also exist in Swedish (`web/src/lib/i18n/`), but a language cannot be chosen yet
 - A push to `main` is deployed to a staging site when its checks are green (`.github/workflows/deploy.yml`)
 
 ## Peaceful game

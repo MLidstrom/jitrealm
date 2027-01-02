@@ -83,12 +83,6 @@ public sealed class WebSession : ISession, ISceneViewer
     internal int StateRevision { get; set; }
     internal long NextStateAt { get; set; }
 
-    /// <summary>Rooms seen during this visit, name by blueprint, for the map.</summary>
-    internal Dictionary<string, string> VisitedRooms { get; } = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>Where the visible exits of those rooms lead, for the lines on the map.</summary>
-    internal Dictionary<string, string[]> VisitedExits { get; } = new(StringComparer.OrdinalIgnoreCase);
-
     public void Send<T>(T message) => _connection.Send(message);
 
     public void Bubble(string actorId, string text) => Send(new BubbleMessage(actorId, text));
