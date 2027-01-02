@@ -1,6 +1,6 @@
 # Stilguide: grafik för klient 2.0
 
-Skapad 2026-12-23. Status: **version 1 (2026-12-23), väntar på Mats godkännande** (G1.20 i
+Skapad 2026-12-23. Status: **version 1 (2026-12-23), godkänd av Mats 2027-01-02** (G1.20 i
 [plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md)). Avsnitt 1 till 10
 var utkast och bygger på provet 2026-12-23. Avsnitt 11 är nytt och definierar alla bildtyper.
 Värden markerade *(ej prövat)* har inte testats med riktiga bilder och ska bekräftas av

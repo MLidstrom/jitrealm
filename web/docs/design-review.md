@@ -8,19 +8,19 @@ sign before phase 2 is called done and before a release.
 
 | Screen | Theme | Reviewer | Date | Result |
 |--------|-------|----------|------|--------|
-| Landing, desktop | Daylight | | | |
-| Landing, desktop | Dusk | | | |
-| Landing, mobile | Daylight | | | |
-| Landing, mobile | Dusk | | | |
-| Play, desktop | Daylight | | | |
-| Play, desktop | Dusk | | | |
-| Play, mobile | Daylight | | | |
-| Play, mobile | Dusk | | | |
-| Play, any size | High contrast | | | |
-| Play with scene, desktop | Dark Blue | | | |
-| Play with scene, mobile | Dark Blue | | | |
-| Change appearance, desktop | Dark Blue | | | |
-| Change appearance, mobile | Dark Blue | | | |
+| Landing, desktop | Daylight | Mats | 2027-01-02 | Approved |
+| Landing, desktop | Dusk | Mats | 2027-01-02 | Approved |
+| Landing, mobile | Daylight | Mats | 2027-01-02 | Approved |
+| Landing, mobile | Dusk | Mats | 2027-01-02 | Approved |
+| Play, desktop | Daylight | Mats | 2027-01-02 | Approved |
+| Play, desktop | Dusk | Mats | 2027-01-02 | Approved |
+| Play, mobile | Daylight | Mats | 2027-01-02 | Approved |
+| Play, mobile | Dusk | Mats | 2027-01-02 | Approved |
+| Play, any size | High contrast | Mats | 2027-01-02 | Approved |
+| Play with scene, desktop | Dark Blue | Mats | 2027-01-02 | Approved |
+| Play with scene, mobile | Dark Blue | Mats | 2027-01-02 | Approved |
+| Change appearance, desktop | Dark Blue | Mats | 2027-01-02 | Approved |
+| Change appearance, mobile | Dark Blue | Mats | 2027-01-02 | Approved |
 
 The play screen was rebuilt after the mockup on 2026-12-26 (three columns, scene, title and menu
 bar; the interface was Swedish until 2026-12-27 and is English since). Dark Blue is the default theme and has a written exception from the rule

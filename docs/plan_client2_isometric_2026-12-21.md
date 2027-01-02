@@ -1,7 +1,7 @@
 # Plan: Klient 2.0, isometrisk vy
 
 **Datum:** 2026-12-21
-**Status (2027-01-02):** Att gå med piltangenterna är byggt sedan 2026-12-30. WASD utgår, för S och E används redan. Ett klick på marken öppnar sedan 2026-12-31 en meny i stället för att man går dit direkt.
+**Status (2027-01-02):** Att gå med piltangenterna är byggt sedan 2026-12-30. WASD utgår, för S och E används redan. Ett klick på marken öppnar sedan 2026-12-31 en meny i stället för att man går dit direkt. Grafikmålet på 1,5 MB gäller de två första rummen (Mats beslut) och håller: 1,4 MB, mätt 2027-01-02.
 **Status (2026-12-30):** Alla sex punkterna i avsnitt 11 är byggda och testade. Grafiken är målad. Av besluten i avsnitt 2 är ett inte byggt: att gå med WASD och piltangenter. Kodmålet i avsnitt 7 håller (ungefär 131 KB av 200 KB). Grafikmålet på 1,5 MB håller bara för de två första rummen.
 **Status (2026-12-28):** Sedan 2026-12-27 har alla rum golvplan, det finns fler platshållarrutor och scenen visar regn och dimma.
 **Status (2026-12-27):** Till stor del byggd: golvplaner, position, gång, protokoll och scen (fas 1 till 4), samt pratbubblor och meny på personer och föremål. Kvar: grafiken, tangentstyrning (WASD och piltangenter) och härdning. Aktuell status står i [plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md). Resten av dokumentet är planen så som den skrevs.
@@ -199,7 +199,7 @@ Tillägg till `jitrealm.v1`. Klienten får dem bara om `features` i `auth` inneh
   renderaren under 1.0:s policy. Namnet till trots slår den inte på `eval`.
 - **Lat laddning:** Pixi och bildarken hämtas bara när scenen är påslagen, så att 1.0:s
   budget för första sidladdningen håller. Mål, inte mätt: koden högst 200 KB gzip och
-  grafiken högst 1,5 MB.
+  grafiken högst 1,5 MB (Mats beslut 2027-01-02: för de två första rummen).
 - **Projektion (2:1):** `sx = (x − y) · b/2`, `sy = (x + y) · h/2`. Klick räknas tillbaka med
   den omvända formeln. Ritordningen följer `x + y`, sedan höjd.
 - **Rörelse:** klienten glider mjukt mellan serverns rutor. `prefers-reduced-motion` ger

@@ -1,7 +1,7 @@
 # Plan: grafisk klient enligt mockupen
 
 **Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5); status uppdaterad 2026-12-27; D4 ändrad 2026-12-27; detaljerad grafik uppskjuten 2026-12-27; status avstämd mot koden 2026-12-29; status avstämd 2026-12-30 och 2026-12-31
-**Status (2027-01-02):** Tillkommet sedan 2026-12-31: man kan sätta sig på marken, och ett klick på marken öppnar en meny. Människor är skelett som böjs i stället för färdiga gångrutor. Ljuset från eldar, facklor och lyktstolpar når längre och tonar ut mjukt. Möblerna har samma perspektiv som rummen. Provet på telefon är gjort och godkänt (G3.16, G5.11). **Kvar för Mats:** G1.20, jämförelsen med mockupen (G5.17), godkänna rummen (G7.x.7), signera granskningen (G8.11) och besluta om grafikmålet (G3.17). **Kvar för utvecklaren:** G8.12, som väntar på G8.11.
+**Status (2027-01-02):** Tillkommet sedan 2026-12-31: man kan sätta sig på marken, och ett klick på marken öppnar en meny. Människor är skelett som böjs i stället för färdiga gångrutor. Ljuset från eldar, facklor och lyktstolpar når längre och tonar ut mjukt. Möblerna har samma perspektiv som rummen. Provet på telefon är gjort och godkänt (G3.16, G5.11). Biblioteket är jämfört med mockupen och godkänt (G5.17), och alla åtta rummen är godkända (G7.x.7). **Planen är klar:** stilguiden (G1.20) och designgranskningen (G8.11) är godkända, och slutavstämningen (G8.12) är gjord. G0.5, G2 och G7.x.1 till G7.x.3 är inte avbockade, för grafiken gjordes på en annan väg. Uppskjutet: målade djur och monster utom katten, och granskning av rummen utanför byn.
 
 **Testat 2027-01-01:** .NET 1454 godkända och inga överhoppade (med PostgreSQL), webbens enhetstest 83 av 83, bildkontrollens test 47 av 47, jämförelsebilderna 7 av 7, typkontroll och designlint utan fel.
 
@@ -208,19 +208,7 @@ Mockupen är ett mål, inte en pixelkopia. G5 och G8 är klara först när en gr
 
 ## 10. Nästa steg
 
-Läget 2026-12-31.
-
-**Du (Mats):**
-
-1. Titta på biblioteket: gå åt nordöst från torget.
-2. Prova att gå med piltangenterna (G8.13).
-3. Prova på en riktig telefon: provsidan (G3.16) och att scenen fälls ihop när tangentbordet är uppe (G5.11). Gjort 2027-01-02.
-4. Jämför skärmbilden med mockupen (G5.17), godkänn rummen (G7.x.7) och signera granskningen (G8.11).
-5. Läs och godkänn stilguiden (G1.20).
-
-**Jag:**
-
-1. Slutkontrollen (G8.12) när granskningen är signerad.
+Läget 2027-01-02: planen är klar, och alla granskningar är gjorda. Nästa steg är att spela med inbjudna spelare på testservern.
 
 ## 11. Detaljerad arbetsplan i punktform
 
@@ -270,7 +258,7 @@ Så här används listan: en punkt bockas av först när dess test går igenom o
 - [x] G1.17 [C] Skapa `web/static/assets/scene/` (ny) med undermapparna `floor/`, `wall/`, `object/`, `char/`, `icon/`, `fx/`.
 - [x] G1.18 [C] Skapa `web/static/assets/LICENSES.md` (ny): källa, verktyg, licens och datum per fil. Manifestet per mapp är sanningskällan och licensfilen är en sammanfattning som skrivs när filer läggs in.
 - [x] G1.19 [C] Gör stilguiden till version 1 och ta bort "utkast"-märkningen. (Guiden är märkt version 1 och väntar på godkännandet i G1.20.)
-- [ ] G1.20 [M] Läs och godkänn guiden. Klart när G1.1 till G1.19 är gjorda och kontrollen passerar alla referensfiler och underkänner alla negativa prov.
+- [x] G1.20 [M] Läs och godkänn guiden. Klart när G1.1 till G1.19 är gjorda och kontrollen passerar alla referensfiler och underkänner alla negativa prov. (2027-01-02: godkänd av Mats.)
 
 ### G2. Provrummet i grafik
 
@@ -312,7 +300,7 @@ Så här används listan: en punkt bockas av först när dess test går igenom o
 - [x] G3.14 [C] Enhetstester i `web/test/` (`node:test`): projektion fram och tillbaka, ritordning, val av vägghöjd, ljusberäkning. (Klart 2026-12-26: `web/test/scene.test.ts`.)
 - [x] G3.15 [C] E2E i `web/e2e/scene.spec.ts` (ny): sidan laddar utan konsolfel, klick på rutan ger rätt ruta, skärmbild. (Klart 2026-12-26.)
 - [x] G3.16 [M] Prova provsidan på en riktig telefon (bildhastighet, värme, läsbarhet) och beskriv vad du ser. (2026-12-31: spelet lyssnar bara på den egna datorn, och inloggning från en annan enhet kräver https. En väg dit återstår att välja.) (2027-01-02: Mats provade spelet på sin telefon, på testservern över https. Gången flöt och texten gick att läsa. Inga mätvärden togs.)
-- [ ] G3.17 [C] Mät kodstorlek (gzip) och grafikstorlek mot målen i klient 2.0, avsnitt 7. Klart när provrummet ritas som i demon, klick ger rätt ruta, 60 bilder per sekund på dator och minst 30 på telefon, och budgeterna håller. Om inte, skriv in det uppmätta värdet och justera målet med skäl. (2026-12-26: Pixi är ungefär 131 KB gzip, mot målet 200 KB. Bildhastighet och grafikstorlek är inte mätta.) (2026-12-29: mappen `assets/materials/` är ungefär 4,1 MB, mot målet 1,5 MB i klient 2.0, avsnitt 7. Målet nås inte.) (2026-12-29 09:46: med hämtning per rum laddar stigen 269 KB, torget 651 KB till och krogen 1 224 KB till, mot förut 4,1 MB direkt. Alla bilder tillsammans är fortfarande 4,1 MB.) (2026-12-30: grafiken en ny spelare hämtar, möbler och figurer tillsammans: stigen 0,7 MB, med torget 1,5 MB, med krogen 3,2 MB och med affären 3,8 MB. Allt som finns är 4,6 MB material och 5,5 MB figurer. Målet 1,5 MB håller alltså för de första två rummen men inte för hela byn. Bildhastigheten är fortfarande inte mätt.) (2026-12-30 11:27: bildhastigheten mätt i Edge på Mats dator medan figuren går i stigen, torget och krogen: 100 bilder per sekund i alla tre, och 95 % av bilderna kom inom 10,4 ms. Samma resultat i telefonstorlek, 390 × 844 med tre pixlar per punkt och processorn sänkt till en fjärdedel. Det andra provet är inte en telefon: grafikkretsen var datorns. Kvar innan punkten bockas av: en riktig telefon, G3.16, och beslut om grafikmålet.) (2027-01-02: provet på telefon är gjort och gången flöt, men bildhastigheten mättes inte där. Kvar: beslut om grafikmålet.)
+- [x] G3.17 [C] Mät kodstorlek (gzip) och grafikstorlek mot målen i klient 2.0, avsnitt 7. Klart när provrummet ritas som i demon, klick ger rätt ruta, 60 bilder per sekund på dator och minst 30 på telefon, och budgeterna håller. Om inte, skriv in det uppmätta värdet och justera målet med skäl. (2026-12-26: Pixi är ungefär 131 KB gzip, mot målet 200 KB. Bildhastighet och grafikstorlek är inte mätta.) (2026-12-29: mappen `assets/materials/` är ungefär 4,1 MB, mot målet 1,5 MB i klient 2.0, avsnitt 7. Målet nås inte.) (2026-12-29 09:46: med hämtning per rum laddar stigen 269 KB, torget 651 KB till och krogen 1 224 KB till, mot förut 4,1 MB direkt. Alla bilder tillsammans är fortfarande 4,1 MB.) (2026-12-30: grafiken en ny spelare hämtar, möbler och figurer tillsammans: stigen 0,7 MB, med torget 1,5 MB, med krogen 3,2 MB och med affären 3,8 MB. Allt som finns är 4,6 MB material och 5,5 MB figurer. Målet 1,5 MB håller alltså för de första två rummen men inte för hela byn. Bildhastigheten är fortfarande inte mätt.) (2026-12-30 11:27: bildhastigheten mätt i Edge på Mats dator medan figuren går i stigen, torget och krogen: 100 bilder per sekund i alla tre, och 95 % av bilderna kom inom 10,4 ms. Samma resultat i telefonstorlek, 390 × 844 med tre pixlar per punkt och processorn sänkt till en fjärdedel. Det andra provet är inte en telefon: grafikkretsen var datorns. Kvar innan punkten bockas av: en riktig telefon, G3.16, och beslut om grafikmålet.) (2027-01-02: provet på telefon är gjort och gången flöt, men bildhastigheten mättes inte där.) (2027-01-02, Mats beslut: målet 1,5 MB gäller de två första rummen, inte hela byn. Ommätt samma dag med skelettfigurerna och de nya möblerna: stigen 0,5 MB, med torget 1,4 MB, med krogen 2,7 MB och med affären 3,2 MB. Målet håller.)
 
 ### G4. Server: golvplaner, position och ljus
 
@@ -379,7 +367,7 @@ Det här är klient 2.0 fas 1 till 3. Följ dess avsnitt 4 till 6 och 10. Punkte
 - [x] G5.14 [C] Enhetstester för riktningsknapparnas tillstånd och genvägarnas fokusregel. (Klart 2026-12-26: `web/test/controls.test.ts`.)
 - [x] G5.15 [C] `npm run design:lint`, `npm run check`, `npm test`. (Klart 2026-12-26.)
 - [x] G5.16 [C] E2E för varje kolumn, genvägar och hopfällbar scen. Axe på varje tema. (2026-12-26: kolumner, genvägar och axe på varje tema är testade.) (2026-12-26: hopfällning av scenen testas nu.)
-- [ ] G5.17 [C] Skärmbild på 1536 × 1024 för jämförelse. Klart när sidan, jämförd med mockupen, visar alla delar i avsnitt 2 utom klass och mana (D2) och alla gamla tester går igenom. [M] Jämför och godkänn. (2026-12-26: skärmbilden tas av e2e-testet (`test-results/screens/play-mockup-size.png`). Väntar på Mats jämförelse.) (2026-12-31: jämför med `play-mockup-library.png`, som visar biblioteket, mockupens rum. Bilden ovan visar torget. Skillnader som syns: tegelväggar i stället för grå sten, fem bokhyllor i stället för en, mattan ligger bredvid bordet och inte under det, snabbvalen har inga ikoner och texten går i en smalare spalt.)
+- [x] G5.17 [C] Skärmbild på 1536 × 1024 för jämförelse. Klart när sidan, jämförd med mockupen, visar alla delar i avsnitt 2 utom klass och mana (D2) och alla gamla tester går igenom. [M] Jämför och godkänn. (2026-12-26: skärmbilden tas av e2e-testet (`test-results/screens/play-mockup-size.png`). Väntar på Mats jämförelse.) (2026-12-31: jämför med `play-mockup-library.png`, som visar biblioteket, mockupens rum. Bilden ovan visar torget. Skillnader som syns: tegelväggar i stället för grå sten, fem bokhyllor i stället för en, mattan ligger bredvid bordet och inte under det, snabbvalen har inga ikoner och texten går i en smalare spalt.) (2027-01-02: Mats har jämfört biblioteket med mockupen och godkänt det.)
 
 ### G6. Figurer
 
@@ -401,28 +389,28 @@ För varje rum (biblioteket, stigen, torget, krogen, affären, sedan smeden, pos
 - [ ] G7.x.1 [C] Skriv en lista över vilka bilder rummet behöver som inte finns än.
 - [ ] G7.x.2 [R] Rita bilderna i en omgång. Utomhus: gräs, väg, kullersten och åkerjord finns som prov (tre varianter vardera, två av kullerstenens tre varianter underkänns av kontrollen och behöver bättre utsnitt).
 - [ ] G7.x.3 [C] Kontroll och kontaktblad. Underkända filer går tillbaka.
-- [ ] G7.x.4 [C] Golvplan i rummets `.cs` (`World/Rooms/<rum>.cs`), med dörrar efter rummets utgångar och platser efter dess spawn-lista.
+- [x] G7.x.4 [C] Golvplan i rummets `.cs` (`World/Rooms/<rum>.cs`), med dörrar efter rummets utgångar och platser efter dess spawn-lista.
 - [x] G7.x.5 [C] Övergångar mellan underlag blandas i koden ur en mask (gräs mot väg och så vidare). Ritas inte av ritaren. (Klart 2026-12-29: utomhus går gräs, sand, jord, åker och kullersten in ojämnt över det lägre underlaget, också i vattnet. Inte genom väggar, och sten- och trägolv behåller sin kant. `fringesOf` och `fringeAlpha` i `design.ts`, lika i rumseditorn (`view.js`). Enhetstest, e2e 40 av 40, sett på torget. Väntar på att Mats tittar.)
-- [ ] G7.x.6 [C] Granska beskrivning och plan mot varandra så att texten inte säger något annat än bilden.
-- [ ] G7.x.7 [M] Granska rummet i klienten, i ljusdemon och på mobil, och godkänn.
+- [x] G7.x.6 [C] Granska beskrivning och plan mot varandra så att texten inte säger något annat än bilden. (Gjort 2026-12-28 för de rum som fanns då. Biblioteket byggdes 2026-12-30 med egen text och godkändes av Mats 2027-01-02.)
+- [x] G7.x.7 [M] Granska rummet i klienten, i ljusdemon och på mobil, och godkänn. (2027-01-02: Mats har godkänt alla åtta rummen.)
 
 Utöver det:
 
 - [x] G7.0 [C] Biblioteket: nytt rum i `World/Rooms/` med engelsk beskrivning, utgång från den plats som G0.9 anger, möblerna från bilden som detaljer att titta på, och golvplan. Korridoren öster om biblioteket i bilden ingår inte. (Klart 2026-12-30: `World/Rooms/library.cs`, 11 gånger 10 rutor, stengolv och tegelväggar. Alla möbler i mockupen finns med och har text för Undersök. Ingen bybo arbetar där. Sparad bild `library` i `visual.spec.ts`. Väntar på att Mats tittar.)
 - [x] G7.1 [C] Bokför vilka rum som är klara i en tabell i planen.
 
-Läget 2026-12-29. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget rum än: inget rum är godkänt. "Målad" betyder att rummet har en design som ritas med de målade golven, väggarna och möblerna. G7.x.1 till G7.x.6 bockas inte av rum för rum här.
+Läget 2027-01-02. "Klar" enligt G7.x.7 (granskad och godkänd) gäller byns åtta rum. Rummen utanför byn är inte granskade än. "Målad" betyder att rummet har en design som ritas med de målade golven, väggarna och möblerna. G7.x.1 till G7.x.6 bockas inte av rum för rum här.
 
 | Rum | Fil i `World/Rooms/` | Golvplan | Grafik | Godkänt av Mats |
 |---|---|---|---|---|
-| Biblioteket | `library.cs` | ja | målad | nej |
-| Stigen | `start.cs` | ja | målad | nej |
-| Torget | `village_square.cs` | ja | målad | nej |
-| Krogen | `tavern.cs` | ja | målad | nej |
-| Affären | `shop.cs` | ja | målad | nej |
-| Smeden | `blacksmith.cs` | ja | målad | nej |
-| Postkontoret | `post_office.cs` | ja | målad | nej |
-| Gården | `farmhouse.cs` | ja | målad | nej |
+| Biblioteket | `library.cs` | ja | målad | ja, 2027-01-02 |
+| Stigen | `start.cs` | ja | målad | ja, 2027-01-02 |
+| Torget | `village_square.cs` | ja | målad | ja, 2027-01-02 |
+| Krogen | `tavern.cs` | ja | målad | ja, 2027-01-02 |
+| Affären | `shop.cs` | ja | målad | ja, 2027-01-02 |
+| Smeden | `blacksmith.cs` | ja | målad | ja, 2027-01-02 |
+| Postkontoret | `post_office.cs` | ja | målad | ja, 2027-01-02 |
+| Gården | `farmhouse.cs` | ja | målad | ja, 2027-01-02 |
 | Ängen | `meadow.cs` | ja | målad | nej |
 | Sandstigen | `sandy_path.cs` | ja | målad | nej |
 | Stranden | `sandy_beach.cs` | ja | målad | nej |
@@ -459,8 +447,8 @@ Läget 2026-12-29. "Klar" enligt G7.x.7 (granskad och godkänd) gäller inget ru
 - [x] G8.9 [C] Visuell regression: sparade skärmbilder av provrummet och ett rum i byn, jämförs med en tolerans. Beslut om körning i CI tas först när du godkänt kostnaden. (2026-12-28: `web/e2e/visual.spec.ts` jämför provrummet och krogen med sparade bilder, bara lokalt; hoppas över i CI. Tid, väder, andra figurer och pratbubblor hålls borta. Provat att den larmar när rummet görs mörkare eller en möbel tas bort.)
 - [x] G8.9b [C] Det som skymmer spelaren tonas ner. (2026-12-29: gäller allt byggt i rummet, alltså väggar, dörrar, fönster, träd och höga möbler, när det täcker huvudet eller överkroppen. Regeln finns i `web/src/lib/scene/sight.ts`, med tester i `web/test/sight.test.ts` och en sparad bild, `behind-a-door`.)
 - [x] G8.10 [C] Uppdatera dokumentationen: `README.md`, `CLAUDE.md` (gitignorerad lokalt), `web/docs/design-review.md` och klient 2.0-planen. (2026-12-27: `README.md`, `SECURITY.md`, `CONTRIBUTING.md`, `ROADMAP.md`, `CLAUDE.md`, `design-review.md` och klient 2.0-planen uppdaterade för det som är byggt. Görs om när G8 är klar. 2026-12-28: uppdaterade igen för golvplaner, platshållarrutor och väder.) (2026-12-29: `CLAUDE.md` är delad i en kort fil och `.claude/guide/`. `design-review.md` har fortfarande osignerade rader.) (Klart 2026-12-30: `README.md`, `CONTRIBUTING.md`, `ROADMAP.md`, `design-review.md`, `.claude/guide/` och klient 2.0-planen stämmer med det som är byggt.)
-- [ ] G8.11 [M] Signera granskningen i `web/docs/design-review.md` för de skärmar som nu finns. (2026-12-31: flera av granskningsbilderna visade de enkla formerna, för de togs innan grafiken var hämtad. `pages.spec.ts` väntar nu på den, och bilderna är tagna om: `web/test-results/screens/`.)
-- [ ] G8.12 [C] Klart när klient 2.0, avsnitt 11 (alla sex punkter), är uppfyllt och 1.0:s kvalitetsgrindar fortfarande håller. (2026-12-30: punkt 1 till 4 testas i `village.spec.ts`, punkt 5 i `FloorPlanWorldTests` och `PositionTests`, punkt 6 i `SceneTests`. Prestandamålet i G8.8 är nått. Kvar innan den bockas av: G8.10 och G8.11.) (2026-12-30 11:28: en publicerad kopia av servern startar ur sin egen mapp, lägger ut alla 19 rum på kartan och lämnar ut klienten med scenens bilder. Kvar: G8.11.)
+- [x] G8.11 [M] Signera granskningen i `web/docs/design-review.md` för de skärmar som nu finns. (2026-12-31: flera av granskningsbilderna visade de enkla formerna, för de togs innan grafiken var hämtad. `pages.spec.ts` väntar nu på den, och bilderna är tagna om: `web/test-results/screens/`.) (2027-01-02: Mats har godkänt alla 13 raderna i tabellen.)
+- [x] G8.12 [C] Klart när klient 2.0, avsnitt 11 (alla sex punkter), är uppfyllt och 1.0:s kvalitetsgrindar fortfarande håller. (2026-12-30: punkt 1 till 4 testas i `village.spec.ts`, punkt 5 i `FloorPlanWorldTests` och `PositionTests`, punkt 6 i `SceneTests`. Prestandamålet i G8.8 är nått. Kvar innan den bockas av: G8.10 och G8.11.) (2026-12-30 11:28: en publicerad kopia av servern startar ur sin egen mapp, lägger ut alla 19 rum på kartan och lämnar ut klienten med scenens bilder. Kvar: G8.11.) (Klart 2027-01-02: G8.11 är signerad. e2e 60 av 60, Lighthouse inom gränserna, webbens enhetstest 83 av 83, bildkontrollens test 47 av 47, typkontroll och designlint utan fel. .NET-testen, med `FloorPlanWorldTests`, `PositionTests` och `SceneTests`, är gröna på Linux och Windows för samma kod.)
 - [x] G8.13 [M] Ska man kunna gå med tangenter? (2026-12-30: ja, med piltangenterna. Mats beslut. WASD utgår, för S och E används redan. Ett tryck är ett steg, en nedhållen tangent fortsätter. Uppåtpilen är norr, som på kartan. Mot en vägg vänder man sig bara, och i en dörr går man ut genom den. Pilarna gäller inte när man skriver eller när fokus är i en lista, en meny eller texten. Testat i `walking.test.ts`, `WebServerTests`, `PositionTests` och `scene.spec.ts`.)
 
 ### Löpande, i varje fas

@@ -531,9 +531,9 @@ A browser client over WebSocket with the same logins and limits as telnet and SS
 
 - ✅ `Game.AdventureLayer` switches the adventure layer off; off in the repository's settings ([plan](plan_peaceful_talker_2026-12-27.md))
 
-## Graphical client (in progress)
+## Graphical client ✅
 
-An isometric scene above the text ([plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md), which holds the current status).
+An isometric scene above the text ([plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md), finished 2027-01-02).
 
 - ✅ Floor plans in the room's source file (`IHasFloorPlan`, `World/data/tiles.json`), server-held positions, path finding and walking, the same scene for everyone in a room
 - ✅ Scene drawn with PixiJS: light and darkness, speech bubbles, a menu on what you click, title bar, menu bar and three columns
