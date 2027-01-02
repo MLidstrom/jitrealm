@@ -54,6 +54,16 @@ public class ConfigurationSafetyTests
         Assert.Equal(starts, settings.PlaintextRemoteError() is null);
     }
 
+    /// <summary>Telnet sends passwords in clear text, so neither the code nor the repository's settings turn it on.</summary>
+    [Fact]
+    public void TelnetIsOffUnlessTurnedOn()
+    {
+        Assert.False(new DriverSettings().Server.TelnetEnabled);
+
+        using var file = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(Repository.Root, "appsettings.json")));
+        Assert.False(file.RootElement.GetProperty("Server").GetProperty("TelnetEnabled").GetBoolean());
+    }
+
     [Fact]
     public async Task ANewAccountIsNeverAWizard()
     {

@@ -2,7 +2,7 @@
 
 A multi-user text game (MUD) in **C# / .NET 11** inspired by **lpMUD**: world objects are **C# source files**
 that are compiled and loaded **at runtime**, and can be **unloaded/reloaded** without restarting the server.
-It is played in the browser, where the rooms are also drawn as an isometric scene, or over telnet and SSH. The villagers
+It is played in the browser, where the rooms are also drawn as an isometric scene, or over SSH. The villagers
 of Millbrook can answer through a language model and remember the players they have talked with.
 
 ## Features
@@ -16,7 +16,7 @@ of Millbrook can answer through a language model and remember the players they h
 - **Messaging** (v0.3): Tell, Say, Emote via IMudContext
 - **Callouts** (v0.4): CallOut, Every, CancelCallOut for scheduled method calls
 - **Persistence** (v0.5): Save/load world state to JSON, auto-save on shutdown, auto-load on startup
-- **Multi-user** (v0.6): Telnet server, multiple concurrent players, sessions; built-in SSH server (password, public key, account creation, post-quantum key exchange where the system supports it)
+- **Multi-user** (v0.6): Multiple concurrent players, sessions; telnet server (off by default); built-in SSH server (password, public key, account creation, post-quantum key exchange where the system supports it)
 - **Web client**: play in the browser, on desktop or phone, installable as an app; rooms with a floor plan are drawn as an isometric scene that everyone in the room shares (see below)
 - **Security** (v0.7): Sandboxed world code with blocked dangerous APIs, execution timeouts
 - **Living objects** (v0.8): ILiving interface, HP/damage/heal system, World/std/living.cs base class
@@ -91,16 +91,16 @@ dotnet run -- -u mats -pw secret              # Short form
 ### Multi-Player Server Options
 
 ```bash
-dotnet run -- --server                        # Start server on port 4000
-dotnet run -- --server --port 23              # Custom port
-dotnet run -- -s -p 2323                      # Short form
+dotnet run -- --web                           # Web client on http://localhost:8080
+dotnet run -- --web --web-port 9000           # Custom port
+dotnet run -- --server                        # Without the web client; needs Ssh.Enabled=true
 ```
 
 | Option | Short | Description |
 |--------|-------|-------------|
-| `--server` | `-s` | Enable multi-player server mode (telnet, and SSH if enabled) |
-| `--port <num>` | `-p` | Server port (default: 4000) |
-| `--bind <address>` | `-b` | Address to listen on (default: `127.0.0.1`, this machine only; `any` for all interfaces) |
+| `--server` | `-s` | Enable multi-player server mode (SSH and telnet, each only if enabled) |
+| `--port <num>` | `-p` | Telnet port, when telnet is enabled (default: 4000) |
+| `--bind <address>` | `-b` | Address telnet listens on (default: `127.0.0.1`, this machine only; `any` for all interfaces) |
 | `--set-password <player>` | | Change a player's password (asks for it without echo; stop the server first) |
 | `--forget-player <player>` | | Erase a player from the NPC histories and summaries and exit (stop the server first) |
 | `--web` | | Start the server with the web client |
@@ -108,9 +108,9 @@ dotnet run -- -s -p 2323                      # Short form
 | `--seed-kb` | | Load `World/data/kb_seed.txt` into the NPCs' knowledge base (needs the memory database) |
 | `--backfill-embeddings` | | Embed memories and knowledge stored without an embedding |
 
-The server listens on `127.0.0.1` by default, so only this machine can connect. Set `Server.TelnetEnabled` to `false` to serve players over SSH only (the server then refuses to start if SSH is off too). Telnet is not encrypted, so for remote players use the built-in SSH server (below). To open telnet to other machines anyway, set `Server.AllowPlaintextRemote` to `true` and use `--bind any` (or a specific address); without the setting the server does not start.
+Players connect with the web client or over SSH (both below). The server refuses to start when neither is on. Both listen on `127.0.0.1` by default, so only this machine can connect.
 
-To connect as a player, use telnet: `telnet localhost 4000`
+**Telnet is off**, because it is not encrypted: passwords would be sent in clear text. `Server.TelnetEnabled=true` turns it on for local tools such as the bot below (`telnet localhost 4000`). To open it to other machines as well, set `Server.AllowPlaintextRemote` to `true` and use `--bind any` (or a specific address); without the setting the server does not start.
 
 ### Web client
 
@@ -423,7 +423,7 @@ Edit `appsettings.json` to customize driver settings:
 {
   "Server": {
     "Port": 4000,
-    "TelnetEnabled": true,
+    "TelnetEnabled": false,
     "BindAddress": "127.0.0.1",
     "MaxConnections": 100,
     "AllowPlaintextRemote": false,

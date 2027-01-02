@@ -21,6 +21,7 @@ public sealed class GameServerLoopThreadTests : IAsyncLifetime
     {
         _world = await TestWorld.CreateAsync();
         var settings = new DriverSettings();
+        settings.Server.TelnetEnabled = true;
         settings.Server.Port = 0;
         settings.Paths.PlayersDirectory = Path.Combine(_world.Root, "players");
         settings.Paths.StartRoom = TestWorld.Hub;

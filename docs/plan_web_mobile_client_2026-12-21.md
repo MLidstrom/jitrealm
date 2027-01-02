@@ -1,6 +1,7 @@
 # Plan: Snygg webb- och mobilklient för JitRealm
 
 **Datum:** 2026-12-21
+**Tillagt 2027-01-02:** fas 6, konton med e-postadress och bekräftelsemail. Den behövs innan registreringen öppnas för alla.
 **Avstämd mot koden 2027-01-02:** de 42 öppna rutorna i avsnitt 8 och 10 är genomgångna. 19 är avbockade och 23 är öppna; en rad i kursiv under varje ruta säger varför.
 **Status (2027-01-02):** Gränssnittets texter finns på engelska och svenska (`web/src/lib/i18n/`), men det går inte att välja språk än. En push till `main` läggs ut på en testserver när kontrollerna är gröna (`.github/workflows/deploy.yml`).
 **Status (2026-12-27):** Fas 0 och 1 byggda 2026-12-21. Större delen av fas 2 är byggd och committad (se statusraden i avsnitt 8; kryssrutorna där är inte genomgångna). Spelvyn byggdes om efter en mockup 2026-12-26, med mörkblått förvalt tema (gränssnittet är engelska, i18n med svenska kommer senare), se [plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md). Wizard-arbetsytan, delning och härdningen (fas 4 och 5) är inte gjorda.
@@ -1662,6 +1663,70 @@ a11y-brott; prestandabudget hålls; manuell testmatris för webbläsare/mobil ä
 **Klart när:** releasechecklistan är signerad; inga kända höga/medelhöga säkerhetsfynd;
 webbklienten är tillgänglig via HTTPS och telnet/SSH är oförändrade.
 
+### Fas 6 — Konton med e-postadress
+
+Tillagd 2027-01-02. **Krav från Mats:** det ska finnas ett fungerande flöde för nya spelare. Man loggar
+in med sin e-postadress, inte med spelarnamnet. Den som skapar ett konto får ett bekräftelsemail med
+en länk som man måste klicka på.
+
+**Läget i dag:** man registrerar sig och loggar in med spelarnamn och lösenord, och kontot kan användas
+direkt. Kontofilen (`players/<bokstav>/<namn>.json`) har ingen adress, servern kan inte skicka mail och
+det går inte att återställa ett glömt lösenord.
+
+**Flödet:**
+
+1. Den nya spelaren fyller i e-postadress, lösenord och spelarnamn. Namnet är det som syns i spelet.
+2. Sidan säger "Check your email". Svaret är detsamma även om adressen redan har ett konto, så att ingen
+   kan ta reda på vilka som spelar. Ägaren till adressen får då i stället ett mail om att kontot finns.
+3. Länken i mailet öppnar en sida med en bekräftelseknapp. Det är knappen som bekräftar, eftersom en del
+   mailprogram öppnar länkar på egen hand.
+4. Kontot är klart och spelaren loggas in. Innan dess går det inte att spela.
+
+**Att bygga:**
+
+- [ ] E-postadress på kontot: unik, jämförs utan skillnad på stora och små bokstäver, och kan slås upp
+      utan att alla kontofiler läses.
+- [ ] Mailutskick från servern bakom ett gränssnitt, med inställningar och hemlig nyckel i miljövariabel.
+      Lokalt och i tester skickas inget på riktigt.
+- [ ] Väntande registreringar: engångslänk som gäller i 24 timmar, där bara länkens hash sparas. Namnet är
+      reserverat så länge, och det som inte bekräftas städas bort.
+- [ ] Registrering, bekräftelsesida och "skicka mailet igen" i webbklienten, med texter i `en.ts` och `sv.ts`.
+- [ ] Inloggning med e-postadress och lösenord i webbklienten. Spärren mot upprepade försök gäller adressen.
+- [ ] Samma inloggning över telnet och SSH, även med SSH-nyckel. Att skapa konto där tas bort.
+- [ ] Verktyg och tester som loggar in med namn, bland annat `tools/llmbot`, ses över.
+- [ ] Glömt lösenord: mail med engångslänk. Ett nytt lösenord avslutar gamla inloggningar.
+- [ ] Byta e-postadress: den nya adressen måste bekräftas, och den gamla får besked.
+- [ ] Befintliga konton får en adress (se beslut 2).
+- [ ] Gränser för antal mail per adress, per IP och per dygn, så att servern inte kan användas för skräppost.
+- [ ] E-postadressen visas aldrig för andra spelare, NPC:er eller språkmodellen, och skrivs inte i loggar.
+- [ ] Domänen inställd för utskick (SPF, DKIM och DMARC), och mailet provat hos Gmail, Outlook och iCloud.
+- [ ] Integritetstext som nämner adressen, och ett sätt att få sitt konto raderat.
+- [ ] Tester för hela flödet, utgången och återanvänd länk, upptagen adress och upptaget namn. README och
+      `SECURITY.md` uppdaterade.
+
+**Beslut (Mats, 2027-01-02):**
+
+| Nr | Fråga | Beslut |
+|---|---|---|
+| 1 | Hur loggar man in över telnet och SSH? | Med e-postadressen, precis som i webbklienten |
+| 2 | Vad händer med konton som redan finns? | De loggar in med namnet en sista gång och får då ange och bekräfta en adress |
+| 3 | Får man skapa konto över telnet och SSH? | Nej, bara i webbklienten, där adressen kan bekräftas |
+| 4 | Vilken tjänst skickar mailen, och från vilken adress? | Väljs när fasen börjar, efter jämförelse av pris och var uppgifterna lagras |
+| 5 | Hur många spelare per adress? | En |
+
+**Följder av besluten:**
+
+- SSH: adressen är användarnamnet, `ssh namn@example.com@server` eller `ssh -l namn@example.com server`.
+  Det gäller även inloggning med SSH-nyckel.
+- Telnet är avstängt sedan 2027-01-02 (Mats beslut), eftersom det är okrypterat. För spelare gäller alltså
+  SSH och webbklienten. Den som slår på telnet för lokala verktyg får samma fråga om e-postadress.
+- `ssh new@server` och valet att skapa konto i telnet tas bort och ersätts av en hänvisning till webbklienten.
+
+**Klart när:** en ny person kan skapa ett konto på testservern, bekräfta det från mailet på sin telefon,
+logga in med e-postadressen (även över SSH) och återställa sitt lösenord, utan hjälp.
+
+**Ordning:** fasen behövs innan registreringen öppnas för alla. Provveckan med inbjudna spelare kan gå före.
+
 ### 8.1 Tidslinje och beroenden
 
 | Fas | Arbetdagar | Beroende av | Kan parallelliseras med |
@@ -1672,6 +1737,7 @@ webbklienten är tillgänglig via HTTPS och telnet/SSH är oförändrade.
 | 3 Story/socialt/karta | 6 | Fas 2 | svensk översättning |
 | 4 Wizard/delning/tillväxt | 6 | Fas 2 (Fas 1 för API) | dokumentation |
 | 5 Härdning/release | 4 | Fas 2–4 | — |
+| 6 Konton med e-post | inte uppskattad | Fas 1–2 och besluten i fasen | Fas 3–5 |
 
 **MVP (Fas 0–2):** 16–20 arbetdagar (~3–4 veckor för en utvecklare).
 **Hela planen:** 30–40 arbetdagar (~6–8 veckor), förutsatt att inget oförutsett inträffar.
@@ -1714,7 +1780,7 @@ webbklienten är tillgänglig via HTTPS och telnet/SSH är oförändrade.
 | Hosting | Samma process, Kestrel + statisk SPA | Separat gateway |
 | Standardtema | Följer systemets `prefers-color-scheme`; Daylight om systemet inte anger något | Alltid mörkt (Dusk) |
 | `Web.Enabled` default | `false` (opt-in) | `true` när `--web` ges (samma) |
-| Webbregistrering | Tillåten med 3/h/IP (samma som SSH) | Stängd; endast admin skapar konton |
+| Webbregistrering (ersätts av fas 6, 2027-01-02) | Tillåten med 3/h/IP (samma som SSH) | Stängd; endast admin skapar konton |
 | Sessioner vid omstart | Töms (in-memory) | Persistent i fil/DB (senare) |
 | Push-notiser | Utanför MVP; beslut i Fas 4 | Redan i MVP |
 | Svensk UI i MVP | Nej (engelska först, `sv.ts` förbereds) | Ja, Fas 3 |
@@ -1764,7 +1830,7 @@ webbklienten är tillgänglig via HTTPS och telnet/SSH är oförändrade.
       marketing-hero, funktionskort, badges eller påhittade siffror.
       *Byggt.*
 
-**Hela planen är klar när** även Fas 3–5-kriterierna är uppfyllda: karta, sociala ytor,
+**Hela planen är klar när** även Fas 3–6-kriterierna är uppfyllda: karta, sociala ytor,
 inställningar, wizard-arbetsyta, delning, första-run-guide, lasttest, manuell
 tillgänglighets- och webbläsarmatris samt driftsättningsguide.
 

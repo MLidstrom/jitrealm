@@ -19,6 +19,7 @@ public sealed class GameServerLimitsTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _world = await TestWorld.CreateAsync();
+        _settings.Server.TelnetEnabled = true;
         _settings.Server.Port = 0;
         _settings.Paths.PlayersDirectory = Path.Combine(_world.Root, "players");
         _settings.Paths.StartRoom = TestWorld.Hub;

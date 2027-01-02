@@ -127,7 +127,7 @@ public sealed partial class GameServer
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
         if (!_settings.Server.TelnetEnabled && !_settings.Ssh.Enabled && !_settings.Web.Enabled)
-            throw new InvalidOperationException("Server.TelnetEnabled, Ssh.Enabled and Web.Enabled are all false: there is no way to connect.");
+            throw new InvalidOperationException("There is no way to connect: start with --web, or set Ssh.Enabled=true. Telnet is off (Server.TelnetEnabled=false) because it is not encrypted.");
 
         if (_settings.Server.TelnetEnabled)
             _telnet.Start();

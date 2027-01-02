@@ -239,9 +239,10 @@ public sealed class ServerSettings
     public int Port { get; set; } = 4000;
 
     /// <summary>
-    /// Whether the telnet server listens at all. Set to false to accept players only over SSH.
+    /// Whether the telnet server listens at all. Off: telnet is not encrypted, so passwords would be
+    /// sent in clear text. Players use the web client or SSH.
     /// </summary>
-    public bool TelnetEnabled { get; set; } = true;
+    public bool TelnetEnabled { get; set; }
 
     /// <summary>
     /// Address the telnet server listens on. The default only accepts connections from this

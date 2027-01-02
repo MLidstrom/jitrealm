@@ -84,4 +84,4 @@ It writes real world code, which the server compiles in its sandbox. What others
 - Without `--wizard` the bot refuses to play a wizard character.
 - Only listed commands are sent. `password`, `sshkey`, `quit` and (without `--wizard`) wizard commands are refused, whatever the model answers. Others in the game can still talk the model into things a player can do, such as giving away items.
 - The bot counts as a logged-in player, so LLM-driven NPCs are active while it plays (`Llm.PauseWithoutPlayers`). With a cloud model both cost money.
-- Telnet is unencrypted. Keep the bot on the same machine as the server.
+- Telnet is off in the server, because it is unencrypted. Start the server with `JITREALM_Server__TelnetEnabled=true` to let the bot in, and keep the bot on the same machine as the server.

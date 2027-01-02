@@ -25,8 +25,9 @@ room events, commands and local commands. A loop that never ends in one of them 
 
 ## Remote players
 
-Telnet is not encrypted: passwords and everything else cross the network in clear text. The server
-therefore listens on `127.0.0.1` by default. It does not start with telnet open to other machines
+Telnet is off by default (`Server.TelnetEnabled=false`), because it is not encrypted: passwords and
+everything else cross the network in clear text. When it is turned on it listens on `127.0.0.1`, for
+tools on the same machine. The server does not start with telnet open to other machines
 unless `Server.AllowPlaintextRemote=true`, and then it prints a warning. Do not expose it directly to the internet.
 
 For remote players use the built-in SSH server (`Ssh.Enabled`, see the README). Only a shell is served:

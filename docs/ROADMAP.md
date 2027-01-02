@@ -549,6 +549,10 @@ An isometric scene above the text ([plan_graphical_client_2026-12-23.md](plan_gr
 
 ## Not built yet
 
+### Accounts with an email address
+
+Needed before registration is opened to everyone: log in with the email address instead of the player name, and confirm a new account from a link in an email (phase 6 of the [web plan](plan_web_mobile_client_2026-12-21.md)).
+
 ### Wizard tools in the browser
 
 Editing tools for wizards in the web client (phase 4 of the web plan).
