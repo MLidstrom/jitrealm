@@ -122,7 +122,11 @@ public sealed class VillagerPromptTests : IAsyncLifetime
         _world.AddSession(player, "Alice");
         void Publish(string template) => _world.State.Notifier.Publish(new Happening
         {
-            Kind = HappeningKind.Action, RoomId = TestWorld.Hub, Template = template, ActorId = player, TargetId = npc
+            Kind = HappeningKind.Action,
+            RoomId = TestWorld.Hub,
+            Template = template,
+            ActorId = player,
+            TargetId = npc
         });
         int Heard() => _world.State.CreateContext(npc).State.Get<int>("heard");
 
