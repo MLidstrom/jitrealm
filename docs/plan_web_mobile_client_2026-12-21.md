@@ -1,6 +1,7 @@
 # Plan: Snygg webb- och mobilklient för JitRealm
 
 **Datum:** 2026-12-21
+**Status (2027-01-02):** Gränssnittets texter finns på engelska och svenska (`web/src/lib/i18n/`), men det går inte att välja språk än. En push till `main` läggs ut på en testserver när kontrollerna är gröna (`.github/workflows/deploy.yml`).
 **Status (2026-12-27):** Fas 0 och 1 byggda 2026-12-21. Större delen av fas 2 är byggd och committad (se statusraden i avsnitt 8; kryssrutorna där är inte genomgångna). Spelvyn byggdes om efter en mockup 2026-12-26, med mörkblått förvalt tema (gränssnittet är engelska, i18n med svenska kommer senare), se [plan_graphical_client_2026-12-23.md](plan_graphical_client_2026-12-23.md). Wizard-arbetsytan, delning och härdningen (fas 4 och 5) är inte gjorda.
 **Målgrupp:** utvecklare, designers och världsbyggare i JitRealm
 **Relaterade dokument:**

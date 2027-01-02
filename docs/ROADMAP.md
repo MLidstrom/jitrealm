@@ -244,7 +244,7 @@
 
 - **LLM Service Integration** ✅
   - `ILlmService` interface — abstraction for LLM providers
-  - `OpenAILlmService` — OpenAI-compatible API implementation
+  - `OllamaLlmService` — Ollama, or an OpenAI-compatible server for the chat
   - `LlmSettings` configuration — endpoint, model, API key, enabled flag
 
 - **NPC Capabilities System** ✅
@@ -282,9 +282,9 @@
   - One action per heartbeat (spam prevention)
 
 - **Example NPCs** ✅
-  - `cat.cs` — animal NPC (emotes only, no speech)
+  - `cat.cs` — animal NPC (no speech)
   - `goblin.cs` — humanoid monster (full capabilities)
-  - `shopkeeper.cs` — merchant NPC (friendly speech)
+  - Seven villagers answer through the model: Tom, Lily, Bertram (innkeeper), Barnaby (shopkeeper), Greta (blacksmith), Cornelius (postmaster) and Maren (hollow keeper). The cat and the monsters do not
 
 ## Rich Terminal Output (Spectre.Console) ✅
 
@@ -524,7 +524,8 @@ NPCs take no initiative for someone who has shown no interest, know their kin an
 A browser client over WebSocket with the same logins and limits as telnet and SSH, installable as an app ([plan_web_mobile_client_2026-12-21.md](plan_web_mobile_client_2026-12-21.md)).
 
 - Server: `--web`, cookie sessions, protocol `jitrealm.v1` (`Mud/Network/Web/`)
-- Client (`web/`, SvelteKit): text with colours, command field, room and character panels, map, Dark Blue and three other themes, English interface (i18n with Swedish among the languages is not built yet)
+- Client (`web/`, SvelteKit): text with colours, command field, room and character panels, map, Dark Blue and three other themes, English interface. Its texts also exist in Swedish (`web/src/lib/i18n/`), but a language cannot be chosen yet
+- A push to `main` is deployed to a staging site when its checks are green (`.github/workflows/deploy.yml`)
 
 ## Peaceful game
 
@@ -538,9 +539,12 @@ An isometric scene above the text ([plan_graphical_client_2026-12-23.md](plan_gr
 - ✅ Scene drawn with PixiJS: light and darkness, speech bubbles, a menu on what you click, title bar, menu bar and three columns
 - ✅ Floor plans for every room, new ones from `create` and `dig` included; placeholder tiles, weather in the scene
 - ✅ Painted floors, walls, furniture and people, icons, and the library from the mockup
-- ✅ Sitting on chairs and benches, turning, and fading what hides the player
+- ✅ Sitting on chairs, benches and the ground, turning, and fading what hides the player
+- ✅ Walking with the arrow keys, and a menu on the ground (**Walk here**, **Sit down**)
+- ✅ People are skeletons that bend, so walking and sitting down are smooth
+- ✅ Firelight that thins out over the whole room, and furniture in the same perspective as the rooms
 - ✅ Room editor (`tools/RoomEditor`), and looks that each player chooses
-- Not yet: painted animals and monsters (except the cat), trials on a real phone, walking with the keyboard
+- Not yet: painted animals and monsters (except the cat), trials on a real phone
 
 ## Not built yet
 
@@ -556,5 +560,5 @@ Editing tools for wizards in the web client (phase 4 of the web plan).
 - Guilds/classes and skills
 - Rest, bank, achievements
 - Darkness and light sources (`DarkRoomBase`/`IsLit` exist but nothing uses them)
-- A map of visited rooms
+- A map of visited rooms over telnet and SSH (the web client has one)
 - GraphRAG for NPC memory (knowledge graph + vector search)

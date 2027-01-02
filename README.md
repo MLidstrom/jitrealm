@@ -1,7 +1,9 @@
 # JitRealm
 
-A minimal terminal-based MUD kernel in **C# / .NET 11** inspired by **lpMUD**: world objects are **C# source files**
+A multi-user text game (MUD) in **C# / .NET 11** inspired by **lpMUD**: world objects are **C# source files**
 that are compiled and loaded **at runtime**, and can be **unloaded/reloaded** without restarting the server.
+It is played in the browser, where the rooms are also drawn as an isometric scene, or over telnet and SSH. The villagers
+of Millbrook can answer through a language model and remember the players they have talked with.
 
 ## Features
 
@@ -28,8 +30,8 @@ that are compiled and loaded **at runtime**, and can be **unloaded/reloaded** wi
 - **Player Accounts** (v0.16): Login/registration with PBKDF2-SHA256 passwords (new passwords 8-128 characters), persistent player data (state, inventory, equipment, location)
 - **Wizard Tools** (v0.17): Filesystem navigation (pwd, ls, cd, cat, more, edit), teleportation (goto), wizard homes, performance diagnostics (perf)
 - **Unified Commands** (v0.18): All commands use single CommandRegistry system, consistent behavior between console and telnet modes
-- **LLM-Powered NPCs**: AI-driven NPC behavior via Ollama, with local or cloud models, context-aware reactions to room events; an OpenAI-compatible server can be used for chat instead
-- **Persistent NPC Goals + Memory**: optional PostgreSQL-backed per-NPC memory/goals with shared world knowledge base (pgvector-ready)
+- **LLM-Powered NPCs**: seven villagers (Tom, Lily, Bertram, Barnaby, Greta, Cornelius and Maren) talk and act through a model in Ollama, local or cloud, and react to what happens in the room; an OpenAI-compatible server can be used for chat instead
+- **Persistent NPC Goals + Memory**: optional, in PostgreSQL: goals, a history of the last days, memories found by meaning (pgvector), a permanent text about each player an NPC has talked with, and a shared world knowledge base
 - **Rich Terminal Output**: ANSI colors via Spectre.Console, toggleable per-session with `colors on|off`
 - **Command History**: Up/down arrows navigate command history, with full line editing (left/right, home/end, Ctrl+K/U)
 - **Item Aliases**: Items can be referenced by multiple names (e.g., "sword", "blade", "weapon")
@@ -42,6 +44,11 @@ that are compiled and loaded **at runtime**, and can be **unloaded/reloaded** wi
 ## Requirements
 
 - .NET SDK **11.0+**
+- For the web client: **Node.js** (CI uses 22), to build it
+- For NPCs that talk through a model (optional): [Ollama](https://ollama.com), or an OpenAI-compatible server for the chat
+- For NPC memory and goals (optional): **PostgreSQL**, with **pgvector** for searching by meaning ([on Windows](docs/PGVECTOR_WINDOWS.md))
+
+The game runs without the optional parts; the NPCs then do not talk through a model, or do not remember.
 
 ## Platforms
 
@@ -95,7 +102,7 @@ dotnet run -- -s -p 2323                      # Short form
 | `--port <num>` | `-p` | Server port (default: 4000) |
 | `--bind <address>` | `-b` | Address to listen on (default: `127.0.0.1`, this machine only; `any` for all interfaces) |
 | `--set-password <player>` | | Change a player's password (asks for it without echo; stop the server first) |
-| `--forget-player <player>` | | Erase a player from the NPC histories and exit (stop the server first) |
+| `--forget-player <player>` | | Erase a player from the NPC histories and summaries and exit (stop the server first) |
 | `--web` | | Start the server with the web client |
 | `--web-port <num>` | | Port of the web client (default: 8080) |
 | `--seed-kb` | | Load `World/data/kb_seed.txt` into the NPCs' knowledge base (needs the memory database) |
@@ -119,7 +126,7 @@ dotnet run -- --web               # Server with the web client on http://localho
 
 `"Web": { "Enabled": true }` in `appsettings.json` does the same as `--web`. It listens on `127.0.0.1`; for players on other machines put it behind a reverse proxy with TLS or give it a certificate ([SECURITY.md](SECURITY.md)). A player is in once: the newest browser takes over from an older one.
 
-The interface and the game text are in English; other interface languages, Swedish among them, are to be added later. Dark Blue is the default theme, and Daylight, Dusk and High contrast can be chosen.
+The interface and the game text are in English. The interface's texts also exist in Swedish (`web/src/lib/i18n/sv.ts`), but there is no way to choose a language yet. Dark Blue is the default theme, and Daylight, Dusk and High contrast can be chosen.
 
 #### A peaceful game
 
@@ -214,6 +221,7 @@ Key exchange prefers the post-quantum hybrid `mlkem768x25519-sha256` when both s
 - `drop <item>` — drop an item to the room
 - `inventory` / `inv` / `i` — list carried items with weights
 - `examine <item>` / `exam` / `x` — show item's detailed description
+- `eat <item>` / `drink <item>` (`quaff`) — eat food, drink ale and potions
 - `read <object>` — read signs, books, scrolls
 - `score` — show player stats (HP, Level, XP, Wealth)
 
@@ -424,6 +432,9 @@ Edit `appsettings.json` to customize driver settings:
     "MudName": "JitRealm",
     "Version": "0.29"
   },
+  "Game": {
+    "AdventureLayer": false
+  },
   "Web": {
     "Enabled": false,
     "Port": 8080,
@@ -539,23 +550,25 @@ Edit `appsettings.json` to customize driver settings:
 }
 ```
 
-Among the settings not listed in the file: `Server.MaxConnectionsPerAddress` and `Ssh.MaxConnectionsPerAddress` (10, this machine not counted), `Player.AllowRegistration` (true) and `Player.AutoAfkMinutes` (10). All settings are in [DriverSettings.cs](Mud/Configuration/DriverSettings.cs).
+Among the settings not listed in the file: `Server.MaxConnectionsPerAddress` and `Ssh.MaxConnectionsPerAddress` (10, this machine not counted), `Player.AllowRegistration` (true), `Player.AutoAfkMinutes` (10), and in `Memory` `MaxEventsPerNpc` (2000), `PlayerSummaries` (true), `SummaryMinRows` (8) and `SummaryMinIntervalMinutes` (30). All settings are in [DriverSettings.cs](Mud/Configuration/DriverSettings.cs).
 
 To use an OpenAI-compatible server for chat, set `Llm.Provider` to `openai` and `Llm.OpenAiUrl` to its address; embeddings still come from Ollama.
 
 The server deletes expired NPC memories at start and then every `PurgeIntervalMinutes` (0 turns this off). Each NPC keeps at most `MaxMemoriesPerNpc` long-term memories; the least important and oldest go first. `Retention` sets how long each kind of memory lives (0 = forever). Deletion cannot be undone, so back up the database before lowering these values.
+
+What an NPC remembers of a player for good is a short text of its own, which the model rewrites when there is enough new in the history (`SummaryMinRows` rows, or a shorter talk that is a day old) and at least `SummaryMinIntervalMinutes` have passed since the last time. It does not expire. Wizards read or clear it with `summary <npc> <player> [clear]`, and `forgetplayer` or `--forget-player` erases the player from both histories and summaries. `Memory.PlayerSummaries: false` turns it off.
 
 Command-line arguments override config file settings (e.g., `--port 23`).
 
 ## Tests
 
 ```bash
-dotnet test JitRealm.Tests
+dotnet test JitRealm.Tests -c Release
 ```
 
-The database tests are skipped unless `JITREALM_TEST_PG` names a PostgreSQL server with pgvector and a user that may create databases, for example `Host=localhost;Port=5432;Username=postgres;Password=...`. They create a database of their own and drop it afterwards.
+Name the project: `dotnet test` in the repository root runs no tests.
 
-Run `dotnet test JitRealm.Tests`: `dotnet test` in the repository root runs no tests.
+The database tests are skipped unless `JITREALM_TEST_PG` names a PostgreSQL server with pgvector and a user that may create databases, for example `Host=localhost;Port=5432;Username=postgres;Password=...`. They create a database of their own and drop it afterwards.
 
 The web client has its own checks:
 
@@ -568,7 +581,11 @@ npm run build
 npm run e2e           # Playwright, against a server of its own on port 8180
 ```
 
-The end-to-end tests start `bin/Debug/net11.0/JitRealm.dll`, so build the server (`dotnet build`) and the client first. They need Playwright's Chromium (`npx playwright install chromium`).
+The end-to-end tests start `bin/Debug/net11.0/JitRealm.dll`, so build the server (`dotnet build`) and the client first. They need Playwright's Chromium (`npx playwright install chromium`). After an intended change of how the scene looks, update the reference pictures with `npm run e2e -- visual.spec.ts --update-snapshots`.
+
+The scripts that make the pictures have tests too: `python -I tools/art/test_check_assets.py`.
+
+GitHub runs the .NET tests on Linux and Windows, and the web client's checks except the end-to-end tests. A push to `main` is put on the staging site when its checks are green ([deploy.yml](.github/workflows/deploy.yml)).
 
 ## Roadmap
 

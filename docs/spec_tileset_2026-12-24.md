@@ -5,7 +5,7 @@
 **Målgrupp:** den som ritar eller sätter ihop ett tile-set, och den som bygger scenen i klienten.
 **Bygger på:** [stilguiden](style_guide_graphics_2026-12-23.md) (stil, färg, ljus), `World/data/tiles.json`, `Mud/Spatial/FloorPlanReader.cs` och `tools/art/check_assets.py`.
 
-Stil, färger och ljus står i stilguiden och upprepas inte här. Scenen ritas sedan 2026-12-26 med enkla former, men klienten läser inga bildfiler än, så reglerna för hur den lägger ut bilderna (avsnitt 4) är inte prövade (noterat 2026-12-27).
+Stil, färger och ljus står i stilguiden och upprepas inte här. Klienten ritar sedan 2026-12-28 målade bilder, och en ruta utan bild ritas som en enkel form. Bilderna gjordes på en annan väg än den som föreslås här: de skrivs av `tools/art/materials/pack.py` och ligger i `web/static/assets/materials/`. Ljusets räckvidd i exemplet i avsnitt 4 och framåt är från 2026-12-24; de gällande värdena står i `World/data/tiles.json` (noterat 2027-01-02).
 
 ## 1. Vad ett tile-set är
 

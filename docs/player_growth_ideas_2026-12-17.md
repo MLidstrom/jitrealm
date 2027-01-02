@@ -2,6 +2,7 @@
 
 **Datum:** 2026-12-17
 **Status:** Idéunderlag och prioriteringsförslag. Ingen kod är ändrad.
+**Noterat 2027-01-02:** Dokumentet beskriver läget 2026-12-17. Sedan dess finns bland annat en webbklient med karta, kommandoförslag och grafisk scen, och kommandot `alias`. Vad som är byggt står i [ROADMAP.md](ROADMAP.md).
 
 ## Utgångspunkt
 

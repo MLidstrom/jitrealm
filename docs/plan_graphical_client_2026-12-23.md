@@ -1,9 +1,13 @@
 # Plan: grafisk klient enligt mockupen
 
 **Datum:** 2026-12-23, ändrad 2026-12-24 (D1, D3, D4 och D5); status uppdaterad 2026-12-27; D4 ändrad 2026-12-27; detaljerad grafik uppskjuten 2026-12-27; status avstämd mot koden 2026-12-29; status avstämd 2026-12-30 och 2026-12-31
+**Status (2027-01-02):** Tillkommet sedan 2026-12-31: man kan sätta sig på marken, och ett klick på marken öppnar en meny. Människor är skelett som böjs i stället för färdiga gångrutor. Ljuset från eldar, facklor och lyktstolpar når längre och tonar ut mjukt. Möblerna har samma perspektiv som rummen. Det som var kvar 2026-12-31 är fortfarande kvar.
+
+**Testat 2027-01-01:** .NET 1454 godkända och inga överhoppade (med PostgreSQL), webbens enhetstest 83 av 83, bildkontrollens test 47 av 47, jämförelsebilderna 7 av 7, typkontroll och designlint utan fel.
+
 **Status (2026-12-31):** Besluten D1 till D6 är tagna. G4 är gjord. Figurerna (G6) är gjorda enligt [plan_modular_characters_2026-12-29.md](plan_modular_characters_2026-12-29.md), och föremålens ikoner (G5.8) syns i ryggsäcken. Biblioteket från mockupen finns, nordöst om torget (G7.0). Vandringen genom byn med musen är testad från början till slut (G7.2). **Kvar för utvecklaren:** G8.12, som väntar på G8.11. **Kvar för Mats:** G1.20, prov på telefon (G3.16, G5.11), jämförelsen med mockupen (G5.17), godkänna rummen (G7.x.7) och signera granskningen (G8.11). G2 gjordes på en annan väg (se under G2). Utgångsläget i avsnitt 1 beskriver 2026-12-23.
 
-**Senaste hela testkörningen (2026-12-30 före 14:35, med piltangenterna):** .NET 1367 godkända och 31 överhoppade, e2e 58 av 58, webbens enhetstest 71 av 71, bildkontrollens test 45 av 45, typkontroll och designlint utan fel. GitHub kör .NET-testen på Linux och Windows: godkänt 2026-12-30 17:09. Lighthouse kördes separat (G8.8).
+**Tidigare hel testkörning (2026-12-30 före 14:35, med piltangenterna):** .NET 1367 godkända och 31 överhoppade, e2e 58 av 58, webbens enhetstest 71 av 71, bildkontrollens test 45 av 45, typkontroll och designlint utan fel. GitHub kör .NET-testen på Linux och Windows: godkänt 2026-12-30 17:09. Lighthouse kördes separat (G8.8).
 
 **Beslut 2026-12-27:** den detaljerade grafiken väntar tills allt annat är klart. Det gäller G2, G6, bilderna i G3.7 och G7, ikonerna i G5.8 och punkterna om ritaren och stilguiden (G0.5, G1.16, G1.20). Scenen ritas med de enkla formerna så länge. Övriga punkter fortsätter. **Läget 2026-12-29:** golv, väggar och möbler har ändå målats (2026-12-28 och 29), tillsammans med rumseditorn. Figurer och ikoner var då inte ritade. **Läget 2026-12-30:** de är ritade.
 **Målgrupp:** utvecklare, den som tar fram grafiken och den som godkänner (Mats)

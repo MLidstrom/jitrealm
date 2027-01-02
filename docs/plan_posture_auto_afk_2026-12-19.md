@@ -2,6 +2,7 @@
 
 **Skapad:** 2026-12-19
 **Status:** Genomförd 2026-12-19: del A (sit/sleep/stand) i 5cacdf7 och del B (automatisk afk) i nästa commit. Besluten i avsnitt 7 togs med mina rekommendationer. Livetestat över telnet; inte provat: SSH-sessioner och enspelarkonsolen.
+**Tillägg sedan dess:** man kan sitta på stolar och bänkar (2026-12-29) och på marken (2026-12-31).
 **Underlag:** Läsning av `AwayStatus`, `PoseCommand`, `RoomView`, `WhoCommand`, `TelnetCommandDispatcher`, `GameServer.Commands.cs` (inmatningsslingan och `ProcessCommandAsync`), `GameServer.GameLoop.cs`, `GoCommand`, `ISession` och planen `plan_commands_alias_follow_brief_afk_2026-12-18.md` (2026-12-19). Jag har inte läst `CombatScheduler`, `CombatRewards`, `FollowMovement`, `LocalCommandDispatcher` eller `ICommand` i detalj; de ställen som rör dem står som "kontrolleras vid bygget".
 
 ---

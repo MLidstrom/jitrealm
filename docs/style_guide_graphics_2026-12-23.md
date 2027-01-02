@@ -82,10 +82,12 @@ prövat mot en riktig scen)*.
 ## 6. Ljus i klienten (verifierat i demo 2026-12-23)
 
 - Mörkt lager som ritas varje bildruta i en egen `RenderTexture`. Ljus är mjuka cirkelbilder
-  med `blendMode = "erase"`, och en varm additiv glöd läggs ovanpå.
+  med `blendMode = "erase"`, och en varm additiv glöd läggs ovanpå. Sedan 2027-01-01 tonar ljuset ut
+  mjukt ända till kanten (`falloff` i `web/src/lib/scene/lighting.ts`), och högst åtta ljus brinner samtidigt.
 - Flimmer: tre sinusvågor, sammanlagt cirka ±5 % på radie och styrka
   (`0,025·sin(7t) + 0,015·sin(17t) + 0,008·sin(31t)`, olika fas per ljus). Starkare än
-  så ansågs störande.
+  så ansågs störande då. Styrkan anges numera per ljus i `tiles.json`, och eldar och facklor har 0,08
+  (cirka ±8 %, läst i filen 2027-01-02).
 
 ## 7. Så görs delarna
 
@@ -287,7 +289,7 @@ jämför ändå vyerna på kontaktbladet.
 ### 11.10 Ljuskällor (G1.10)
 
 Ljus anges i data, aldrig i bilderna. Fälten i `tiles.json` (se G4.3) är `light.color`,
-`light.radius` (i rutor) och `light.flicker` (fast ±5 %, se avsnitt 6). Ritaren ritar aldrig
+`light.radius` (i rutor) och `light.flicker` (0,05 till 0,08, se avsnitt 6). Ritaren ritar aldrig
 glöd, strålar eller varma ytor som ska se upplysta ut.
 
 ### 11.11 Ljus- och mättnadsband

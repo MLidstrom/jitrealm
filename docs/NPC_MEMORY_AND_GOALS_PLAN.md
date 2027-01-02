@@ -1,5 +1,7 @@
 # Per-NPC Goals + Long-Term Memory (Postgres + pgvector)
 
+**Status (2027-01-02):** built, except what is marked planned below, the metrics and GraphRAG (stage 4). The data model and the memory semantics were brought in line with the code on this date.
+
 ## Objectives
 - Persist **per-NPC goals** and **per-NPC long-term memory** across server restarts.
 - Add a **shared world knowledge base** (read-mostly for NPCs) alongside per-NPC memory.
@@ -69,12 +71,16 @@ flowchart TD
   - `npc_id` (text)
   - `subject_player` (text, nullable) — stable account/player name
   - `room_id` / `area_id` (text, nullable)
-  - `kind` (text) — `dialogue_summary`, `trade`, `combat`, `preference`, `quest`, …
+  - `kind` (text) — `conversation`, `combat`, `witnessed_death`, `gift_received`, `witnessed_combat`, `interaction`
   - `importance` (0–100)
   - `tags` (text[])
   - `content` (text, bounded in app)
   - `created_at`, `expires_at`
   - `embedding` (vector(N), nullable)
+
+- **`npc_events`** (migration 5) — each NPC's history of what it saw, heard and did: `npc_id`, `occurred_at`, `kind`, `actor_name`, `target_name`, `room_id`, `text`. It replaced `npc_working_memory`, which migration 6 drops.
+
+- **`npc_player_summaries`** (migration 7) — the permanent text an NPC keeps about a player, one per pair
 
 - **`world_kb`** (shared KB)
   - `key` (text PK)
@@ -118,9 +124,10 @@ flowchart TD
 ## Memory semantics
 
 ### Memory layers
-- **Working**: existing `RoomEventLog` + small per-NPC RAM ring buffer.
+- **History**: what the NPC saw, heard and did in the last days (`Mud/AI/NpcHistory.cs`, table `npc_events`), at most `Memory.MaxEventsPerNpc` (2000) rows.
 - **Short-term persistent**: keep in `IStateStore` (e.g., engagement + relationship counters).
 - **Long-term persistent**: `npc_memories` + `world_kb`.
+- **Permanent**: one text about each player the NPC has talked with (`npc_player_summaries`).
 
 ### Promotion rules (write policy)
 Add a rules engine that decides whether an observed event becomes long-term memory:
@@ -135,12 +142,13 @@ Add a rules engine that decides whether an observed event becomes long-term memo
   - arrivals/departures unless they matter to a goal
 
 ### Summarization
-- After an interaction ends (no directed speech for X seconds), write **one** `dialogue_summary` entry.
-- Keep summary bounded (e.g., 512–1024 chars).
+✅ Built 2027-01-01 (`Mud/AI/NpcPlayerSummaries.cs`, [plan](plan_npc_player_summary_2026-12-18.md)), in place of one `dialogue_summary` entry per conversation:
+- The model rewrites the NPC's text about a player when the history holds at least `Memory.SummaryMinRows` (8) new rows, or a shorter talk that is a day old, and at most every `Memory.SummaryMinIntervalMinutes` (30). `Memory.PlayerSummaries: false` turns it off.
+- The text does not expire. Wizards use `summary <npc> <player> [clear]`; `forgetplayer` and `--forget-player` erase it together with the history.
 
 ### Retention and pruning
-- Each memory has an expiry set by its kind (`Memory.Retention`, `Mud/Configuration/MemoryRetentionSettings.cs`; 0 = forever): `own_dialog` 24 hours, `conversation` 7 days, `combat` 90 days, `witnessed_death` 180 days, `gift_received` 180 days, `witnessed_combat` and `interaction` 7 days. A new kind needs a case in `MemoryRetentionSettings.ExpiresAt`.
-- Expired memories and working memory are deleted when the game starts and then every `Memory.PurgeIntervalMinutes` (60; 0 = off).
+- Each memory has an expiry set by its kind (`Memory.Retention`, `Mud/Configuration/MemoryRetentionSettings.cs`; 0 = forever): `conversation` 7 days, `combat` 90 days, `witnessed_death` 180 days, `gift_received` 180 days, `witnessed_combat` and `interaction` 7 days. A new kind needs a case in `MemoryRetentionSettings.ExpiresAt`.
+- Expired memories and history rows are deleted when the game starts and then every `Memory.PurgeIntervalMinutes` (60; 0 = off).
 - Each NPC keeps at most `Memory.MaxMemoriesPerNpc` (1000); the least important and oldest go first.
 
 ## Retrieval (bounded + fast)
@@ -256,7 +264,7 @@ When all plan steps are completed, the goal is automatically cleared and default
 
 1. **Source code** — Implement `IHasDefaultNeeds` interface:
 ```csharp
-public sealed class Cat : MonsterBase, ILlmNpc, IHasDefaultGoal, IHasDefaultNeeds
+public sealed class Cat : MonsterBase, IHasDefaultGoal, IHasDefaultNeeds
 {
     public IReadOnlyList<(string NeedType, int Level)> DefaultNeeds => new[]
     {
@@ -307,6 +315,7 @@ public sealed class Cat : MonsterBase, ILlmNpc, IHasDefaultGoal, IHasDefaultNeed
   - `Mud/AI/PostgresNpcMemoryStore.cs`
   - `Mud/AI/PostgresWorldKnowledgeBase.cs`
   - `Mud/AI/PostgresNpcGoalStore.cs`
+  - `Mud/AI/PostgresNpcEventStore.cs` and `Mud/AI/PostgresNpcSummaryStore.cs` (added later)
 
 ### 2) Add background write pipeline ✅
 - `Mud/AI/NpcMemorySystem.cs` — bounded channel + background writer in single class
@@ -435,13 +444,13 @@ File-based debug logging for real-time monitoring of LLM operations.
   - Wizard command: `goal <npc> plan <type> <steps>`
   - Plans shown in LLM context with current step
   - Auto-completion when all steps done
-- Stage 2d: Goal fulfillment and autonomy upgrade. ✅ (See [NPC_GOAL_FULFILLMENT_AND_AUTONOMY.plan.md](NPC_GOAL_FULFILLMENT_AND_AUTONOMY.plan.md))
+- Stage 2d: Goal fulfillment and autonomy upgrade. ✅ (See "NPC Goal Fulfillment & Autonomy" in [ROADMAP.md](ROADMAP.md))
   - Feedback loop: command results injected into prompts, blocked detection
   - Plan targeting: `[plan:goalType:...]`, `[step:goalType:...]` for multi-goal NPCs
   - Goal evaluators: deterministic step completion without LLM
   - Need-to-goal derivation: `IHasNeedGoalMapping` interface
   - Pathing daemon: PATHING_D with BFS navigation for room-reaching goals
-- Stage 3: Add memory summarization and more advanced planning.
+- Stage 3: Memory summarization: a permanent text about each player. ✅ (2027-01-01) More advanced planning is not built.
 - Stage 4: GraphRAG — combine vector search with knowledge graphs for relationship-aware retrieval.
 
 ## Risks and mitigations

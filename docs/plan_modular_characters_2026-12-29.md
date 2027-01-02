@@ -1,6 +1,7 @@
 # Plan: karaktärer som sätts ihop av delar
 
 **Datum:** 2026-12-29
+**Status (2027-01-02):** människorna är sedan 2027-01-01 skelett som klienten böjer (`web/src/lib/scene/skeleton.ts`). Gångrutorna som beskrivs nedan används därför inte längre för människor. Man kan också sitta på marken.
 **Status (2026-12-30):** besluten B1 till B9 är tagna enligt förslagen, med tillägget att huvudbonader bara köps i affären (B10). K0 är klar. K1 är godkänd tills vidare. K2 är klar: klienten sätter ihop figurer, och de kan provas på `/design/figures`. K3 är klar: servern sparar och skickar utseenden, och spelarna, Tom och Lily syns som sammansatta figurer. K4 är klar: kläder är föremål som köps i affären, och de syns på den som bär dem. K5 är klar: utseendet står i `look`, och NPC:erna känner till det. Spelare och NPC:er kan sitta på stolar och bänkar (K5b). K6 är klar: spelaren väljer utseende i en ruta. K7 är klar: alla kroppar, delar och bybor är ritade och godkända. K8 (porträtt) hoppas över tills vidare.
 **Målgrupp:** utvecklare, den som ritar och den som godkänner (Mats)
 **Mål:** varje spelare och bybo ska kunna ha eget kön, egen kroppsform, frisyr, ansikte och egna kläder. Byter någon kläder ska det synas i scenen, stå i `look` och kännas till av NPC:erna.

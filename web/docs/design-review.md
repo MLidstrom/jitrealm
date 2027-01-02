@@ -33,6 +33,10 @@ Since 2026-12-30 walls, furniture and people are painted, and players choose the
 its own (Actions, "Change appearance"; it also opens for a new player). `/design/figures` shows every body, face
 and garment. The room to hold against the mockup is the library: go northeast from the village square.
 
+Since 2026-12-31 a click on the ground opens a menu (**Walk here**, **Sit down**), and people can sit on the ground.
+Since 2027-01-01 people bend as they walk and sit down, firelight reaches further and thins out without an edge, and the
+furniture has the same perspective as the rooms. Include these when the scene screens are reviewed.
+
 ## Questions for every screen
 
 1. Could the screen belong to any generic AI-generated game site?
